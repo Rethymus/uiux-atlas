@@ -31,3 +31,19 @@ export const resourcesUrl = (locale: Locale): string =>
 
 /** 「趋势追踪」页(时点快照;不入导航,从首页与资源页入口进入) */
 export const trendsUrl = (locale: Locale): string => withBase(locale === "en" ? "en/trends/" : "trends/");
+
+/**
+ * 资源卡 mono URL 行的展示缩短(dd-14:词中间硬截「human-inter…」破碎;
+ * 卡片标题本身即链接、URL 行只是元数据)——保 host + 首段路径,在目录边界截断
+ * (如 developer.apple.com/design/…);解析失败原样返回。
+ * 完整 URL 仍由链接 href 与 .res-url 的 title 悬停承载(VD-08 回归不破)。
+ */
+export const displayUrl = (url: string): string => {
+  try {
+    const u = new URL(url);
+    const seg = u.pathname.split("/").filter(Boolean)[0];
+    return seg ? `${u.host}/${seg}/…` : u.host;
+  } catch {
+    return url;
+  }
+};

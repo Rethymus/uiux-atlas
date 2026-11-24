@@ -371,7 +371,13 @@ export default function ParamPanel({ entryId, schema, locale }: ParamPanelProps)
                   )
                 : null;
             return (
-              <div className="param-row" key={p.name}>
+              // dd-13:数值参数(dimension/number)行挂 has-numbox——行尾读数与
+              // 滑杆旁 NumberBox 相邻重复同一数字,样式层默认视觉隐藏读数
+              // (节点保留,aria-live 播报不中断;global.css .param-row.has-numbox)
+              <div
+                className={p.type === "dimension" || p.type === "number" ? "param-row has-numbox" : "param-row"}
+                key={p.name}
+              >
                 <div className="param-label-row">
                   {p.type === "dimension" || p.type === "number" ? (
                     <ScrubName param={p} store={store} />

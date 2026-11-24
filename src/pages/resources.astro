@@ -2,7 +2,7 @@
 import Base from "@/layouts/Base.astro";
 import { RESOURCES, RESOURCE_GROUPS } from "@/data/resources";
 import { t } from "@/i18n/ui";
-import { homeUrl, resourcesUrl, trendsUrl } from "@/lib/urls";
+import { displayUrl, homeUrl, resourcesUrl, trendsUrl } from "@/lib/urls";
 
 // 「授人以渔」资源页(zh):五组 × 资源卡;数据全部来自已有调研(src/data/resources.ts)
 const dict = t("zh");
@@ -61,8 +61,11 @@ const res = dict.resources;
                   {/* 新窗口提示(a11y-blank-hint-002):sr-only 文本并入链接名 */}
                   <span class="sr-only">(在新窗口打开)</span>
                   {/* VD-08:单行 ellipsis 截断的 URL 补 title 悬停全值兜底,
-                      截断串不再是无出处碎片 */}
-                  <span class="res-url" title={r.url}>{r.url}</span>
+                      截断串不再是无出处碎片。
+                      dd-14:展示层在目录边界截断(host + 首段路径,如
+                      developer.apple.com/design/…),不再词中间硬截;
+                      title/href 仍为完整 URL */}
+                  <span class="res-url" title={r.url}>{displayUrl(r.url)}</span>
                   <span class="res-desc">{r.desc.zh}</span>
                   {r.tags && r.tags.length > 0 && (
                     <span class="entry-meta">

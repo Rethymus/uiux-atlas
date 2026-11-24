@@ -45,7 +45,16 @@ const css = `
   font-size: 12px; color: var(--text-dim); font-variant-numeric: tabular-nums;
 }
 .sl-tag { padding: 1px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); }
-.sl-hint { max-width: 560px; font-size: 12px; color: var(--text-faint); line-height: 1.6; text-align: center; }
+/* dd-11(视觉评审·深色桌面):底注拆两段——行为说明与 HIG 规范不再同段连排;
+   左对齐(原居中两侧参差、4 行扫读困难)+ max-width 560px 保持 */
+.sl-hint { max-width: 560px; margin: 0; font-size: 12px; color: var(--text-faint); line-height: 1.6; text-align: left; }
+.sl-hint + .sl-hint { margin-top: 6px; }
+.sl-hint-tag {
+  display: inline-block; margin-right: 8px; padding: 1px 8px;
+  border: 1px solid var(--border); border-radius: 999px; background: var(--surface);
+  font-family: var(--font-mono); font-size: 11px; font-weight: 500;
+  letter-spacing: 0.08em; text-transform: uppercase;
+}
 `;
 
 /**
@@ -188,7 +197,12 @@ export default function Demo({ entryId, schema }: DemoProps) {
         </div>
         <p className="sl-hint">
           单只滑签跨槽位弹簧滑动;连续点击不同槽位,弹簧从当前位置+当前速度续接(Motion 物理弹簧默认行为);
-          ζ≥1 时过冲为 0(过阻尼)。HIG:iPhone ≤5 段、段等宽、单一选择器 /
+          ζ≥1 时过冲为 0(过阻尼)。
+        </p>
+        {/* dd-11:第二段 = HIG 约束,mono 小标 + 分段呈现,不再与行为说明连排 */}
+        <p className="sl-hint">
+          <span className="sl-hint-tag">HIG</span>
+          iPhone ≤5 段、段等宽、单一选择器 /
           One persistent bubble springs slot-to-slot; rapid re-targets continue from the current position + velocity.
           ζ≥1 means zero overshoot (overdamped). HIG: ≤5 segments on iPhone, equal widths, single selector.
         </p>

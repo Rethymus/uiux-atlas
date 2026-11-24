@@ -737,13 +737,32 @@ html {
   background: var(--seg-thumb); /* v2.1:选中浮起面 token(浅色=白) */
 }
 /* <640:导航变横向滑动 chips(spec §7);VD-01 后横滑 + 渐隐 mask 已上提为
-   .site-nav 全档通用,这里只保留移动档更紧的 header 内距/间距与更急的渐隐 */
+   .site-nav 全档通用,这里只保留移动档更紧的 header 内距/间距与更急的渐隐。
+   VR-01(视觉评审·浅色与移动端):360px 下单行 flex 把 11 枚链接挤成 ~14px
+   遮罩条带(内容全落在不可见的裁切区),移动端无任何可见导航入口——
+   改两行 header:首行 brand/语言/搜索/主题(60px,定高由 .brand 撑起),
+   导航 order:9 + flex-basis:100% 占满第二行横滑(44px);--header-h 同步上调
+   104px(= 60 + 44,row-gap 0 保证两值恒等),sticky 过滤栏 top:var(--header-h)
+   补偿自动跟随,无第二条 sticky 带叠压(spec §2.8「两条 sticky 带」纪律不变) */
 @media (max-width: 639px) {
+  :root {
+    --header-h: 104px;
+  }
   .site-header-inner {
     padding: 0 var(--space-4);
-    gap: var(--space-3);
+    gap: 0 var(--space-3);
+    height: auto;
+    flex-wrap: wrap;
+  }
+  .brand {
+    height: 60px;
   }
   .site-nav {
+    order: 9;
+    flex: 0 0 100%;
+    height: 44px;
+    align-items: center;
+    margin-left: 0;
     -webkit-mask-image: linear-gradient(90deg, #000 88%, transparent);
     mask-image: linear-gradient(90deg, #000 88%, transparent);
   }
@@ -984,14 +1003,10 @@ html {
   font-size: 0.9em;
   color: var(--text-dim);
 }
-/* 底部 fine-print:原单行声明保留(与三栏信息呼应,不删;上缘细分隔线与三栏分组);
-   文本色用 --text-faint(--text-ghost 是禁用/占位档,§8 不作正文用色) */
-.site-footer-note {
-  margin: var(--space-6) 0 0;
-  padding-top: var(--space-4);
-  border-top: 1px solid var(--mat-hairline);
-  color: var(--text-faint);
-}
+/* dd-10(视觉评审·深色桌面):底部 fine-print 行已删除——「demo 代码 MIT ·
+   正文 CC BY-NC 4.0 · 数值均注明一手来源」曾与页脚「许可」栏逐字重复
+   (同一屏出现两遍,404 短内容页尤为显眼),许可栏已完整承载该信息
+   (Base.astro 渲染处与 ui.ts footer.note 同步移除) */
 
 /* 大写小标体系(§6-16 mono 元数据纪律:大写小标 + letter-spacing 0.08em) */
 .section-title {
@@ -1032,8 +1047,11 @@ html {
 }
 .hero-sub {
   color: var(--text-dim);
-  font-size: var(--step-3);
-  line-height: 1.4;
+  /* VR-06(视觉评审·浅色与移动端):原 --step-3(1440 命中 30px 上限)与主标
+     --step-5(48px)仅 1.6:1,三行大号灰字量级逼近主标,标题统治力被稀释;
+     降至 --step-2(24px)拉开「主标→副标→统计」三级落差,行高放宽 1.5 */
+  font-size: var(--step-2);
+  line-height: 1.5;
   margin: 0 0 var(--space-5);
   max-width: 24em;
 }
@@ -1360,6 +1378,15 @@ html {
   opacity: 0.85;
   pointer-events: none;
 }
+/* dd-01/VR-03(视觉评审·深色桌面/浅色与移动端):跨行格(styles 2×2、
+   materials/motion 1×2 tall,格高 296px)计数行下曾余 ~150px 纯空底色,
+   44px 预览条沉底呈「上半空、下沿一条」。预览加高消费富余高度——
+   名称+计数+预览(128px)后仅剩 <60px 由 margin-top:auto 吸收 */
+.area-styles .bento-preview,
+.area-materials .bento-preview,
+.area-motion .bento-preview {
+  height: 128px;
+}
 .bp {
   position: absolute;
   inset: 0;
@@ -1409,6 +1436,25 @@ html {
   inset: 12% 8%;
   width: 84%;
   height: 76%;
+}
+/* VR-08(视觉评审·浅色与移动端):浅色下以 --bg-elev(#eaeef3)为底、白色 rgba
+   玻璃叠层作高光的预览(bp-materials/bp-motion)与白卡几乎同色,整条读作空白,
+   同排深底自带的 .bp-styles 却鲜艳——三卡预览权重失衡。浅色档改分类色 tint 基底
+   (--cat 16% 混 --surface-2)+ 1px --border 内描边 + 取消 0.85 淡出;深色不动
+   (条目 demo 内容不随主题变是既有约定,这里只动站点侧静态微缩预览)。
+   --cat 由 HomeView 每格内联注入,值随主题走(浅色取 §2.1 加深档) */
+:root[data-theme="light"] .bento-preview {
+  box-shadow: inset 0 0 0 1px var(--border);
+  opacity: 1;
+}
+:root[data-theme="light"] .bp-materials {
+  background:
+    radial-gradient(70% 120% at 15% 0%, color-mix(in srgb, var(--cat) 45%, transparent), transparent 70%),
+    radial-gradient(60% 110% at 85% 100%, color-mix(in srgb, var(--cat) 30%, transparent), transparent 72%),
+    color-mix(in srgb, var(--cat) 16%, var(--surface-2));
+}
+:root[data-theme="light"] .bp-motion {
+  background: color-mix(in srgb, var(--cat) 16%, var(--surface-2));
 }
 .bp-color {
   background: linear-gradient(
@@ -1625,6 +1671,9 @@ html {
   line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
+  /* VR-02:显式 normal 防御——防未来基类再引入 nowrap 压平两行 clamp
+     (spec §3 Card「tagline 两行截断」回归门) */
+  white-space: normal;
 }
 .entry-card .entry-meta {
   display: flex;
@@ -1838,7 +1887,10 @@ html {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: var(--space-3) var(--space-5);
+  /* VR-04(视觉评审·浅色与移动端):列向组间距 20→32(--space-8),组间:组内
+     ≈ 2:1 以上(组内 chips gap 8px),「来源体系」与「参数化程度」不再读成
+     一排连续药丸(spec §2.3 组间:组内 = 2:1) */
+  gap: var(--space-3) var(--space-8);
   padding: var(--space-3) var(--space-4);
   margin-bottom: var(--space-4);
   border: 1px solid transparent;
@@ -1879,9 +1931,20 @@ html {
   gap: var(--space-2);
   min-width: 0;
 }
+/* dd-05(视觉评审·深色桌面):第二组与结果计数包进同一子容器——计数是普通
+   flex 子项时装不下就孤行右对齐独占第二行(动效页 33/33 条),chip 少则又与
+   chip 同行(交互法则页),同族页面结果计数垂直位置漂移。计数贴着
+   「参数化程度」组右侧、永不孤行;<640 由 display:contents 拆回原两行分组 */
+.filter-tail {
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+  margin-left: auto;
+  min-width: 0;
+}
 /* 结果计数行(mono 元数据纪律;aria-live 由 FilterBar 挂) */
 .filter-count {
-  margin: 0 0 0 auto;
+  margin: 0;
   font-family: var(--font-mono);
   font-size: var(--step--1);
   color: var(--text-faint);
@@ -1912,8 +1975,10 @@ html {
   .filter-chips::-webkit-scrollbar {
     display: none;
   }
-  .filter-count {
-    margin-left: 0;
+  /* dd-05:移动档拆包——filter-tail 退化为 contents,第二组与计数回到
+     「每组一行、计数独立成行」的原布局(列向 stretch 约束不破) */
+  .filter-tail {
+    display: contents;
   }
 }
 .list-empty {
@@ -1992,6 +2057,14 @@ html {
 .crumbs a.crumbs-cat:hover {
   color: var(--cat, var(--accent));
 }
+/* VR-11(视觉评审·浅色与移动端):360px 下返回链接「← 风格流派」与面包屑
+   「首页 / 风格流派 / 毛玻璃」同排重复出现同一分类名,挤占本已紧凑的条目头——
+   <640 隐藏面包屑行,返回链接已承担回分类页职责;≥640 保持双语径 */
+@media (max-width: 639px) {
+  .crumbs {
+    display: none;
+  }
+}
 
 /* 紧凑头(spec §4.3-1:桌面 ≤160px / 移动 ≤140px;origin 行移出头部,
    并入信息 Accordion 的「来源」item) */
@@ -2017,7 +2090,13 @@ html {
   margin-left: var(--space-2);
   white-space: nowrap;
 }
-/* 一行 aliases(--step--1 / --text-faint,中点分隔)与 tagline 一行截断 */
+/* 一行 aliases(--step--1 / --text-faint,中点分隔)截断保留;
+   dd-06/VR-07(视觉评审·深色桌面/浅色与移动端):tagline 选择器收窄为
+   .entry-head 专属并改 2 行 clamp——原 .entry-tagline 全局 nowrap+ellipsis
+   曾连带命中目录卡(VR-02:卡片两行 clamp 被 nowrap 压成单行省略,全部列表页
+   丢一半介绍),且条目详情页「一行 CSS 就是一段线性回…」在句中硬截,
+   详情页恰是用户来读完整导语的地方。卡片变体(.entry-card .entry-tagline)
+   恢复自身两行 clamp 语义,条目头 2 行 clamp 保住 §4.3-1 紧凑头预算 */
 .entry-aliases {
   color: var(--text-faint);
   font-size: var(--step--1);
@@ -2028,13 +2107,15 @@ html {
   text-overflow: ellipsis;
   min-width: 0;
 }
-.entry-tagline {
+.entry-head .entry-tagline {
   color: var(--text-dim);
   font-size: var(--step-0);
   margin: 0 0 var(--space-2);
-  white-space: nowrap;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
   overflow: hidden;
-  text-overflow: ellipsis;
   min-width: 0;
 }
 .entry-head .entry-meta-row {
@@ -2074,16 +2155,18 @@ html {
 
 /* Workbench(spec §4.3:demo 1fr + 面板 340px;900 = workbench 断点;
    首屏双要素:舞台 ≥240px + 面板头部与 ≥1 参数行同屏,§5-1)。
-   VD-05:align-items 由 start 改为 stretch(grid 默认,显式声明)——右列
-   (sticky 参数面板 max-height 100vh−96 + Prompt 导出)高于左列 demo 面板,
-   拉伸后 .demo-panel 经 flex 列把富余高度全部交给演示台,舞台内容本身
-   保持居中;1440×900 首屏左列与右栏视觉等高,消除 demo 面板下方 ~410px 空洞。
-   <900 单栏档行高 = 内容高,拉伸不生效、布局不变 */
+   dd-02(视觉评审·深色桌面,取代 VD-05 的 stretch 构图):右列(sticky 面板 +
+   Prompt 导出)自然高度 ≈900px 曾经 stretch 把舞台同步撑到 ≈900px——demo 内容
+   仅 ≈190–315px 居中,首屏大半是带边框的空盒子。改回 align-items:start:
+   左列 demo 面板 = 头部行 + 舞台定高(见 .demo-stage 高度上限,≥901px 生效),
+   右列超出的部分靠 param-panel 内部滚动(已有 overflow:auto)与 PromptExport
+   顺排;demo 面板下方回归页面背景留白,比带边框空舞台无害。
+   <900 单栏档行高 = 内容高,start 与定高上限均不生效、布局不变 */
 .workbench {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 340px;
   gap: var(--space-4);
-  align-items: stretch;
+  align-items: start;
   margin: var(--space-5) 0 var(--space-2);
 }
 @media (max-width: 900px) {
@@ -2102,7 +2185,8 @@ html {
   box-shadow: inset 0 1px 0 var(--mat-regular-highlight), var(--mat-regular-shadow);
   overflow: hidden;
   min-width: 0;
-  /* VD-05:workbench stretch 后把面板富余高度传导给演示台(头部行定高,其余给舞台) */
+  /* dd-02:workbench 改 start 后面板 = 内容高(头部行 + 舞台定高),
+     flex 列保留:未来若恢复拉伸链路,富余高度仍会传导给演示台 */
   display: flex;
   flex-direction: column;
 }
@@ -2126,13 +2210,22 @@ html {
 }
 .demo-stage-wrap {
   padding: var(--space-4);
-  /* VD-05:拉伸链路——flex:1 吃下 demo-panel 的富余高度;grid 布局让舞台
-     拉满剩余空间:.demo-stage 在 astro-island(display:contents)之内由客户端
-     挂载,不保证是直接子元素,而 display:contents 使它直接成为本 grid 的
-     栅格项,默认 stretch 双向拉满,不受 Demo 组件自身包了一层的影响。
-     水合前本层为空:富余高度下留白在面板内部,与「面板等高」构图一致 */
+  /* dd-02:start 构图下 flex:1 不再吃到拉伸富余(面板=内容高);grid 布局保留:
+     .demo-stage 在 astro-island(display:contents)之内由客户端挂载,不保证是
+     直接子元素,display:contents 使它直接成为本 grid 的栅格项并被拉伸填满本层,
+     不受 Demo 组件自身包了一层的影响 */
   flex: 1;
   display: grid;
+}
+/* dd-02(桌面档):舞台定高上限——grid stretch(栅格项默认)在 901px+ 把舞台
+   拉到本层高度,此处钳到 min(560px, 100vh−200px):首屏信息密度优先,
+   空网格纸不再随右列高度膨胀(RG-12 同题);内容不足时居中(舞台为 flex 居中)。
+   100vh−200px 保证短视口(如 900×700)下舞台不超出首屏可用区;
+   min-height:320px(上方)仍是下限,min() < 320px 的极端矮视口由 min-height 兜底 */
+@media (min-width: 901px) {
+  .workbench .demo-stage {
+    height: min(560px, calc(100vh - 200px));
+  }
 }
 
 /* 演示台(spec §2.4 舞台 radius-xl + §6-1 光标聚光钩子):
@@ -2761,6 +2854,8 @@ html {
   gap: var(--space-2);
   margin-bottom: var(--space-1);
   min-width: 0;
+  /* dd-13:行尾读数的视觉隐藏(position:absolute)以本行为定位锚 */
+  position: relative;
 }
 .param-name {
   font-family: var(--font-mono);
@@ -2790,6 +2885,28 @@ html {
   font-variant-numeric: tabular-nums;
   text-align: right;
   border-radius: var(--radius-s);
+}
+/* dd-13(视觉评审·深色桌面):数值参数行尾蓝色读数与滑杆旁 NumberBox 在
+   ~30px 内重复同一数字(几何/动效四组皆然),面板密度被无信息量重复占用。
+   有数字框的行(has-numbox,ParamPanel 按参数类型挂)默认视觉隐藏行尾读数,
+   节点保留在 DOM——aria-live="polite" 播报与 .is-dirty 逻辑不变(读屏契约
+   number-input-silent-contract 不破);刮擦/滑杆拖拽中显回,提供就近反馈 */
+.param-row.has-numbox .param-value {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.param-row.has-numbox.is-scrubbing .param-value,
+.param-row.has-numbox:has(input[type="range"]:active) .param-value {
+  position: static;
+  width: auto;
+  height: auto;
+  margin: 0;
+  clip-path: none;
 }
 /* 行头迷你刻度条:当前值在 min–max 间位置,纯 CSS 渐变(spec §3 仪表台细节) */
 .param-meter {
@@ -3851,13 +3968,29 @@ a.btn-ghost {
   font-size: var(--step--1);
   line-height: 1.45;
 }
-/* 口径/出处行:强制标注(meta --text-faint,mono 出处路径,可换行) */
+/* 口径/出处行:强制标注(meta --text-faint,mono 出处路径,可换行)。
+   dd-04(视觉评审·深色桌面):改两列 grid 键值行——原 inline 流中值换行折回
+   卡片左缘压到标签 pill 下方(出处 mono 长串三行全部错位);标签占列 1、
+   值占列 2,换行自然悬挂对齐 */
 .trend-note,
 .trend-source {
   margin: 0;
   color: var(--text-faint);
   font-size: var(--step--1);
   line-height: 1.45;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: var(--space-2);
+  align-items: start;
+}
+/* dd-04:grid 行内标签右距由 column-gap 承担,inline 时代的 margin-right 归零
+   (.trend-related-label 仍是 inline 流,保留原 margin) */
+.trend-note .trend-note-label,
+.trend-source .trend-note-label {
+  margin-right: 0;
+}
+.trend-note-value {
+  min-width: 0;
 }
 .trend-note-label,
 .trend-related-label {
@@ -4101,6 +4234,28 @@ a.pager-cell:hover .pager-name {
   background: transparent;
   pointer-events: none;
 }
+/* 键盘导航快捷键提示 Chip(entry-keyboard-nav;通栏第三行,spec §3 Chip
+   静态无 hover)。kbd 字形沿用 .cmdk-kbd 同族视觉(mono + --radius-s +
+   1px --border),aria-hidden 不承载唯一语义;触屏无方向键,粗指针隐藏 */
+.pager-hint {
+  grid-column: 1 / -1;
+  display: flex;
+}
+.pager-kbd {
+  font-family: var(--font-mono);
+  font-size: var(--step--1);
+  line-height: 1.4;
+  color: var(--text-ghost);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-s);
+  padding: 1px 6px;
+  white-space: nowrap;
+}
+@media (hover: none), (pointer: coarse) {
+  .pager-hint {
+    display: none;
+  }
+}
 /* <640:单行双格保留,名称截断由 min-width:0 兜底(360px 红线,spec §7) */
 @media (max-width: 639px) {
   .entry-pager {
@@ -4138,6 +4293,26 @@ a.nf-home {
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
+}
+/* dd-12(视觉评审·深色桌面):404 唯一恢复操作用 filled 主钮变体——原
+   btn-primary(accent-dim 14% 底 + 1px 描边)与下方分类描边 chips 同家族,
+   错误恢复 CTA 权重只高半档。filled 后与 chips 拉开两档;取值全为既有 token,
+   accent 对 --bg 文本 = 深色 8.71:1 / 浅色 4.81:1(AA 达标),
+   hover 提亮档 --accent-strong(深色 9cc9ff / 浅色 124ea6)方向随主题 */
+.nf-home {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--bg);
+}
+a.nf-home:hover {
+  background: var(--accent-strong);
+  border-color: var(--accent-strong);
+  color: var(--bg);
+}
+a.nf-home:active {
+  background: var(--accent-strong);
+  border-color: var(--accent-strong);
+  color: var(--bg);
 }
 .nf-cats {
   display: flex;

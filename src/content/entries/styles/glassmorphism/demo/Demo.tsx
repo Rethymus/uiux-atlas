@@ -48,7 +48,10 @@ const css = `
   -webkit-backdrop-filter: blur(var(--glass-blur));
   backdrop-filter: blur(var(--glass-blur));
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.25);
-  color: #1b2437;
+  /* dd-08(视觉评审·深色桌面):正文实测对比 3.73:1(<4.5 AA)——0.82 透明度把
+     深色文字向亮背景洗淡。文字加深到 #131b2e(对实测最亮背景 (155,136,139)
+     ≈5.2:1,AA 达标)且正文不再降透明度;深色变体在下方整卡反白,不受影响 */
+  color: #131b2e;
   animation: gm-in 0.5s ease-out both;
 }
 .gm-card::before {
@@ -65,8 +68,11 @@ const css = `
 .gm-card > * { position: relative; }
 /* 标题降为 p 后,显式钉住原 h3 视觉(含对 .gm-card p 规则的 opacity/line-height 反制) */
 .gm-card .gm-card-title { margin: 0 0 8px; font-size: 18px; font-weight: 650; line-height: 1.3; opacity: 1; }
-.gm-card p { margin: 0 0 16px; font-size: 13px; line-height: 1.6; opacity: 0.82; }
-.gm-actions { display: flex; gap: 10px; }
+/* dd-08:正文 opacity 1(原 0.82 是 3.73:1 不达标主因),颜色随 .gm-card 加深 */
+.gm-card p { margin: 0 0 16px; font-size: 13px; line-height: 1.6; opacity: 1; }
+/* VR-10(视觉评审·浅色与移动端):360px 下双语按钮文案「主操作/Action」被拆两行
+   ——nowrap 保单行文案,wrap 允许整体换行兜底(窄卡不溢出) */
+.gm-actions { display: flex; gap: 10px; flex-wrap: wrap; }
 .gm-btn {
   border: 1px solid var(--glass-border);
   border-radius: calc(var(--glass-radius) / 2);
@@ -74,6 +80,7 @@ const css = `
   font-size: 13px;
   cursor: pointer;
   color: inherit;
+  white-space: nowrap;
 }
 .gm-btn-primary { background: rgba(30, 90, 220, 0.85); border-color: transparent; color: #fff; }
 .gm-btn-ghost { background: transparent; }
@@ -106,6 +113,15 @@ const css = `
   cursor: pointer;
   color: rgba(255, 255, 255, 0.75);
   background: transparent;
+  position: relative;
+}
+/* VR-09(视觉评审·浅色与移动端):背景切换钮命中区仅 ~26px(移动端该演示唯一
+   可交互控件,误触率最高)——::after 扩热区至 ≈42px(全站 ::after 处方,
+   spec §7);视觉药丸保持 26px 不变 */
+.gm-toolbar button::after {
+  content: "";
+  position: absolute;
+  inset: -8px;
 }
 .gm-toolbar button[aria-pressed="true"] { background: rgba(255, 255, 255, 0.25); color: #fff; }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {

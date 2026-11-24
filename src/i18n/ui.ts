@@ -51,11 +51,14 @@ export const ui = {
       pagerPrev: "上一条",
       pagerNext: "下一条",
       pagerNav: "同分类条目",
+      /** ←/→ 方向键前后条导航的快捷键提示 Chip(条目页分页器内;清单 entry-keyboard-nav) */
+      pagerKbd: "方向键切换",
       categories: { styles: "风格流派", materials: "材质与光影", motion: "动效与微交互", color: "色彩与主题", type: "排版", layout: "布局与响应式", components: "前端部件", icons: "图标体系", dataviz: "数据可视化", principles: "交互法则" },
       subgroups: { basic: "基础", form: "表单", feedback: "反馈", data: "数据", navigation: "导航", other: "其他" },
     },
     footer: {
-      note: "demo 代码 MIT · 正文 CC BY-NC 4.0 · 数值均注明一手来源",
+      /* dd-10:原 note(「demo 代码 MIT · 正文 CC BY-NC 4.0 · 数值均注明一手来源」)
+         与「许可」栏逐字重复,随 .site-footer-note 渲染处一并移除 */
       /** 三栏页脚(清单 footer-thin):许可 / 分类导航 / 机器入口 */
       colLicense: "许可",
       colNav: "分类导航",
@@ -160,11 +163,14 @@ export const ui = {
       pagerPrev: "Previous",
       pagerNext: "Next",
       pagerNav: "Entries in this category",
+      /** Hint chip for the ←/→ entry keyboard navigation (in the entry pager; checklist entry-keyboard-nav) */
+      pagerKbd: "Arrow keys",
       categories: { styles: "Styles", materials: "Materials", motion: "Motion", color: "Color", type: "Typography", layout: "Layout", components: "Components", icons: "Icons", dataviz: "Data Viz", principles: "Principles" },
       subgroups: { basic: "Basic", form: "Form", feedback: "Feedback", data: "Data", navigation: "Navigation", other: "Other" },
     },
     footer: {
-      note: "Demo code MIT · Text CC BY-NC 4.0 · Every value cites a first-party source",
+      /* dd-10: previous note ("Demo code MIT · Text CC BY-NC 4.0 · …") duplicated the
+         License column verbatim; removed together with the .site-footer-note render */
       /** Three-column footer (footer-thin): license / category nav / machine entry points */
       colLicense: "License",
       colNav: "Categories",

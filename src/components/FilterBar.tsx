@@ -229,37 +229,43 @@ export default function FilterBar({ entries, locale }: FilterBarProps) {
             ))}
           </div>
         </div>
-        <div className="filter-group">
-          <span className="filter-label" id="filter-star-label">
-            {dict.list.filterStar}
-          </span>
-          <div className="filter-chips" role="group" aria-labelledby="filter-star-label">
-            <button
-              type="button"
-              className="fchip"
-              aria-pressed={star === "all"}
-              onClick={() => setStar("all")}
-            >
-              {dict.list.all}
-              <span className="fchip-count">{entries.length}</span>
-            </button>
-            {presentStars.map((n) => (
+        {/* dd-05:第二组与结果计数包进同一子容器(.filter-tail,global.css)——
+            计数贴着「参数化程度」组右侧、装不下时整组一起换行,不再出现
+            「33 / 33 条」孤行右对齐独占第二行、同族页面头部高度跳动;
+            <640 由 .filter-tail{display:contents} 拆回「每组一行 + 计数独立行」 */}
+        <div className="filter-tail">
+          <div className="filter-group">
+            <span className="filter-label" id="filter-star-label">
+              {dict.list.filterStar}
+            </span>
+            <div className="filter-chips" role="group" aria-labelledby="filter-star-label">
               <button
-                key={n}
                 type="button"
                 className="fchip"
-                aria-pressed={star === n}
-                onClick={() => setStar(n)}
+                aria-pressed={star === "all"}
+                onClick={() => setStar("all")}
               >
-                {starLabel(n)}
-                <span className="fchip-count">{starCounts.get(n) ?? 0}</span>
+                {dict.list.all}
+                <span className="fchip-count">{entries.length}</span>
               </button>
-            ))}
+              {presentStars.map((n) => (
+                <button
+                  key={n}
+                  type="button"
+                  className="fchip"
+                  aria-pressed={star === n}
+                  onClick={() => setStar(n)}
+                >
+                  {starLabel(n)}
+                  <span className="fchip-count">{starCounts.get(n) ?? 0}</span>
+                </button>
+              ))}
+            </div>
           </div>
+          <p className="filter-count" aria-live="polite">
+            {countText}
+          </p>
         </div>
-        <p className="filter-count" aria-live="polite">
-          {countText}
-        </p>
       </div>
       {/* 水合前不渲染,避免与尚未被过滤的卡片矛盾 */}
       {mounted && filtered.length === 0 && <p className="list-empty">{dict.list.empty}</p>}

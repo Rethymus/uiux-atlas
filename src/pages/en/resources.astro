@@ -2,7 +2,7 @@
 import Base from "@/layouts/Base.astro";
 import { RESOURCES, RESOURCE_GROUPS } from "@/data/resources";
 import { t } from "@/i18n/ui";
-import { homeUrl, resourcesUrl, trendsUrl } from "@/lib/urls";
+import { displayUrl, homeUrl, resourcesUrl, trendsUrl } from "@/lib/urls";
 
 // Resources page (en): five groups × resource cards; data sourced from prior research (src/data/resources.ts)
 const dict = t("en");
@@ -60,8 +60,11 @@ const res = dict.resources;
                   </span>
                   {/* New-window hint (a11y-blank-hint-002): sr-only text joins the link name */}
                   <span class="sr-only">(opens in new tab)</span>
-                  {/* VD-08: title on the ellipsized URL line gives the full value on hover */}
-                  <span class="res-url" title={r.url}>{r.url}</span>
+                  {/* VD-08: title on the ellipsized URL line gives the full value on hover.
+                      dd-14: display shortens at a directory boundary (host + first path
+                      segment, e.g. developer.apple.com/design/…) instead of cutting
+                      mid-word; title/href keep the full URL */}
+                  <span class="res-url" title={r.url}>{displayUrl(r.url)}</span>
                   <span class="res-desc">{r.desc.en}</span>
                   {r.tags && r.tags.length > 0 && (
                     <span class="entry-meta">

@@ -40,21 +40,29 @@ interface ScaleParams {
 }
 
 const css = `
-.ms-stage { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 2px; padding: 30px 14px 10px; overflow: hidden; }
+/* dd-05/RG-12 舞台定高(min(560px, 100vh−200px),global.css .workbench .demo-stage)配套:
+   行区 space-evenly 随台高分布行距,steps 小时不再「上贴顶、脚注沉底、中段空洞」
+   (VR-05);ms-foot 的 margin-top:auto 与 space-evenly 互斥,一并移除 */
+.ms-stage { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: space-evenly; gap: 2px; padding: 30px 14px 10px; overflow: hidden; }
+/* dd-03/dd-09(视觉评审·深色桌面):样张列 minmax(52px,auto) 随字号增宽,
+   把公式列(1fr)逐级推右(≈340→372px),五行阶梯不成直线;且与样张列旧的
+   径向百分比上限相互制约,「Aa 字」的 CJK「字」被截掉且无省略号。
+   样张列定宽 220px(容纳 64px 上限字号的双语字样)、上限移除(max-width none),
+   公式列左缘跨行对齐 */
 .ms-row {
-  display: grid; grid-template-columns: 62px minmax(52px, auto) 1fr; align-items: baseline;
+  display: grid; grid-template-columns: 62px 220px 1fr; align-items: baseline;
   gap: 10px; padding: 3px 6px; border-radius: 8px;
 }
 .ms-row:nth-child(odd) { background: color-mix(in srgb, var(--border) 16%, transparent); }
 .ms-label { font-size: 11px; color: var(--text-dim); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.ms-sample { font-weight: 650; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 34%; color: var(--text); }
+.ms-sample { font-weight: 650; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: none; color: var(--text); }
 .ms-math { font-size: 11px; color: var(--text-faint); font-variant-numeric: tabular-nums; min-width: 0; }
 .ms-math code {
   display: block; font-size: 11px; color: var(--text-dim);
   font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 .ms-foot {
-  margin-top: auto; display: flex; flex-wrap: wrap; gap: 6px; align-items: center;
+  display: flex; flex-wrap: wrap; gap: 6px; align-items: center;
   font-size: 11px; color: var(--text-faint); font-variant-numeric: tabular-nums;
 }
 .ms-tag { padding: 1px 9px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); }

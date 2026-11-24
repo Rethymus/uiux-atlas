@@ -149,7 +149,11 @@ const altUrl = entryUrl(locale === "en" ? "zh" : "en", entryId);
 
     {/* ── 同分类「上一条 / 下一条」分页器(清单 entry-prev-next-pager):
          顺序 = 分类列表页卡片顺序(getStaticPaths 同源计算);
-         单条分类或边界处缺一侧则不渲染该侧,两侧皆缺则整个分页器不渲染 ── */}
+         单条分类或边界处缺一侧则不渲染该侧,两侧皆缺则整个分页器不渲染。
+         hint Chip = ←/→ 方向键前后条导航(清单 entry-keyboard-nav,脚本见文末):
+         静态 Chip 无 hover(spec §3);kbd 字形 aria-hidden,文案承载唯一语义。
+         sr-only status 区 = 键盘跳转前对读屏播报目标条目 aria-label(含条目名);
+         href 顺序与脚本完全同源,均出自上方两格 <a> ── */}
     {
       (prevMeta || nextMeta) && (
         <nav class="entry-pager" aria-label={dict.entry.pagerNav}>
@@ -187,6 +191,18 @@ const altUrl = entryUrl(locale === "en" ? "zh" : "en", entryId);
           ) : (
             <span class="pager-cell is-empty" aria-hidden="true" />
           )}
+          <p class="pager-hint">
+            <span class="chip pager-kbd-chip">
+              <kbd class="pager-kbd" aria-hidden="true">
+                ←
+              </kbd>
+              <kbd class="pager-kbd" aria-hidden="true">
+                →
+              </kbd>
+              {dict.entry.pagerKbd}
+            </span>
+          </p>
+          <span class="sr-only" role="status" data-entry-nav-status />
         </nav>
       )
     }
@@ -222,3 +238,43 @@ const altUrl = entryUrl(locale === "en" ? "zh" : "en", entryId);
     </aside>
   </div>
 </Base>
+
+<script>
+  // ── ←/→ 方向键前后条导航(清单 entry-keyboard-nav)──────────────────
+  // 与分页器同源:目标 href 直接读上方 .entry-pager 两格 <a>
+  // (getStaticPaths 同序计算),键盘跳转与点击分页器走同一链接、同一顺序。
+  // 门禁(全部不触发):修饰键按住;组件已 preventDefault 的按键(不抢);
+  // 焦点在输入框 / textarea / select / contenteditable 编辑器内
+  // (打字、滑杆调参、下拉与单选组方向键优先);焦点在 [role="tablist"]
+  // (BreakdownTabs 的 roving tabindex Left/Right 已占用,spec §8);
+  // 模态打开(命令面板 [role="dialog"],面板内方向键属列表框漫游)。
+  // 触发:preventDefault 后先写 role="status" 区播报目标条目(即链接的
+  // aria-label「上一条/下一条:条目名」),再原生跳转;纯链接跳转,
+  // 无任何自定义过渡动画(RM 由全局 0.01ms 规则与 RM 门内 @view-transition 直切兜底)。
+  const pager = document.querySelector<HTMLElement>(".entry-pager");
+  if (pager) {
+    const prev = pager.querySelector<HTMLAnchorElement>("a.pager-cell.is-prev");
+    const next = pager.querySelector<HTMLAnchorElement>("a.pager-cell.is-next");
+    const status = pager.querySelector<HTMLElement>("[data-entry-nav-status]");
+    document.addEventListener("keydown", (e: KeyboardEvent) => {
+      if (e.defaultPrevented) return;
+      if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      const link = e.key === "ArrowLeft" ? prev : e.key === "ArrowRight" ? next : null;
+      if (!link) return;
+      const target = e.target;
+      if (
+        target instanceof HTMLElement &&
+        (target.isContentEditable ||
+          target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT")
+      )
+        return; // 输入框 / 编辑器内不触发
+      if (target instanceof Element && target.closest('[role="tablist"]')) return; // Tabs 方向键
+      if (document.querySelector('[role="dialog"]')) return; // 模态(命令面板)打开时不触发
+      e.preventDefault();
+      if (status) status.textContent = link.getAttribute("aria-label") ?? "";
+      window.location.assign(link.href);
+    });
+  }
+</script>

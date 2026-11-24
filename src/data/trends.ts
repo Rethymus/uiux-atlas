@@ -54,8 +54,10 @@ export const TRENDS: Trend[] = [
       en: "Superdesign generation share climbed from 7.5% (Jan 2026) to 9.9% (May, 7,866 projects) — the second most requested style; Apple's Liquid Glass also fuels real \"liquid glass vs glassmorphism\" search demand.",
     },
     note: {
-      zh: "份额口径:superdesign.dev 单一 AI 设计工具的请求份额(20.8 万次生成统计),非全市场采用率。",
-      en: "Share basis: request share within one AI design tool (superdesign.dev, 208k generations), not market adoption.",
+      /* dd-07:值文本不再自带「口径:/份额口径:」前缀——标签语义已由模板
+         pill(trends.noteLabel)承担,同屏双标签曾读成「口径 口径:」连字重复 */
+      zh: "superdesign.dev 单一 AI 设计工具的请求份额(20.8 万次生成统计),非全市场采用率。",
+      en: "Request share within one AI design tool (superdesign.dev, 208k generations), not market adoption.",
     },
     source: "out/research/03-visual-style-trends.md §2.2「兴起」第 1 条 · superdesign.dev/styles/glassmorphism",
     relatedEntries: ["styles/glassmorphism", "materials/backdrop-filter", "materials/liquid-glass"],
@@ -69,8 +71,8 @@ export const TRENDS: Trend[] = [
       en: "daisyUI's 2026 second axis: \"a clear grid and a strong typographic voice can replace layers of decorative UI\" — Editorial, Type-First, Data-Dense Utilitarian and Neubrutalism advance together.",
     },
     note: {
-      zh: "口径:年度趋势报告共识(daisyUI 2026),非份额统计。",
-      en: "Basis: year-report consensus (daisyUI 2026), not a share statistic.",
+      zh: "年度趋势报告共识(daisyUI 2026),非份额统计。",
+      en: "Year-report consensus (daisyUI 2026), not a share statistic.",
     },
     source: "out/research/03-visual-style-trends.md §2.2「兴起」第 2 条 · trends.daisyui.com/ui-design-trends-2026/",
     relatedEntries: ["styles/neo-brutalism", "type/fluid-type-scale", "type/variable-fonts"],
@@ -84,8 +86,8 @@ export const TRENDS: Trend[] = [
       en: "Hand-drawn, scrapbook, collage and visible craft marks are rising; Creative Bloq names Anti-AI Crafting the defining 2026 trend — \"human-driven craft as the antidote to AI's hyper-slick visual language\" (Landor global ECD).",
     },
     note: {
-      zh: "口径:趋势报道与专家访谈(Creative Bloq / Landor),无份额统计。",
-      en: "Basis: trend reporting and expert interviews (Creative Bloq / Landor), no share statistics.",
+      zh: "趋势报道与专家访谈(Creative Bloq / Landor),无份额统计。",
+      en: "Trend reporting and expert interviews (Creative Bloq / Landor), no share statistics.",
     },
     source: "out/research/03-visual-style-trends.md §2.2「兴起」第 3 条 · creativebloq.com 2026 图形设计趋势",
     relatedEntries: ["materials/grain-gradient", "styles/claymorphism"],
@@ -99,8 +101,8 @@ export const TRENDS: Trend[] = [
       en: "Skeuomorphism returns as new branches — manuscript, wood, glowing biophilic and Y2K tech — spilling into chrome/liquid metal and Spatial UI (visionOS language leaking into 2D product screens).",
     },
     note: {
-      zh: "口径:年度趋势报告共识(daisyUI 2026),非份额统计;回潮的是「新材质家族」,与软拟物 Neumorphism 的退潮并不矛盾。",
-      en: "Basis: year-report consensus (daisyUI 2026), not a share statistic; what returns is a new material family — distinct from the cooling of soft-UI Neumorphism.",
+      zh: "年度趋势报告共识(daisyUI 2026),非份额统计;回潮的是「新材质家族」,与软拟物 Neumorphism 的退潮并不矛盾。",
+      en: "Year-report consensus (daisyUI 2026), not a share statistic; what returns is a new material family — distinct from the cooling of soft-UI Neumorphism.",
     },
     source: "out/research/03-visual-style-trends.md §2.2「兴起」第 4 条 · trends.daisyui.com/ui-design-trends-2026/",
     relatedEntries: ["styles/claymorphism", "styles/neumorphism"],
@@ -114,8 +116,8 @@ export const TRENDS: Trend[] = [
       en: "Generation share edged up from 0.03% (Jan 2026) to 0.08% (May), settling into children's products, edtech and illustrated landing pages — a 2022 hotspot matured into a niche.",
     },
     note: {
-      zh: "份额口径:superdesign.dev 单一 AI 设计工具的请求份额(20.8 万次生成统计),非全市场采用率;绝对值极小,仅作方向性参考。",
-      en: "Share basis: request share within one AI design tool (superdesign.dev, 208k generations), not market adoption; tiny absolute values, directional only.",
+      zh: "superdesign.dev 单一 AI 设计工具的请求份额(20.8 万次生成统计),非全市场采用率;绝对值极小,仅作方向性参考。",
+      en: "Request share within one AI design tool (superdesign.dev, 208k generations), not market adoption; tiny absolute values, directional only.",
     },
     source: "out/research/03-visual-style-trends.md §2.2「兴起」第 6 条 · superdesign.dev/styles/claymorphism",
     relatedEntries: ["styles/claymorphism"],
@@ -131,8 +133,8 @@ export const TRENDS: Trend[] = [
       en: "After peaking at 3.6% in Mar 2026 it fell back (3.3% in May, 2.37% in June); functional brutalism (Craigslist/HN) stays evergreen, while deliberately styled brutalism dates fast.",
     },
     note: {
-      zh: "份额口径:superdesign.dev 单一 AI 设计工具的请求份额,非全市场采用率;站内收录的是其商用分支 Neo-Brutalism,不是风格型粗野主义本体。",
-      en: "Share basis: request share within one AI design tool (superdesign.dev), not market adoption; this site indexes the commercial branch Neo-Brutalism, not stylistic brutalism itself.",
+      zh: "superdesign.dev 单一 AI 设计工具的请求份额,非全市场采用率;站内收录的是其商用分支 Neo-Brutalism,不是风格型粗野主义本体。",
+      en: "Request share within one AI design tool (superdesign.dev), not market adoption; this site indexes the commercial branch Neo-Brutalism, not stylistic brutalism itself.",
     },
     source: "out/research/03-visual-style-trends.md §2.2「退潮」第 1 条 · superdesign.dev/styles/brutalism",
     relatedEntries: ["styles/neo-brutalism"],
@@ -146,8 +148,8 @@ export const TRENDS: Trend[] = [
       en: "Share fell 0.69%→0.41%, about 1/20 of glass; typical edge contrast is ~1.4:1 and cannot meet WCAG's 3:1 while keeping the soft look — accessibility is the hard blocker, not taste.",
     },
     note: {
-      zh: "份额口径:superdesign.dev 单一 AI 设计工具的请求份额,非全市场采用率。",
-      en: "Share basis: request share within one AI design tool (superdesign.dev), not market adoption.",
+      zh: "superdesign.dev 单一 AI 设计工具的请求份额,非全市场采用率。",
+      en: "Request share within one AI design tool (superdesign.dev), not market adoption.",
     },
     source: "out/research/03-visual-style-trends.md §2.2「退潮」第 2 条 · superdesign.dev/styles/neumorphism",
     relatedEntries: ["styles/neumorphism"],
@@ -161,8 +163,8 @@ export const TRENDS: Trend[] = [
       en: "Hovering at 1–1.6% all year (1.6% in Jan easing to 1.3% in May), bento is no longer a novelty signal — it cooled from fashion into a standard layout convention; cell-size-as-priority still holds.",
     },
     note: {
-      zh: "份额口径:superdesign.dev 单一 AI 设计工具的请求份额,非全市场采用率;「缓降」是成熟(enlighten 称 Maturing Pattern)而非退场。",
-      en: "Share basis: request share within one AI design tool (superdesign.dev), not market adoption; the slow decline is maturation (enlighten: \"Maturing Pattern\"), not exit.",
+      zh: "superdesign.dev 单一 AI 设计工具的请求份额,非全市场采用率;「缓降」是成熟(enlighten 称 Maturing Pattern)而非退场。",
+      en: "Request share within one AI design tool (superdesign.dev), not market adoption; the slow decline is maturation (enlighten: \"Maturing Pattern\"), not exit.",
     },
     source: "out/research/03-visual-style-trends.md §2.2「退潮」第 3 条 · superdesign.dev/styles/bento-grid;design-styles.enlighten-media.net/pages/bento-ui/",
     relatedEntries: ["styles/bento-grid", "dataviz/dataviz-dashboard-density"],
@@ -176,8 +178,8 @@ export const TRENDS: Trend[] = [
       en: "NN/g rules \"don't copy Apple's mistake\" (worse readability, smaller tap targets); Apple HIG keeps it off the content layer, and iOS 27 walks back default transparency — use glass, but confine it to nav and controls.",
     },
     note: {
-      zh: "口径:权威评测与官方规范动向(NN/g / Apple),非份额统计;与「玻璃系升温」不矛盾——升温的是克制用法。",
-      en: "Basis: authoritative review and official-spec moves (NN/g / Apple), not a share statistic; not contradicted by rising glass — what rises is restrained usage.",
+      zh: "权威评测与官方规范动向(NN/g / Apple),非份额统计;与「玻璃系升温」不矛盾——升温的是克制用法。",
+      en: "Authoritative review and official-spec moves (NN/g / Apple), not a share statistic; not contradicted by rising glass — what rises is restrained usage.",
     },
     source: "out/research/03-visual-style-trends.md §2.2「退潮」第 4 条 · nngroup.com/articles/liquid-glass;en.wikipedia.org/wiki/Liquid_Glass",
     relatedEntries: ["materials/liquid-glass", "styles/glassmorphism"],
@@ -191,8 +193,8 @@ export const TRENDS: Trend[] = [
       en: "Minimalism with strong contrast and confident typography is the new direction (Digital Synopsis 2026, item 13); minimalism itself remains the baseline — 9–12% of superdesign requests all year, #1. What cools is characterless minimalism, not minimalism.",
     },
     note: {
-      zh: "份额口径:superdesign.dev 单一 AI 设计工具的请求份额(20.8 万次生成统计),非全市场采用率;「让位」判断来自 Digital Synopsis 2026,两者口径不同、并列呈现。",
-      en: "Share basis: request share within one AI design tool (superdesign.dev, 208k generations), not market adoption; the \"yielding\" verdict comes from Digital Synopsis 2026 — two different bases, shown side by side.",
+      zh: "superdesign.dev 单一 AI 设计工具的请求份额(20.8 万次生成统计),非全市场采用率;「让位」判断来自 Digital Synopsis 2026,两者口径不同、并列呈现。",
+      en: "Request share within one AI design tool (superdesign.dev, 208k generations), not market adoption; the \"yielding\" verdict comes from Digital Synopsis 2026 — two different bases, shown side by side.",
     },
     source: "out/research/03-visual-style-trends.md §2.2「退潮」第 5 条 · superdesign.dev/styles/minimalist-web-design;digitalsynopsis.com 2026 趋势",
     relatedEntries: ["styles/minimalism", "type/fluid-type-scale"],
