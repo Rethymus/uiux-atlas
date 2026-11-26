@@ -15,6 +15,13 @@ export const ui = {
       entriesCount: "条",
       stats: { entries: "条目", categories: "分类", tunable: "全参数化" },
       openEntry: "进入条目 →",
+      /* vd-03(视觉评审·桌面深浅):跨行 bento 格(styles 2×2、materials/motion
+         1×2 tall)中部的分类 tagline,术语与分类名对齐(spec §2.1 十分类命名) */
+      bentoNote: {
+        styles: "从瑞士国际主义到新粗野主义的流派谱系",
+        materials: "玻璃、颗粒与光影的材质配方",
+        motion: "弹簧、缓动与滚动驱动的微交互语法",
+      },
     },
     list: {
       filterSystem: "来源体系",
@@ -54,7 +61,7 @@ export const ui = {
       /** ←/→ 方向键前后条导航的快捷键提示 Chip(条目页分页器内;清单 entry-keyboard-nav) */
       pagerKbd: "方向键切换",
       categories: { styles: "风格流派", materials: "材质与光影", motion: "动效与微交互", color: "色彩与主题", type: "排版", layout: "布局与响应式", components: "前端部件", icons: "图标体系", dataviz: "数据可视化", principles: "交互法则" },
-      subgroups: { basic: "基础", form: "表单", feedback: "反馈", data: "数据", navigation: "导航", other: "其他" },
+      subgroups: { basic: "基础", form: "表单", feedback: "反馈", data: "数据", navigation: "导航", other: "其他", ai: "AI 界面" },
     },
     footer: {
       /* dd-10:原 note(「demo 代码 MIT · 正文 CC BY-NC 4.0 · 数值均注明一手来源」)
@@ -105,6 +112,21 @@ export const ui = {
       homeEntry: "趋势追踪 →",
       resourcesEntry: "趋势追踪:兴起与退潮 →",
     },
+    /** 设计配方层(/recipes/ 与 /en/recipes/;蓝图 V2):组合既有条目的配方页 */
+    recipes: {
+      navLabel: "设计配方",
+      title: "设计配方",
+      intro:
+        "把既有条目组合成完整方案的配方层:每份配方声明它组合哪些条目、为何这样组合(引用 16 号组合配方调研),并给出一键复刻的组合式 Prompt(目标 → 逐组件参数快照 → 逐组件验收要点)。以注册表数据为准(src/data/recipes.ts),逐份填充。",
+      countLabel: "份配方",
+      entryCta: "进入配方 →",
+      combinesLabel: "组合条目",
+      combinesCountSuffix: "个条目",
+      rationaleTitle: "组合依据",
+      promptTitle: "组合式复刻 Prompt",
+      draftBadge: "撰写中",
+      homeEntry: "设计配方 →",
+    },
     /** 404 页(zh 单页;设计语言内,清单 missing-404-page) */
     notFound: {
       title: "页面未找到",
@@ -127,6 +149,12 @@ export const ui = {
       entriesCount: "entries",
       stats: { entries: "Entries", categories: "Categories", tunable: "Fully tunable" },
       openEntry: "Open entry →",
+      /* vd-03:跨行 bento 格的分类 tagline(与 zh 同位;术语对应分类名) */
+      bentoNote: {
+        styles: "A lineage from Swiss Style to neo-brutalism",
+        materials: "Recipes of glass, grain and light",
+        motion: "Springs, easings and scroll-driven motion",
+      },
     },
     list: {
       filterSystem: "Source system",
@@ -166,7 +194,7 @@ export const ui = {
       /** Hint chip for the ←/→ entry keyboard navigation (in the entry pager; checklist entry-keyboard-nav) */
       pagerKbd: "Arrow keys",
       categories: { styles: "Styles", materials: "Materials", motion: "Motion", color: "Color", type: "Typography", layout: "Layout", components: "Components", icons: "Icons", dataviz: "Data Viz", principles: "Principles" },
-      subgroups: { basic: "Basic", form: "Form", feedback: "Feedback", data: "Data", navigation: "Navigation", other: "Other" },
+      subgroups: { basic: "Basic", form: "Form", feedback: "Feedback", data: "Data", navigation: "Navigation", other: "Other", ai: "AI Interfaces" },
     },
     footer: {
       /* dd-10: previous note ("Demo code MIT · Text CC BY-NC 4.0 · …") duplicated the
@@ -216,6 +244,21 @@ export const ui = {
       sourceLabel: "Source",
       homeEntry: "Design trends →",
       resourcesEntry: "Trend tracker: rising & cooling →",
+    },
+    /** Design recipes layer (/recipes/ and /en/recipes/; blueprint V2): compositions of existing entries */
+    recipes: {
+      navLabel: "Recipes",
+      title: "Design recipes",
+      intro:
+        "The recipes layer: ready-made compositions of existing entries — each recipe declares which entries it combines and why (citing the research dossier 16 on composition recipes), plus a one-click composite replication prompt (goal → per-component parameter snapshots → per-component acceptance criteria). Data-driven from the registry (src/data/recipes.ts), filled in batch by batch.",
+      countLabel: "recipes",
+      entryCta: "Open recipe →",
+      combinesLabel: "Combines",
+      combinesCountSuffix: "entries",
+      rationaleTitle: "Why these combine",
+      promptTitle: "Composite replication prompt",
+      draftBadge: "In writing",
+      homeEntry: "Design recipes →",
     },
     /** 404 page (zh-only page; kept in the site design language, checklist missing-404-page) */
     notFound: {

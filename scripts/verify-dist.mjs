@@ -39,8 +39,10 @@ const EXPECTED = {
   layout: ["container-queries", "auto-fit-minmax", "subgrid", "position-sticky", "safe-area", "grid-lanes", "masonry-columns", "holy-grail", "anchor-positioning", "split-view", "aspect-ratio", "responsive-images", "logical-properties", "writing-modes", "custom-scrollbar", "grid-math"],
   // 第七分类 components:24 个 slug + 二批 6 条(cascader / collapse-panel / rate-score /
   // stepper / timeline / upload-states)+ 命令面板条目(command-palette,站点全站
-  // Ctrl+K 的组件本体)共 31 个(与 scripts/verify-entries.mjs 的 COMPONENT_SLUGS
-  // 同一清单,六子分组序 basic/form/feedback/data/navigation/other)——
+  // Ctrl+K 的组件本体)+ AI 界面子分组 6 条(ai-streaming-response / ai-generative-ui /
+  // ai-thinking-indicator / ai-suggestion-chips / ai-streaming-table / ai-answer-states)
+  // 共 37 个(与 scripts/verify-entries.mjs 的 COMPONENT_SLUGS 同一清单,
+  // 子分组序 basic/form/feedback/data/navigation/other/ai)——
   // 缺失检查并入常规逐条全检。
   components: [
     "button", "icon", "tag", "typography",
@@ -51,6 +53,8 @@ const EXPECTED = {
     "empty", "watermark",
     "cascader", "collapse-panel", "rate-score", "stepper", "timeline", "upload-states",
     "command-palette",
+    "ai-streaming-response", "ai-generative-ui", "ai-thinking-indicator",
+    "ai-suggestion-chips", "ai-streaming-table", "ai-answer-states",
   ],
   // 第八/第九分类 icons(图标体系,8+4=12 slug)与 dataviz(数据可视化,8+3+1=12 slug)——
   // icons 二批 b22(icon-font-vs-svg / icon-button / favicon-stack / icon-system-design)
@@ -176,6 +180,35 @@ for (const [cat, slugs] of Object.entries(EXPECTED)) {
     }
     checkPage(join(cat, slug, "index.html"), [asRenderedText(zhName), "复制复刻 Prompt", "继续深入"], `zh entry ${cat}/${slug}`);
     checkPage(join("en", cat, slug, "index.html"), [asRenderedText(enName), "Copy replication prompt", "Go deeper"], `en entry ${cat}/${slug}`);
+  }
+}
+
+// ── 配方页:列表页 ×2 + 配方详情页 ×2 ×N(清单 = out/recipes-manifest.json)──
+// 列表页标记 = 页面标题 + 计数单位(i18n dict.recipes,双语稳定文案);
+// 详情页 zh 标记 = nameZh、en = name(经 asRenderedText 转义后匹配,同条目页规则),
+// 另检「复制复刻 Prompt」/「Copy replication prompt」按钮文案逐字(与条目页同源)。
+{
+  let recipes = [];
+  try {
+    recipes = JSON.parse(readFileSync(join(root, "out", "recipes-manifest.json"), "utf8"));
+    if (!Array.isArray(recipes)) throw new Error("manifest is not an array");
+  } catch (e) {
+    contentFails.push(`recipes manifest unreadable [out/recipes-manifest.json]: ${e.message}`);
+  }
+  checkPage(join("recipes", "index.html"), ["设计配方", "份配方"], "zh recipes list");
+  checkPage(join("en", "recipes", "index.html"), ["Design recipes", "recipes"], "en recipes list");
+  for (const r of recipes) {
+    const id = r?.id ?? "?";
+    checkPage(
+      join("recipes", id, "index.html"),
+      [asRenderedText(r?.nameZh ?? id), "复制复刻 Prompt"],
+      `zh recipe ${id}`,
+    );
+    checkPage(
+      join("en", "recipes", id, "index.html"),
+      [asRenderedText(r?.name ?? id), "Copy replication prompt"],
+      `en recipe ${id}`,
+    );
   }
 }
 

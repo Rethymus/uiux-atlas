@@ -9,6 +9,8 @@ interface Props {
   href: string;
   /** 精选卡(首页 ★3 行):hover 启动 border-beam 流光(spec §6-10) */
   featured?: boolean;
+  /** vd-01:附加类(如孤卡横排变体 entry-card--wide),并入根元素 class:list */
+  class?: string;
   /** 过滤用 data 属性(FilterBar 客户端显隐卡片) */
   "data-slug"?: string;
   "data-system"?: string;
@@ -17,7 +19,7 @@ interface Props {
   style?: string;
 }
 
-const { entry, locale, href, featured = false, ...attrs } = Astro.props;
+const { entry, locale, href, featured = false, class: extraClass, ...attrs } = Astro.props;
 const { style: extraStyle = "", ...rest } = attrs;
 const system = SYSTEMS.find((s) => s.id === entry.system);
 const systemLabel = system ? (locale === "en" ? system.en : system.zh) : entry.system;
@@ -30,7 +32,7 @@ const viewTransitionName = `card-${entry.slug.replaceAll("/", "-")}`;
 
 {/* Card(spec §3):标题 --step-1/600 → tagline 两行截断 → meta Chip×2;reveal 为 §6-4 入场钩子 */}
 <a
-  class:list={["entry-card", "reveal", { "is-featured": featured }]}
+  class:list={["entry-card", "reveal", { "is-featured": featured }, extraClass]}
   href={href}
   style={`view-transition-name: ${viewTransitionName};${extraStyle ? ` ${extraStyle}` : ""}`}
   {...rest}

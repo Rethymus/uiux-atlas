@@ -1,0 +1,105 @@
+---
+import Base from "@/layouts/Base.astro";
+import { RECIPES, RECIPE_IDS, assertRecipesValid, isPublished } from "@/data/recipes";
+import { listEntryMetas } from "@/lib/metas";
+import { displayName } from "@/lib/displayName";
+import { t } from "@/i18n/ui";
+import { entryUrl, homeUrl, recipeUrl, recipesUrl, resourcesUrl } from "@/lib/urls";
+
+// 「设计配方」列表页(zh):组合既有条目的配方层;数据全部来自
+// src/data/recipes.ts(组合依据引自 out/design-study/16-composition-recipes.md)。
+// 撰写中占位配方渲染「撰写中」态卡(不可点击 → 无 hover,spec §3 Card 纪律)。
+const dict = t("zh");
+const recipes = dict.recipes;
+
+const metas = await listEntryMetas();
+
+/* 构建期守卫:combines slug 必须真实存在 + published/draft 与 RECIPE_IDS 一致 */
+assertRecipesValid(metas, [...RECIPE_IDS]);
+
+/** combines slug → 展示名(守卫已保证必命中) */
+const combineName = (category: string, slug: string): string => {
+  const m = metas.find((x) => x.slug === `${category}/${slug}`);
+  return m ? displayName(m, "zh") : slug;
+};
+
+const published = RECIPES.filter(isPublished);
+const drafts = RECIPES.filter((r) => !isPublished(r));
+---
+
+<Base locale="zh" title={recipes.title} description={recipes.intro} altUrl={recipesUrl("en")} activeNav="recipes">
+  <div class="resources-page">
+    {/* 返回可供性:「← 首页」;Base.astro 全站脚本对 [data-back] 接管
+        (同源历史 history.back(),直链原生 <a> 兜底回首页) */}
+    <p class="page-back">
+      <a class="back-link" href={homeUrl("zh")} data-back>
+        <span class="back-arrow" aria-hidden="true">←</span>
+        {dict.list.backHome}
+      </a>
+    </p>
+    {/* 页头:与资源/趋势页同一骨架(.list-head,--step-4 标题 + mono 计数;
+        无分类语境,::after 3px 短条取 :root 默认 --cat = --accent,spec §4.4-1 同法) */}
+    <header class="list-head">
+      <h1 class="list-title">{recipes.title}</h1>
+      <p class="list-count">
+        <span class="list-count-num">{RECIPES.length}</span> {recipes.countLabel}
+      </p>
+    </header>
+    <p class="res-intro">{recipes.intro}</p>
+
+    {/* 已发布配方卡:.entry-card 基类 hover 微交互(spec §3 Card);article 结构 +
+        标题「拉伸链接」(卡级可点),组合条目 chips 独立成链(条目页,entryUrl=withBase)
+        ——名称/tagline/chips 全部来自注册表 */}
+    <div class="entry-grid">
+      {
+        published.map((r, i) => (
+          <article class="entry-card recipe-card reveal" style={`--i: ${i};`}>
+            <a class="entry-name recipe-card-link" href={recipeUrl("zh", r.id)}>
+              {r.nameZh}
+            </a>
+            <span class="entry-tagline">{r.tagline.zh}</span>
+            <span class="recipe-chips">
+              {r.combines.map((c) => (
+                <a class="chip" href={entryUrl("zh", `${c.category}/${c.slug}`)}>
+                  {combineName(c.category, c.slug)}
+                </a>
+              ))}
+            </span>
+            <span class="recipe-cta">
+              {recipes.entryCta}
+              <span class="recipe-cta-arrow" aria-hidden="true">
+                →
+              </span>
+            </span>
+          </article>
+        ))
+      }
+      {/* 撰写中占位卡:以注册表数据为准;不可点击 → 无 hover 态(复用趋势卡
+          基类 .trend-card = 非点击卡工艺 surface+border+radius-l,无 hover 变体);
+          组合 chips 同样独立成链指向条目页 */}
+      {
+        drafts.map((r, i) => (
+          <article class="trend-card recipe-draft reveal" style={`--i: ${published.length + i};`}>
+            <p class="recipe-draft-row">
+              <span class="recipe-draft-badge">{recipes.draftBadge}</span>
+            </p>
+            <h3 class="trend-title">{r.nameZh}</h3>
+            <p class="trend-summary">{r.tagline.zh}</p>
+            <p class="recipe-chips">
+              {r.combines.map((c) => (
+                <a class="chip" href={entryUrl("zh", `${c.category}/${c.slug}`)}>
+                  {combineName(c.category, c.slug)}
+                </a>
+              ))}
+            </p>
+          </article>
+        ))
+      }
+    </div>
+
+    {/* 页尾互链:回流「授人以渔」资源页 */}
+    <p class="home-res-link">
+      <a href={resourcesUrl("zh")}>{dict.resources.homeEntry}</a>
+    </p>
+  </div>
+</Base>

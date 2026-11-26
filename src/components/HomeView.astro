@@ -6,7 +6,7 @@ import { getEntry } from "astro:content";
 import { CATEGORIES } from "@/lib/types";
 import type { CategoryId, EntryMeta, EntrySchema, Locale } from "@/lib/types";
 import { t } from "@/i18n/ui";
-import { categoryUrl, entryUrl, homeUrl, resourcesUrl, trendsUrl } from "@/lib/urls";
+import { categoryUrl, entryUrl, homeUrl, recipesUrl, resourcesUrl, trendsUrl } from "@/lib/urls";
 
 interface Props {
   locale: Locale;
@@ -96,6 +96,15 @@ const glassEntryUrl = entryUrl(locale, "styles/glassmorphism");
               </span>
               <span>{home.entriesCount}</span>
             </span>
+            {
+              /* vd-03(视觉评审·桌面深浅):tall 格(styles/materials/motion,格高
+                296px)名称计数与底部预览之间余 ~60px 纯空带——中部补一行 12px
+                分类 tagline(复用 .bento-note 档)消费空带并增加信息量;
+                仅三个跨行格渲染,≤899 档由 global.css 折叠(单行格无空带) */
+              (c.id === "styles" || c.id === "materials" || c.id === "motion") && (
+                <span class="bento-note">{home.bentoNote[c.id]}</span>
+              )
+            }
             <span class="bento-preview" aria-hidden="true">
               {c.id === "motion" ? (
                 <span class="bp bp-motion">
@@ -144,9 +153,11 @@ const glassEntryUrl = entryUrl(locale, "styles/glassmorphism");
   </div>
 
   {/* ── 授人以渔入口:一行导流到资源页(规范/组件库/工具/画廊);
-       旁列「趋势追踪」入口(不入导航,spec 克制:两个静态入口行) ── */}
+       同行并列「趋势追踪」与「设计配方」入口(spec 克制:静态入口行,
+       flex 换行兜底) ── */}
   <p class="home-res-link">
     <a href={resourcesUrl(locale)}>{dict.resources.homeEntry}</a>
     <a href={trendsUrl(locale)}>{dict.trends.homeEntry}</a>
+    <a href={recipesUrl(locale)}>{dict.recipes.homeEntry}</a>
   </p>
 </Base>

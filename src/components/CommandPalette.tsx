@@ -297,12 +297,20 @@ export function PalettePanel({
           >
             <span className="cmdk-opt-name">{primaryName(item, locale)}</span>
             <span className="cmdk-opt-sub">{secondaryName(item, locale)}</span>
-            <span className="cmdk-opt-cat">
-              <span
-                className="cmdk-opt-dot"
-                aria-hidden="true"
-                style={{ "--cat": `var(--cat-${item.category}, var(--accent))` } as React.CSSProperties}
-              />
+            <span
+              className="cmdk-opt-cat"
+              /* vd-09(视觉评审·桌面深浅):分类名文字与色点同色(var(--cat)),
+                 点+文字双编码——材质 cyan 与排版 indigo 色相差仅 ~37°,单靠 8px
+                 色点扫读不可靠;分类色作文本色的对比已在 §2.1 双主题实算达标
+                 (深 #3cd3fe 10.99:1 / 浅 #0b7491 4.60:1) */
+              style={
+                {
+                  "--cat": `var(--cat-${item.category}, var(--accent))`,
+                  color: "var(--cat)",
+                } as React.CSSProperties
+              }
+            >
+              <span className="cmdk-opt-dot" aria-hidden="true" />
               {categoryLabel(item.category, locale)}
             </span>
             <span className="cmdk-opt-stars" aria-hidden="true">

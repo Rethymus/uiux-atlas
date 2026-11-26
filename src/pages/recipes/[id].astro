@@ -1,0 +1,19 @@
+---
+import RecipesDetail from "@/components/recipes/RecipesDetail.astro";
+import { RECIPES, RECIPE_IDS, assertRecipesValid, isPublished } from "@/data/recipes";
+import { listEntryMetas } from "@/lib/metas";
+
+// 「设计配方」详情页(zh):/recipes/[id]/ —— getStaticPaths 只产出已发布配方
+// (撰写中占位无详情页;列表页卡片相应不可点击)。combines 守卫在
+// getStaticPaths 里跑(assertRecipesValid:slug 必须真实存在 + 状态一致性)。
+export async function getStaticPaths() {
+  const metas = await listEntryMetas();
+  assertRecipesValid(metas, [...RECIPE_IDS]);
+  return RECIPES.filter(isPublished).map((recipe) => ({
+    params: { id: recipe.id },
+    props: { recipe },
+  }));
+}
+---
+
+<RecipesDetail locale="zh" recipe={Astro.props.recipe} />

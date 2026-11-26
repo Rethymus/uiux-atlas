@@ -8,7 +8,7 @@
 
 [![在线站点](https://img.shields.io/badge/%E5%9C%A8%E7%BA%BF%E7%AB%99%E7%82%B9-rethymus.github.io%2Fuiux--atlas%2F-22c55e?logo=githubpages&logoColor=white)](https://rethymus.github.io/uiux-atlas/)
 [![astro](https://img.shields.io/badge/astro-%5E5.7-ff5d01?logo=astro&logoColor=white)](#-技术栈)
-[![条目 194 · 分类 10](https://img.shields.io/badge/%E6%9D%A1%E7%9B%AE-194%20%C2%B7%20%E5%88%86%E7%B1%BB%2010-3CD3FE)](#-项目是什么)
+[![条目 200 · 分类 10](https://img.shields.io/badge/%E6%9D%A1%E7%9B%AE-200%20%C2%B7%20%E5%88%86%E7%B1%BB%2010-3CD3FE)](#-项目是什么)
 [![license](https://img.shields.io/badge/license-MIT%20%C2%B7%20CC%20BY--NC%204.0-6db2ff)](#-许可)
 
 > 灵感与设计语言源自五路设计研究(Apple HIG / TDesign / 字节 Arco+Semi / 画廊趋势 / 可复用代码),完整取舍记录见 [docs/design-spec.md](docs/design-spec.md)。
@@ -29,7 +29,7 @@
 
 ## 📖 项目是什么
 
-uiux-atlas 把现代前端的 UI/UX 设计知识点拆成 **194 个条目 × 10 大分类**(styles 18 / materials 16 / motion 33 / color 20 / type 17 / layout 16 / components 31 / icons 12 / dataviz 12 / principles 19;参数化星级分布 3★ 116 / 2★ 77 / 1★ 1;总数 194 为 `node scripts/verify-entries.mjs` 本次实跑结果 `{"expected":194,"found":194,"problems":0}`,分项计数取自该脚本期望清单、星级分布逐条实扫各 `schema.json`),每条目都由四要素构成:**① 可交互实例**(React 岛屿 demo,视觉即改即见)、**② 代码拆解**(双语四段讲解:结构与 DOM / 样式与参数 / 动效与交互 / 参数敏感度)、**③ 参数实时调节**(面板由条目 `schema.json` 自动生成控件,改动即时注入)、**④ 一键复刻 Prompt**(把当前参数快照浓缩成结构化 prompt,「复制复刻 Prompt」一键复制给任意 AI agent)。
+uiux-atlas 把现代前端的 UI/UX 设计知识点拆成 **200 个条目 × 10 大分类**(styles 18 / materials 16 / motion 33 / color 20 / type 17 / layout 16 / components 37(其中 AI 界面子分组 6 条,`subgroup="ai"` 为第七子分组值)/ icons 12 / dataviz 12 / principles 19;参数化星级分布 3★ 122 / 2★ 77 / 1★ 1;总数 200 为 `node scripts/verify-entries.mjs` 本次实跑结果 `{"expected":200,"found":200,"problems":0}`,分项计数取自该脚本期望清单、星级分布逐条实扫各 `schema.json`),每条目都由四要素构成:**① 可交互实例**(React 岛屿 demo,视觉即改即见)、**② 代码拆解**(双语四段讲解:结构与 DOM / 样式与参数 / 动效与交互 / 参数敏感度)、**③ 参数实时调节**(面板由条目 `schema.json` 自动生成控件,改动即时注入)、**④ 一键复刻 Prompt**(把当前参数快照浓缩成结构化 prompt,「复制复刻 Prompt」一键复制给任意 AI agent)。
 
 条目数据模型是三件套,放在 `src/content/entries/{category}/{slug}/` 下:
 
@@ -41,7 +41,7 @@ uiux-atlas 把现代前端的 UI/UX 设计知识点拆成 **194 个条目 × 10 
 
 ## 📸 效果演示
 
-**以下九张均为真实运行画面,非设计稿**:全部于 2026-11-23 按发布前的最终状态(当时全集 186 条目、10 分类,带页头搜索钮与返回钮)重拍,来源是本地 `pnpm run build` 产物的预览(部署子路径 `/uiux-atlas/` 下)。表中「在线地址」即线上站点的对应页面,可直接打开对照;本地复现:`pnpm dev` 后访问 `http://localhost:4321/uiux-atlas/…`——把在线地址里的 `https://rethymus.github.io` 换成 `http://localhost:4321`,即是同一页面。注:截图定格后公式与算法域 8 条才入库(全集 186 → 194,2026-11-24),九个页面的页面形态不受影响,仅各分类计数以当前构建为准;截图未重拍。
+**以下九张均为真实运行画面,非设计稿**:全部于 2026-11-23 按发布前的最终状态(当时全集 186 条目、10 分类,带页头搜索钮与返回钮)重拍,来源是本地 `pnpm run build` 产物的预览(部署子路径 `/uiux-atlas/` 下)。表中「在线地址」即线上站点的对应页面,可直接打开对照;本地复现:`pnpm dev` 后访问 `http://localhost:4321/uiux-atlas/…`——把在线地址里的 `https://rethymus.github.io` 换成 `http://localhost:4321`,即是同一页面。注:截图定格后公式与算法域 8 条(186 → 194,2026-11-24)与 AI 界面子分组 6 条、设计配方层 `/recipes/`(194 → 200,公式批之后入库)才落地,九个页面的页面形态不受影响,仅各分类计数以当前构建为准;截图未重拍。
 
 | 主题 | 页面 | 截图 | 在线地址 |
 |---|---|---|---|
@@ -59,23 +59,24 @@ uiux-atlas 把现代前端的 UI/UX 设计知识点拆成 **194 个条目 × 10 
 
 | 功能 | 状态 | 说明 |
 |---|---|---|
-| 十分类 194 条目双语站点 | ✅ | 194 条目 × 中英双语 = 388 篇 MDX 正文;双语三层路由(zh 无前缀,en 在 `/en/`)+ 资源页、趋势页,`astro build` 产出 415 页(本次实测 37.98s;verify-dist 门禁覆盖其中 414 页,另 1 页为 404 错误页)。**条目/MDX 规模以本行 + `verify-entries` 门禁实测为权威口径**(本次实跑 `{"expected":194,"found":194,"problems":0}`);`docs/design-spec.md` 开头与附录的「43 条 × 86 MDX」为 MVP 时点遗留记录、历次升版未回填,不作为规模口径(见「设计体系」节说明) |
-| 公式与算法域(8 条,全部含零依赖 JS 实现) | ✅ | 全集 186 → 194 的 +8:`type/modular-scale-math`(模数倍率公式)/ `type/rhythm-formula`(行高韵律公式)/ `color/oklch-conversion`(OKLCH 转换公式)/ `principles/contrast-ratio-formula`(对比度比值公式)/ `layout/grid-math`(网格数学)/ `dataviz/scale-functions`(标度函数)/ `motion/spring-integrator`(弹簧积分器)/ `motion/easing-math`(缓动函数数学);每条 = 公式拆解 + 可调参数 + **零依赖 JS 参考实现**(demo 内联原生实现,不引第三方库);分域落点 type 15 → 17 / color 19 → 20 / layout 15 → 16 / motion 31 → 33 / dataviz 11 → 12 / principles 18 → 19,全部并入 `verify-entries` / `verify-dist` 强制缺失校验(本次实跑 `{"expected":194,"found":194,"problems":0}`、verify-dist `{"checked":414,"missing":0,"contentFails":0}`) |
+| 十分类 200 条目双语站点 | ✅ | 200 条目 × 中英双语 = 400 篇 MDX 正文;双语三层路由(zh 无前缀,en 在 `/en/`)+ 资源页、趋势页、配方页,`astro build` 产出 445 页(本次实测 34.33s;verify-dist 门禁覆盖其中 444 页,另 1 页为 404 错误页)。**条目/MDX 规模以本行 + `verify-entries` 门禁实测为权威口径**(本次实跑 `{"expected":200,"found":200,"problems":0}`);`docs/design-spec.md` 开头与附录的「43 条 × 86 MDX」为 MVP 时点遗留记录、历次升版未回填,不作为规模口径(见「设计体系」节说明) |
+| 公式与算法域(8 条,全部含零依赖 JS 实现) | ✅ | 全集 186 → 194 的 +8:`type/modular-scale-math`(模数倍率公式)/ `type/rhythm-formula`(行高韵律公式)/ `color/oklch-conversion`(OKLCH 转换公式)/ `principles/contrast-ratio-formula`(对比度比值公式)/ `layout/grid-math`(网格数学)/ `dataviz/scale-functions`(标度函数)/ `motion/spring-integrator`(弹簧积分器)/ `motion/easing-math`(缓动函数数学);每条 = 公式拆解 + 可调参数 + **零依赖 JS 参考实现**(demo 内联原生实现,不引第三方库);分域落点 type 15 → 17 / color 19 → 20 / layout 15 → 16 / motion 31 → 33 / dataviz 11 → 12 / principles 18 → 19,全部并入 `verify-entries` / `verify-dist` 强制缺失校验(本次实跑 `{"expected":200,"found":200,"problems":0}`、verify-dist `{"checked":444,"missing":0,"contentFails":0}`) |
+| 设计配方层(`/recipes/`,8 份,组合条目 + 复合复刻 Prompt) | ✅ | `/recipes/`(zh)与 `/en/recipes/`(en)列表页 + `/recipes/{id}/` 配方详情页 ×8 ×双语:把既有条目组合成完整方案的配方层,8 份 = `glass-card-pro`(玻璃卡片·完整版)/ `dashboard-tile`(仪表盘数据卡)/ `segmented-form-flow`(分段表单流)/ `command-surface`(命令面板方案)/ `media-hero`(媒体主视觉)/ `notification-stack`(通知堆叠)/ `onboarding-journey`(引导旅程)/ `analytics-table`(分析表格),全部 published、无 draft 占位。每份配方 = **组合条目 `combines`**(3–4 条既有条目;构建期守卫 slug 必须真实存在,写死死链直接构建失败,`src/pages/recipes/[id].astro` `assertRecipesValid`)+ **组合依据 `rationale`**(逐份注明调研小节出处,见 `src/data/recipes.ts` 头注与 `out/recipes-manifest.json`;16 号组合配方调研档案尚未入库,如实标注见「已知局限」)+ **复合复刻 Prompt**(目标 → 逐组件参数快照——参数默认值构建期直接读各条目 `schema.json`,序列化复用 `store.serializeParamValue` 与条目页导出同一形态 → 逐组件验收要点(`promptTemplate.acceptance` + 配方级 seeds);实现 `src/lib/recipePrompt.ts`,为 `prompt.ts` 的配方层兄弟实现、`prompt.ts` 零改动;详情页复制钮与条目页同源,「复制复刻 Prompt」/「Copy replication prompt」逐字文案由 verify-dist 逐页断言);demo 为 8 个配方级岛屿组件(`src/components/recipes/`,注册表存组件键、页面静态解析后挂岛,数据层不牵 React)。本次实测:build 产出配方页 18 页(`dist/recipes/`、`dist/en/recipes/`),verify-dist 逐页 0 缺失,`check:live --dist` 干跑 444 条全部可达(0.2s),`dist/llms.txt` 248 行含 `## recipes 设计配方 / Design recipes (8)` 节 |
 | 交互法则域(第十分类 `principles`,15 + 3 + 1 条) | ✅ | `fitts-law` / `hick-law` / `millers-law` / `jakobs-law` / `peak-end-rule` / `doherty-threshold`(交互节奏 <400ms)/ `teslers-law` / `gestalt-proximity` / `gestalt-similarity-closure` / `serial-position` / `von-restorff` / `apg-patterns`(W3C ARIA APG)/ `wcag-checklist` / `prefers-contrast` / `keyboard-navigation`;来源以 W3C(APG / WCAG 2.2)与 Laws of UX 为主,逐条见各 `schema.json` 的 `sources` 字段;verify-entries 本次实跑 principles 19/19;二批 +3(`aesthetic-usability` / `goal-gradient` / `pareto-principle`,调研 12§14)见「全量扩编九批」行,公式批 +1(`contrast-ratio-formula`)见「公式与算法域」行;分类色 token `--cat-principles` 已补(见「设计体系」要点 2 注,原缺注已销) |
-| 全量补全(97 → 142 条,九分类 → 十分类) | ✅ | 布局 +8(`anchor-positioning` / `subgrid` / `masonry-columns` / `grid-lanes` / `holy-grail` / `auto-fit-minmax` / `position-sticky` / `safe-area`)/ 排版 +6(`cjk-typography` / `text-wrap-balance` / `measure-line-length` / `wcag-text-spacing` / `font-display-strategy` / `drop-cap-initial`)/ 色彩与主题 +5(`p3-wide-gamut` / `semantic-token-layers` / `m3-tone-surfaces` / `color-psychology-ui` / `theme-transition`)/ 风格史 +3(`maximalism` / `classic-brutalism` / `spatial-ui`)/ 动效 +6(`m3-duration-tokens` / `easing-pairs` / `choreography` / `parallax` / `haptics-web` / `page-transitions`)/ dataviz +2(`dataviz-chart-selection` / `dataviz-color-ordering`),合计 45 条,与交互法则域 15 条共同收口全量;调研背书 `out/design-study/11-modern-completion.md`(「现代新概念补研(全量补全)」,2026-11-22,BCD 一手口径;§1 锚点定位 / §2 text-wrap balance / §4 瀑布流与 Grid Lanes / §5–§7 spatial-ui·经典粗野主义·极繁主义 / §8 主题切换过渡),其余条目逐条溯源各 `schema.json` `sources`;verify-entries 本次实跑 `{"expected":194,"found":194,"problems":0}`(全集口径,含本批与后续批次),build 本次实测 415 页 |
+| 全量补全(97 → 142 条,九分类 → 十分类) | ✅ | 布局 +8(`anchor-positioning` / `subgrid` / `masonry-columns` / `grid-lanes` / `holy-grail` / `auto-fit-minmax` / `position-sticky` / `safe-area`)/ 排版 +6(`cjk-typography` / `text-wrap-balance` / `measure-line-length` / `wcag-text-spacing` / `font-display-strategy` / `drop-cap-initial`)/ 色彩与主题 +5(`p3-wide-gamut` / `semantic-token-layers` / `m3-tone-surfaces` / `color-psychology-ui` / `theme-transition`)/ 风格史 +3(`maximalism` / `classic-brutalism` / `spatial-ui`)/ 动效 +6(`m3-duration-tokens` / `easing-pairs` / `choreography` / `parallax` / `haptics-web` / `page-transitions`)/ dataviz +2(`dataviz-chart-selection` / `dataviz-color-ordering`),合计 45 条,与交互法则域 15 条共同收口全量;调研背书 `out/design-study/11-modern-completion.md`(「现代新概念补研(全量补全)」,2026-11-22,BCD 一手口径;§1 锚点定位 / §2 text-wrap balance / §4 瀑布流与 Grid Lanes / §5–§7 spatial-ui·经典粗野主义·极繁主义 / §8 主题切换过渡),其余条目逐条溯源各 `schema.json` `sources`;verify-entries 本次实跑 `{"expected":200,"found":200,"problems":0}`(全集口径,含本批与后续批次),build 本次实测 445 页 |
 | Apple 材质层(参数化:中性色阶/采样模糊/叠色/内高光/细边框/焦点环统一参数) | ✅ | spec v2.6 §2.8:三档材质 token(`--mat-thin/regular/thick-*`:blur 12/20/28px × 叠色 tint α × 内高光 × 细边框 × 阴影,深浅两态)+ Apple 中性阶梯 `--ios-*`(systemGray 六阶等,官方值溯源 `out/design-study/09-apple-materials.md` §2)+ `.material` 工具类五面语义接入(站点 header / 过滤栏 / 参数面板 / 演示面板 / Prompt 导出框)+ 按压对 `--press-scale: 0.96` + 焦点环统一 `--focus-ring-*`(2px accent + offset 1px,apple.com 生产 CSS 逐字规格);落点 `src/styles/global.css`,`@supports` 门控回退,官方未公布量级如实标注;`check:contrast` 本次复跑 12/12 |
-| 微交互域(按压反馈对/卡槽弹簧/浮层入场/指数衰减 shake/Toast 弹簧/阻尼感/丝滑工艺/滚动溢出) | ✅ | motion 分类 11 → 19:新增 8 条工艺/行为条目 `press-feedback`(按压反馈对)/ `slot-spring`(卡槽弹簧)/ `overlay-entrance`(浮层入场)/ `shake-decay`(错误抖动·指数衰减)/ `toast-spring`(Toast 弹簧入场)/ `damping-craft`(阻尼感设计)/ `smooth-craft`(丝滑工艺)/ `scroll-overflow`(滚动溢出行为),均带参数契约与 `prefers-reduced-motion` 降级;同批 styles 域 7 → 15(8 个风格史条目),另升级两条既有条目(toast 弹簧参数化、liquid-glass 折射/morph 参数化,见路线图 V3);verify-entries 本次实跑 194/194(全集口径)、build 本次实测 415 页 |
-| 全量扩编九批(142 → 185 条,+43) | ✅ | 九批新条目,与既有全集并入同一 `verify-entries` / `verify-dist` 强制缺失校验:布局二批 b16 +6(`split-view` / `aspect-ratio` / `responsive-images` / `logical-properties` / `writing-modes` / `custom-scrollbar`)/ 排版二批 b17 +6(`tabular-numbers` / `baseline-grid` / `font-pairing` / `small-caps-features` / `vertical-rhythm` / `display-typography`)/ 色彩二批 b18 +5(`brand-color-system` / `dark-mode-patterns` / `status-color-system` / `color-functions` / `multi-theme-tokens`)/ 动效二批 b19 +6(`flip-technique` / `scroll-snap` / `magnetic-hover` / `kinetic-typography` / `progress-motion` / `handoff-curves`)/ 部件二批 +6(`cascader` / `collapse-panel` / `rate-score` / `stepper` / `timeline` / `upload-states`,components 24 → 30)/ 材质二批 b21 +4(`contact-shadows` / `specular-highlight` / `dimming-layer` / `depth-of-field`,materials 12 → 16)/ 图标二批 b22 +4(`icon-font-vs-svg` / `icon-button` / `favicon-stack` / `icon-system-design`,icons 8 → 12)/ dataviz 扩编 b23 +3(`small-multiples` / `chart-animation` / `chart-accessibility`,dataviz 8 → 11)/ principles 二批 b24 +3(`aesthetic-usability` / `goal-gradient` / `pareto-principle`,principles 15 → 18),合计 43 条;调研背书 `out/design-study/12-expansion.md`(「全量扩编所需新概念补研」,2026-11-22,MDN / web.dev / W3C(WAI-APG)/ Laws of UX / Ant Design 等一手抓取),43 条 `schema.json` `sources` 逐条 http(s)(verify-entries 逐条校验通过,本次实扫 43/43 无缺源);verify-entries 本次实跑 `{"expected":194,"found":194,"problems":0}`,build 本次实测 415 页(全集 194 = 九批 43 + command-palette 1 条,见下方命令面板行 + 公式与算法域 8 条,见上方公式域行) |
-| Ctrl+K 命令面板与站内搜索 | ✅ | 页头搜索钮或全局 Ctrl+K / Cmd+K 唤起全站命令浮层:对全部 194 条目做双语模糊搜索(子序列匹配,连击/词首加权;`matchMode=prefix` 前缀档为条目 demo 参数;本语种展示名 + 另一语种名 + `aliases` 全部参检),↑↓/Home/End 选择、Enter 直达条目页、Esc 关闭。`src/components/CommandPalette.tsx`(零第三方库):APG「Combobox with Listbox Popup」语义(`input[role=combobox]` + `aria-activedescendant` + `ul[role=listbox] > li[role=option]`,外层 `role=dialog` + `aria-modal`),focus trap、开面板锁 body 滚动并补偿滚动条宽度、关闭归还焦点给唤起者,Mac 显 ⌘K / 其余 Ctrl K(挂载后探测,避免水合不一致);数据 = `src/lib/paletteData.ts` 构建时 `getCollection("entries")` 注入 name/nameZh/aliases/category/star,`Base.astro` 全站单岛挂载(`client:load`)。**吃自己的狗粮**:面板本体即第 31 个部件条目 `components/command-palette`(3★;params `matchMode` / `maxResults` / `hotkeyDisplay`;sources 逐条 W3C ARIA APG,条目经 `PalettePanel` 复用同一实现)——条目计数 185 → 186 即由它带入,verify-entries 本次实跑 components 31/31;`dist/llms.txt` 本次实测 230 行,已收录该条目(components 节标 (31));verify-dist 每页检页头搜索钮标记 `data-palette-open`(本次实跑 414 页 0 缺失) |
+| 微交互域(按压反馈对/卡槽弹簧/浮层入场/指数衰减 shake/Toast 弹簧/阻尼感/丝滑工艺/滚动溢出) | ✅ | motion 分类 11 → 19:新增 8 条工艺/行为条目 `press-feedback`(按压反馈对)/ `slot-spring`(卡槽弹簧)/ `overlay-entrance`(浮层入场)/ `shake-decay`(错误抖动·指数衰减)/ `toast-spring`(Toast 弹簧入场)/ `damping-craft`(阻尼感设计)/ `smooth-craft`(丝滑工艺)/ `scroll-overflow`(滚动溢出行为),均带参数契约与 `prefers-reduced-motion` 降级;同批 styles 域 7 → 15(8 个风格史条目),另升级两条既有条目(toast 弹簧参数化、liquid-glass 折射/morph 参数化,见路线图 V3);verify-entries 本次实跑 200/200(全集口径)、build 本次实测 445 页 |
+| 全量扩编九批(142 → 185 条,+43) | ✅ | 九批新条目,与既有全集并入同一 `verify-entries` / `verify-dist` 强制缺失校验:布局二批 b16 +6(`split-view` / `aspect-ratio` / `responsive-images` / `logical-properties` / `writing-modes` / `custom-scrollbar`)/ 排版二批 b17 +6(`tabular-numbers` / `baseline-grid` / `font-pairing` / `small-caps-features` / `vertical-rhythm` / `display-typography`)/ 色彩二批 b18 +5(`brand-color-system` / `dark-mode-patterns` / `status-color-system` / `color-functions` / `multi-theme-tokens`)/ 动效二批 b19 +6(`flip-technique` / `scroll-snap` / `magnetic-hover` / `kinetic-typography` / `progress-motion` / `handoff-curves`)/ 部件二批 +6(`cascader` / `collapse-panel` / `rate-score` / `stepper` / `timeline` / `upload-states`,components 24 → 30)/ 材质二批 b21 +4(`contact-shadows` / `specular-highlight` / `dimming-layer` / `depth-of-field`,materials 12 → 16)/ 图标二批 b22 +4(`icon-font-vs-svg` / `icon-button` / `favicon-stack` / `icon-system-design`,icons 8 → 12)/ dataviz 扩编 b23 +3(`small-multiples` / `chart-animation` / `chart-accessibility`,dataviz 8 → 11)/ principles 二批 b24 +3(`aesthetic-usability` / `goal-gradient` / `pareto-principle`,principles 15 → 18),合计 43 条;调研背书 `out/design-study/12-expansion.md`(「全量扩编所需新概念补研」,2026-11-22,MDN / web.dev / W3C(WAI-APG)/ Laws of UX / Ant Design 等一手抓取),43 条 `schema.json` `sources` 逐条 http(s)(verify-entries 逐条校验通过,本次实扫 43/43 无缺源);verify-entries 本次实跑 `{"expected":200,"found":200,"problems":0}`,build 本次实测 445 页(全集 200 = 九批 43 + command-palette 1 条,见下方命令面板行 + 公式与算法域 8 条,见上方公式域行 + AI 界面子分组 6 条,见路线图「全量条目」行) |
+| Ctrl+K 命令面板与站内搜索 | ✅ | 页头搜索钮或全局 Ctrl+K / Cmd+K 唤起全站命令浮层:对全部 200 条目做双语模糊搜索(子序列匹配,连击/词首加权;`matchMode=prefix` 前缀档为条目 demo 参数;本语种展示名 + 另一语种名 + `aliases` 全部参检),↑↓/Home/End 选择、Enter 直达条目页、Esc 关闭。`src/components/CommandPalette.tsx`(零第三方库):APG「Combobox with Listbox Popup」语义(`input[role=combobox]` + `aria-activedescendant` + `ul[role=listbox] > li[role=option]`,外层 `role=dialog` + `aria-modal`),focus trap、开面板锁 body 滚动并补偿滚动条宽度、关闭归还焦点给唤起者,Mac 显 ⌘K / 其余 Ctrl K(挂载后探测,避免水合不一致);数据 = `src/lib/paletteData.ts` 构建时 `getCollection("entries")` 注入 name/nameZh/aliases/category/star,`Base.astro` 全站单岛挂载(`client:load`)。**吃自己的狗粮**:面板本体即第 31 个部件条目 `components/command-palette`(3★;params `matchMode` / `maxResults` / `hotkeyDisplay`;sources 逐条 W3C ARIA APG,条目经 `PalettePanel` 复用同一实现)——条目计数 185 → 186 即由它带入,verify-entries 本次实跑 components 37/37;`dist/llms.txt` 本次实测 248 行,已收录该条目(components 节标 (37));verify-dist 每页检页头搜索钮标记 `data-palette-open`(本次实跑 444 页 0 缺失) |
 | 返回与上下条分页 | ✅ | 条目页紧凑头「← {分类名}」显式返回链接(`src/components/EntryDetail.astro`:分类语义色 `--cat`、命中区 ≥44px):`src/layouts/Base.astro` 全站脚本对 `[data-back]` 接管点击——referrer 同源且 `history.length > 1` 时 `history.back()`(保留列表页滚动位置与过滤态),直链/外站/新标签走原生 href 兜底;另显式声明 `history.scrollRestoration = "auto"` 防回归(无 ClientRouter 的 MPA,列表页全高直出即正确)。条目页底部同分类「上一条 / 下一条」分页器(`EntryDetail.astro`,`getStaticPaths` 按分类列表同序计算;首/尾条目相应半格禁用;`aria-label` =「上一条/下一条:{显示名}」)。本次实测 `dist/styles/glassmorphism/index.html`:back-link `href="/styles/"`、`aria-label="上一条:极繁主义"` 与 `aria-label="下一条:孟菲斯设计"` 标记齐全 |
-| 键盘前后条导航(←/→ 方向键) | ✅ | 条目页 `←` / `→` 方向键在同分类「上一条/下一条」序列直达(`src/components/EntryDetail.astro:242-280` 页内脚本):与分页器同源——目标 href 直接读 `.entry-pager` 两格 `<a>`(`getStaticPaths` 同序,键盘跳转与点击分页器同一链接、同一顺序);分页器通栏附 `←/→` 快捷键提示 Chip(zh「方向键切换」/ en "Arrow keys",`src/i18n/ui.ts:55/:167` `pagerKbd`;样式 `src/styles/global.css:4237` `.pager-hint` / `.pager-kbd`,spec §3 Chip 静态无 hover,`aria-hidden` 不承载唯一语义、粗指针触屏隐藏)。门禁让位优先——修饰键按住、组件已 preventDefault 的按键、焦点在输入框/textarea/select/contenteditable(打字与滑杆调参优先)、焦点在 `[role="tablist"]`(四节 Tabs 方向键已占用)、命令面板模态(`[role="dialog"]`)打开时均不触发;触发时先写 `role="status"` 活跃区播报目标条目 aria-label(「上一条/下一条:条目名」,`EntryDetail.astro:205`)再原生跳转,无自定义过渡动画。本次实测 `dist/styles/glassmorphism/index.html` 落盘 kbd 提示 Chip、sr-only status 区与内联方向键脚本(含全部门禁分支);全集 388 个条目页(zh 194 + en 194)逐页含此标记;条目计数不变(`verify-entries` 本次实跑 `{"expected":194,"found":194,"problems":0}`) |
+| 键盘前后条导航(←/→ 方向键) | ✅ | 条目页 `←` / `→` 方向键在同分类「上一条/下一条」序列直达(`src/components/EntryDetail.astro:242-280` 页内脚本):与分页器同源——目标 href 直接读 `.entry-pager` 两格 `<a>`(`getStaticPaths` 同序,键盘跳转与点击分页器同一链接、同一顺序);分页器通栏附 `←/→` 快捷键提示 Chip(zh「方向键切换」/ en "Arrow keys",`src/i18n/ui.ts:55/:167` `pagerKbd`;样式 `src/styles/global.css:4237` `.pager-hint` / `.pager-kbd`,spec §3 Chip 静态无 hover,`aria-hidden` 不承载唯一语义、粗指针触屏隐藏)。门禁让位优先——修饰键按住、组件已 preventDefault 的按键、焦点在输入框/textarea/select/contenteditable(打字与滑杆调参优先)、焦点在 `[role="tablist"]`(四节 Tabs 方向键已占用)、命令面板模态(`[role="dialog"]`)打开时均不触发;触发时先写 `role="status"` 活跃区播报目标条目 aria-label(「上一条/下一条:条目名」,`EntryDetail.astro:205`)再原生跳转,无自定义过渡动画。本次实测 `dist/styles/glassmorphism/index.html` 落盘 kbd 提示 Chip、sr-only status 区与内联方向键脚本(含全部门禁分支);全集 400 个条目页(zh 200 + en 200)逐页含此标记;条目计数不变(`verify-entries` 本次实跑 `{"expected":200,"found":200,"problems":0}`) |
 | 调色盘预设 | ✅ | color 型参数(含 shadow 逐层 color)控件底部一排预设色板 swatch(`src/components/ParamPanel.tsx` `colorPresets` + `SwatchRow`):色板两级来源——**schema 逐条目声明 `presets` 语义优先**(`src/lib/schema.ts` zod 显式收编该字段;本次实扫 4 条目声明:`styles/glassmorphism` 霜面 α 阶与深色玻璃 / `materials/dimming-layer` 25% scrim 阶 / `layout/custom-scrollbar` 滚槽 scrim / `styles/spatial-ui` shadow 取 spec §2.5 阶梯),**未声明时按该参数默认值程序化派生**(站点推导,如实标注:默认值明度 L∈0.05–0.95 → L 阶 −0.15/默认/+0.10;半透明(α∈(0,1))→ α 阶 ×0.5/默认/×2 封顶 1;纯黑纯白等派生无意义处如实为空;只动 L/α、不引入新色相,输出与参数 format 同形)。swatch 交互复用 `.enum-seg` 的 `aria-pressed` 选中语义、透明色以 checkerboard 井格衬底、`aria-label`/`title` = 预设色值串本身(读屏可读);样式落点 `src/styles/global.css`(`.swatch-row`,本次实跑随构建 CSS 下发);决策记录见 design-spec v2.6 §3 ①「预设色板」 |
 | 代码复制钮与 OG meta | ✅ | **①正文代码块复制**:`src/layouts/Base.astro` 客户端增强——为每个 Shiki 代码块(`.prose pre.astro-code`)右上角注入「复制代码 / Copy code」小钮:navigator.clipboard 优先、非安全上下文 `execCommand` 兜底(与 PromptExport.writeClipboard 同源),成功回执「已复制 ✓ / Copied ✓」+ 微脉冲,全站一个 `role="status"` 活跃区供读屏播报;注入幂等,无 JS 时代码照常可读、可手动选择。产物核验:复制钮脚本随 `dist/_astro/Base.astro_*_lang.*.js` 全站下发、`.code-copy` 样式在构建 CSS。**②OG / Twitter meta**:同文件全站注入 canonical + hreflang 双语互指(zh-CN / en / x-default=zh)+ og:site_name / type / title / description / url / image / locale(:alternate)+ twitter:card summary_large_image 全套;条目页 og:type=article;og:image 默认站点级分享图 `/photos/glass-alps.jpg`(public 既有素材)。本次实测 `dist/styles/glassmorphism/index.html` og:* / twitter:* / canonical / hreflang 全部落盘。绝对 URL 派生自 `astro.config.mjs` 的 `site` + `base`,已是真实域名:同一文件的 canonical 为 `https://rethymus.github.io/uiux-atlas/styles/glassmorphism/`,og:image 为 `https://rethymus.github.io/uiux-atlas/photos/glass-alps.jpg` |
 | 参数面板 | ✅ | 由条目 `schema.json` 的 params 契约自动生成控件:滑杆 / OKLCH 四轴 / 贝塞尔曲线编辑器 / 分段按钮 / 阴影逐层;附「复位官方默认」 |
 | 一键复刻 Prompt | ✅ | `store.exportSnapshot()` + `buildPrompt` 把参数快照浓缩为结构化 prompt;「复制复刻 Prompt」按钮一键复制。实弹测试:复刻代理仅凭 prompt 产出的 HTML 命中 **7/7** 关键参数(阈值 ≥5/7,`scripts/verify-prompt-test.mjs`;本次重跑 7/7) |
-| AI agent 通道(llms.txt + 条目 .md) | ✅ | `src/pages/llms.txt.ts` 静态端点:站点定位 + 十分类 + 全部条目清单(name / nameZh / URL / en 页 / md 链接);每条目另有 `/{分类}/{slug}/index.md` 纯文本版(`src/pages/[category]/[slug]/index.md.ts`)。本次实测 `dist/llms.txt` 落盘(230 行,含 `## principles 交互法则 / Principles (19)` 节与 `## components 前端部件 / Components (31)` 节)、`dist/styles/glassmorphism/index.md` 存在;清单里的所有站内地址都带部署子路径 `/uiux-atlas/`(如 `/uiux-atlas/styles/glassmorphism/` 与其 md 链接 `/uiux-atlas/styles/glassmorphism/index.md`) |
+| AI agent 通道(llms.txt + 条目 .md) | ✅ | `src/pages/llms.txt.ts` 静态端点:站点定位 + 十分类 + 全部条目清单(name / nameZh / URL / en 页 / md 链接);每条目另有 `/{分类}/{slug}/index.md` 纯文本版(`src/pages/[category]/[slug]/index.md.ts`)。本次实测 `dist/llms.txt` 落盘(248 行,含 `## principles 交互法则 / Principles (19)` 节、`## components 前端部件 / Components (37)` 节与 `## recipes 设计配方 / Design recipes (8)` 节)、`dist/styles/glassmorphism/index.md` 存在;清单里的所有站内地址都带部署子路径 `/uiux-atlas/`(如 `/uiux-atlas/styles/glassmorphism/` 与其 md 链接 `/uiux-atlas/styles/glassmorphism/index.md`) |
 | MCP server(四工具) | ✅ | `mcp/server.mjs`:零依赖 stdio JSON-RPC(协议依据 MCP spec 2025-03-26:initialize 握手含版本协商、tools/list / tools/call、JSON-RPC batch),只读各条目 `schema.json`;四工具 `search_entries` / `get_entry` / `build_prompt` / `list_categories`(build_prompt 的参数序列化与站内「复制复刻 Prompt」同源),Claude/Cursor 等 coding agent 以 `node mcp/server.mjs` 接入,接入配置(Claude Desktop / Cursor)见 [docs/mcp-setup.md](docs/mcp-setup.md)。门禁 `test:mcp`:initialize → tools/list → tools/call 序列共 12 条断言(含子路径适配新增的「`get_entry` 条目 URL 带部署子路径」),本次实测 12/12 通过(协商版本 2025-03-26) |
-| shadcn registry(31 件) | ✅ | 31 条「前端部件」demo 内联发布为 shadcn registry item + index(`public/registry/`,31 item + index.json 共 32 个文件;`pnpm run build` 后随 `dist/registry/` 静态发布,shadcn CLI/兼容客户端直接拉取);门禁 `verify:registry` 范围已同步到全部 components 条目(24 基础 + 二批 6 + 本轮 command-palette = 31),本次实跑 `{"expected":31,"items":31,"problems":0}`(含 command-palette.json 在册);用法见「部署 → Registry 用法(Agent 消费)」 |
+| shadcn registry(37 件) | ✅ | 37 条「前端部件」demo 内联发布为 shadcn registry item + index(`public/registry/`,37 item + index.json 共 38 个文件;`pnpm run build` 后随 `dist/registry/` 静态发布,shadcn CLI/兼容客户端直接拉取);范围 = 既有 31(24 基础 + 二批 6 + command-palette)+ AI 界面 6 = 37 条,本次实跑 `generate:registry` `{"items":37,"index":37}` → `verify:registry` `{"expected":37,"items":37,"problems":0}`;用法见「部署 → Registry 用法(Agent 消费)」 |
 | Open in v0 | ✅ | 条目页「在 v0 打开」次级按钮(`src/components/PromptExport.tsx`):把当前复刻 Prompt `encodeURIComponent` 进 `https://v0.dev/chat?q=…` 新窗口打开并自动预填。URL 方案来源:官方 URL 参数文档已下线(现行 v0.app/docs 与 vercel.com/docs/v0 均无 URL 参数文档),方案按 2026-11-21 curl 行为实测核验(307 跳转链 `v0.dev/chat → v0.app` 一路保留 `q`,终页 RSC payload 含预填 prompt),属**官方未背书、行为验证**方案,失效时回退「复制 Prompt + 打开 v0 首页」(证据链见该文件头注) |
 | 参数快照分享链接 | ✅ | `src/lib/shareLink.ts` 把当前参数快照序列化为 `#s=name=value&…` 追加到当前地址;「分享参数链接」按钮一键复制完整链接(`src/components/PromptExport.tsx`);打开链接时 `DemoStage` 挂载解析恢复——仅恢复 schema 中存在的参数,非法值过滤、数值按 min/max 收敛 |
 | 内嵌对比度校验组件 | ✅ | `src/components/ContrastChecker.tsx` 附加面板渲染于 color 分类两条目(`color/oklch-workflow` / `color/wcag-contrast`)的演示舞台内(`src/components/DemoStage.tsx`):前景/背景实时实算 WCAG 对比度比值(`src/lib/color.ts` `contrastRatio`,与 wcag-contrast 条目同一实现) |
@@ -83,7 +84,8 @@ uiux-atlas 把现代前端的 UI/UX 设计知识点拆成 **194 个条目 × 10 
 | 明暗双主题 | ✅ | 默认深色、浅色一等公民(语义层不变、值分主题);`localStorage("atlas-theme")` 持久化 + head 防闪烁脚本 + `theme-color` 双 meta;两套 token 对比度门禁 12/12 实算达标 |
 | 资源导航 | ✅ | `/resources/` 与 `/en/resources/`:30 条资源 × 五组(官方规范 / 组件库 / 交互与动效工具 / 灵感画廊 / 深学文档),全部真实 URL、整卡外链 |
 | 趋势追踪页 | ✅ | `/trends/` 与 `/en/trends/`(`src/pages/trends.astro` + `src/data/trends.ts`):2023–2026 设计趋势「兴起/退潮」时点快照,逐条提炼自 `out/research/03-visual-style-trends.md` §二并注明出处与口径(份额类数据标注「单一 AI 设计工具请求份额,非市场采用率」);`relatedEntries` 站内互链有构建期守卫,写死死链直接构建失败;本次实测 build 产出两页(`dist/trends/`、`dist/en/trends/`) |
-| 子路径部署适配 | ✅ | 站点作为 GitHub Pages 项目页发布在子路径 `/uiux-atlas/` 下(`astro.config.mjs`:`site: "https://rethymus.github.io"` + `base: "/uiux-atlas"`):所有站内地址经 `src/lib/urls.ts` 的 `withBase()` 生成,已覆盖页面链接、静态端点(llms.txt、条目 `index.md`、robots.txt、sitemap.xml)、页脚链接、11 个演示文件的照片路径、命令面板的运行时请求(`registry/palette.json`)、字体预载地址、404 页与 MDX 正文互链;门禁同步加锁——`verify-dist` 新增「产物内所有站内地址必须带部署子路径」断言(本次实跑 16246 处带 `/uiux-atlas/` 前缀,0 种取值漏网),`check-perf` 新增「照片地址带部署子路径」断言,`test:mcp` 新增「`get_entry` 条目 URL 带部署子路径」断言;`mcp/server.mjs` 与各校验脚本直接读取 `astro.config.mjs` 里的 `base`,换域名/子路径只需改这一处 |
+| 子路径部署适配 | ✅ | 站点作为 GitHub Pages 项目页发布在子路径 `/uiux-atlas/` 下(`astro.config.mjs`:`site: "https://rethymus.github.io"` + `base: "/uiux-atlas"`):所有站内地址经 `src/lib/urls.ts` 的 `withBase()` 生成,已覆盖页面链接、静态端点(llms.txt、条目 `index.md`、robots.txt、sitemap.xml)、页脚链接、11 个演示文件的照片路径、命令面板的运行时请求(`registry/palette.json`)、字体预载地址、404 页与 MDX 正文互链;门禁同步加锁——`verify-dist` 新增「产物内所有站内地址必须带部署子路径」断言(本次实跑 18340 处带 `/uiux-atlas/` 前缀,0 种取值漏网),`check-perf` 新增「照片地址带部署子路径」断言,`test:mcp` 新增「`get_entry` 条目 URL 带部署子路径」断言;`mcp/server.mjs` 与各校验脚本直接读取 `astro.config.mjs` 里的 `base`,换域名/子路径只需改这一处 |
+| 视觉回归门禁 check:visual | ✅ | dist 六张样页确定性截图与 `docs/visual-baseline/` 基线逐像素对比:浏览器用**系统已装 Microsoft Edge 的 headless 模式**(不下载任何浏览器二进制),1440×900@1x,确定性配方六项(统一隐藏滚动条 + 软件光栅、主题先于页面脚本预置、`prefers-reduced-motion` 冻结动效、`fonts.ready` + 固定 settle + 视口抖动全量重栅、node:http 本地伺服 dist、全新临时 profile,详见 `scripts/check-visual.mjs` 头注)——**同构建双跑逐字节 diff = 0 为基线落盘前置证明**(本次实跑双跑六张 sha256 全部一致),**变化像素占比 ≤ 0.1% 通过**;无浏览器环境设 `ATLAS_ALLOW_NO_BROWSER=1` 放行 SKIP(exit 0);详见「快速开始」命令表行 |
 | 本地一键发布到 gh-pages(不依赖 GitHub Actions) | ✅ | `pnpm run deploy`(`scripts/deploy-gh-pages.mjs`,零依赖:仅 node 内建模块 + git):构建 → 在临时 worktree 里做一次孤儿提交 → 强推到远端 `gh-pages` 分支 → 清理;自带 `.nojekyll`;工作区有未提交改动时拒绝发布,`--dry-run` 不推送,`--skip-build` 发布现成产物。部署不依赖托管方的 CI,从本地一条命令即可发布;在线站点 `https://rethymus.github.io/uiux-atlas/`,步骤见「部署」 |
 | 平台专有材质 | ⚠️ | Web 近似复现:`liquid-glass`(折射用 SVG `feDisplacementMap`)、`fluent-acrylic`(模糊半径未公布,blur 24px 为社区常见近似)、`swiftui-materials`(六档透明度/模糊为社区近似表,官方未公布数值)——条目内逐处标注 |
 | SwiftUI API 面 | ⚠️ | `swiftui-spring`、`swiftui-materials` 等条目为**对照演示**:Web 端呈现参数语义与趋势,换真机仍以系统渲染为准 |
@@ -97,7 +99,7 @@ uiux-atlas 把现代前端的 UI/UX 设计知识点拆成 **194 个条目 × 10 
 
 ### 非法输入行为契约
 
-条目数据不是"宽容输入":每个 `schema.json` 都过 `src/lib/schema.ts` 的 zod 契约(经 `src/content.config.ts` 挂进 Astro 内容集合),**任何字段不合规 → `astro build` 直接失败,不会静默忽略**。在此之外,`scripts/verify-entries.mjs` 再做一层独立机器复检(194 条期望清单、双语字段非空、`sources` 必须 http(s) URL、params 逐类型的 shape、`nameZh` 覆盖),任一 problem 即 `exit 1`。
+条目数据不是"宽容输入":每个 `schema.json` 都过 `src/lib/schema.ts` 的 zod 契约(经 `src/content.config.ts` 挂进 Astro 内容集合),**任何字段不合规 → `astro build` 直接失败,不会静默忽略**。在此之外,`scripts/verify-entries.mjs` 再做一层独立机器复检(200 条期望清单、双语字段非空、`sources` 必须 http(s) URL、params 逐类型的 shape、`nameZh` 覆盖、components 条目 subgroup ∈ 七值),任一 problem 即 `exit 1`。
 
 ## 🧰 技术栈
 
@@ -122,19 +124,22 @@ pnpm install                        # 安装依赖
 | 命令 | 作用 | 门禁(不达标 `exit 1`) |
 |---|---|---|
 | `pnpm dev` | 开发服务器(`http://localhost:4321/uiux-atlas/`,含 base 子路径) | — |
-| `pnpm run build` | 全站静态构建到 `dist/` | 内容集合 zod 校验,不合规条目构建失败;本次实测 415 页(37.98s) |
-| `pnpm run check`(`astro check`) | 类型检查 | 0 errors / 0 warnings 才过;本次实测 256 files,0/0 + 4 hint(既有 `document.execCommand` 弃用提示 ×2——PromptExport 与代码复制钮 `Base.astro` 的剪贴板兜底同法,降级方案兜底;`motion/parallax` 与 `icons/icon-button` demo 各一处未用局部变量,纯演示代码——均属已知可接受项,`astro check` exit 0) |
+| `pnpm run build` | 全站静态构建到 `dist/` | 内容集合 zod 校验,不合规条目构建失败;本次实测 445 页(34.33s) |
+| `pnpm run check`(`astro check`) | 类型检查 | 0 errors / 0 warnings 才过;本次实测 281 files,0/0 + 10 hint(`document.execCommand` 弃用 ×3——PromptExport、代码复制钮 `Base.astro` 与配方层 `RecipePromptExport` 的剪贴板兜底同法,降级方案兜底;未用局部变量/常量 ×5——既有 `motion/parallax`、`icons/icon-button` demo 各一(纯演示代码),配方 demo `DashboardTile` / `OnboardingJourney` 各一,`check-live` 的 `repoRoot` 一;React `FormEvent` 弃用 ×2——`NotificationStack` / `SegmentedFormFlow` 配方 demo——均属已知可接受项,`astro check` exit 0) |
 | `pnpm run check:contrast` | 双主题 WCAG 对比度门禁(`scripts/check-theme-contrast.mjs`) | 文本 ≥4.5:1、UI 组件 ≥3:1,共 12 组配对,任一不达标 `exit 1`;本次实测 12/12 达标 |
 | `pnpm run check:perf`(先 build) | dist 关键页面性能门禁(`scripts/check-perf.mjs`;零依赖,仅读产物) | 六关键页(中英 × 首页 / 分类页 styles / 条目页 styles/glassmorphism):HTML 字节预算 = 基线实测 ×1.1 上浮(如 zh 首页基线 36,655B → 预算 40,321B)、astro-island 数上限 = 基线逐页实测(首页/分类页 2、条目页 4,新增岛屿须有意并上调)、照片 img 全部 `loading="lazy"`、照片地址带部署子路径、head 内含 `@font-face` 打包 CSS 与 LCP 字体 preload;逐项打印明细,任一失败 `exit 1`;本次实测 6 页 36 项断言 0 失败 |
-| `pnpm run check:a11y`(先 build) | dist 全量 HTML 无障碍静态门禁(`scripts/check-a11y-static.mjs`;零依赖,仅读产物) | 四断言:img `alt` 覆盖 100%(装饰图 `alt=""` 计入)、图标钮(`<button>` 无可见文本)必须具名(aria-label/aria-labelledby/title)、每页恰一个 `h1`、`html lang` 在位非空;逐页打印违规明细,任一违规 `exit 1`;本次实测 415 页:2/2 alt、1040/1040 图标钮具名、415/415 恰一 h1、415/415 lang 在位,0 违规 |
-| `node scripts/verify-entries.mjs` | 条目完整性机器校验 | 194 条期望清单 + 结构/双语/来源 URL/参数 shape/`nameZh`,任一 problem `exit 1`;本次实测 `{"expected":194,"found":194,"problems":0}` |
-| `node scripts/verify-dist.mjs` | 构建产物核验(先 build) | 双语三层路由(10 分类 ×2 + 194 条目 ×2)+ 首页/资源页/趋势页共 414 页全产出、且含关键内容标记(含「复制复刻 Prompt」逐字文案、首页/分类页的页头搜索钮 `data-palette-open`、站内地址带部署子路径),missing/contentFails > 0 即 `exit 1`;本次实测 `{"checked":414,"missing":0,"contentFails":0}` |
+| `pnpm run check:a11y`(先 build) | dist 全量 HTML 无障碍静态门禁(`scripts/check-a11y-static.mjs`;零依赖,仅读产物) | 四断言:img `alt` 覆盖 100%(装饰图 `alt=""` 计入)、图标钮(`<button>` 无可见文本)必须具名(aria-label/aria-labelledby/title)、每页恰一个 `h1`、`html lang` 在位非空;逐页打印违规明细,任一违规 `exit 1`;本次实测 445 页:4/4 alt、1100/1100 图标钮具名、445/445 恰一 h1、445/445 lang 在位,0 违规 |
+| `pnpm run check:visual`(先 build) | dist 视觉回归门禁(`scripts/check-visual.mjs`;devDependencies 仅 `puppeteer-core` + `pngjs`,浏览器用**系统已装 Microsoft Edge 的 headless 模式**,不下载任何浏览器二进制) | 六张样页(首页 dark / light、styles/glassmorphism dark、motion 分类 dark、resources dark、trends dark,全部 zh)1440×900@1x 确定性截图(确定性配方六项:统一隐藏滚动条 + 软件光栅、主题经 `evaluateOnNewDocument` 先于页面脚本预置、`prefers-reduced-motion` 冻结动效、`fonts.ready` + 固定 settle + 视口抖动强制全量重栅、node:http 按 base 伺服 dist、全新临时 profile,详见脚本头注),与 `docs/visual-baseline/` 基线逐像素对比,**变化像素占比 ≤ 0.1% 通过**(`--threshold <百分比>` 可临时覆盖);主文档非 200 直接失败,绝不把错误页截成稳定基线;**基线仅可在「同构建连跑两次、第二次与第一次截图逐字节 diff = 0」证明成立后 `--update` 重建**(两目录 + 哈希对比验证)——本次实跑双跑六张截图 sha256 全部一致(diff = 0),基线对比 6/6 PASS(首页 dark / light 变化像素 742 / 723 = 0.057% / 0.056%,其余四页 0 像素,阈值 0.1%);Edge 缺失/启动失败默认 `exit 1` 并打印安装指引(非默认安装路径设 `ATLAS_EDGE_PATH`),无浏览器的 CI/沙盒环境设 **`ATLAS_ALLOW_NO_BROWSER=1` → 本门禁 SKIP(`exit 0`)**、其余门禁不受影响(本次实测放行路径 exit=0);`check:all` 末位运行 |
+| `node scripts/verify-entries.mjs` | 条目完整性机器校验 | 200 条期望清单 + 结构/双语/来源 URL/参数 shape/`nameZh`/subgroup 值域,任一 problem `exit 1`;本次实测 `{"expected":200,"found":200,"problems":0}` |
+| `node scripts/verify-dist.mjs` | 构建产物核验(先 build) | 双语三层路由(10 分类 ×2 + 200 条目 ×2)+ 首页/资源页/趋势页/配方页(配方列表 ×2 + 配方详情 ×2 ×8)共 444 页全产出、且含关键内容标记(条目页与配方详情页同检「复制复刻 Prompt」/「Copy replication prompt」逐字文案、首页/分类页的页头搜索钮 `data-palette-open`、站内地址带部署子路径),missing/contentFails > 0 即 `exit 1`;本次实测 `{"checked":444,"missing":0,"contentFails":0}` |
 | `node scripts/verify-prompt-test.mjs` | Prompt 复刻实弹测试 | 检查 `out/prompt-test/glassmorphism.html`(复刻代理仅凭导出 prompt 产出的页面)是否命中 7 项关键参数,阈值 ≥5/7,不足 `exit 1`;本次实测 7/7 |
-| `pnpm run generate:registry`(生成)→ `pnpm run verify:registry`(门禁) | shadcn registry 发布件:31 条「前端部件」demo 内联为 registry item JSON + index(JSON 数组),输出到 `public/registry/`(build 随 dist 发布;用法见「部署 → Registry 用法(Agent 消费)」) | 31 个 item JSON 可解析、`name`/`type`/`files[].path`/`content` 非空、无残留 `@/` import、index 与 item 数一致,任一不达标 `exit 1`;范围已同步全部 components 条目(`EXPECTED_COUNT = 31`),本次实测 `{"expected":31,"items":31,"problems":0}` |
+| `pnpm run generate:registry`(生成)→ `pnpm run verify:registry`(门禁) | shadcn registry 发布件:37 条「前端部件」demo 内联为 registry item JSON + index(JSON 数组),输出到 `public/registry/`(build 随 dist 发布;用法见「部署 → Registry 用法(Agent 消费)」) | 37 个 item JSON 可解析、`name`/`type`/`files[].path`/`content` 非空、无残留 `@/` import、index 与 item 数一致,任一不达标 `exit 1`;范围已同步全部 components 条目——既有 31 + AI 界面 6 = 37(`EXPECTED_COUNT = 37`),本次实测 `{"expected":37,"items":37,"problems":0}` |
 | `node scripts/test-mcp-server.mjs`(或 `pnpm run test:mcp`) | MCP server(stdio JSON-RPC)冒烟测试:spawn `mcp/server.mjs`,驱动 initialize → tools/list → tools/call 序列,供 Claude/Cursor 等 coding agent 检索图集 | 12 条断言:initialize 响应含 capabilities 与 serverInfo、协议版本回显 2025-03-26、tools/list 含四工具(search_entries / get_entry / build_prompt / list_categories)、get_entry(glassmorphism) 未报错且含「毛玻璃」、条目 URL 带部署子路径、build_prompt(参数覆盖 blur=30) 含 blur 30px;任一失败打印明细并 `exit 1`;本次实测 12/12 通过(接入配置见 [docs/mcp-setup.md](docs/mcp-setup.md)) |
-| `pnpm run check:live`(发布后) | 线上全量可达性巡检(`scripts/check-live.mjs`;零依赖,仅 node 内建;`--dist` 可对本地产物干跑) | 门禁:全量巡检线上可达性,sitemap 驱动——GET 线上 sitemap.xml 解析全部 `<loc>` 去重,并发 12 / 单条超时 10s / 失败重试 2 次逐条 GET:页面断言 200 且 HTML 非空(资源类 .jpg/.md/.txt 只断言 200),zh 条目页含「复制复刻 Prompt」、en 条目页含「Copy replication prompt」逐字文案;间歇 404 重试后转 200 记「传播延迟」不判失败,任一真失败 `exit 1`;本次实测线上 414 条:414 通过 / 0 失败 / 0 传播延迟(2026-11-24,16.0s) |
+| `pnpm run check:live`(发布后) | 线上全量可达性巡检(`scripts/check-live.mjs`;零依赖,仅 node 内建;`--dist <目录>` 可对本地产物干跑) | 门禁:全量巡检线上可达性,sitemap 驱动——GET sitemap.xml 解析全部 `<loc>` 去重,并发 12 / 单条超时 10s / 失败重试 2 次逐条 GET:页面断言 200 且 HTML 非空(资源类 .jpg/.md/.txt 只断言 200),zh 条目页含「复制复刻 Prompt」、en 条目页含「Copy replication prompt」逐字文案;间歇 404 重试后转 200 记「传播延迟」不判失败,任一真失败 `exit 1`;本次实测线上 414 条:414 通过 / 0 失败 / 0 传播延迟(2026-11-26,16.0s;线上部署仍为 194 条全集的上一发布版,200 条全集发布后线上条数随之增长),本地 `--dist dist` 干跑 444 条全部通过(0.2s,含 18 个配方页) |
 
-另有一次性脚本 `scripts/add-name-zh.mjs`(首批 43 条 schema 注入中文 `nameZh`,幂等可重跑,映射键与磁盘条目双向核对,任一不匹配 `exit 1`;后落地条目的 `nameZh` 随条目直接编写,194 条全覆盖由 verify-entries 把关)——日常开发无需运行,列入仅为完整性。
+另有一次性脚本 `scripts/add-name-zh.mjs`(首批 43 条 schema 注入中文 `nameZh`,幂等可重跑,映射键与磁盘条目双向核对,任一不匹配 `exit 1`;后落地条目的 `nameZh` 随条目直接编写,200 条全覆盖由 verify-entries 把关)——日常开发无需运行,列入仅为完整性。
+
+`pnpm dev` / `pnpm run preview` 均在部署子路径下伺服;配方层路由:`/recipes/`(zh)与 `/en/recipes/`(en)为**配方列表页**,`/recipes/{id}/` 为**配方详情页**(8 份,如本地 `http://localhost:4321/uiux-atlas/recipes/` 与 `http://localhost:4321/uiux-atlas/recipes/glass-card-pro/`;线上对应 `https://rethymus.github.io/uiux-atlas/recipes/`,发布后可达)。
 
 ## 🎨 设计体系
 
@@ -148,14 +153,14 @@ pnpm install                        # 安装依赖
 
 对比度全部实算锁值:深色四级文本对 bg 16.45 / 8.90 / 6.43 / 4.18:1,浅色 14.29 / 7.00 / 4.94 / 3.17:1(第四档为禁用/占位档,AA 豁免);由 `check:contrast` 门禁持续守护(12/12)。
 
-**全文见 [docs/design-spec.md](docs/design-spec.md)(v2.6.1)**——单一事实来源,**范围限定于设计决策**:token 全表(色彩/字阶/间距/圆角/阴影/动效)+ 材质层统一参数表(§2.8,v2.6 新增:三档材质 × 深浅两态 + 中性色阶 + 焦点环;v2.6.1 补 `--cat-principles` 十分类 accent 与布局优化修订)、**五张页面蓝图**(§4:首页 / 列表页 / 条目页 / 资源导航页 / 趋势追踪页,第五张为 v2.4 回填)、组件规范、19 条巧思清单、趋势取舍与移植清单、响应式矩阵、无障碍红线。**条目规模不在其 SSOT 范围内**,权威口径 = 本 README 的 **194 条目 × 388 篇 MDX**(`verify-entries` 门禁实测把关);design-spec 开头「43 个条目 × 86 个 MDX」与其附录验证记录、§4.1「六分类 bento」均为 MVP 时点(v1.0–v2.2)遗留表述,历次升版未回填(round5 报告已建议升版补齐),条目规模数字以本 README 为准。
+**全文见 [docs/design-spec.md](docs/design-spec.md)(v2.6.3)**——单一事实来源,**范围限定于设计决策**:token 全表(色彩/字阶/间距/圆角/阴影/动效)+ 材质层统一参数表(§2.8,v2.6 新增:三档材质 × 深浅两态 + 中性色阶 + 焦点环;v2.6.1 补 `--cat-principles` 十分类 accent,v2.6.2/v2.6.3 为视觉精修 R3/R4 布局修订)、**五张页面蓝图**(§4:首页 / 列表页 / 条目页 / 资源导航页 / 趋势追踪页,第五张为 v2.4 回填)、组件规范、19 条巧思清单、趋势取舍与移植清单、响应式矩阵、无障碍红线。**条目规模不在其 SSOT 范围内**,权威口径 = 本 README 的 **200 条目 × 400 篇 MDX**(`verify-entries` 门禁实测把关);design-spec 开头「43 个条目 × 86 个 MDX」与其附录验证记录、§4.1「六分类 bento」均为 MVP 时点(v1.0–v2.2)遗留表述,历次升版未回填(round5 报告已建议升版补齐),条目规模数字以本 README 为准。
 
 ## 📦 部署
 
 纯静态产物,`dist/` 即全部;无适配器、无服务端需求,Cloudflare Pages 或任意静态托管均可。一条命令:
 
 ```bash
-pnpm run build        # 产出 dist/(本次实测 415 页)
+pnpm run build        # 产出 dist/(本次实测 445 页)
 ```
 
 Cloudflare Pages 参考配置:构建命令 `pnpm run build`(仓库根),输出目录 `dist`。
@@ -177,16 +182,16 @@ pnpm run check:live             # 门禁:全量巡检线上可达性,sitemap 驱
 
 > MCP server(Claude Desktop / Cursor)接入配置、四工具一览与三分钟验证:**[docs/mcp-setup.md](docs/mcp-setup.md)**。
 
-31 条「前端部件」的 demo 另发布为 shadcn registry 格式,`pnpm run build` 后随 `dist/registry/` 静态发布,shadcn CLI/兼容客户端可直接拉取:
+37 条「前端部件」的 demo 另发布为 shadcn registry 格式,`pnpm run build` 后随 `dist/registry/` 静态发布,shadcn CLI/兼容客户端可直接拉取:
 
 - **索引**:`public/registry/index.json` —— JSON 数组,轻量条目(`name`/`type`/`title`/`description`/`files`/`meta`,不含 content);build 后位于 `dist/registry/index.json`。
-- **单件**:`public/registry/{slug}.json`(如 `button.json`,31 个,`type=registry:component`)——`files[].path` 保留源站路径 `src/content/entries/components/{slug}/demo/Demo.tsx` 作溯源,Demo.tsx 全文内联于 `files[].content`,`meta` 透传 `nameZh`/`star`/`subgroup`,`dependencies` 留空(react 由消费端按自身版本声明)。
+- **单件**:`public/registry/{slug}.json`(如 `button.json`,37 个,`type=registry:component`)——`files[].path` 保留源站路径 `src/content/entries/components/{slug}/demo/Demo.tsx` 作溯源,Demo.tsx 全文内联于 `files[].content`,`meta` 透传 `nameZh`/`star`/`subgroup`,`dependencies` 留空(react 由消费端按自身版本声明)。
 - **拉取**:`npx shadcn@latest add https://<host>/registry/button.json`,或自行 GET 该 URL 后解析 `files[].content`。
 - **诚实标注**:每件均为**教学演示件,非生产组件**——demo 原依赖的三个本站内部模块(`@/lib/store` 参数 store、`@/lib/types` 类型、`@/components/DemoStage` 演示舞台)在消费端不可用,生成器已把这三处 `@/` import 原位改写为「[registry 改写]」注释并注明替代方式(本地受控 state + 自有舞台容器);文件体内对应引用需按注释替换后才能编译运行。
 
 再生成与门禁:`pnpm run generate:registry` → `pnpm run verify:registry`(见上方命令表)。
 
-> 注:registry 范围已随 command-palette 条目落地同步到全部 31 条 components 条目(`scripts/verify-registry.mjs` `EXPECTED_COUNT = 31`),本次实跑 `{"expected":31,"items":31,"problems":0}`、`public/registry/` 32 个文件随 dist 发布;此前「24 件范围断言 exit 1」的旧口径作废。
+> 注:registry 范围已同步全部 37 条 components 条目——既有 31 条(24 基础 + 二批 6 + command-palette)+ AI 界面子分组 6 条(`scripts/verify-registry.mjs` `EXPECTED_COUNT = 37`,与 `generate-registry.mjs`、`verify-entries.mjs` 三口径同步),`public/registry/` 38 个文件随 dist 发布;本次实跑 `verify:registry` `{"expected":37,"items":37,"problems":0}`,此前「31 件范围」「AI 子分组未入册 exit 1」的旧口径作废。
 
 ## 📊 内容来源与口径
 
@@ -197,40 +202,41 @@ pnpm run check:live             # 门禁:全量巡检线上可达性,sitemap 驱
 | `out/research/01–09` | 九路调研:行业报告 / 官方设计规范 / 视觉风格趋势 / 动效与微交互 / 布局与排版 / 色彩与主题 / 组件与模式 / 开源仓库 / 实现技术 | 2026-11-20/21 调研时点;一手来源逐条记录 |
 | `out/design-study/01–05` | 五路设计研究:Apple HIG / TDesign / 字节 Arco+Semi / 画廊与趋势 / 可复用代码 | 汇成 `docs/design-spec.md` 的全部决策依据 |
 | `out/design-study/06–12` | 七份专项调研:06 Ant Design 组件 props 一手值(components 24 条,二批部分另见 12§15)/ 07 图标体系五套开源图标集(icons 8 条,二批部分另见 12§12)/ 08 数据可视化配色与图表基础(dataviz 域打底首批 6 条,扩编 3 条见 12§13)/ 09 Apple 材质一手实测(spec v2.6 依据,材质二批部分见 12§7/§8)/ 10 微交互代码八条(V3 motion 工艺条目,动效二批部分见 12§3–§6)/ 11 现代新概念补研·全量补全(§1 锚点定位 / §2 text-wrap balance / §4 瀑布流与 Grid Lanes / §5–§7 spatial-ui·经典粗野主义·极繁主义 / §8 主题切换过渡)/ 12 全量扩编所需新概念补研(§1 响应式图片 / §2 逻辑属性与书写模式 / §3 FLIP / §4 Scroll Snap / §5 磁吸交互 / §6 动态文字 / §7 接触阴影与镜面高光 / §8 压暗层与景深 / §9 tabular-numbers·基线网格·字体搭配 / §10 小型大写与垂直韵律 / §11 颜色函数族·状态色·多品牌主题 token / §12 图标体系 / §13 数据可视化 / §14 交互法则 / §15 组件规格六条——九批 43 条的主要背书) | 06–08 于 2026-11-21,09–12 于 2026-11-22;一手来源逐条记录 |
-| `out/mapping.json` | 逐条来源映射(batch / id / researchRef / note,指向调研报告具体章节) | 本次实扫 mapping.json 共 186 条记录、覆盖 194 条全集中的 186 条:首批 b0–b5 = 43 + components b6 六组 = 24 + V1/V3 批 b7 icons 8 / b7 dataviz 6 / b8 motion 8 / b8 styles 8 / b9 principles 15 = 45 + 全量补全 b10–b14 + b15 dataviz = 30 + 扩编九批 b16–b24 = 43 + b25-polish(command-palette)= 1,合计 186;未入 mapping 的 8 条 = 公式与算法域批(b25-math),来源逐条见各条目 `schema.json` 的 `sources` 字段 |
+| `out/mapping.json` | 逐条来源映射(batch / id / researchRef / note,指向调研报告具体章节) | 本次实扫 mapping.json 共 186 条记录、覆盖 200 条全集中的 186 条:首批 b0–b5 = 43 + components b6 六组 = 24 + V1/V3 批 b7 icons 8 / b7 dataviz 6 / b8 motion 8 / b8 styles 8 / b9 principles 15 = 45 + 全量补全 b10–b14 + b15 dataviz = 30 + 扩编九批 b16–b24 = 43 + b25-polish(command-palette)= 1,合计 186;未入 mapping 的 14 条 = 公式与算法域批 8 条(b25-math)+ AI 界面子分组 6 条,来源逐条见各条目 `schema.json` 的 `sources` 字段(AI 六条 sources 共 37 则,本次实扫为 8/5/9/4/4/7 则,全部 http(s),verify-entries 逐条校验通过) |
 | 官方数值入库规则 | 条目参数默认值只收**经官方页面核实**的数值 | 未经官方页核实的不入库;社区近似值必须在条目内显式标注(见顶部 WARNING) |
 
 ## ⚠️ 已知局限
 
-如实标注,与全部评审/开发报告口径一致:**报告已全部入库于本仓库 `out/`**(build / redesign / round2–12 共 13 份;round7 为 README 信任契约同步、round8 为 V3 材质层/微交互/风格域落地报告、round9 为全量补全(97 → 142)落地报告、round10 为全量扩编(142 → 185)+ 参数面板 v2.6 升级报告、round11 为四件打磨(返回与分页 / 调色盘 / Ctrl+K 命令面板 / OG·404·复制钮)报告、round12 为双审计(perf/a11y)修复与九项门禁落锁报告,均未推翻既有口径)。以下条目经 round4–12 复核仍逐条成立(round6 标注的 spec SSOT 缺口已由 design-spec v2.4 关闭);公式与算法域 8 条(2026-11-24 落地)为本 README 收尾轮的最新一批,其规模与门禁以本 README 实跑数字为准:
+如实标注,与全部评审/开发报告口径一致:**报告已全部入库于本仓库 `out/`**(build / redesign / round2–12 共 13 份;round7 为 README 信任契约同步、round8 为 V3 材质层/微交互/风格域落地报告、round9 为全量补全(97 → 142)落地报告、round10 为全量扩编(142 → 185)+ 参数面板 v2.6 升级报告、round11 为四件打磨(返回与分页 / 调色盘 / Ctrl+K 命令面板 / OG·404·复制钮)报告、round12 为双审计(perf/a11y)修复与九项门禁落锁报告,均未推翻既有口径)。以下条目经 round4–12 复核仍逐条成立(round6 标注的 spec SSOT 缺口已由 design-spec v2.4 关闭);公式与算法域 8 条(2026-11-24 落地)与 V6 批(AI 界面子分组 6 条 + 设计配方层 8 份 + `check:visual` 视觉回归门禁)为最新批次,其规模与门禁以本 README 实跑数字为准:
 
 > [!WARNING]
 > - **平台专有材质是 Web 近似**:Liquid Glass / Fluent Acrylic / SwiftUI 材质的官方未公布数值以社区近似呈现,条目内逐处标注;换真机以系统渲染为准。
-> - **来源 URL 可达性——「待复测」已清零,不再是未决项**:评审抽查 6 条目共 16 个来源 URL,已由 round5 报告(`out/round5-report.md` §三)实跑 `curl -sL -o /dev/null -w "%{http_code}" --max-time 20` 全量复测:**16/16 全部 200、unreachable 0**,早期「3/16 实测 + 13 条待复测」口径作废(round6 报告 §三曾沿用该旧口径,与本条冲突处以 round5 实测记录为准);门禁修复轮再按同命令复测 16 条,仍全部 200。残留口径:来源页内容随官方文档漂移,条目引用数值仍以调研时点(2026-11-20/21)记录为准;全量扩编九批 43 条的 `sources` 为调研 12 时点(2026-11-22)抓取、`components/command-palette` 的 `sources`(W3C ARIA APG 两则 + 条目自指 og:url 一则)与公式与算法域 8 条的 `sources` 均为各自编写时录入,verify-entries 仅校验 URL 形态,**后三者均未做可达性复测**。
-> - **性能与无障碍:构建产物已静态机检锁定,实机验收未测**:两条零依赖静态门禁(`scripts/check-perf.mjs` / `scripts/check-a11y-static.mjs`,仅 node 内建模块、只读 dist 产物、不联网)已把性能与无障碍红线机检化——`check:perf` 六关键页 36 项断言(HTML 字节预算 ×1.1 / astro-island 上限 / 照片 `loading="lazy"` / 照片地址带部署子路径 / head 字体 CSS 与 LCP preload)、`check:a11y` 全集 415 页四断言(img `alt` 100% 覆盖、图标钮具名、恰一 `h1`、`html lang` 在位),本次实跑双双全绿(逐项口径见「快速开始」命令表两行);但 Lighthouse/axe 实机扫描、360px 无横向滚动实测、`prefers-reduced-motion` 实机走查、主题切换 FOUC 录屏仍未执行——静态门禁只锁产物形态,不替代实机验收(design-spec 附录如实标注,round2 报告列为浏览器端留白)。
+> - **来源 URL 可达性——「待复测」已清零,不再是未决项**:评审抽查 6 条目共 16 个来源 URL,已由 round5 报告(`out/round5-report.md` §三)实跑 `curl -sL -o /dev/null -w "%{http_code}" --max-time 20` 全量复测:**16/16 全部 200、unreachable 0**,早期「3/16 实测 + 13 条待复测」口径作废(round6 报告 §三曾沿用该旧口径,与本条冲突处以 round5 实测记录为准);门禁修复轮再按同命令复测 16 条,仍全部 200。残留口径:来源页内容随官方文档漂移,条目引用数值仍以调研时点(2026-11-20/21)记录为准;全量扩编九批 43 条的 `sources` 为调研 12 时点(2026-11-22)抓取、`components/command-palette` 的 `sources`(W3C ARIA APG 两则 + 条目自指 og:url 一则)与公式与算法域 8 条、AI 界面子分组 6 条(共 37 则)的 `sources` 均为各自编写时录入,verify-entries 仅校验 URL 形态,**后四者均未做可达性复测**。
+> - **性能与无障碍:构建产物已静态机检锁定,实机验收未测**:两条零依赖静态门禁(`scripts/check-perf.mjs` / `scripts/check-a11y-static.mjs`,仅 node 内建模块、只读 dist 产物、不联网)已把性能与无障碍红线机检化——`check:perf` 六关键页 36 项断言(HTML 字节预算 ×1.1 / astro-island 上限 / 照片 `loading="lazy"` / 照片地址带部署子路径 / head 字体 CSS 与 LCP preload)、`check:a11y` 全集 445 页四断言(img `alt` 100% 覆盖、图标钮具名、恰一 `h1`、`html lang` 在位),本次实跑双双全绿(逐项口径见「快速开始」命令表两行);但 Lighthouse/axe 实机扫描、360px 无横向滚动实测、`prefers-reduced-motion` 实机走查、主题切换 FOUC 录屏仍未执行——静态门禁只锁产物形态,不替代实机验收(design-spec 附录如实标注,round2 报告列为浏览器端留白)。
 
 > [!NOTE]
 > - **Shopify Polaris 组件级文档已迁移**:调研未能取得组件一手内容,资源页该条目已如实标注「以站内通用参考页为准」(`src/data/resources.ts`)。
 > - **View Transitions 仅 Chromium 系完整支持**:跨文档视图过渡在 Firefox 等浏览器退回普通跳转,功能不破坏、无 morph。
 > - **趋势内容是时点快照**:全部条目与趋势判断基于 2026-11-20/21 调研时点,不做实时更新;脚手架已就位(refresh-trends.mjs),数据重抓仍需人工执行调研流程(见路线图)。
+> - **设计配方层的调研档案尚未入库**:8 份配方的 `rationale` 逐份引用「16 号组合配方调研」小节出处(`src/data/recipes.ts` 头注路径 `out/design-study/16-composition-recipes.md`,§7 配方 a–h / §8 签名巧思),该档案文件当前不在仓库(`out/design-study/` 现存 01–12;出处编号在 `recipes.ts` 与 `out/recipes-manifest.json` 逐份可核对,档案落盘入库后即可溯源全文)——本轮如实标注。
 
 > [!TIP]
 > 站点域名与子路径已定稿:`astro.config.mjs` 设 `site: "https://rethymus.github.io"` + `base: "/uiux-atlas"`,canonical / og:url / og:image / hreflang / robots.txt / sitemap.xml 的绝对 URL 全部派生自这一处(本次实测 `dist/styles/glassmorphism/index.html` 的 canonical 为 `https://rethymus.github.io/uiux-atlas/styles/glassmorphism/`、og:image 为 `https://rethymus.github.io/uiux-atlas/photos/glass-alps.jpg`);换域名/子路径只需改这一处并重新构建。
 
 ## 🗺 路线图
 
-按蓝图(`out/blueprint-v1.md` 四要素演进表与里程碑)规划。已完成项逐项打勾、与提交链一一对应:`11a5d2b`(MVP 43 条目)→ `f18fce6`(移动端过滤条修复)→ `85e4c45`/`83ece35`(V1:icons + dataviz 两域)→ `fa10bf9`(V2:agent 消费通道 + 趋势页)→ `3842635`(spec v2.4,关闭 round6 SSOT 缺口)→ `7bc672e`/`a170451`(spec v2.5 + 浅色主题现代化;后者同时将 6 张更新与 3 张新增截图入库)→ `d5e295a`(V3:Apple 材质层 spec v2.6 + styles 域扩至 15 + motion 域扩至 19 + toast / liquid-glass 两条既有条目升级)→ `1c130fe`(全量补全:新第十分类 principles 交互法则 15 条 + b10 布局 8 / b11 排版 6 / b12 色彩 5 / b13 风格史 3 / b14 动效 6 / dataviz 2,97 → 142)→ `6fac8e3`(V3 细节打磨与全量扩编:微交互域 / 风格域 / 材质层 / 部件二批 / 法则二批与 Ctrl+K 命令面板等收口,含 command-palette 第 186 条)→ `b1d268b`(性能与无障碍专项:双审计修复 + `check:perf` / `check:a11y` 回归落锁 + MCP 接入文档 + 趋势刷新脚手架)→ `7397052`(子路径部署适配 + 证据档案入库 + gh-pages 本地发布脚本)→ `baeb34e`(18 张视觉评审截图)→ 当前工作区(公式与算法域 8 条,186 → 194;本轮同步双语 README 与 MCP 接入文档);未完成项保持未勾选:
+按蓝图(`out/blueprint-v1.md` 四要素演进表与里程碑)规划。已完成项逐项打勾、与提交链一一对应:`11a5d2b`(MVP 43 条目)→ `f18fce6`(移动端过滤条修复)→ `85e4c45`/`83ece35`(V1:icons + dataviz 两域)→ `fa10bf9`(V2:agent 消费通道 + 趋势页)→ `3842635`(spec v2.4,关闭 round6 SSOT 缺口)→ `7bc672e`/`a170451`(spec v2.5 + 浅色主题现代化;后者同时将 6 张更新与 3 张新增截图入库)→ `d5e295a`(V3:Apple 材质层 spec v2.6 + styles 域扩至 15 + motion 域扩至 19 + toast / liquid-glass 两条既有条目升级)→ `1c130fe`(全量补全:新第十分类 principles 交互法则 15 条 + b10 布局 8 / b11 排版 6 / b12 色彩 5 / b13 风格史 3 / b14 动效 6 / dataviz 2,97 → 142)→ `6fac8e3`(V3 细节打磨与全量扩编:微交互域 / 风格域 / 材质层 / 部件二批 / 法则二批与 Ctrl+K 命令面板等收口,含 command-palette 第 186 条)→ `b1d268b`(性能与无障碍专项:双审计修复 + `check:perf` / `check:a11y` 回归落锁 + MCP 接入文档 + 趋势刷新脚手架)→ `7397052`(子路径部署适配 + 证据档案入库 + gh-pages 本地发布脚本)→ `baeb34e`(18 张视觉评审截图)→ 当前工作区(公式与算法域 8 条,186 → 194;V6:AI 界面子分组 6 条 + 设计配方层 `/recipes/` 8 份 + `check:visual` 视觉回归门禁,194 → 200;本轮同步双语 README);未完成项保持未勾选:
 
 **V1**
 
 - [ ] 代码拆解升级为四段教学叙事完整版(当前为「高亮代码 + 逐段注释」MVP 形态;`BreakdownTabs.tsx` 按 h2 分组为 tab)
-- [x] `llms.txt` 全站索引(供 AI agent 读结构化 spec)——已落地:另附每条目 `.md` 纯文本端点(`dist/llms.txt` 本次实测存在,230 行,含十分类清单)
+- [x] `llms.txt` 全站索引(供 AI agent 读结构化 spec)——已落地:另附每条目 `.md` 纯文本端点(`dist/llms.txt` 本次实测存在,248 行,含十分类清单与配方清单)
 - [x] 参数快照分享(URL hash / 分享链接)——已落地:`#s=` 分享链接,「分享参数链接」一键复制、打开即恢复
 
 **V2**
 
-- [x] MCP server——已落地:`mcp/server.mjs` 零依赖 stdio JSON-RPC(协议依据 MCP spec 2025-03-26),四工具 `search_entries` / `get_entry` / `build_prompt` / `list_categories`,门禁 `test:mcp` 本次实测 4/4(接入方式见「快速开始」命令表)
-- [x] shadcn registry 发布——已落地:`public/registry/`(index.json + 31 item,`generate:registry` 生成 / `verify:registry` 门禁,build 随 dist 发布;用法见「部署 → Registry 用法(Agent 消费)」)
+- [x] MCP server——已落地:`mcp/server.mjs` 零依赖 stdio JSON-RPC(协议依据 MCP spec 2025-03-26),四工具 `search_entries` / `get_entry` / `build_prompt` / `list_categories`,门禁 `test:mcp` 本次实测 12/12(接入方式见「快速开始」命令表)
+- [x] shadcn registry 发布——已落地:`public/registry/`(index.json + 37 item,`generate:registry` 生成 / `verify:registry` 门禁,build 随 dist 发布;用法见「部署 → Registry 用法(Agent 消费)」)
 - [x] "Open in v0"——已落地:条目页「在 v0 打开」,复刻 Prompt 经 `?q=` 新窗口预填;URL 方案无官方文档背书,按 2026-11-21 curl 行为实测核验(证据链见 `src/components/PromptExport.tsx` 头注)
 - [x] 趋势追踪页——已落地:`/trends/` 双语页(2023–2026 兴起/退潮时点快照,数据提炼自 `out/research/03-visual-style-trends.md` §二,文件 `src/data/trends.ts`)
 - [ ] MCP 真实客户端注册走查——当前仅有 `test:mcp` stdio 冒烟断言,尚未在 Claude/Cursor 等真实客户端完成注册与工具调用端到端走查
@@ -239,16 +245,16 @@ pnpm run check:live             # 门禁:全量巡检线上可达性,sitemap 驱
 **V3**
 
 - [x] Apple 材质层——已落地:spec v2.6 §2.8 材质层统一参数表(三档 mat-thin/regular/thick × 深浅两态:采样模糊/叠色/内高光/细边框/阴影)+ `--ios-*` 中性色阶 + `.material` 五面语义接入 + 按压对 + 焦点环统一,全部数值溯源 `out/design-study/09-apple-materials.md`;`check:contrast` 本次复跑 12/12
-- [x] 微交互域 8 条(motion 11 → 19)——已落地:`press-feedback` / `slot-spring` / `overlay-entrance` / `shake-decay` / `toast-spring` / `damping-craft` / `smooth-craft` / `scroll-overflow`,verify-entries 本次实跑 194/194(全集口径)
+- [x] 微交互域 8 条(motion 11 → 19)——已落地:`press-feedback` / `slot-spring` / `overlay-entrance` / `shake-decay` / `toast-spring` / `damping-craft` / `smooth-craft` / `scroll-overflow`,verify-entries 本次实跑 200/200(全集口径)
 - [x] 风格域扩至 15(styles 7 → 15)——已落地:8 个风格史条目 `flat-design` / `skeuomorphism` / `memphis-design` / `swiss-international` / `editorial-magazine` / `frutiger-aero` / `y2k-retro-futurism` / `holographic-chrome`
-- [x] 两条既有条目升级——已落地:`components/toast` 增 stiffness/damping 弹簧参数对(Motion 源码默认逐字核验)、`materials/liquid-glass` 增 refraction 位移与 morph(胶囊舱/展开面板)参数;toast 属 registry 发布件之一(当时 24 件口径下重跑通过;范围现已同步全集 31 件,本次实跑 `verify:registry` 31/31)
+- [x] 两条既有条目升级——已落地:`components/toast` 增 stiffness/damping 弹簧参数对(Motion 源码默认逐字核验)、`materials/liquid-glass` 增 refraction 位移与 morph(胶囊舱/展开面板)参数;toast 属 registry 发布件之一(当时 24 件口径下重跑通过;范围现已同步全集 37 件,重生成后实跑 `verify:registry` 37/37)
 
 **新内容域**
 
 - [x] 图标体系(8 条已落地 `icons` 分类;专项调研 `out/design-study/07-icons.md`)
 - [x] 数据可视化配色(8 条已落地 `dataviz` 分类:08 号专项调研打底首批 6 条,全量补全批新增 `dataviz-chart-selection` / `dataviz-color-ordering` 2 条;专项调研 `out/design-study/08-dataviz.md`)
-- [x] 全量条目——已落地:194 条 × 10 分类,verify-entries 期望清单即 194 条、本次实跑全部命中(`{"expected":194,"found":194,"problems":0}`);构成:第十分类 principles 交互法则 18(首批 15 + 二批 3)+ 全量补全批 b10 布局 8 / b11 排版 6 / b12 色彩 5 / b13 风格史 3 / b14 动效 6 / dataviz 2(97 → 142,`1c130fe`),再叠加扩编九批 布局 6 / 排版 6 / 色彩 5 / 动效 6 / 部件 6 / 材质 4 / 图标 4 / dataviz 3 / principles 3(142 → 185),然后 `components/command-palette` 1 条(185 → 186,站点全站命令面板的组件本体),最后公式与算法域 8 条(186 → 194:type 2 / color 1 / layout 1 / dataviz 1 / motion 2 / principles 1,见功能表「公式与算法域」行);调研背书 `out/design-study/11-modern-completion.md`(「现代新概念补研(全量补全)」)+ `out/design-study/12-expansion.md`(「全量扩编所需新概念补研」)+ 各条目 `schema.json` `sources` 逐条溯源。蓝图演进表「160 条全量」(M7–M12 里程碑)与本路线图旧表述「170 条」均为规划时点估算,落地全集以 verify-entries 期望清单 194 条为权威口径
-- [x] shadcn registry 范围同步(24 → 31,全部 components 条目入册)——已落地:`scripts/verify-registry.mjs` `EXPECTED_COUNT` 同步 31(24 基础 + 二批 6 + command-palette),发布件重生成(`public/registry/` 31 item + index.json 共 32 个文件,含 command-palette.json),本次实跑 `verify:registry` `{"expected":31,"items":31,"problems":0}`;此前「24 件断言 exit 1」旧口径作废
+- [x] 全量条目——已落地:200 条 × 10 分类,verify-entries 期望清单即 200 条、本次实跑全部命中(`{"expected":200,"found":200,"problems":0}`);构成:第十分类 principles 交互法则 18(首批 15 + 二批 3)+ 全量补全批 b10 布局 8 / b11 排版 6 / b12 色彩 5 / b13 风格史 3 / b14 动效 6 / dataviz 2(97 → 142,`1c130fe`),再叠加扩编九批 布局 6 / 排版 6 / 色彩 5 / 动效 6 / 部件 6 / 材质 4 / 图标 4 / dataviz 3 / principles 3(142 → 185),然后 `components/command-palette` 1 条(185 → 186,站点全站命令面板的组件本体),再公式与算法域 8 条(186 → 194:type 2 / color 1 / layout 1 / dataviz 1 / motion 2 / principles 1,见功能表「公式与算法域」行),最后 AI 界面子分组 6 条(194 → 200,components 31 → 37:`ai-streaming-response` / `ai-generative-ui` / `ai-thinking-indicator` / `ai-suggestion-chips` / `ai-streaming-table` / `ai-answer-states`,`subgroup="ai"` 为第七子分组值,全部 3★;sources 见「内容来源与口径」mapping 行);调研背书 `out/design-study/11-modern-completion.md`(「现代新概念补研(全量补全)」)+ `out/design-study/12-expansion.md`(「全量扩编所需新概念补研」)+ 各条目 `schema.json` `sources` 逐条溯源。蓝图演进表「160 条全量」(M7–M12 里程碑)与本路线图旧表述「170 条」均为规划时点估算,落地全集以 verify-entries 期望清单 200 条为权威口径
+- [x] shadcn registry 范围同步(24 → 31,全部 components 条目入册)——已落地:`scripts/verify-registry.mjs` `EXPECTED_COUNT` 同步 31(24 基础 + 二批 6 + command-palette),发布件重生成(`public/registry/` 31 item + index.json 共 32 个文件,含 command-palette.json),该轮实跑 `verify:registry` `{"expected":31,"items":31,"problems":0}`;此前「24 件断言 exit 1」旧口径作废。后随 AI 界面子分组 6 条入册扩至 37 件(`EXPECTED_COUNT = 37`,重生成后实跑 `{"expected":37,"items":37,"problems":0}`,见功能表 registry 行)
 - [ ] 趋势数据季度刷新自动化——脚手架已就位(`scripts/refresh-trends.mjs`:打印季度刷新操作手册 + `lastReviewed` >90 天 `exit 1` 提醒),数据重抓仍需人工执行调研流程(重跑 `out/research/03` 流程后替换 `src/data/trends.ts`,做法见功能表 ❌ 行)
 
 ## 🧱 项目结构
@@ -256,22 +262,25 @@ pnpm run check:live             # 门禁:全量巡检线上可达性,sitemap 驱
 ```
 uiux-atlas/
 ├── astro.config.mjs            # Astro 5 + React + MDX;i18n:zh 无前缀,en 在 /en/
-├── package.json                # scripts:dev / build / preview / check / check:contrast / check:perf / check:a11y / generate:registry / verify:registry / test:mcp
+├── package.json                # scripts:dev / build / preview / check / check:contrast / check:perf / check:layout / check:a11y / check:visual / check:live / check:all / generate:registry / verify:registry / test:mcp / deploy
 ├── tsconfig.json               # astro/tsconfigs/strict + react-jsx + @/* 路径别名
 ├── docs/
-│   ├── design-spec.md          # 设计语言规范 v2.6.1(单一事实来源;五张页面蓝图 + §2.8 材质层)
+│   ├── design-spec.md          # 设计语言规范 v2.6.3(单一事实来源;五张页面蓝图 + §2.8 材质层)
 │   ├── mcp-setup.md            # MCP server 接入指南(Claude Desktop / Cursor;配置片段 + 四工具表 + 三分钟验证 + FAQ)
-│   └── screenshots/            # 九张真实运行截图(2026-11-23,生产构建;audit/ 下另有 18 张视觉评审截图)
+│   ├── visual-baseline/        # check:visual 基线截图(六张样页 PNG;--update 重建,双跑 diff=0 证明后才可落盘)
+│   └── screenshots/            # 九张真实运行截图(2026-11-23,生产构建;audit/ 与 audit-r2/、audit-r3/ 下另有视觉评审截图)
 ├── out/                        # 证据档案(已入库,不进入 dist):调研 out/research/、设计研究 out/design-study/、
 │                               #   来源映射 out/mapping.json、评审报告 round2–12 与 build/redesign 报告、蓝图
 ├── scripts/                    # 校验脚本(用法见「快速开始」表格)
 │   ├── check-theme-contrast.mjs  # 双主题 WCAG 对比度门禁(支持 hex/rgb/oklch)
 │   ├── check-perf.mjs            # dist 关键页性能门禁(六页 36 断言:字节预算/岛屿上限/照片 lazy/子路径/字体 preload)
 │   ├── check-a11y-static.mjs     # dist 全量 HTML 无障碍静态门禁(四断言:alt/图标钮具名/恰一 h1/lang)
-│   ├── verify-entries.mjs        # 194 条期望清单 + 结构/双语/来源/参数 shape 校验
-│   ├── verify-dist.mjs           # 414 页产物核验 + 关键内容标记(含按钮逐字文案与子路径断言)
+│   ├── check-visual.mjs          # dist 视觉回归门禁(Edge headless 确定性截图 ×6 样页 + 基线对比;ATLAS_ALLOW_NO_BROWSER 放行)
+│   ├── check-live.mjs            # 线上全量可达性巡检(sitemap 驱动;--dist 对本地产物干跑)
+│   ├── verify-entries.mjs        # 200 条期望清单 + 结构/双语/来源/参数 shape/subgroup 校验
+│   ├── verify-dist.mjs           # 444 页产物核验 + 关键内容标记(条目页与配方页按钮逐字文案、子路径断言)
 │   ├── verify-prompt-test.mjs    # prompt 复刻实弹(7 项正则,阈值 ≥5/7)
-│   ├── generate-registry.mjs     # 31 条部件 demo → shadcn registry item + index(public/registry/)
+│   ├── generate-registry.mjs     # 37 条部件 demo → shadcn registry item + index(public/registry/)
 │   ├── verify-registry.mjs       # registry 发布件门禁(可解析/必填字段/index 数一致)
 │   ├── test-mcp-server.mjs       # MCP server 冒烟测试(initialize → tools/list → tools/call,12 断言)
 │   ├── deploy-gh-pages.mjs       # 本地一键发布(构建 → gh-pages 孤儿提交强推;--dry-run / --skip-build)
@@ -281,7 +290,7 @@ uiux-atlas/
 ├── mcp/
 │   └── server.mjs               # MCP server(零依赖 stdio JSON-RPC;四工具,见「快速开始」test:mcp 行)
 ├── public/photos/              # 条目照片素材(Unsplash,见致谢)
-├── public/registry/            # shadcn registry 发布件(index.json + 31 item;build 随 dist)
+├── public/registry/            # shadcn registry 发布件(index.json + 37 item;build 随 dist)
 └── src/
     ├── content.config.ts       # entries / entryBody 内容集合(zod 校验)
     ├── content/entries/{category}/{slug}/
@@ -298,18 +307,24 @@ uiux-atlas/
     │   ├── HeroGlassDemo.tsx   # 首页 hero live 迷你演示(复用 glassmorphism 条目)
     │   ├── BreakdownTabs.tsx   # MDX 四节的客户端 Tabs(渐进增强,无 JS 纵排)
     │   ├── FilterBar.tsx       # 列表页过滤(体系 × 星级,带计数)
+    │   ├── recipes/            # 配方层:8 个配方级 demo 岛屿(GlassCardPro…AnalyticsTable)
+    │   │                       #   + RecipePromptExport.tsx(复合复刻 Prompt 导出,「复制复刻 Prompt」同源)
+    │   │                       #   + RecipesDetail.astro(配方详情视图)
     │   ├── DemoHost.tsx / HomeView.astro / CategoryView.astro /
     │   │   EntryDetail.astro / EntryCard.astro / MetaAccordion.astro
     ├── data/resources.ts       # 30 条资源 × 五组(逐条真实 URL,来源注于文件头)
     ├── data/trends.ts          # 趋势追踪页数据(2023–2026 时点快照,提炼自 out/research/03 §二)
+    ├── data/recipes.ts         # 设计配方注册表(8 份:combines + rationale + promptSeeds;构建期守卫)
     ├── i18n/ui.ts              # 双语 UI 文案字典
     ├── layouts/Base.astro      # 站点骨架(导航 / 主题切换 / head 防闪烁脚本)
     ├── lib/                    # store.ts(参数 store)/ prompt.ts(buildPrompt)/
+    │   │                       #   recipePrompt.ts(配方组合式复刻 Prompt;prompt.ts 零改动)/
     │   │                       #   schema.ts(zod 契约)/ shareLink.ts(#s= 分享链接)/
     │   │                       #   paletteData.ts(命令面板条目索引,构建时注入)/
     │   │                       #   color.ts(WCAG 对比度实算)/ types.ts / metas.ts /
     │   │                       #   urls.ts / displayName.ts(中文显示名)
     ├── pages/                  # zh(/)与 en(/en/):index / [category] / [slug] / resources / trends
+    │   │                       #   + recipes.astro 与 recipes/[id].astro(配方列表 + 详情,双语)
     │   │                       #   + llms.txt.ts 与 [slug]/index.md.ts(agent 纯文本端点)
     │   │                       #   + 404.astro / robots.txt.ts / sitemap.xml.ts(SEO 与错误页)
     └── styles/global.css       # 全部主题 token 与类名(深浅两套,单文件)

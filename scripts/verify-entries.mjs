@@ -11,8 +11,11 @@ const entriesRoot = join(root, "src", "content", "entries");
 // 第七分类 components:24 个 slug(组件库分类学,六子分组)+ 二批 6 条
 // (cascader / collapse-panel / rate-score / stepper / timeline / upload-states)
 // + 命令面板条目(command-palette,站点全站 Ctrl+K 的组件本体,吃狗粮条目)共 31 条。
-// 31 条已全部落地,均在下方 EXPECTED 缺失强制校验内(与其他分类同规则);
-// 条目级检查照常逐条全检(额外要求 subgroup ∈ 六值;nameZh 非空为全条目通用检查)。
+// + AI 界面子分组 6 条(ai-streaming-response / ai-generative-ui / ai-thinking-indicator /
+// ai-suggestion-chips / ai-streaming-table / ai-answer-states,subgroup="ai" 为第七值,
+// 与 src/lib/types.ts SUBGROUPS、src/i18n/ui.ts subgroups 同清单)。
+// 37 条已全部落地,均在下方 EXPECTED 缺失强制校验内(与其他分类同规则);
+// 条目级检查照常逐条全检(额外要求 subgroup ∈ 七值;nameZh 非空为全条目通用检查)。
 const COMPONENT_SLUGS = [
   "button", "icon", "tag", "typography",
   "input", "select", "switch", "checkbox", "date-picker",
@@ -22,6 +25,8 @@ const COMPONENT_SLUGS = [
   "empty", "watermark",
   "cascader", "collapse-panel", "rate-score", "stepper", "timeline", "upload-states",
   "command-palette",
+  "ai-streaming-response", "ai-generative-ui", "ai-thinking-indicator",
+  "ai-suggestion-chips", "ai-streaming-table", "ai-answer-states",
 ];
 
 // 第八/第九分类 icons(图标体系)与 dataviz(数据可视化)。
@@ -134,7 +139,8 @@ const EXPECTED = {
   principles: PRINCIPLES_SLUGS,
 };
 
-const SUBGROUP_IDS = new Set(["basic", "form", "feedback", "data", "navigation", "other"]);
+// components 子分组 id:六子分组 + AI 界面子分组 ai(第七值;AI 批 6 条,调研 15)
+const SUBGROUP_IDS = new Set(["basic", "form", "feedback", "data", "navigation", "other", "ai"]);
 
 const SYSTEMS = new Set(["apple", "m3", "fluent", "web-std", "component-lib", "community"]);
 const PARAM_TYPES = new Set(["color", "dimension", "number", "cubicBezier", "enum", "shadow"]);
@@ -234,9 +240,9 @@ for (const [cat, slugs] of Object.entries(checkList)) {
       problems.push(`${id}: schema.nameZh missing/empty`);
     }
     if (schema.category !== cat) problems.push(`${id}: schema.category "${schema.category}" != directory "${cat}"`);
-    // components 条目:subgroup 必填且 ∈ 六子分组 id(nameZh 非空由下方全条目通用检查兜底)
+    // components 条目:subgroup 必填且 ∈ 七子分组 id(nameZh 非空由下方全条目通用检查兜底)
     if (cat === "components" && !SUBGROUP_IDS.has(schema.subgroup)) {
-      problems.push(`${id}: schema.subgroup "${schema.subgroup}" invalid (must be one of basic/form/feedback/data/navigation/other)`);
+      problems.push(`${id}: schema.subgroup "${schema.subgroup}" invalid (must be one of basic/form/feedback/data/navigation/other/ai)`);
     }
     if (!SYSTEMS.has(schema.system)) problems.push(`${id}: schema.system "${schema.system}" invalid`);
     if (!Number.isInteger(schema.star) || schema.star < 1 || schema.star > 3) problems.push(`${id}: schema.star invalid`);

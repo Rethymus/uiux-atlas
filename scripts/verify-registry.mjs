@@ -1,4 +1,4 @@
-// shadcn registry 发布件门禁:校验 public/registry/ 下的 31 个 item JSON 与 registry index。
+// shadcn registry 发布件门禁:校验 public/registry/ 下的 37 个 item JSON 与 registry index。
 // 任一 problem 即 exit 1(先 generate:registry 再跑本门禁)。
 // 用法:pnpm -C uiux-atlas run verify:registry
 import { readdirSync, readFileSync, existsSync } from "node:fs";
@@ -10,11 +10,13 @@ const root = resolve(scriptDir, "..");
 const entriesRoot = join(root, "src", "content", "entries", "components");
 const regDir = join(root, "public", "registry");
 
-// 31 = components 分类部件条目数:24 基础 + 二批 6(cascader / collapse-panel /
-// rate-score / stepper / timeline / upload-states)+ command-palette(清单
+// 37 = components 分类部件条目数:24 基础 + 二批 6(cascader / collapse-panel /
+// rate-score / stepper / timeline / upload-states)+ command-palette + AI 界面 6
+// (ai-answer-states / ai-generative-ui / ai-streaming-response / ai-streaming-table /
+// ai-suggestion-chips / ai-thinking-indicator)(清单
 // mcp-registry-stale:三口径同步后与 verify-entries.mjs 的 COMPONENT_SLUGS 对齐;
 // 若部件清单增删,与 generate-registry.mjs、verify-entries.mjs 三处同步修订)
-const EXPECTED_COUNT = 31;
+const EXPECTED_COUNT = 37;
 
 const problems = [];
 const items = {}; // slug -> item(供 index 对账)
@@ -90,7 +92,7 @@ if (!existsSync(regDir)) {
   const expected = new Set([...slugs.map((s) => `${s}.json`), "index.json"]);
   for (const f of files) {
     if (f.startsWith(".")) continue;
-    if (!expected.has(f)) problems.push(`public/registry/${f} 不在期望清单(index.json + 31 item)内`);
+    if (!expected.has(f)) problems.push(`public/registry/${f} 不在期望清单(index.json + 37 item)内`);
   }
 
   // ── registry index:JSON 数组,数量与 item 一致,名字集合一致 ──

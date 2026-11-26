@@ -230,6 +230,12 @@
   /* ── 骨架几何 ── */
   --shell-max: 1280px;
   --header-h: 60px; /* sticky 过滤栏 top = header 高(spec §4.2) */
+  /* VR3-01(视觉评审·移动端与特殊页,high):舞台铭牌带平台级预留高度——
+     绝对定位铭牌(.stage-plate,top/left --space-3,chip 高 ≈24px)占住
+     左上 ≈40px 带,绝对填充型 demo(.sl-stage 等 inset:0 / <900 静态化)
+     顶部内容须预留该带,否则移动端首屏核心控件被铭牌视觉遮挡(铭牌
+     pointer-events:none 不挡点击,但 360px 首屏被盖) */
+  --plate-h: 40px;
 }
 
 /* ────────────────────────────────────────────────────────────
@@ -1010,11 +1016,15 @@ html {
 
 /* 大写小标体系(§6-16 mono 元数据纪律:大写小标 + letter-spacing 0.08em) */
 .section-title {
-  font-size: var(--step--1);
+  /* VR3-06(视觉评审·移动端与特殊页):首页核心浏览区唯一标题「按分类浏览」
+     曾用最弱一档(--step--1 大写 + --text-faint),与 hero 大字之间层级落差
+     过大,撑不起其后的十分类 bento 主区;全站单点提档到 --step-1 + --text-dim
+     (首页 bento/精选、条目页拆解、资源页分组同步受益,保持一致性) */
+  font-size: var(--step-1);
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--text-faint);
+  color: var(--text-dim);
   margin: var(--space-12) 0 var(--space-4);
 }
 
@@ -1022,7 +1032,11 @@ html {
    5. 首页(spec §4.1:hero ≤55vh + 九分类 bento + 精选行)
    ──────────────────────────────────────────────────────────── */
 /* hero:--step-5 大字 + 副标 + 统计行 + live 迷你演示;
-   渐变预算不铺 hero(spec §6b:全屏 aurora 不跟),氛围只给条目头带 */
+   vd-07(视觉评审·桌面深浅):深浅两态 hero 氛围对称化——浅色已有双 radial
+   环境光(:root[data-theme="light"] .hero),深色曾纯 --bg 零氛围,标题区与
+   bento 之间大片纯黑、右列 demo 成为唯一视觉锚。基础规则补深色档同构图
+   低强度氛围(α≤5%,hero 局部非全屏,不违反 §6b 全屏 aurora 禁令;
+   浅色由下方专属规则整块覆写 background,不叠加);渐变预算仍不铺全屏 */
 .hero {
   padding: var(--space-10) 0 var(--space-8);
   display: grid;
@@ -1030,6 +1044,9 @@ html {
   gap: var(--space-8);
   align-items: center;
   max-height: 55vh;
+  background:
+    radial-gradient(720px 320px at 18% 0%, rgb(109 178 255 / 0.05), transparent 66%),
+    radial-gradient(640px 300px at 82% 10%, rgb(219 52 242 / 0.04), transparent 62%);
 }
 @media (max-width: 899px) {
   .hero {
@@ -1044,6 +1061,10 @@ html {
   line-height: 1.12;
   letter-spacing: -0.02em;
   margin: 0 0 var(--space-3);
+  /* VR3-05(视觉评审·移动端与特殊页):360px 断行「…设/计全解」把 CJK 词拆到
+     两行,首屏最大元素收在短行;balance 均衡各行长度(渐进增强,不支持的
+     浏览器不受影响) */
+  text-wrap: balance;
 }
 .hero-sub {
   color: var(--text-dim);
@@ -1193,6 +1214,14 @@ html {
   }
   .hero-static {
     display: block;
+  }
+  /* VR3-07(视觉评审·移动端与特殊页):移动端唯一 CTA「进入条目 →」原
+     --step--1 + space-1/3 视觉 ≈28px,挂在 120px 预览下方像辅助 chip;
+     提到 --step-0 + space-2/4(视觉 ≈36px,与 .btn-primary 视觉档一致)。
+     44px 触控热区仍由 ::after inset:-6px 承担,机制不动(spec §7) */
+  .hero-static .hero-open {
+    font-size: var(--step-0);
+    padding: var(--space-2) var(--space-4);
   }
 }
 .hero-static-preview {
@@ -1387,6 +1416,24 @@ html {
 .area-motion .bento-preview {
   height: 128px;
 }
+/* vd-03(视觉评审·桌面深浅):tall 格(styles 2×2、materials/motion 1×2,格高
+   296px)名称+计数与底部预览之间余 ~60px 纯空带。中部补一行 12px 分类 tagline
+   (复用 .bento-note 档)消费空带并增加信息量;copy 走 i18n home.bentoNote,
+   术语与分类名对齐(风格流派/材质与光影/动效与微交互)。
+   仅 ≥900 档显示:640–899 与 <639 下 materials/motion 只有 1 行高(140/132px),
+   128px 预览已吃满格高,再插行会加剧裁切(dd-01 加高预览为桌面档修复) */
+.area-styles .bento-note,
+.area-materials .bento-note,
+.area-motion .bento-note {
+  display: none;
+}
+@media (min-width: 900px) {
+  .area-styles .bento-note,
+  .area-materials .bento-note,
+  .area-motion .bento-note {
+    display: block;
+  }
+}
 .bp {
   position: absolute;
   inset: 0;
@@ -1440,21 +1487,27 @@ html {
 /* VR-08(视觉评审·浅色与移动端):浅色下以 --bg-elev(#eaeef3)为底、白色 rgba
    玻璃叠层作高光的预览(bp-materials/bp-motion)与白卡几乎同色,整条读作空白,
    同排深底自带的 .bp-styles 却鲜艳——三卡预览权重失衡。浅色档改分类色 tint 基底
-   (--cat 16% 混 --surface-2)+ 1px --border 内描边 + 取消 0.85 淡出;深色不动
+   (初值 --cat 16% 混 --surface-2,vd-06 上调至 28%,见下方规则注释)
+   + 1px --border 内描边 + 取消 0.85 淡出;深色不动
    (条目 demo 内容不随主题变是既有约定,这里只动站点侧静态微缩预览)。
    --cat 由 HomeView 每格内联注入,值随主题走(浅色取 §2.1 加深档) */
 :root[data-theme="light"] .bento-preview {
   box-shadow: inset 0 0 0 1px var(--border);
   opacity: 1;
 }
+/* vd-06(视觉评审·桌面深浅):浅色档三卡预览权重再拉平——VR-08 修复后
+   materials/motion 基底仍只有 --cat 16%(几近融入白卡),而同排 .bp-styles
+   深底渐变无浅色档弱化,首行权重失衡(实测观感 ≈7:2:3)。基底 16%→28%、
+   双 radial 45%/30%→60%/45%,材质/动效两格升到可辨档;bp-styles 保持
+   自带深底(条目 demo 内容不随主题变是既有约定,这里只动站点侧静态微缩预览) */
 :root[data-theme="light"] .bp-materials {
   background:
-    radial-gradient(70% 120% at 15% 0%, color-mix(in srgb, var(--cat) 45%, transparent), transparent 70%),
-    radial-gradient(60% 110% at 85% 100%, color-mix(in srgb, var(--cat) 30%, transparent), transparent 72%),
-    color-mix(in srgb, var(--cat) 16%, var(--surface-2));
+    radial-gradient(70% 120% at 15% 0%, color-mix(in srgb, var(--cat) 60%, transparent), transparent 70%),
+    radial-gradient(60% 110% at 85% 100%, color-mix(in srgb, var(--cat) 45%, transparent), transparent 72%),
+    color-mix(in srgb, var(--cat) 28%, var(--surface-2));
 }
 :root[data-theme="light"] .bp-motion {
-  background: color-mix(in srgb, var(--cat) 16%, var(--surface-2));
+  background: color-mix(in srgb, var(--cat) 28%, var(--surface-2));
 }
 .bp-color {
   background: linear-gradient(
@@ -1681,6 +1734,34 @@ html {
   align-items: center;
   flex-wrap: wrap;
   margin-top: auto;
+}
+/* vd-01(视觉评审·桌面深浅):分组网格(components 分类 subgroup 独立成网)
+   组内卡片数非 3 倍数时孤卡落单——「基础 Basic (4)」排 3+1,第 4 卡独占第二行
+   左 1/3 宽、右侧 2/3 空白,组间节奏断裂。CategoryView 对组内条目计数,
+   当末行仅 1 卡(length % 3 === 1)时给末卡加横排变体:跨满整行,内部改
+   三列 grid(名称左 / 描述中 / chips 右),孤卡从「半空行」变成有内容密度的横幅。
+   断点口径(entry-grid 列数实测):(300+16)px 步进——内容 ≥932px(视口 ≥980)
+   出 3 列;视口 1296–1327 窗口内容宽 1248–1279 会出 4 列(>1232 的 shell-max
+   封顶前),该窗口不套用横排变体(4 卡恰满一行,无孤卡);<980 为 2 列档,
+   length%3===1 与孤卡不对应,同样不套用 */
+.entry-card--wide {
+  display: none; /* 非 3 列档不启用(见上方断点口径),回落常规卡 */
+}
+@media (min-width: 980px) and (max-width: 1295px), (min-width: 1328px) {
+  .entry-grid > .entry-card--wide {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: minmax(0, 200px) minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: var(--space-4);
+  }
+  .entry-card--wide .entry-tagline {
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+  }
+  .entry-card--wide .entry-meta {
+    margin-top: 0;
+  }
 }
 
 /* ── 精选卡 border-beam 流光(spec §6-10;纯 CSS 版,05 §2.1):
@@ -2090,18 +2171,25 @@ html {
   margin-left: var(--space-2);
   white-space: nowrap;
 }
-/* 一行 aliases(--step--1 / --text-faint,中点分隔)截断保留;
+/* 一行 aliases(--step--1,中点分隔)截断保留;
+   vd-05(视觉评审·桌面深浅):别名行与导语曾间距过近(--space-1)+ faint 与
+   dim 两档灰在深色底上肉眼差小,第一眼读作同一段文字的两行,八个词条的检索
+   价值被埋没;间距提到 --space-3 + 整行 letter-spacing 0.02em,用间距+字距
+   双通道与正文拉开层级。
+   VR3-02:截断 token 悬停不可读——完整词条由 EntryDetail.astro 的 title
+   属性承载(全局悬停可读,DOM 与文案零新增)。
    dd-06/VR-07(视觉评审·深色桌面/浅色与移动端):tagline 选择器收窄为
-   .entry-head 专属并改 2 行 clamp——原 .entry-tagline 全局 nowrap+ellipsis
-   曾连带命中目录卡(VR-02:卡片两行 clamp 被 nowrap 压成单行省略,全部列表页
-   丢一半介绍),且条目详情页「一行 CSS 就是一段线性回…」在句中硬截,
-   详情页恰是用户来读完整导语的地方。卡片变体(.entry-card .entry-tagline)
-   恢复自身两行 clamp 语义,条目头 2 行 clamp 保住 §4.3-1 紧凑头预算 */
+   .entry-head 专属——原 .entry-tagline 全局 nowrap+ellipsis 曾连带命中目录卡
+   (VR-02:卡片两行 clamp 被 nowrap 压成单行省略,全部列表页丢一半介绍)。
+   卡片变体(.entry-card .entry-tagline)恢复自身两行 clamp 语义。
+   VR3-02(视觉评审·移动端与特殊页):详情页正是用户来读完整导语的地方
+   (原注释自述),头内 2 行 clamp 句中截断「…可中断、速…」被解除——
+   导语完整渲染,紧凑预算由头部其余间距吸收;目录卡两行截断语义不变 */
 .entry-aliases {
   color: var(--text-faint);
   font-size: var(--step--1);
-  letter-spacing: 0.01em;
-  margin: 0 0 var(--space-1);
+  letter-spacing: 0.02em;
+  margin: 0 0 var(--space-3);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -2111,11 +2199,6 @@ html {
   color: var(--text-dim);
   font-size: var(--step-0);
   margin: 0 0 var(--space-2);
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
   min-width: 0;
 }
 .entry-head .entry-meta-row {
@@ -3178,6 +3261,12 @@ input[type="color"]:hover {
   border: 1px solid var(--border);
   border-radius: var(--radius-m);
   touch-action: none;
+  /* vd-08(视觉评审·桌面深浅,high):viewBox "0 0 100 100" 下句柄 circle(r=5)
+     圆心经 py(1)=0 顶边 / px(0)=0 左缘落在框线上,SVG 默认 overflow:hidden
+     裁掉半径一半——顶边句柄呈半月、左下句柄被圆角裁角;句柄是可拖拽+键盘
+     操作的核心控件(aria-label handle 1/2),视觉残缺且命中区同步减半。
+     overflow:visible 后溢出句柄仍落在参数面板内边距内,无遮挡风险 */
+  overflow: visible;
 }
 .bezier-handle {
   cursor: grab;
@@ -4070,6 +4159,109 @@ a.btn-ghost {
 }
 
 /* ────────────────────────────────────────────────────────────
+   8c-2. 设计配方页(/recipes/ 与 /en/recipes/;蓝图 V2 配方层)
+       骨架与资源/趋势页同构(.list-head + .entry-grid);已发布配方卡 =
+       .entry-card 基类(可点击,hover 微交互照常);撰写中占位卡复用
+       .trend-card 非点击卡工艺。全部走现有 token,无新增色值。
+   ──────────────────────────────────────────────────────────── */
+/* 组合条目 chips 行(卡内/页头共用;flex 换行兜底,组合 4 条目时窄卡折行) */
+.recipe-chips {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+/* 卡内 chips 行贴底(与 .entry-card .entry-meta 同位语义;margin-top:auto) */
+.entry-card .recipe-chips {
+  margin-top: auto;
+}
+/* 配方头 chips 行(h1 下方,同 .list-count 底距节奏) */
+.recipe-head-chips {
+  margin: var(--space-2) 0 0;
+}
+/* 配方卡「进入配方 →」行:贴底 + 箭头随 hover 提亮(工艺同 .trend-link-arrow) */
+.recipe-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+  font-size: var(--step--1);
+  font-weight: 500;
+  color: var(--text-faint);
+  transition: color var(--dur-1) var(--ease-standard);
+}
+.recipe-cta-arrow {
+  color: var(--text-faint);
+  transition: color var(--dur-1) var(--ease-standard);
+}
+.entry-card:hover .recipe-cta,
+.entry-card:hover .recipe-cta-arrow {
+  color: var(--accent);
+}
+/* b27-recipes-a:配方卡改 article 结构(组合 chips 须独立成链 → <a> 不可嵌套):
+   标题 = 卡级「拉伸链接」(::after 铺满整卡,卡内其余可点元素 z 抬到其上);
+   chips 链接 hover 口径与 .fchip 一致(只动 color/background/border-color)。 */
+.recipe-card-link {
+  color: var(--text);
+}
+.recipe-card-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+a.recipe-card-link:hover {
+  color: var(--text);
+  text-decoration: none;
+}
+a.chip {
+  position: relative;
+  z-index: 2;
+  color: var(--text-dim);
+  transition:
+    color var(--dur-1) var(--ease-standard),
+    border-color var(--dur-1) var(--ease-standard),
+    background-color var(--dur-1) var(--ease-standard);
+}
+a.chip:hover {
+  background: var(--fill-1);
+  color: var(--text);
+  border-color: var(--border-strong);
+  text-decoration: none;
+}
+/* 撰写中占位卡:徽标行(mono pill,中性色;形状+文字双编码,色不唯一承载) */
+.recipe-draft-row {
+  margin: 0;
+}
+.recipe-draft-badge {
+  display: inline-flex;
+  align-items: baseline;
+  padding: 2px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  font-family: var(--font-mono);
+  font-size: var(--step--1);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+/* 配方详情头 h1 的英文副名(小一号 --text-faint,工艺同 .entry-title-en) */
+.recipe-name-en {
+  font-size: var(--step--1);
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  color: var(--text-faint);
+  margin-left: var(--space-2);
+  white-space: nowrap;
+}
+/* demo 面板落底前留呼吸(页面容器 .resources-page 内) */
+.recipe-demo-panel {
+  margin-bottom: var(--space-8);
+}
+
+/* ────────────────────────────────────────────────────────────
    8c. 导航与返回类(核对清单:entry-back-affordance / breadcrumb-prominence /
        entry-prev-next-pager / trend·resource 返回钮 / missing-404-page)。
        全部走语义 token;「← {分类名}」返回链接只在分类语义处用 --cat
@@ -4266,16 +4458,25 @@ a.pager-cell:hover .pager-name {
   }
 }
 
-/* 404 页(设计语言内;清单 missing-404-page) */
+/* 404 页(设计语言内;清单 missing-404-page)
+   VR3-03(视觉评审·移动端与特殊页):1440×900 下内容全部挤在左上 720px 列、
+   右半视口与垂直中部大片留白——main 剩余高度内垂直居中(footer 预留 200px
+   与 dd-02「100vh−200px」同一口径),错误页获得打字重心 */
 .notfound-page {
   max-width: 720px;
+  min-height: calc(100vh - var(--header-h) - 200px);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
   padding: var(--space-12) 0;
 }
-/* mono 角标纪律(spec §6-16):mono + tabular-nums + 大写小标字距 */
+/* mono 角标纪律(spec §6-16):mono + tabular-nums + 大写小标字距;
+   VR3-03:「404」是页面唯一情绪锚点,原 --step-2(21-24px)淡灰比例过小,
+   提到 --step-4(条目页 h1 档)作打字锚点,仍低于 h1 的 .list-title 字重 */
 .nf-code {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
-  font-size: var(--step-2);
+  font-size: var(--step-4);
   font-weight: 600;
   letter-spacing: 0.08em;
   color: var(--text-faint);
@@ -4526,8 +4727,12 @@ a.nf-home:active {
   white-space: nowrap;
 }
 .cmdk-opt-dot {
-  width: 7px;
-  height: 7px;
+  /* vd-09(视觉评审·桌面深浅):材质 cyan #3cd3fe 与排版 indigo #6d7cff 色相差
+     仅 ~37°,7px 点快速扫读时两色接近;点径提到 8px,并由 CommandPalette.tsx
+     给分类名文字着 var(--cat) 构成点+文字双编码(浅色加深档 --cat-materials
+     #0b7491 / --cat-type #4353e6 对比实算达标,spec §2.1 浅色表) */
+  width: 8px;
+  height: 8px;
   border-radius: 999px;
   background: var(--cat, var(--accent)); /* 分类语义色点(§2.1 --cat 纪律:仅语义处) */
   flex: none;

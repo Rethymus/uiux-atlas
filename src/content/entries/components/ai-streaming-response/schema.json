@@ -1,0 +1,151 @@
+{
+  "name": "AI Streaming Response",
+  "nameZh": "AI 流式响应",
+  "aliases": ["AI 流式响应", "Streaming Markdown", "流式渲染", "打字机流"],
+  "category": "components",
+  "subgroup": "ai",
+  "system": "community",
+  "star": 3,
+  "tagline": {
+    "zh": "AI 回答的渐进渲染:未闭合 markdown 自愈、末尾光标、锁底滚动与用户上滚打断、两级节流——token 流到哪,版面稳到哪。",
+    "en": "Progressive rendering of AI answers: self-healing unclosed markdown, a trailing caret, sticky-bottom scrolling with user-interrupt, and two-level throttling — the layout stays stable wherever the token stream is."
+  },
+  "origin": {
+    "zh": "Streamdown(Vercel)把「流式 markdown」产品化:remend 预处理器自愈未闭合语法、块级 memo 已完成块稳定、--streamdown-caret 伪元素光标;vercel/chatbot 生产采用 MessageResponse = memo(Streamdown) 并以 use-stick-to-bottom 做锁底;AI SDK 给出 smoothStream(服务端 10ms)+ useChat throttle(客户端 50ms)两级节流(调研 15§1)。",
+    "en": "Streamdown (Vercel) productized streaming markdown: the remend preprocessor heals unclosed syntax, block-level memoization keeps finished blocks stable, and the caret lives in a --streamdown-caret ::after pseudo-element; vercel/chatbot ships MessageResponse = memo(Streamdown) with use-stick-to-bottom for sticky-bottom; AI SDK specifies two-level throttling via smoothStream (server, 10ms) + useChat throttle (client, 50ms) (research 15 §1)."
+  },
+  "params": [
+    {
+      "type": "enum",
+      "name": "caretType",
+      "options": [
+        { "value": "block", "label": { "zh": "块状 ▋(终端风)", "en": "Block ▋ (terminal)" } },
+        { "value": "circle", "label": { "zh": "圆点 ●(含蓄)", "en": "Circle ● (subtle)" } },
+        { "value": "none", "label": { "zh": "无光标", "en": "None" } }
+      ],
+      "default": "block",
+      "effect": {
+        "zh": "对应 Streamdown caret=\"block\" | \"circle\" 两种官方形态:块状 ▋ 与圆点 ●,实现为 CSS 变量 + 最后一个子元素 ::after,零额外 DOM;仅流式期间显示、流结束自动移除;官方建议只对最后一条 assistant 消息显示(组件不感知角色,需业务条件渲染)。none 为 demo 的关闭档。调研 15§1.2。",
+        "en": "Maps to Streamdown's caret=\"block\" | \"circle\": a block ▋ or a dot ●, implemented as a CSS variable + ::after on the last child — zero extra DOM; shown only while streaming and removed when the stream ends; officially recommended on the last assistant message only (the component is role-unaware, gate it in app code). none is the demo's off tier. Research 15 §1.2."
+      }
+    },
+    {
+      "type": "enum",
+      "name": "animStyle",
+      "options": [
+        { "value": "fadeIn", "label": { "zh": "淡入 fadeIn", "en": "fadeIn" } },
+        { "value": "blurIn", "label": { "zh": "模糊入 blurIn", "en": "blurIn" } },
+        { "value": "slideUp", "label": { "zh": "上滑入 slideUp", "en": "slideUp" } },
+        { "value": "off", "label": { "zh": "关闭", "en": "Off" } }
+      ],
+      "default": "fadeIn",
+      "effect": {
+        "zh": "对应 Streamdown animated 的三种内置动画 fadeIn / blurIn / slideUp(rehype 切分文本节点为带 data-sd-animate 的 span);animation-fill-mode: both 保证批量到达时先隐后显不闪烁;官方建议快模型切 blurIn;跳过 pre/svg/math。off 为 demo 关闭档。调研 15§1.2。",
+        "en": "Maps to Streamdown's animated built-ins fadeIn / blurIn / slideUp (a rehype transformer splits text nodes into data-sd-animate spans); animation-fill-mode: both hides-then-shows batched tokens without flashing; officially blurIn is suggested for fast models; pre/svg/math are skipped. off is the demo's off tier. Research 15 §1.2."
+      }
+    },
+    {
+      "type": "dimension",
+      "name": "animDurationMs",
+      "unit": "ms",
+      "min": 100,
+      "max": 300,
+      "step": 10,
+      "default": 150,
+      "cssVar": "--srd-anim-ms",
+      "effect": {
+        "zh": "逐段入场动画时长。官方默认 150ms、easing ease、fill-mode both;快模型建议上调至 200–300ms 配 ease-out。调研 15§1.2。",
+        "en": "Per-token entrance animation duration. Official default is 150ms with easing ease and fill-mode both; fast models should raise it to 200–300ms with ease-out. Research 15 §1.2."
+      }
+    },
+    {
+      "type": "number",
+      "name": "smoothDelayMs",
+      "min": 0,
+      "max": 50,
+      "step": 1,
+      "default": 10,
+      "effect": {
+        "zh": "吐字节奏(AI SDK smoothStream delayInMs,服务端级节流)。官方默认 10ms,设 null 关闭;文档隐藏(后台标签页)时自动跳过延迟避免定时器节流拖停流;非文本块(tool call、step-finish)立即透传不延迟。demo 以此为逐段 tick 间隔模拟。调研 15§1.4。",
+        "en": "Token pacing (AI SDK smoothStream delayInMs, the server-side throttle). Official default 10ms, null disables it; the delay is skipped when the document is hidden (background tab) so timer throttling can't stall the stream; non-text chunks (tool calls, step-finish) pass through immediately. The demo uses it as its per-token tick interval. Research 15 §1.4."
+      }
+    },
+    {
+      "type": "enum",
+      "name": "unclosedRepair",
+      "options": [
+        { "value": "on", "label": { "zh": "自愈(补闭合)", "en": "Heal (close it)" } },
+        { "value": "off", "label": { "zh": "关闭(看原始语法)", "en": "Off (raw syntax)" } }
+      ],
+      "default": "on",
+      "effect": {
+        "zh": "对应 Streamdown/remend parseIncompleteMarkdown 开关:on 时未闭合的 **粗体、` 行内码、[链接 在流中先按闭合态渲染,真闭合符到达无缝替换,并有智能防误判(列表项开头标记不强闭、代码块内不处理、词内 */_ 保留);off 即『诚实模式』显示原始 token 语法。调研 15§1.1。",
+        "en": "Maps to Streamdown/remend's parseIncompleteMarkdown switch: on heals unclosed **bold, ` inline code and [links mid-stream by rendering them as if closed, seamlessly replaced when the real closers arrive, with smart guards (list-leading markers stay structural, no healing inside code blocks, intra-word */_ kept); off is 'honest mode' showing raw token syntax. Research 15 §1.1."
+      }
+    },
+    {
+      "type": "enum",
+      "name": "lockBottom",
+      "options": [
+        { "value": "on", "label": { "zh": "锁底", "en": "Sticky bottom" } },
+        { "value": "off", "label": { "zh": "不锁底", "en": "Free scroll" } }
+      ],
+      "default": "on",
+      "effect": {
+        "zh": "锁底自动滚动(use-stick-to-bottom 范式):内容增长时视口粘住底部;用户上滚立即解除粘底——库明确以『聪明逻辑区分用户滚动与程序滚动、不做可能漏事件的防抖』实现打断;!isAtBottom 时出现回底按钮。off 演示无锁底时的后果:新内容在视口外无声增长。调研 15§1.3。",
+        "en": "Sticky-bottom auto-scroll (the use-stick-to-bottom pattern): the viewport pins to the bottom as content grows; scrolling up releases the pin instantly — the library explicitly distinguishes user from programmatic scroll 'without debouncing that could miss events'; a scroll-to-bottom button appears when !isAtBottom. off shows the failure mode: new content grows silently out of view. Research 15 §1.3."
+      }
+    }
+  ],
+  "browserSupport": {
+    "note": {
+      "zh": "demo 用到的基础设施:CSS 动画与 ::after 光标全兼容;JS 分词优先 Intl.Segmenter(Chrome 87+/Firefox 125+/Safari 14.1+,Baseline 2024),不可用时回退正则逐词;溢出容器滚动为原生能力。生产级 Streamdown 另需 Shiki 高亮(现代浏览器全兼容)。",
+      "en": "Demo infrastructure: CSS animation and ::after carets are universally supported; JS word segmentation prefers Intl.Segmenter (Chrome 87+/Firefox 125+/Safari 14.1+, Baseline 2024) with a regex fallback; overflow scrolling is native. Production Streamdown adds Shiki highlighting (supported in all modern browsers)."
+    }
+  },
+  "fallback": {
+    "zh": "Intl.Segmenter 不可用时回退正则分词(CJK 退化为逐字,节奏仍平滑);动画与光标均为渐进增强,关闭后流式照常;锁底 JS 失效时容器仍是普通滚动区,仅缺自动跟随。",
+    "en": "Without Intl.Segmenter, fall back to regex tokenization (CJK degrades to per-char, pacing stays smooth); animation and caret are progressive enhancements — streaming works without them; if the sticky-bottom JS fails, the container remains a normal scroll region, just without auto-follow."
+  },
+  "scenarios": {
+    "use": [
+      { "zh": "LLM 会话的 assistant 消息体——流式 markdown 的标准容器(Streamdown 官方定位)", "en": "Assistant message bodies in LLM chat — the standard container for streaming markdown (Streamdown's official positioning)" },
+      { "zh": "推理面板的次级锁底:面板内自动滚底与外层会话锁底解耦(vercel/chatbot reasoning.tsx)", "en": "Secondary sticky-bottom in reasoning panels: panel-internal auto-scroll decoupled from the outer conversation (vercel/chatbot reasoning.tsx)" },
+      { "zh": "任何逐 token 到达的富文本:报告生成、代码补全流、长摘要", "en": "Any rich text arriving token by token: report generation, code-completion streams, long summaries" }
+    ],
+    "avoid": [
+      { "zh": "对历史消息显示光标/入场动画——官方明确只对最后一条 assistant 消息显示光标", "en": "Showing the caret/entrance animation on historical messages — the caret is officially for the last assistant message only" },
+      { "zh": "高频逐字符重渲整棵 markdown 树——已完成块应 memo(Streamdown 块级记忆化)", "en": "Re-rendering the whole markdown tree per character — finished blocks must be memoized (Streamdown block-level memoization)" },
+      { "zh": "锁底用防抖判断用户滚动——use-stick-to-bottom 明确反对『可能漏事件的防抖』", "en": "Debouncing user-scroll detection for sticky-bottom — use-stick-to-bottom explicitly rejects 'debouncing that could miss events'" },
+      { "zh": "后台标签页仍按 10ms 定时吐字——smoothStream 在文档隐藏时跳过延迟,避免定时器节流拖停", "en": "Pacing tokens at 10ms timers in background tabs — smoothStream skips the delay when the document is hidden" }
+    ]
+  },
+  "a11y": {
+    "zh": "流式区域用 role=\"log\" 让读屏可跟随追加内容,另设 aria-live=\"polite\" 的状态行播报『生成中/已完成/已停止』;逐字/逐词动画对读屏无意义,别把关键信息只放在动画层;光标是纯装饰(::after,aria-hidden 语义);锁底必须可被用户打断(NN/g:动画按真实时钟计时,滚太快要停得下来);prefers-reduced-motion 下取消入场动画与光标闪烁,保留静态光标或直接移除。",
+    "en": "Give the streaming region role=\"log\" so screen readers can follow appended content, plus an aria-live=\"polite\" status line announcing generating/done/stopped; per-token animation carries no semantics — never put key information only in the animation layer; the caret is pure decoration (::after); sticky-bottom must be user-interruptible (NN/g: animate on the real clock, and let users stop a scroll that outruns them); under prefers-reduced-motion drop entrance animation and caret blinking, keeping a static caret or none."
+  },
+  "sources": [
+    "https://streamdown.ai/docs",
+    "https://streamdown.ai/docs/termination",
+    "https://streamdown.ai/docs/carets",
+    "https://streamdown.ai/docs/animation",
+    "https://streamdown.ai/docs/memoization",
+    "https://ai-sdk.dev/docs/reference/ai-sdk-core/smooth-stream",
+    "https://ai-sdk.dev/docs/ai-sdk-ui/chatbot",
+    "https://raw.githubusercontent.com/samdenty/use-stick-to-bottom/main/README.md",
+    "https://github.com/vercel/chatbot/blob/main/components/ai-elements/message.tsx"
+  ],
+  "promptTemplate": {
+    "goal": {
+      "zh": "实现一个 AI 流式响应容器:逐 token 吐出 markdown,未闭合语法先按闭合态渲染,末元素挂光标伪元素,容器锁底滚动且用户上滚立即打断,流结束移除光标。",
+      "en": "Build an AI streaming-response container: tokens arrive as markdown, unclosed syntax renders as-if-closed, a caret pseudo-element rides the last element, the container sticky-bottoms with instant user interrupt, and the caret is removed when the stream ends."
+    },
+    "acceptance": [
+      { "zh": "未闭合 **、`、[ 在流中按闭合态渲染(remend 语义),关闭开关时显示原始语法", "en": "Unclosed **, ` and [ render as-if-closed mid-stream (remend semantics); the off switch shows raw syntax" },
+      { "zh": "光标 = 最后子元素 ::after + CSS 变量字符,仅流式期间显示,结束后移除", "en": "Caret = last-child ::after fed by a CSS variable character, visible only while streaming, removed when done" },
+      { "zh": "锁底可被用户上滚瞬间打断,不依赖防抖;回底按钮仅在 !isAtBottom 出现", "en": "Sticky bottom is interruptible the instant the user scrolls up, with no debounce; the scroll-to-bottom button appears only when !isAtBottom" },
+      { "zh": "吐字节奏默认 10ms/smoothStream 语义,后台标签页跳过延迟;客户端渲染按帧/50ms 合并", "en": "Token pacing defaults to the 10ms smoothStream semantics, skipping hidden-tab delays; client rendering merges frames / throttles at 50ms" },
+      { "zh": "已完成段落不重触发入场动画(块级 memo 语义);prefers-reduced-motion 下动画与闪烁取消", "en": "Finished blocks never re-trigger entrance animation (block memo semantics); prefers-reduced-motion disables animation and blinking" }
+    ]
+  }
+}

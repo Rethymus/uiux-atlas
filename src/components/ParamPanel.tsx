@@ -1025,10 +1025,15 @@ function BezierControl({ param, store }: { param: BezierParam; store: ParamStore
   const [x1, y1, x2, y2] = value;
   const px = (n: number) => n * 100;
   const py = (n: number) => (1 - n) * 100;
-  /* default 预设 = 该参数官方默认值(清单 bezier-presets-coverage),置首 */
+  /* default 预设 = 该参数官方默认值(清单 bezier-presets-coverage),置首。
+     vd-04(视觉评审·桌面深浅):与 default 完全同值的内置预设必须滤除——
+     如 easing-math default (0,0,0.58,1) ≡ ease-out,两枚 chips 的
+     aria-pressed 判定(value.every(===preset.value[i]))同时对 true,
+     呈双高亮,用户无法辨认当前预设;滤除后任意时刻至多一枚 pressed,
+     「default 置首 = 回官方默认」语义不变 */
   const presets: { label: string; value: BezierTuple }[] = [
     { label: "default", value: [...param.default] },
-    ...BEZIER_PRESETS,
+    ...BEZIER_PRESETS.filter((p) => p.value.some((n, i) => n !== param.default[i])),
   ];
 
   return (

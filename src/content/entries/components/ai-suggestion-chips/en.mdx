@@ -1,0 +1,93 @@
+import { entryUrl } from "@/lib/urls";
+
+## Structure & DOM
+
+Suggestion chips are the "signpost layer of an answer": a **scroll container** (horizontal ScrollArea) → a **group of suggestion buttons** (outline + sm) → the **click wiring** (onClick → send). Three layers, three jobs — signpost semantics outrank decoration.
+
+```html
+<div class="chips" role="group" aria-label="Suggested follow-ups">
+  <button class="chip">Compare the two throttling strategies</button>
+  <button class="chip">Write acceptance criteria for this plan</button>
+  <button class="chip" aria-disabled="true">Sent ✓…</button> <!-- postClickState -->
+</div>
+```
+
+Key points:
+
+- **Click-to-send is the official usage** — AI Elements Suggestion's onClick hands the suggestion string straight to sendMessage, with no "fill the composer" intermediate state (wanting one means rewriting it yourself and labeling it non-official);
+- **Swaps pin to turn boundaries** — assistant-ui's SuggestionAdapter key mechanism regenerates suggestions for a finished run keyed by it, a natural debounce; the nearest official mechanism is the AI SDK state machine: never refresh token by token mid-stream, wait for status === 'ready';
+- **Count and truncation have no official spec (unverified)** — official examples run 3–8, practice 3–4; suggestions are signposts, and a row of signposts becomes a billboard wall;
+- The timing contract with <a href={entryUrl("en", "components/ai-streaming-response")}>AI Streaming Response</a>: chips belong to the post-stream layer, so the row must stay frozen while streaming; the hookup with <a href={entryUrl("en", "components/ai-answer-states")}>AI Answer States</a>: follow-up suggestions pass the same link-safety gates.
+
+## Styling & Parameters
+
+Six parameters map to three kinds of declarations: capacity (count/truncation), timing (refresh discipline), and the click lifecycle (behavior + post-state + container):
+
+```css
+/* Single chip: the official variant="outline" size="sm" button form */
+.chip {
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg-elev);
+  color: var(--text-1);
+  font: inherit; font-size: 12.5px;
+  padding: 5px 14px;
+  cursor: pointer;
+  white-space: nowrap;            /* truncation is carried by max-width + ellipsis */
+  max-width: 30ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.chip:hover { border-color: var(--accent); color: var(--accent); }
+.chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* Sent state: ✓ badge + disabled — the state never rides on color alone */
+.chip[aria-disabled="true"] {
+  border-style: dashed;
+  color: var(--text-faint);
+  cursor: default;
+  pointer-events: none;
+}
+/* The official Suggestions container = a horizontal ScrollArea (draggable scrollbar) */
+.chips-row {
+  display: flex; gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  padding-bottom: 4px;
+}
+```
+
+Where the numbers come from (official first-hand + unverified honestly labeled, research 15 §4):
+
+- Single form: **variant="outline" size="sm"** button (AI Elements Suggestion first-hand source);
+- Container: **horizontal ScrollArea with a draggable scrollbar** (official Suggestions);
+- Count cap: **officially unspecified (unverified)**; official examples 3–8 (AI Elements demo 8, basic usage 3), practice 3–4;
+- Truncation width: **no official rule (unverified)**; the demo takes a 24-character tier with the full text on title;
+- Post-click state: **the official default is send immediately**; post-states (mark-sent/disable/hide) are practice guards against double-firing (unverified).
+
+## Motion & Interaction
+
+- **Refresh discipline**: the demo streams a mock answer to contrast the two policies — ready-gated keeps the row perfectly frozen mid-stream and cross-fades the whole group when the stream ends; live-stream jitters the row with the stream (the teaching anti-pattern, banned in production);
+- **Click-to-send**: the chosen chip enters the sent state instantly (✓ badge + aria-disabled) while the mock message appends to the conversation; the fill-composer tier instead fills the composer below and waits for the user to hit send (labeled: self-rewritten, non-official);
+- **Double-fire guard**: mark-sent keeps the signposts but blocks re-firing; disable inerts the group; hide removes it — all three guarantee "one click, at most one send";
+- **Truncation**: overlong suggestions clip at `chipMaxLength` with an ellipsis, the full text riding title and aria-label for hover and screen readers;
+- **Overflow**: suggestions beyond `maxChips` stay in the group, carried by the horizontal scroll region (official container semantics) and reachable by keyboard focus.
+
+## Real-world examples
+
+- **AI Elements Suggestion (vercel/chatbot suggestion.tsx)**: the Suggestions container is a horizontal ScrollArea; each Suggestion is an outline/sm button whose onClick hands the suggestion string to sendMessage — the first-hand sample of the official click-to-send usage (verified against the repository, research 15 §4.1);
+- **assistant-ui SuggestionAdapter**: createSuggestionAdapter provides key (a changed key regenerates suggestions for the finished run) and generate (Promise | AsyncGenerator — suggestions themselves support async/streaming generation); the official positioning is "starter prompts, contextual actions, and guided composer options" — the key mechanism is the official implementation of "swaps pin to turn boundaries" (research 15 §4.1);
+- **The AI SDK chatbot state machine**: status flows submitted → streaming → ready — suggestion refreshes wait for ready, the hardest neighboring official basis while count/debounce are officially unspecified (research 15 §4.2);
+- **CopilotKit**: no independent chips component spec (its interactive components go through tool rendering); its chip-count/debounce conventions are **unverified** — reported honestly, not used as a basis.
+
+## Parameter Sensitivity
+
+| Parameter | Turning it up… | Turning it down… |
+| --- | --- | --- |
+| `maxChips` | past 6 the signposts become a billboard wall and each chip's click probability dilutes (the official demo's 8 is a showcase ceiling) | 1–2 turns guidance into a decree with nothing to choose; 3–4 is the practice sweet spot |
+| `chipMaxLength` | past 32 one or two long suggestions own the row and horizontal scrolling becomes a marathon | under 16 truncates semantics too hard, forcing a hover to read; 24 characters balances CJK double-width |
+| `updatePolicy` | live-stream jitters the row with the stream — mis-clicks and stolen attention (the anti-pattern) | ready-gated freezes mid-stream and swaps as a group — the only production tier |
+| `onClickBehavior` | fill-composer grants editing but adds a step, costing conversion (non-official — must be labeled) | send-immediate is the official default: zero intermediates, one step |
+| `postClickState` | hide cleans the layout but loses the signposts; mark-sent keeps context | anything beats "no post-state" — leaving chips clickable invites double-sends |
+| `scrollDirection` | wrap folds and grows the session, squeezing the answer area | horizontal is the official container semantics with a constant row height; keep it keyboard-reachable |
+
+Working ranges: 3–4 chips, 24-character truncation, ready-gated swaps, send-immediate + mark-sent post-state; every interaction in this layer must answer "is it moving while the stream runs".

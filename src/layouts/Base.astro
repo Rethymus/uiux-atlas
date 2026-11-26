@@ -11,7 +11,7 @@ import "@fontsource/noto-sans-sc/700.css";
 import "@/styles/global.css";
 import { t } from "@/i18n/ui";
 import { CATEGORIES, type Locale } from "@/lib/types";
-import { categoryUrl, homeUrl, resourcesUrl, trendsUrl, withBase } from "@/lib/urls";
+import { categoryUrl, homeUrl, recipesUrl, resourcesUrl, trendsUrl, withBase } from "@/lib/urls";
 import CommandPalette from "@/components/CommandPalette";
 
 interface Props {
@@ -21,8 +21,8 @@ interface Props {
   /** 对应另一语言的 URL,用于语言切换 */
   altUrl: string;
   activeCategory?: string;
-  /** 资源页等非分类页面:导航「资源」项的当前态(activeCategory 不匹配它) */
-  activeNav?: "resources";
+  /** 资源/配方等非分类页面:导航对应项的当前态(activeCategory 不匹配它们) */
+  activeNav?: "resources" | "recipes";
   /** OG 类型:条目页 = article(清单 og-twitter-missing),其余默认 website */
   ogType?: "website" | "article";
 }
@@ -119,9 +119,12 @@ const ogLocaleAlt = locale === "zh" ? "en" : "zh_CN";
               </a>
             ))
           }
-          {/* 「资源」排在九分类之后;仅资源页标记当前(activeCategory 不覆盖它) */}
+          {/* 「资源」「设计配方」排在十分类之后;各自页面标记当前(activeCategory 不覆盖它们) */}
           <a href={resourcesUrl(locale)} aria-current={activeNav === "resources" ? "true" : undefined}>
             {dict.nav.resources}
+          </a>
+          <a href={recipesUrl(locale)} aria-current={activeNav === "recipes" ? "true" : undefined}>
+            {dict.recipes.navLabel}
           </a>
         </nav>
         <a class="lang-switch" href={altUrl} hreflang={locale === "zh" ? "en" : "zh-CN"} rel="alternate">
@@ -197,8 +200,8 @@ const ogLocaleAlt = locale === "zh" ? "en" : "zh_CN";
     <footer class="site-footer">
       <div class="site-footer-inner">
         {/* 三栏页脚(清单 footer-thin):① 许可(有载体:/LICENSE + CC 官方页)
-            ② 分类导航(十分类 + 资源/趋势,复用 catPath)③ 机器入口(llms.txt /
-            registry / MCP)。外链规则同 §4.4:target="_blank" rel="noopener noreferrer"。 */}
+            ② 分类导航(十分类 + 资源/趋势/设计配方,复用 catPath 等)③ 机器入口
+            (llms.txt / registry / MCP)。外链规则同 §4.4:target="_blank" rel="noopener noreferrer"。 */}
         <div class="site-footer-grid">
           <section class="site-footer-col">
             <p class="site-footer-head">{dict.footer.colLicense}</p>
@@ -233,6 +236,7 @@ const ogLocaleAlt = locale === "zh" ? "en" : "zh_CN";
               }
               <li><a href={resourcesUrl(locale)}>{dict.nav.resources}</a></li>
               <li><a href={trendsUrl(locale)}>{dict.trends.title}</a></li>
+              <li><a href={recipesUrl(locale)}>{dict.recipes.navLabel}</a></li>
             </ul>
           </nav>
           <nav class="site-footer-col" aria-label={dict.footer.colMachine}>

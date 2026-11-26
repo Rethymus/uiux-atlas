@@ -1,5 +1,7 @@
-// shadcn registry 生成器:31 条「前端部件」(components 分类:24 基础 + 二批 6
-// cascader/collapse-panel/rate-score/stepper/timeline/upload-states + command-palette;
+// shadcn registry 生成器:37 条「前端部件」(components 分类:24 基础 + 二批 6
+// cascader/collapse-panel/rate-score/stepper/timeline/upload-states + command-palette
+// + AI 界面 6 ai-answer-states/ai-generative-ui/ai-streaming-response/
+// ai-streaming-table/ai-suggestion-chips/ai-thinking-indicator;
 // 清单 mcp-registry-stale 三口径同步)的 demo 发布为
 // shadcn registry item JSON + registry index(JSON 数组),输出到 public/registry/
 // (Astro 约定 public/ 原样拷贝进 dist/,build 时随 dist 发布,静态托管即可拉取)。
@@ -48,7 +50,7 @@ const AT_MODULE_HINTS = {
 };
 
 // 原位改写一条 import 行:`import X from "@/…";` → 「[registry 改写]」说明注释。
-// 仅匹配双引号形式的 @/ 模块 import(31 个 demo 现状即此);遇到未登记的 @/ 模块直接报错,
+// 仅匹配双引号形式的 @/ 模块 import(37 个 demo 现状即此);遇到未登记的 @/ 模块直接报错,
 // 不静默放过(诚实标注优先于生成成功)。
 function rewriteAtImports(src, slug) {
   const problems = [];
@@ -146,8 +148,8 @@ for (const slug of slugs) {
   items.push(buildItem(schema, slug));
 }
 
-if (problems.length > 0 || items.length !== 31) {
-  problems.push(`期望 31 个部件条目,实际取到 ${items.length} 个(与 verify-entries.mjs 的 COMPONENT_SLUGS 口径应一致)`);
+if (problems.length > 0 || items.length !== 37) {
+  problems.push(`期望 37 个部件条目,实际取到 ${items.length} 个(与 verify-entries.mjs 的 COMPONENT_SLUGS 口径应一致)`);
   console.error(JSON.stringify({ problems }, null, 2));
   process.exit(1);
 }

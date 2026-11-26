@@ -1,0 +1,150 @@
+{
+  "name": "AI Answer States",
+  "nameZh": "AI 回答安全态",
+  "aliases": ["回答安全态", "Answer States", "拒答卡片", "引用来源", "Refusal & Citations"],
+  "category": "components",
+  "subgroup": "ai",
+  "system": "community",
+  "star": 3,
+  "tagline": {
+    "zh": "回答的三种非常态:拒答卡(展示不解析)、通用错误文案 + 重试、结构化引用来源(来源卡/角标/脚注)——出错时信息不泄漏,引用时段落可追溯。",
+    "en": "Three non-normal answer states: the refusal card (display, don't parse), generic error text + retry, and structured citations (source cards/badges/footnotes) — nothing leaks on failure, every citation traces to a passage."
+  },
+  "origin": {
+    "zh": "拒答的官方双家规范:Anthropic 分类器拒答返回正常 200 响应——stop_reason: \"refusal\" + stop_details 类别五种(cyber / bio / frontier_llm / reasoning_extraction / general_harms),官方明确 explanation 文案不稳定应「展示而非解析」(display it rather than parse it),流中拒答到达时已有部分输出视为不完整应丢弃;OpenAI 把拒答作为 assistant message 的 refusal: string|null 字段而非异常传输。引用来源的官方双家规范:Anthropic Citations API 的 citations 数组携带 cited_text 精确支撑段落(不计入输出 token,自动句级分块,与 structured outputs 不兼容);OpenAI annotations[].type === \"url_citation\" 含 url/title/start_index/end_index 区间。错误态官方最佳实践:AI SDK 建议展示通用文案(如 Something went wrong)防泄漏 + regenerate() 重试。Streamdown 官方警示:内联引用无官方支持(无好的 markdown 语法/模型不自发输出/AI SDK 无内建),结构化 citations 数组驱动渲染才是官方推荐(调研 15§6)。",
+    "en": "Refusal's official two-vendor spec: an Anthropic classifier refusal returns a normal 200 response — stop_reason: \"refusal\" plus stop_details with five categories (cyber / bio / frontier_llm / reasoning_extraction / general_harms); the docs are explicit that the explanation text is unstable and should be \"displayed rather than parsed\", and a mid-stream refusal marks existing partial output as incomplete and should be discarded; OpenAI transports refusal as an assistant-message field (refusal: string|null), not an exception. Citations' official two-vendor spec: Anthropic's Citations API carries a citations array with cited_text quoting the exact supporting passage (not counted as output tokens, auto sentence-level chunking, incompatible with structured outputs); OpenAI's annotations[].type === \"url_citation\" carries url/title/start_index/end_index character ranges. The error state's official best practice: AI SDK suggests generic text (like Something went wrong) to prevent leakage plus a regenerate() retry. Streamdown's official warning: inline citations have no official support (no good markdown syntax, models don't emit citation syntax unprompted, no AI SDK built-in) — structured, citations-array-driven rendering is the officially recommended path (research 15 §6)."
+  },
+  "params": [
+    {
+      "type": "enum",
+      "name": "citationMode",
+      "options": [
+        { "value": "sources-card", "label": { "zh": "折叠来源卡", "en": "Sources card" } },
+        { "value": "inline-hover", "label": { "zh": "角标 + 悬停卡", "en": "Badge + hover card" } },
+        { "value": "footnote", "label": { "zh": "脚注列表", "en": "Footnotes" } }
+      ],
+      "default": "sources-card",
+      "effect": {
+        "zh": "引用的三种渲染形态:sources-card = AI Elements Sources「Used 3 sources」折叠触发器(计数 = source-url 部件数);inline-hover = AI Elements InlineCitation 学术式悬停 pill(展开来源卡);footnote = GFM 脚注转换路线。官方警示:Streamdown/Response 无内联引用官方支持——结构化 citations 数组驱动是官方推荐,markdown 内联是未支持路线。调研 15§6.2。",
+        "en": "Three renderings of citations: sources-card = AI Elements Sources' collapsed \"Used 3 sources\" trigger (the count = the number of source-url parts); inline-hover = AI Elements InlineCitation's academic hover pill (expanding a source card); footnote = the GFM-footnote conversion route. Official warning: Streamdown/Response has no official inline-citation support — structured citations-array rendering is the official recommendation, markdown-inline is an unsupported route. Research 15 §6.2."
+      }
+    },
+    {
+      "type": "enum",
+      "name": "carouselEnabled",
+      "options": [
+        { "value": "off", "label": { "zh": "单来源直出", "en": "Single source" } },
+        { "value": "on", "label": { "zh": "多来源轮播", "en": "Source carousel" } }
+      ],
+      "default": "off",
+      "effect": {
+        "zh": "悬停来源卡内多来源轮播:AI Elements InlineCitation 官方支持 prev/next + 「1/5」索引的来源轮播;off 档每角标只挂首条来源。demo 在 inline-hover 档生效。调研 15§6.2。",
+        "en": "Multi-source carousel inside the hover card: AI Elements InlineCitation officially supports prev/next with a \"1/5\" index; the off tier hangs only the first source per badge. Active in the demo's inline-hover tier. Research 15 §6.2."
+      }
+    },
+    {
+      "type": "enum",
+      "name": "refusalRetry",
+      "options": [
+        { "value": "regenerate", "label": { "zh": "重试(重新生成)", "en": "Retry (regenerate)" } },
+        { "value": "fallback", "label": { "zh": "备用模型重试", "en": "Fallback model" } },
+        { "value": "none", "label": { "zh": "不提供重试", "en": "No retry" } }
+      ],
+      "default": "regenerate",
+      "effect": {
+        "zh": "拒答/错误卡的行动出口:Anthropic 官方支持配置服务端/客户端 fallback 模型重试;AI SDK 官方错误态配 regenerate() Retry 按钮;none 演示无出口的死胡同(反面教材)。调研 15§6.1。",
+        "en": "The action exit on refusal/error cards: Anthropic officially supports configuring server/client fallback models for retry; AI SDK's official error state pairs a regenerate() Retry button; none demonstrates the dead end (the anti-pattern). Research 15 §6.1."
+      }
+    },
+    {
+      "type": "enum",
+      "name": "midStreamRefusalPolicy",
+      "options": [
+        { "value": "discard-partial", "label": { "zh": "丢弃部分输出", "en": "Discard partial" } },
+        { "value": "keep-partial", "label": { "zh": "保留部分输出", "en": "Keep partial" } }
+      ],
+      "default": "discard-partial",
+      "effect": {
+        "zh": "流中拒答到达时对已有部分输出的处理:Anthropic 官方明确「已有部分输出视为不完整、应丢弃」——discard-partial 把已流出的文字降权示灰并标注不完整;keep-partial 为反面教材(部分输出可能正是要拒答的内容)。调研 15§6.1。",
+        "en": "Handling existing partial output when a mid-stream refusal arrives: Anthropic is explicit that existing partial output is incomplete and should be discarded — discard-partial dims the already-streamed text and marks it incomplete; keep-partial is the anti-pattern (the partial output may be exactly what is being refused). Research 15 §6.1."
+      }
+    },
+    {
+      "type": "enum",
+      "name": "linkSafetyModal",
+      "options": [
+        { "value": "on", "label": { "zh": "跳转前弹窗展示 URL", "en": "Modal shows URL first" } },
+        { "value": "off", "label": { "zh": "直接跳转", "en": "Navigate directly" } }
+      ],
+      "default": "on",
+      "effect": {
+        "zh": "链接安全(免责/防钓鱼态):Streamdown 安全层 rehype-sanitize(GitHub 消毒 schema)+ rehype-harden 四闸(allowedImagePrefixes / allowedLinkPrefixes / allowedProtocols / allowDataImages),越界链接重写到 defaultOrigin 并渲染为 [blocked];官网确认「Link safety modals display the full URL before navigation」;官方给出针对 prompt injection 的生产配置示例(AI 生成内容收紧前缀,用户内容放宽)。调研 15§6.2。",
+        "en": "Link safety (the disclaimer/anti-phishing state): Streamdown's security layer is rehype-sanitize (the GitHub sanitization schema) + rehype-harden with four gates (allowedImagePrefixes / allowedLinkPrefixes / allowedProtocols / allowDataImages); out-of-bounds links rewrite to defaultOrigin and render as [blocked]; the site confirms \"Link safety modals display the full URL before navigation\"; the official docs give a production configuration example against prompt injection (tight prefixes for AI-generated content, looser for user content). Research 15 §6.2."
+      }
+    },
+    {
+      "type": "enum",
+      "name": "disclaimerPosition",
+      "options": [
+        { "value": "message-footer", "label": { "zh": "消息尾注", "en": "Message footer" } },
+        { "value": "sources-below", "label": { "zh": "来源卡下方", "en": "Below sources" } },
+        { "value": "none", "label": { "zh": "不展示", "en": "None" } }
+      ],
+      "default": "message-footer",
+      "effect": {
+        "zh": "免责声明位置:官方无规定——未证实;常见实践为消息尾注或来源卡下方。none 档演示 AI 生成内容无来源提示的风险(引用与免责是「信任感」的两条腿)。调研 15§6.2。",
+        "en": "Disclaimer placement: officially unspecified — unverified; common practice is a message footer or below the sources card. The none tier shows the risk of AI output without a source hint (citations and disclaimer are the two legs of \"trust\"). Research 15 §6.2."
+      }
+    }
+  ],
+  "browserSupport": {
+    "note": {
+      "zh": "demo 用到的基础设施:details/summary 原生折叠(来源卡);CSS color-mix 降权示灰(Baseline 2023);弹窗为 demo 内静态展开(不依赖 dialog 元素)。无新依赖。",
+      "en": "Demo infrastructure: native details/summary for the sources card; CSS color-mix for the dimmed partial output (Baseline 2023); the safety modal is a static in-demo reveal (no dialog element dependency). No new dependencies."
+    }
+  },
+  "fallback": {
+    "zh": "details/summary 不可用时来源卡退化为常开列表;悬停卡不可用时角标退化为 title 提示;弹窗不可用时降级为链接下方内联展示完整 URL(信息不减);color-mix 不可用时部分输出用 opacity 降权。",
+    "en": "Without details/summary the sources card degrades to an always-open list; without hover cards badges fall back to title hints; without modals the full URL is shown inline beneath the link (nothing is lost); without color-mix the partial output dims via opacity."
+  },
+  "scenarios": {
+    "use": [
+      { "zh": "分类器拒答(安全边界)——正常 200 响应 + refusal stop_reason 的卡片化呈现(Anthropic 官方形态)", "en": "Classifier refusals (the safety boundary) — carding a normal-200 response with a refusal stop_reason (Anthropic's official form)" },
+      { "zh": "带引用来源的回答——citations 数组 / url_citation annotations 的结构化渲染(官方双家规范)", "en": "Answers with cited sources — structured rendering of citations arrays / url_citation annotations (the official two-vendor spec)" },
+      { "zh": "生成失败/超时——通用错误文案 + 重试按钮(防服务端信息泄漏的官方最佳实践)", "en": "Generation failures/timeouts — generic error text + retry (the official anti-leak best practice)" }
+    ],
+    "avoid": [
+      { "zh": "解析拒答的 explanation 文案做分支逻辑——官方明确「展示而非解析」,文案不稳定", "en": "Parsing the refusal explanation for branching logic — the docs are explicit: display it, don't parse it; the text is unstable" },
+      { "zh": "流中拒答后继续保留已流出的部分输出——官方明确应丢弃,部分输出可能正是被拒内容", "en": "Keeping streamed partial output after a mid-stream refusal — the docs say discard it; the partial may be exactly what was refused" },
+      { "zh": "把服务端异常文本直接透出给用户——通用文案 + 重试是官方口径,泄漏堆栈等于给攻击者发地图", "en": "Surfacing raw server exception text to users — generic text + retry is the official line; leaking stack traces hands attackers a map" },
+      { "zh": "用 markdown 内联语法做引用——官方警示无好的语法、模型不自发输出;结构化 citations 数组驱动才是官方推荐", "en": "Doing citations with inline markdown syntax — officially warned against: no good syntax, models don't emit it; structured citations-array rendering is the official recommendation" }
+    ]
+  },
+  "a11y": {
+    "zh": "拒答/错误卡用 role=\"status\" 或 aria-live=\"polite\" 播报(不打断读屏);重试按钮是真按钮(可聚焦、有按压态),焦点不落在已禁用的部分输出上;来源卡折叠用 details/summary 原生语义(键盘可达),角标悬停卡同时支持 focus 展开 modal 提示完整 URL;部分输出降权示灰时仍保留在 DOM 并标注「不完整」;引用角标不只靠颜色(带数字编号);prefers-reduced-motion 不涉及(无装饰动画)。",
+    "en": "Announce refusal/error cards via role=\"status\" or aria-live=\"polite\" (never interrupting screen readers); retry buttons are real buttons (focusable, pressed states) and focus never lands on the disabled partial output; the sources card folds with native details/summary semantics (keyboard reachable), and hover badges also expand on focus with the full URL in the safety hint; dimmed partial output stays in the DOM, marked incomplete; citation badges never ride on color alone (they carry numbers); prefers-reduced-motion is not implicated (no decorative animation)."
+  },
+  "sources": [
+    "https://docs.claude.com/en/docs/build-with-claude/refusals-and-fallback",
+    "https://developers.openai.com/api/reference/resources/chat",
+    "https://docs.claude.com/en/docs/build-with-claude/citations",
+    "https://ai-sdk.dev/docs/ai-sdk-ui/chatbot",
+    "https://elements.ai-sdk.dev/components/sources",
+    "https://elements.ai-sdk.dev/components/inline-citation",
+    "https://streamdown.ai/docs/security",
+    "https://streamdown.ai/"
+  ],
+  "promptTemplate": {
+    "goal": {
+      "zh": "实现 AI 回答安全态:拒答以正常消息位渲染卡片(stop_reason: refusal,类别徽章 + explanation 原文展示不解析 + 重试出口),流中拒答丢弃部分输出;错误态用通用文案 + 重试;引用走结构化 citations 数组,渲染为折叠来源卡或角标悬停卡;AI 生成内容的出站链接过安全四闸,跳转前展示完整 URL。",
+      "en": "Build AI answer safety states: render refusals as cards in the normal message position (stop_reason: refusal, a category badge + the explanation displayed verbatim, never parsed, plus a retry exit) and discard partial output on mid-stream refusals; use generic error text + retry for failures; render citations from structured citations arrays as a collapsed sources card or hover badges; gate all outbound AI-generated links through the four safety gates and show the full URL before navigation."
+    },
+    "acceptance": [
+      { "zh": "拒答返回正常 200 响应(Anthropic stop_reason: refusal / OpenAI refusal 字段),按普通消息位渲染卡片,而非异常分支", "en": "Refusals arrive as normal 200 responses (Anthropic's stop_reason: refusal / OpenAI's refusal field) and render as cards in the normal message position, not an exception branch" },
+      { "zh": "explanation 文案「展示而非解析」(Anthropic 官方原则):原样呈现给用户,不做任何文案解析分支", "en": "The explanation is \"displayed rather than parsed\" (Anthropic's own principle): shown verbatim to users, never branched on" },
+      { "zh": "流中拒答丢弃部分输出(官方明确不完整应丢弃):已流出文字降权示灰并标注不完整", "en": "A mid-stream refusal discards partial output (officially incomplete and to be discarded): already-streamed text dims and is marked incomplete" },
+      { "zh": "错误态 = 通用文案(如 Something went wrong)+ 重试出口(regenerate/fallback),不透出服务端异常细节", "en": "The error state = generic text (like Something went wrong) + a retry exit (regenerate/fallback), never surfacing raw server exception details" },
+      { "zh": "引用走结构化 citations/url_citation 数据驱动(官方推荐);内联 markdown 引用属未支持路线需标注;AI 生成链接过四闸且跳转前展示完整 URL", "en": "Citations are driven by structured citations/url_citation data (the official recommendation); inline markdown citation is an unsupported route and must be labeled; AI-generated links pass the four gates with the full URL shown before navigation" }
+    ]
+  }
+}

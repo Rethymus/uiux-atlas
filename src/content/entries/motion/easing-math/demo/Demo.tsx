@@ -81,17 +81,31 @@ const css = `
 .em-replay { border: 1px solid transparent; border-radius: 999px; padding: 2px 12px; font-size: 11px; cursor: pointer; background: var(--accent); color: var(--bg); }
 .em-replay:disabled { opacity: 0.5; cursor: default; }
 .em-foot { font-size: 11px; color: var(--text-faint); }
+/* vd-02(视觉评审·桌面深浅):y 轴角标「1」「0」——状态栏给出 t/y 精确数值,
+   图上须有可对照的坐标参考;HTML 角标不受 viewBox 非等比拉伸影响(preserveAspectRatio
+   ="none" 会把 SVG 内 text 拉变形),字号 10px + --text-faint(meta 档) */
+.em-axis { position: absolute; font-family: var(--font-mono); font-size: 10px; line-height: 1; color: var(--text-faint); pointer-events: none; }
 .em-stage { animation: em-in 0.4s ease-out both; }
 @keyframes em-in { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .em-stage { animation: none; } }
 `;
 
-const W = 300;
-const H = 220;
-const PAD = 12;
+/* vd-10(视觉评审·桌面深浅):viewBox 比例对齐容器——原 300×220 被非等比拉伸至
+   ~750×330 容器(preserveAspectRatio="none"),x:y ≈1.67:1,采样点(r=2.4)与
+   当前 t 点(r=5)目视均为横椭圆,削弱「点=精确时刻」的几何语义。
+   W/H 调成与容器实测比例一致(680×300 = 2.27:1),拉伸比收敛到 ≈1.1 以内,
+   圆点肉眼即圆;PAD 同步 12→16 保持绘图域四周留白比例。
+   半径 2.4→3 / 5→6 补偿单位像素尺寸缩小(680/300 ≈ 2.27× 放大基准) */
+const W = 680;
+const H = 300;
+const PAD = 16;
 // 绘图域 y ∈ [-0.25, 1.25],x ∈ [0,1]
 const gx = (v: number): number => PAD + v * (W - 2 * PAD);
 const gy = (v: number): number => H - PAD - ((v + 0.25) / 1.5) * (H - 2 * PAD);
+/* vd-02:角标锚点(绘图域上/下/左缘相对 .em-plot 容器的百分比,随 W/H/PAD 推导) */
+const AXIS_TOP = ((gy(1) / H) * 100).toFixed(2);
+const AXIS_ZERO = ((gy(0) / H) * 100).toFixed(2);
+const AXIS_LEFT = ((gx(0) / W) * 100).toFixed(2);
 
 /**
  * 缓动函数数学演示:curve/segments/mode(均为 JS/store 参数)驱动;
@@ -188,13 +202,19 @@ export default function Demo({ entryId, schema }: DemoProps) {
         <div className="em-plot" aria-hidden="true">
           <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none">
             <rect x={gx(0)} y={gy(1)} width={gx(1) - gx(0)} height={gy(0) - gy(1)} fill="none" stroke="var(--border)" strokeWidth="1" />
+            {/* vd-02:y=0.5 中线虚线(--border 色)——曲线与 linear 虚线重叠段
+                (右上)尤其需要 y 值参照才能读出差异;y=0/1 两缘由 rect 边框承担 */}
+            <line x1={gx(0)} y1={gy(0.5)} x2={gx(1)} y2={gy(0.5)} stroke="var(--border)" strokeWidth="1" strokeDasharray="4 3" />
             <path d={linPath} fill="none" stroke="oklch(0.62 0.16 250)" strokeWidth="1.6" strokeDasharray="5 4" />
             <path d={exactPath} fill="none" stroke="oklch(0.62 0.2 40)" strokeWidth="2" />
             {pts.map(([px2, py2], i) => (
-              <circle key={i} cx={gx(px2)} cy={gy(py2)} r="2.4" fill="oklch(0.62 0.16 250)" />
+              <circle key={i} cx={gx(px2)} cy={gy(py2)} r="3" fill="oklch(0.62 0.16 250)" />
             ))}
-            <circle cx={gx(time)} cy={gy(yNewton)} r="5" fill="oklch(0.62 0.2 40)" stroke="var(--surface)" strokeWidth="1.5" />
+            <circle cx={gx(time)} cy={gy(yNewton)} r="6" fill="oklch(0.62 0.2 40)" stroke="var(--surface)" strokeWidth="1.5" />
           </svg>
+          {/* vd-02:y 轴角标(HTML 不受非等比拉伸,锚点百分比随绘图域推导) */}
+          <span className="em-axis" style={{ left: `calc(${AXIS_LEFT}% + 3px)`, top: `calc(${AXIS_TOP}% + 3px)` }}>1</span>
+          <span className="em-axis" style={{ left: `calc(${AXIS_LEFT}% + 3px)`, top: `calc(${AXIS_ZERO}% - 13px)` }}>0</span>
         </div>
         <div className="em-slider">
           <label htmlFor={`${entryId}-t`}>时间进度 t = {fmt(time, 2)}</label>

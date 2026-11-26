@@ -32,6 +32,13 @@ export const resourcesUrl = (locale: Locale): string =>
 /** 「趋势追踪」页(时点快照;不入导航,从首页与资源页入口进入) */
 export const trendsUrl = (locale: Locale): string => withBase(locale === "en" ? "en/trends/" : "trends/");
 
+/** 「设计配方」列表页(组合既有条目的配方层;导航与页脚入口) */
+export const recipesUrl = (locale: Locale): string => withBase(locale === "en" ? "en/recipes/" : "recipes/");
+
+/** 配方详情页:recipeId 形如 "glass-card-pro" */
+export const recipeUrl = (locale: Locale, recipeId: string): string =>
+  withBase(locale === "en" ? `en/recipes/${recipeId}/` : `recipes/${recipeId}/`);
+
 /**
  * 资源卡 mono URL 行的展示缩短(dd-14:词中间硬截「human-inter…」破碎;
  * 卡片标题本身即链接、URL 行只是元数据)——保 host + 首段路径,在目录边界截断

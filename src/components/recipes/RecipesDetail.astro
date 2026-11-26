@@ -1,0 +1,164 @@
+---
+import Base from "@/layouts/Base.astro";
+import EntryCard from "@/components/EntryCard.astro";
+import RecipePromptExport from "@/components/recipes/RecipePromptExport";
+import GlassCardPro from "@/components/recipes/GlassCardPro";
+import DashboardTile from "@/components/recipes/DashboardTile";
+import SegmentedFormFlow from "@/components/recipes/SegmentedFormFlow";
+import CommandSurface from "@/components/recipes/CommandSurface";
+import MediaHero from "@/components/recipes/MediaHero";
+import NotificationStack from "@/components/recipes/NotificationStack";
+import OnboardingJourney from "@/components/recipes/OnboardingJourney";
+import AnalyticsTable from "@/components/recipes/AnalyticsTable";
+/* client: 指令的静态组件表(键 ↔ 组件;模板按键显式渲染,见下方 demo 段) */
+const RECIPE_DEMOS = {
+  GlassCardPro,
+  DashboardTile,
+  SegmentedFormFlow,
+  CommandSurface,
+  MediaHero,
+  NotificationStack,
+  OnboardingJourney,
+  AnalyticsTable,
+} as const;
+import { RECIPE_IDS, assertRecipesValid, type PublishedRecipe } from "@/data/recipes";
+import { getCollection } from "astro:content";
+import { listEntryMetas } from "@/lib/metas";
+import { secondaryName } from "@/lib/displayName";
+import { buildRecipePrompt, type RecipePromptComponent } from "@/lib/recipePrompt";
+import type { EntrySchema, Locale } from "@/lib/types";
+import { t } from "@/i18n/ui";
+import { entryUrl, recipeUrl, recipesUrl, resourcesUrl } from "@/lib/urls";
+
+interface Props {
+  locale: Locale;
+  recipe: PublishedRecipe;
+}
+
+const { locale, recipe } = Astro.props;
+const dict = t(locale);
+const recipes = dict.recipes;
+
+const metas = await listEntryMetas();
+
+/* 构建期守卫(与列表页同一守卫;getStaticPaths 只产出 published 配方) */
+assertRecipesValid(metas, [...RECIPE_IDS]);
+
+/* 组合条目解析:meta(卡链展示)+ schema(参数快照/逐组件验收,构建期直读) */
+const entries = await getCollection("entries");
+const combinedMetas = recipe.combines
+  .map((c) => metas.find((m) => m.slug === `${c.category}/${c.slug}`))
+  .filter((m): m is NonNullable<typeof m> => Boolean(m));
+const components: RecipePromptComponent[] = recipe.combines.flatMap((c) => {
+  const e = entries.find((x) => x.id === `${c.category}/${c.slug}`);
+  return e ? [{ slug: e.id, schema: e.data as unknown as EntrySchema }] : [];
+});
+
+/* 组合式复刻 Prompt:构建期一次生成,整串传给导出岛屿(岛屿不携带 schema);
+   「出处」段 = 本配方页地址(站内,已带部署子路径) */
+const prompt = buildRecipePrompt(
+  {
+    nameZh: recipe.nameZh,
+    name: recipe.name,
+    goal: recipe.promptSeeds.goal,
+    acceptance: recipe.promptSeeds.acceptance,
+    source: recipe.source,
+  },
+  components,
+  locale,
+  recipeUrl(locale, recipe.id),
+);
+
+/* demo 组件键 → 组件引用:client: 指令要求组件以静态 import 直接出现在模板里
+   (变量中转会被 Astro 判 NoMatchingImport),故按键显式渲染(RECIPE_DEMOS 校验
+   键已登记,模板分支负责实际挂载);新增配方 demo 时补表项 + 模板分支各一处 */
+if (!(recipe.demo in RECIPE_DEMOS)) {
+  throw new Error(`recipes: 配方 ${recipe.id} 的 demo "${recipe.demo}" 未在 RECIPE_DEMOS 登记`);
+}
+
+// zh 站 h1 英文副名(可检索性;EntryDetail 同法)
+const recipeName = locale === "zh" ? recipe.nameZh : recipe.name;
+const recipeNameEn = secondaryName(recipe, locale);
+const altUrl = recipesUrl(locale === "en" ? "zh" : "en");
+---
+
+<Base locale={locale} title={recipeName} description={recipe.tagline[locale]} altUrl={altUrl} activeNav="recipes">
+  <div class="resources-page">
+    {/* 返回可供性:「← 设计配方」;Base.astro 全站脚本对 [data-back] 接管
+        (同源历史 history.back(),直链原生 <a> 兜底回配方列表页) */}
+    <p class="page-back">
+      <a class="back-link" href={recipesUrl(locale)} data-back>
+        <span class="back-arrow" aria-hidden="true">←</span>
+        {recipes.title}
+      </a>
+    </p>
+
+    {/* 配方头:复用列表页头骨架(.list-title --step-4;无分类语境 → --accent 3px 短条) */}
+    <header class="list-head">
+      <h1 class="list-title">
+        {recipeName}
+        {recipeNameEn && (
+          <span class="recipe-name-en" lang="en">
+            {recipeNameEn}
+          </span>
+        )}
+      </h1>
+      <p class="recipe-chips recipe-head-chips">
+        <span class="chip">
+          <span class="list-count-num">{recipe.combines.length}</span> {recipes.combinesCountSuffix}
+        </span>
+      </p>
+    </header>
+    <p class="res-intro">{recipe.tagline[locale]}</p>
+
+    {/* ── 组合条目卡链(带 ★ 与参数化标注):EntryCard 复用 —— 星级 Chip
+        (chip-star .stars + aria-label「参数化 n/3」)+ 体系 Chip,与目录页同卡 ── */}
+    <h2 class="section-title">{recipes.combinesLabel}</h2>
+    <div class="entry-grid">
+      {
+        combinedMetas.map((m, i) => (
+          <EntryCard entry={m} locale={locale} href={entryUrl(locale, m.slug)} style={`--i: ${i};`} />
+        ))
+      }
+    </div>
+
+    {/* ── 组合依据段(引用 16 号组合配方调研):正文 + 出处键值行
+        (复用趋势页键值行工艺 .trend-note/.trend-source,mono 路径可换行) ── */}
+    <h2 class="section-title">{recipes.rationaleTitle}</h2>
+    <p class="res-intro">{recipe.rationale[locale]}</p>
+    <p class="trend-note">
+      <span class="trend-note-label">{dict.trends.sourceLabel}</span>
+      <span class="trend-source-path">{recipe.source}</span>
+    </p>
+
+    {/* ── demo 岛屿:演示面板骨架复用条目页 .demo-panel/.demo-panel-head/.demo-stage-wrap;
+        GlassCardPro 内部自带 .demo-stage 舞台(铭牌 + 全站聚光脚本照常命中) ── */}
+    <h2 class="section-title">{dict.entry.demo}</h2>
+    <div class="demo-panel recipe-demo-panel">
+      <div class="demo-panel-head">
+        <span>{dict.entry.demo}</span>
+        <span>{dict.entry.officialDefault}</span>
+      </div>
+      <div class="demo-stage-wrap">
+        {recipe.demo === "GlassCardPro" && <GlassCardPro client:visible locale={locale} />}
+        {recipe.demo === "DashboardTile" && <DashboardTile client:visible locale={locale} />}
+        {recipe.demo === "SegmentedFormFlow" && <SegmentedFormFlow client:visible locale={locale} />}
+        {recipe.demo === "CommandSurface" && <CommandSurface client:visible locale={locale} />}
+        {recipe.demo === "MediaHero" && <MediaHero client:visible locale={locale} />}
+        {recipe.demo === "NotificationStack" && <NotificationStack client:visible locale={locale} />}
+        {recipe.demo === "OnboardingJourney" && <OnboardingJourney client:visible locale={locale} />}
+        {recipe.demo === "AnalyticsTable" && <AnalyticsTable client:visible locale={locale} />}
+      </div>
+    </div>
+
+    {/* ── 组合式复刻 Prompt:目标 → 逐组件参数快照(官方默认)→ 逐组件验收要点;
+        「复制复刻 Prompt」文案 = dict.entry.copyPrompt(与条目页逐字同源) ── */}
+    <h2 class="section-title">{recipes.promptTitle}</h2>
+    <RecipePromptExport client:visible prompt={prompt} locale={locale} />
+
+    {/* 页尾互链:回流「授人以渔」资源页(趋势列表页同法) */}
+    <p class="home-res-link">
+      <a href={resourcesUrl(locale)}>{dict.resources.homeEntry}</a>
+    </p>
+  </div>
+</Base>

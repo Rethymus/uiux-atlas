@@ -1,6 +1,7 @@
 import { getCollection } from "astro:content";
 import { CATEGORIES, type EntrySchema } from "@/lib/types";
-import { entryUrl, withBase } from "@/lib/urls";
+import { RECIPES, isPublished } from "@/data/recipes";
+import { entryUrl, recipeUrl, recipesUrl, withBase } from "@/lib/urls";
 
 /** entryId 形如 "styles/glassmorphism" → 对应条目 .md 端点路径(带部署子路径) */
 const mdUrl = (entryId: string): string => withBase(`${entryId}/index.md`);
@@ -8,7 +9,8 @@ const mdUrl = (entryId: string): string => withBase(`${entryId}/index.md`);
 /**
  * llms.txt(agent 消费通道,静态端点):
  * 站点一句话定位 + 十分类(遍历 CATEGORIES,清单增删自动跟随)+
- * 全部条目清单(name/nameZh/URL/.md 链接)。
+ * 全部条目清单(name/nameZh/URL/.md 链接)+ 设计配方章节(组合式复刻 Prompt
+ * 所在页;撰写中占位如实标注,不给出不可达的详情页地址)。
  * 纯文本输出;Content-Type: text/plain; charset=utf-8。
  */
 export async function GET() {
@@ -48,6 +50,24 @@ export async function GET() {
     }
     lines.push("");
   }
+
+  /* ── 设计配方章节:组合式复刻 Prompt 所在页(逐条带 URL;撰写中占位如实标注,
+      不给不可达的详情页地址)。数据源 src/data/recipes.ts(组合依据引
+      out/design-study/16-composition-recipes.md)。 ── */
+  lines.push(`## recipes 设计配方 / Design recipes (${RECIPES.length})`);
+  lines.push("");
+  lines.push(
+    `- [${"设计配方列表 / Recipes index"}](${recipesUrl("zh")}) | en: ${recipesUrl("en")}`,
+  );
+  for (const r of RECIPES) {
+    const name = `${r.name} / ${r.nameZh}`;
+    if (isPublished(r)) {
+      lines.push(`- [${name}](${recipeUrl("zh", r.id)}) — ${r.tagline.zh} | en: ${recipeUrl("en", r.id)}`);
+    } else {
+      lines.push(`- ${name} — ${r.tagline.zh}(撰写中 / in writing)`);
+    }
+  }
+  lines.push("");
 
   return new Response(lines.join("\n"), {
     headers: { "Content-Type": "text/plain; charset=utf-8" },

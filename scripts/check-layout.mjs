@@ -12,7 +12,7 @@
 // 截图目视或 CDP 像素复核;三者的关系在 RG-11/RG-01…05 判定链中各占一角。
 //
 // 断言清单(批评id 标注):
-//   vd01  header 桌面降载不变量:kbd 恒隐藏规则 + .site-nav 横滑 + 11 枚导航链接
+//   vd01  header 桌面降载不变量:kbd 恒隐藏规则 + .site-nav 横滑 + 12 枚导航链接(十分类+资源+设计配方,v2.7 配方层上调)
 //   vd02  bento 十分类显式 areas:principles 入格、无隐式行
 //   vd03  入场区间 entry 0% entry 100%(静止不半透明)
 //   vd04  --cat-principles 深浅两态 token 在位
@@ -126,7 +126,9 @@ const navLinks = (rel) => {
 };
 for (const rel of ["index.html", "en/index.html"]) {
   const { n } = navLinks(rel);
-  check("vd01", `${rel} site-nav 11 枚链接(十分类+资源)`, n === 11, `n=${n}`);
+  // recipes 层接入(v2.7 配方层):导航在十分类+资源之外新增「设计配方」入口,11 → 12。
+  // 门禁意图是「导航链接数不回归」——本轮为有意增量,同步上调期望值并留注释(同 check-perf 上调口径)。
+  check("vd01", `${rel} site-nav 12 枚链接(十分类+资源+设计配方)`, n === 12, `n=${n}`);
 }
 
 {

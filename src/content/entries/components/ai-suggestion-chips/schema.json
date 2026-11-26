@@ -1,0 +1,142 @@
+{
+  "name": "AI Suggestion Chips",
+  "nameZh": "AI 建议操作 Chips",
+  "aliases": ["建议追问", "建议操作", "Suggestion Chips", "后续问题建议", "Prompt 建议"],
+  "category": "components",
+  "subgroup": "ai",
+  "system": "community",
+  "star": 3,
+  "tagline": {
+    "zh": "回答结束后的下一步引导:点击即发送的官方用法、轮次边界才更新的换牌纪律、防重复点击的后态——建议是路标,不是干扰。",
+    "en": "Guidance for what comes next after an answer: click-to-send as the official usage, turn-boundary-only refresh discipline, post-click states against double firing — suggestions are signposts, not noise."
+  },
+  "origin": {
+    "zh": "官方零件是 AI Elements Suggestion:容器 Suggestions = 横向 ScrollArea(可拖动滚动条),单体 Suggestion = variant outline + size sm 的按钮,onClick 回调直接吐出 suggestion 字符串、业务侧接 sendMessage——「点击即发送」是该组件的官方用法(无填充输入框中间态);assistant-ui SuggestionAdapter 官方提供 key(run 结束后为该 key 重新生成建议)与 generate(支持流式异步生成)——建议再生成天然防抖到轮次边界。数量上限与防抖更新官方均未规定(未证实);相邻官方机制是 AI SDK 状态机:流式期间建议列表不应逐 token 刷新,应等 status === 'ready'(调研 15§4)。",
+    "en": "The official parts are AI Elements Suggestion: the Suggestions container is a horizontal ScrollArea (draggable scrollbar), each Suggestion is an outline/sm button whose onClick hands out the suggestion string straight into sendMessage — \"click sends immediately\" is the component's official usage (no fill-the-composer intermediate state); assistant-ui's SuggestionAdapter officially provides key (regenerate suggestions for a finished run keyed by it) and generate (async/streaming generation supported) — which naturally debounces regeneration to turn boundaries. Count caps and refresh throttling are officially unspecified (unverified); the nearest official mechanism is the AI SDK state machine: never refresh suggestions token by token mid-stream, wait for status === 'ready' (research 15 §4)."
+  },
+  "params": [
+    {
+      "type": "number",
+      "name": "maxChips",
+      "min": 1,
+      "max": 8,
+      "step": 1,
+      "default": 3,
+      "effect": {
+        "zh": "同屏建议数量上限。官方示例为 3–8 条(AI Elements demo 8 条、基础用法 3 条),数量上限官方均未规定——未证实;实践建议 3–4 条:建议是路标,一排路标就成了路牌墙。调研 15§4.2。",
+        "en": "On-screen cap for suggestions. Official examples run 3–8 (AI Elements demo shows 8, basic usage 3); a hard cap is officially unspecified — unverified; practice suggests 3–4: suggestions are signposts, and a row of signposts becomes a billboard wall. Research 15 §4.2."
+      }
+    },
+    {
+      "type": "number",
+      "name": "chipMaxLength",
+      "min": 10,
+      "max": 40,
+      "step": 1,
+      "default": 24,
+      "effect": {
+        "zh": "单条建议文本的截断宽度(字符数),超长省略号收尾并把全文挂 title。官方无截断规范——未证实;demo 以此裁切超长建议,悬停可读全文。调研 15§4.2。",
+        "en": "Truncation width for a single suggestion (in characters), ellipsized with the full text on title. No official truncation rule exists — unverified; the demo clips overlong suggestions and exposes the full text on hover. Research 15 §4.2."
+      }
+    },
+    {
+      "type": "enum",
+      "name": "updatePolicy",
+      "options": [
+        { "value": "ready-gated", "label": { "zh": "轮次结束才更新", "en": "Refresh on ready" } },
+        { "value": "live-stream", "label": { "zh": "流中实时更新", "en": "Live mid-stream" } }
+      ],
+      "default": "ready-gated",
+      "effect": {
+        "zh": "建议换牌纪律:ready-gated = 等 AI SDK status === 'ready'(回答流结束)才整组换新——adapter 的 key 机制也把再生成钉在轮次边界,天然防抖;live-stream 演示反面教材:流中逐 token 刷新建议,牌面抖动、点不准、抢注意力。调研 15§4.2。",
+        "en": "The refresh discipline: ready-gated swaps the whole group only when AI SDK's status === 'ready' (the answer stream ended) — the adapter's key mechanism likewise pins regeneration to turn boundaries, a natural debounce; live-stream demonstrates the anti-pattern: token-by-token refresh mid-stream makes chips jitter, mis-clicks spike, and attention leaks. Research 15 §4.2."
+      }
+    },
+    {
+      "type": "enum",
+      "name": "onClickBehavior",
+      "options": [
+        { "value": "send-immediate", "label": { "zh": "点击即发送", "en": "Send immediately" } },
+        { "value": "fill-composer", "label": { "zh": "填充输入框", "en": "Fill composer" } }
+      ],
+      "default": "send-immediate",
+      "effect": {
+        "zh": "点击后态的第一段:官方用法是 onClick 直接把 suggestion 字符串交给 sendMessage(点击即发送,无中间态);fill-composer 为自改写的中间态(填入输入框让用户先编辑)——官方未提供,属可自行改写的实现建议。调研 15§4.1。",
+        "en": "The first stage of the click behavior: the official usage hands the suggestion string straight to sendMessage on click (send immediately, no intermediate state); fill-composer is a self-rewritten intermediate (fill the composer for editing first) — not provided officially, an implementation suggestion you may rewrite. Research 15 §4.1."
+      }
+    },
+    {
+      "type": "enum",
+      "name": "postClickState",
+      "options": [
+        { "value": "mark-sent", "label": { "zh": "选中标记已发送", "en": "Mark sent" } },
+        { "value": "disable", "label": { "zh": "整组禁用", "en": "Disable group" } },
+        { "value": "hide", "label": { "zh": "整组移除", "en": "Hide group" } }
+      ],
+      "default": "mark-sent",
+      "effect": {
+        "zh": "点击后态的第二段(官方未规定——未证实,防重复点击的实践建议):所选 chip 高亮为已发送态并禁用整组,防止连点重复发送;hide 直接移除整组,disable 保留路标但不可点。调研 15§4.2。",
+        "en": "The second stage after clicking (officially unspecified — unverified; a practice guard against double-send): the chosen chip highlights as sent and the group disables to stop repeat firing; hide removes the group outright, disable keeps the signposts but inert. Research 15 §4.2."
+      }
+    },
+    {
+      "type": "enum",
+      "name": "scrollDirection",
+      "options": [
+        { "value": "horizontal", "label": { "zh": "横向滚动区", "en": "Horizontal scroll" } },
+        { "value": "wrap", "label": { "zh": "折行排版", "en": "Wrap" } }
+      ],
+      "default": "horizontal",
+      "effect": {
+        "zh": "对应官方 Suggestions 容器 = 横向 ScrollArea(可拖动滚动条):超出同屏上限的建议横向滑出,键盘可横向滚动到;wrap 为折行排版替代(官方无此变体,实现建议)。调研 15§4.1。",
+        "en": "Maps to the official Suggestions container = a horizontal ScrollArea (draggable scrollbar): suggestions beyond the on-screen cap slide out horizontally, reachable by keyboard scrolling; wrap is a folded-layout alternative (no official variant — an implementation suggestion). Research 15 §4.1."
+      }
+    }
+  ],
+  "browserSupport": {
+    "note": {
+      "zh": "demo 用到的基础设施:横向滚动区为原生 overflow-x(含 scrollbar-width: thin);按钮禁用态与 focus-visible 均为原生;无自定义滚动条样式依赖。无新依赖。",
+      "en": "Demo infrastructure: the horizontal region is native overflow-x (with scrollbar-width: thin); disabled states and focus-visible are native; no custom scrollbar-styling dependencies. No new dependencies."
+    }
+  },
+  "fallback": {
+    "zh": "横向滚动不可用时(键盘用户)建议仍可 Tab 逐个聚焦——滚动区只是容器增强;JS 订阅失效时 chips 仍以静态默认参数渲染;截断失效时显示全文(信息不减)。",
+    "en": "If horizontal scrolling is unavailable (keyboard users), suggestions remain individually Tab-focusable — the scroll region is only a container enhancement; if the store subscription fails, chips still render with static defaults; if truncation fails, the full text shows (nothing is lost)."
+  },
+  "scenarios": {
+    "use": [
+      { "zh": "回答流结束(status === 'ready')后的追问引导——AI Elements Suggestion 的官方定位:starter prompts 与 contextual actions", "en": "Follow-up guidance after the answer stream ends (status === 'ready') — AI Elements Suggestion's official positioning: starter prompts and contextual actions" },
+      { "zh": "空会话的冷启动示例问题(官方基础用法 3 条)", "en": "Cold-start example prompts on an empty session (3 chips in the official basic usage)" },
+      { "zh": "工具调用结果后的后续操作入口(如「导出这张表」「换个图表类型」)", "en": "Post-tool-call action entries (like \"export this table\" or \"change the chart type\")" }
+    ],
+    "avoid": [
+      { "zh": "流式期间逐 token 刷新建议牌——应等 status === 'ready'(AI SDK 状态机),抖动抢注意力还点不准", "en": "Refreshing suggestion chips token by token mid-stream — wait for status === 'ready' (AI SDK state machine); jitter steals attention and invites mis-clicks" },
+      { "zh": "一排 8+ 条建议塞满整行——数量上限官方未规定,但建议是路标不是路牌墙(实践 3–4 条)", "en": "Filling the row with 8+ chips — no official cap exists, but suggestions are signposts, not a billboard wall (practice: 3–4)" },
+      { "zh": "点击后 chips 原样保留可再点——没有后态等于邀请重复发送(官方默认点击即发,连点即连发)", "en": "Leaving chips clickable as-is after a click — no post-click state invites double-sends (official click fires immediately, so double clicks double-send)" },
+      { "zh": "把关键操作(如「删除全部」)做成建议 chip——建议会被整组换牌/移除,关键操作不能寄生在易变层", "en": "Putting critical actions (like \"delete all\") into suggestion chips — chips get swapped/removed as a group; critical actions must not live in a volatile layer" }
+    ]
+  },
+  "a11y": {
+    "zh": "chips 是真按钮(可聚焦、有按压态),横向滚动区要可键盘滚动(容器 tabIndex 或逐个 Tab 聚焦即可达);换牌瞬间整组内容变化用 aria-live=\"polite\" 播报「已更新 N 条建议」;已发送态不只靠颜色(加 ✓ 徽标与禁用属性);截断文本挂 title 或 aria-label 全文;流式期间牌面不动,别让读屏在逐 token 刷新里迷路;prefers-reduced-motion 不涉及(无入场动画,demo 也不加)。",
+    "en": "Chips are real buttons (focusable, with pressed states); the horizontal region must be keyboard-scrollable (a container tabIndex or per-chip Tab order keeps everything reachable); announce the swap with aria-live=\"polite\" (\"N suggestions updated\"); the sent state must not ride on color alone (add a ✓ badge and the disabled attribute); truncated text carries its full text on title or aria-label; the row never moves mid-stream so screen readers don't wander through token-by-token refreshes; prefers-reduced-motion is not implicated (no entrance animation — the demo adds none)."
+  },
+  "sources": [
+    "https://github.com/vercel/chatbot/blob/main/components/ai-elements/suggestion.tsx",
+    "https://elements.ai-sdk.dev/components/suggestion",
+    "https://www.assistant-ui.com/docs/api-reference/adapters/suggestions.md",
+    "https://ai-sdk.dev/docs/ai-sdk-ui/chatbot"
+  ],
+  "promptTemplate": {
+    "goal": {
+      "zh": "实现 AI 建议操作 chips:回答流结束才整组换牌(3 条上限、超长截断),点击即发送并把所选标记为已发送、整组禁用防连点,横向滚动区承载溢出建议。",
+      "en": "Build AI suggestion chips: swap the group only when the answer stream ends (cap 3, truncate overlong text), send immediately on click while marking the chosen chip sent and disabling the group against double-fires, with a horizontal scroll region carrying the overflow."
+    },
+    "acceptance": [
+      { "zh": "换牌纪律 = 轮次边界:流式期间牌面不动,等 status === 'ready'(或 adapter key 触发)才整组换新", "en": "Refresh discipline = turn boundaries: the row never moves mid-stream; the group swaps only on status === 'ready' (or an adapter-key trigger)" },
+      { "zh": "点击即发送是官方用法(onClick → sendMessage);fill-composer 属自改写中间态,需明确标注非官方", "en": "Click-to-send is the official usage (onClick → sendMessage); fill-composer is a self-rewritten intermediate and must be labeled non-official" },
+      { "zh": "点击后态防连点:所选 chip 高亮已发送(✓ 徽标 + 禁用,不只靠颜色),整组不可再触发", "en": "The post-click state blocks double-fires: the chosen chip highlights as sent (✓ badge + disabled — not color alone) and the group cannot re-fire" },
+      { "zh": "同屏上限 3–4 条(官方示例 3–8,上限未证实)、超长截断挂全文;溢出建议进横向滚动区且键盘可达", "en": "3–4 chips on screen (official examples 3–8, cap unverified), overlong text truncated with its full text exposed; overflow rides a keyboard-reachable horizontal region" },
+      { "zh": "chips 为真按钮:可聚焦、focus-visible 描边、按压态;换牌用 aria-live 播报,不逐 token 打断读屏", "en": "Chips are real buttons: focusable with focus-visible rings and pressed states; swaps announce via aria-live instead of interrupting screen readers token by token" }
+    ]
+  }
+}

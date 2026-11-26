@@ -1,0 +1,19 @@
+---
+import RecipesDetail from "@/components/recipes/RecipesDetail.astro";
+import { RECIPES, RECIPE_IDS, assertRecipesValid, isPublished } from "@/data/recipes";
+import { listEntryMetas } from "@/lib/metas";
+
+// Recipe detail page (en): /en/recipes/[id]/ — getStaticPaths only emits published
+// recipes (drafts have no detail page; their list cards are non-links accordingly).
+// The combines guard runs in getStaticPaths (assertRecipesValid: slugs must exist + status agreement).
+export async function getStaticPaths() {
+  const metas = await listEntryMetas();
+  assertRecipesValid(metas, [...RECIPE_IDS]);
+  return RECIPES.filter(isPublished).map((recipe) => ({
+    params: { id: recipe.id },
+    props: { recipe },
+  }));
+}
+---
+
+<RecipesDetail locale="en" recipe={Astro.props.recipe} />

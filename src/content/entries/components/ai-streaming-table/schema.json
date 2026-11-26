@@ -1,0 +1,144 @@
+{
+  "name": "AI Streaming Table",
+  "nameZh": "AI 流式表格",
+  "aliases": ["流式表格", "Streaming Table", "GFM 表格流", "渐进表格"],
+  "category": "components",
+  "subgroup": "ai",
+  "system": "community",
+  "star": 3,
+  "tagline": {
+    "zh": "表格随 token 流生长:块级 memo 的行级结果、fixed 骨架锁列宽、表内滚动不撑破会话锁底——宽表也能流,版面不跳。",
+    "en": "Tables that grow with the token stream: row-level results of block memoization, fixed skeletons locking column widths, in-table scrolling that never breaks the session lock — wide tables stream too, without layout jumps."
+  },
+  "origin": {
+    "zh": "可核验事实:GFM 表格由 Streamdown/remark-gfm 原生支持,表格作为 markdown 块参与块级记忆化——流式时已完成的行块不重渲染(官方 memoization 文档只谈块粒度,行级渐进渲染未单独规范,属块级机制的自然结果);未闭合表格的 remend 补全未在 termination 文档列出(未证实其专门处理);assistant-ui 的 Mermaid 模式「流中显示 skeleton、完成后才解析」同思路迁移到表格:流中骨架表、完成后切换真实数据。列宽稳定与加载态无官方规范——未证实,落地为业界通行做法(fixed 布局 + 表头先锁宽 + 行级淡入 + 表内滚动)(调研 15§5)。",
+    "en": "Verifiable facts: GFM tables are natively supported by Streamdown/remark-gfm, and a table joins block-level memoization as a markdown block — finished row blocks never re-render mid-stream (official memoization docs cover block granularity only; row-level progressive rendering is not separately specified, a natural consequence of the block mechanism); remend completion of unclosed tables is not listed in the termination docs (unverified whether it is handled specially); assistant-ui's Mermaid pattern — skeleton while streaming, parse only when complete — migrates to tables as: skeleton table mid-stream, real data on completion. Column-width stability and loading states have no official spec — unverified, landed as industry-common practice (fixed layout + header locked first + row-level fade-in + in-table scrolling) (research 15 §5)."
+  },
+  "params": [
+    {
+      "type": "enum",
+      "name": "tableLayout",
+      "options": [
+        { "value": "fixed-skeleton", "label": { "zh": "fixed 骨架锁宽", "en": "Fixed skeleton" } },
+        { "value": "auto", "label": { "zh": "auto 内容自适应", "en": "Auto fit" } }
+      ],
+      "default": "fixed-skeleton",
+      "effect": {
+        "zh": "table-layout: fixed + 每列 min-width/百分比列宽:行数增长时列宽不跳(auto 布局下行数一到列宽重排,整表横跳);fixed 是流式表格的默认档,auto 留给收尾精修(配 autoLayoutOnComplete)。实现建议,无官方规范——未证实。调研 15§5.2。",
+        "en": "table-layout: fixed with per-column min-width/percentage widths: column widths never jump as rows grow (under auto, each new row re-fits widths and the whole table lurches); fixed is the streaming default, auto reserved for final polish (paired with autoLayoutOnComplete). An implementation suggestion with no official spec — unverified. Research 15 §5.2."
+      }
+    },
+    {
+      "type": "number",
+      "name": "skeletonRows",
+      "min": 1,
+      "max": 8,
+      "step": 1,
+      "default": 3,
+      "effect": {
+        "zh": "流中骨架行数:表头先渲染锁列宽,数据未到的行以 shimmer 骨架占位(assistant-ui Mermaid「流中 skeleton、完成后才解析」同思路迁移)。行高与真实行一致,完成时零位移换载。实现建议——未证实。调研 15§5.1/§5.2。",
+        "en": "Skeleton row count mid-stream: the header renders first to lock widths, data-not-yet-arrived rows hold shimmer placeholders (assistant-ui's Mermaid pattern — skeleton while streaming, parse when complete — migrated to tables). Row heights match real rows so completion swaps in with zero shift. An implementation suggestion — unverified. Research 15 §5.1/§5.2."
+      }
+    },
+    {
+      "type": "dimension",
+      "name": "rowRevealMs",
+      "unit": "ms",
+      "min": 0,
+      "max": 1000,
+      "step": 50,
+      "default": 250,
+      "cssVar": "--stm-row-ms",
+      "effect": {
+        "zh": "行级淡入间隔:按行流式 append(表格是块、行是子结构),每行淡入让「生长」可被看见;0 = 直出不带动画。行级渐进渲染未在官方文档单独规范(块级 memo 的自然结果)——未证实其数值惯例。调研 15§5.1/§5.2。",
+        "en": "Row-level fade-in interval: rows append one by one as the stream grows (a table is a block, rows its sub-structure), and per-row fades make the growth visible; 0 renders directly with no animation. Row-level progressive rendering is not separately documented (a natural consequence of block memoization) — no numeric convention is official. Research 15 §5.1/§5.2."
+      }
+    },
+    {
+      "type": "dimension",
+      "name": "maxBodyHeight",
+      "unit": "px",
+      "min": 120,
+      "max": 480,
+      "step": 20,
+      "default": 260,
+      "cssVar": "--stm-max-h",
+      "effect": {
+        "zh": "表体独立滚动阈值:行数超出容器高度时表内 overflow-auto,避免长表把会话的锁底视口撑破(流式会话的锁底与表格滚动解耦)。实现建议——未证实。调研 15§5.2。",
+        "en": "The in-table scrolling threshold: when rows exceed the container height the body scrolls with overflow-auto, so a long table never breaks the session's sticky-bottom viewport (table scrolling decoupled from the conversation lock). An implementation suggestion — unverified. Research 15 §5.2."
+      }
+    },
+    {
+      "type": "enum",
+      "name": "autoLayoutOnComplete",
+      "options": [
+        { "value": "off", "label": { "zh": "保持 fixed(稳定)", "en": "Keep fixed (stable)" } },
+        { "value": "on", "label": { "zh": "完成后切 auto 精修", "en": "Auto-fit on complete" } }
+      ],
+      "default": "off",
+      "effect": {
+        "zh": "流结束后切 table-layout: auto 精修列宽(内容自适应收尾态);需配 transition 防跳动——版面在流中已稳定,收尾重排要让用户看得见且可预期。off 档全程 fixed,最稳。实现建议——未证实。调研 15§5.2。",
+        "en": "Switch to table-layout: auto after the stream ends (a content-fitted final pass); pair with a transition so the re-layout is visible and predictable — the layout was stable mid-stream, and the closing pass must not feel like a glitch. The off tier stays fixed throughout, the most stable. An implementation suggestion — unverified. Research 15 §5.2."
+      }
+    },
+    {
+      "type": "enum",
+      "name": "emptyCellPlaceholder",
+      "options": [
+        { "value": "shimmer", "label": { "zh": "shimmer 骨架格", "en": "Shimmer cell" } },
+        { "value": "dash", "label": { "zh": "「—」占位符", "en": "Dash placeholder" } }
+      ],
+      "default": "shimmer",
+      "effect": {
+        "zh": "未完成列的单元格占位:shimmer 骨架格表达「这里将有数据」,「—」占位符更安静(与表格语义一致:无数据即无装饰)。实现建议——未证实。调研 15§5.2。",
+        "en": "Placeholder for not-yet-arrived cells: a shimmer skeleton says \"data is coming\", a quiet \"—\" keeps table semantics (no data, no decoration). An implementation suggestion — unverified. Research 15 §5.2."
+      }
+    }
+  ],
+  "browserSupport": {
+    "note": {
+      "zh": "demo 用到的基础设施:table-layout 与 overflow-auto 为原生能力;行淡入为 CSS 动画;sticky 表头(position: sticky)Baseline 全兼容。无新依赖。",
+      "en": "Demo infrastructure: table-layout and overflow-auto are native; row fades are CSS animation; sticky headers (position: sticky) are Baseline-supported everywhere. No new dependencies."
+    }
+  },
+  "fallback": {
+    "zh": "CSS 动画不可用时行直出(无淡入,信息不减);shimmer 骨架不可用时占位格退化为「—」或空格;表内滚动失效时表格自然撑开页面(退化为普通长表),锁底由会话层兜底。",
+    "en": "Without CSS animation rows render directly (no fade, no information loss); without shimmer skeletons placeholders degrade to \"—\" or blanks; if in-table scrolling fails the table grows the page naturally (a plain long table) and the session layer still owns sticky-bottom."
+  },
+  "scenarios": {
+    "use": [
+      { "zh": "回答中流式输出的对比表/数据表——LLM 长回答里最常见的结构化块(GFM 表格原生支持)", "en": "Comparison/data tables streamed inside answers — the most common structured block in long LLM answers (GFM tables natively supported)" },
+      { "zh": "行数不可预期的生成式报表——行随流 append,列宽靠 fixed 骨架锁住", "en": "Generated reports with unpredictable row counts — rows append with the stream while fixed skeletons pin the widths" },
+      { "zh": "嵌入会话锁底视口的宽表——表内独立滚动,不与外层锁底抢滚动权", "en": "Wide tables inside a sticky-bottom session viewport — in-table scrolling never competes with the outer lock" }
+    ],
+    "avoid": [
+      { "zh": "auto 布局直排流式表——每行到达都触发列宽重排,整表横跳(fixed 骨架是默认档的原因)", "en": "Streaming a table in auto layout — every arriving row re-fits widths and the whole table lurches (why fixed skeleton is the default)" },
+      { "zh": "让长表撑破会话锁底视口——行数超阈值必须切表内滚动,否则流式生长把回答推出视口", "en": "Letting a long table break the session's sticky-bottom viewport — past the threshold the table must scroll internally, or streaming growth pushes the answer out of view" },
+      { "zh": "整表每行重渲(丢块级 memo)——Streamdown 以块为 memo 粒度,已完成行块不重渲染是免费收益,别丢", "en": "Re-rendering the whole table per row (dropping block memo) — Streamdown memoizes per block; finished row blocks never re-render for free, don't throw that away" },
+      { "zh": "把骨架行高做得与真实行不一致——完成换载时零位移是底线,行高不一致就是跳版", "en": "Making skeleton row heights differ from real ones — zero-shift completion is the floor; unequal heights are a layout jump" }
+    ]
+  },
+  "a11y": {
+    "zh": "表格用真 <table> 语义(th/scope/ caption),流式期间挂 aria-busy,状态行 aria-live=\"polite\" 播报「已到 N/M 行」;骨架行 aria-hidden(读屏不读装饰占位),数据行到达才进无障碍树;表内滚动区可键盘滚动(tabIndex=0 + 方向键),sticky 表头保证横向滚动时列头不丢;数字列右对齐 + tabular-nums(与站内表格条目同规);prefers-reduced-motion 停行淡入,直出。",
+    "en": "Use real table semantics (th/scope/caption), mark the table aria-busy while streaming, and announce rows N/M arrived via an aria-live=\"polite\" status line; skeleton rows are aria-hidden (screen readers skip decorative placeholders) and data rows enter the accessibility tree only on arrival; the in-table scroll region is keyboard-scrollable (tabIndex=0 + arrow keys) and the sticky header keeps column heads in view during horizontal scrolls; numeric columns right-align with tabular-nums (same rules as the site's table entry); prefers-reduced-motion drops row fades and renders directly."
+  },
+  "sources": [
+    "https://streamdown.ai/docs/memoization",
+    "https://raw.githubusercontent.com/vercel/streamdown/main/packages/streamdown/README.md",
+    "https://streamdown.ai/docs/termination",
+    "https://www.assistant-ui.com/.well-known/agent-skills/markdown/SKILL.md"
+  ],
+  "promptTemplate": {
+    "goal": {
+      "zh": "实现一个 AI 流式表格:表头先渲染锁列宽,数据行随 token 流逐行淡入,未到的行以与真实行同高的 shimmer 骨架占位,行数超阈值切表内滚动,完成后可选切 auto 精修列宽(带过渡防跳)。",
+      "en": "Build an AI streaming table: the header renders first to lock widths, data rows fade in one by one with the token stream, not-yet-arrived rows hold shimmer placeholders at real row heights, rows past the threshold switch to in-table scrolling, and on completion an optional auto-fit pass refines widths behind a transition."
+    },
+    "acceptance": [
+      { "zh": "表格作为 markdown 块参与块级 memo:已完成行块不重渲染(Streamdown 官方机制),只生长最后一行", "en": "The table joins block-level memoization: finished row blocks never re-render (Streamdown's official mechanism) — only the last row grows" },
+      { "zh": "fixed 骨架锁宽:表头先渲染 + 每列列宽声明,行数增长列宽不跳;auto 只作收尾精修且带过渡", "en": "The fixed skeleton locks widths: header first + declared column widths, widths never jump as rows grow; auto is a closing pass only, behind a transition" },
+      { "zh": "骨架行高 = 真实行高,完成换载零位移;骨架行 aria-hidden,数据行到达才进无障碍树", "en": "Skeleton row heights equal real row heights — zero-shift completion; skeletons are aria-hidden and data rows enter the accessibility tree only on arrival" },
+      { "zh": "行数超阈值切表内滚动(overflow-auto + 键盘可达 + sticky 表头),不撑破会话锁底", "en": "Past the row threshold the table scrolls internally (overflow-auto + keyboard reachable + sticky header) and never breaks the session's sticky-bottom" },
+      { "zh": "流式期间 aria-busy + aria-live 播报行进度;prefers-reduced-motion 停淡入直出", "en": "While streaming: aria-busy + aria-live row progress; prefers-reduced-motion drops fades and renders directly" }
+    ]
+  }
+}

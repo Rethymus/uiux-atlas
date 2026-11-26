@@ -1,0 +1,94 @@
+import { entryUrl } from "@/lib/urls";
+
+## Structure & DOM
+
+A streaming table is "a block that grows": the **header** (rendered first, locking widths) → **data rows** (appended with the stream, fading in per row) → **skeleton rows** (placeholders for data not yet arrived). The table as a whole is a markdown block; rows are its sub-structure.
+
+```html
+<div class="tbl-scroll" tabindex="0">      <!-- in-table scrolling: never breaks the session lock -->
+  <table style="table-layout: fixed">      <!-- fixed skeleton locks widths -->
+    <caption class="sr-only">Quarterly metrics</caption>
+    <thead><tr><th>Metric</th><th>Q3</th></tr></thead>  <!-- first render locks widths -->
+    <tbody>
+      <tr>Arrived row (block-memoized, never re-rendered)</tr>
+      <tr class="skeleton" aria-hidden="true"><td>▒▒▒</td></tr> <!-- shimmer placeholder -->
+    </tbody>
+  </table>
+</div>
+```
+
+Key points:
+
+- **A table is a block, rows its sub-structure** — Streamdown/remark-gfm supports GFM tables natively, and the table joins block-level memoization: finished row blocks never re-render mid-stream (official memoization docs cover block granularity only; row-level progressive rendering is not separately specified — a natural consequence of the block mechanism);
+- **The header renders first to lock widths** — fixed-layout column declarations hang on the header, so widths are decided before data arrives and row growth never shifts them;
+- **Remend completion of unclosed tables is not listed in the termination docs** (unverified whether it is handled specially) — a mid-stream half-table can stop at any row, and the renderer must self-stabilize with a "header fixed + rows completed as needed" strategy;
+- Division of labor with <a href={entryUrl("en", "components/ai-streaming-response")}>AI Streaming Response</a>: prose blocks go to the streaming renderer, table blocks to this entry; the relation to the <a href={entryUrl("en", "components/table")}>table</a> entry: a full interactive table's first-class abilities (sort/density/fixed columns) belong to the completed state — while streaming, only "grow + stay stable" are in scope.
+
+## Styling & Parameters
+
+Six parameters map to three kinds of declarations: layout (fixed/auto), growth (skeleton count + row fade), and the container (in-table scrolling + closing strategy + cell placeholder):
+
+```css
+/* Fixed skeleton: widths hang on the header, never moved by row growth */
+.stream-tbl { table-layout: fixed; width: 100%; border-collapse: collapse; }
+.stream-tbl th:first-child { width: 38%; }  /* column declarations live on the header */
+.stream-tbl th, .stream-tbl td {
+  border-bottom: 1px solid var(--border);
+  padding: 6px 10px;
+  font-size: 12.5px;
+  text-align: left;
+}
+.stream-tbl td.num { text-align: right; font-variant-numeric: tabular-nums; }
+/* In-table scrolling: past the threshold the body overflows, never breaking the session lock */
+.tbl-scroll {
+  max-height: var(--stm-max-h, 260px);
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.stream-tbl thead th { position: sticky; top: 0; background: var(--bg-elev); }
+/* Row-level fade: each arrival becomes visible in turn (duration via the CSS variable) */
+.stream-tbl tbody tr { animation: stm-row var(--stm-row-ms, 250ms) ease both; }
+@keyframes stm-row { from { opacity: 0; } to { opacity: 1; } }
+/* Skeleton cells: a shimmering placeholder at real row height */
+.stm-skel td {
+  background: linear-gradient(90deg, transparent 30%, color-mix(in srgb, var(--text-1) 8%, transparent) 50%, transparent 70%);
+  background-size: 200% 100%;
+  animation: stm-sweep 1.4s linear infinite;
+}
+@keyframes stm-sweep { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+```
+
+Where the numbers come from (official first-hand + unverified honestly labeled, research 15 §5):
+
+- Block-level memo: **the officially documented memo granularity is the block** (streamdown.ai/docs/memoization); row-level progression is a natural consequence, not separately specified;
+- Row fade / skeleton count are **unverified** — implementation suggestions, industry-common practice (this site's defaults: 250ms / 3 rows);
+- The Mermaid analogy: **assistant-ui's official skill states "show a skeleton while streaming, parse only when complete"** — the official neighboring basis for the skeleton-table migration;
+- Sticky header / in-table scrolling: native CSS capabilities; the numeric tiers are this site's suggestions.
+
+## Motion & Interaction
+
+- **Growth order**: the header renders immediately → skeleton rows hold the space (`skeletonRows`) → data rows arrive one by one, each replacing a skeleton and fading in (`rowRevealMs`) → leftover skeletons exit when the stream ends;
+- **Width stability**: the `fixed-skeleton` tier stays fixed throughout; `autoLayoutOnComplete: on` switches to auto in a single pass after the stream ends (table-layout itself cannot animate — the re-layout lands the moment the stream closes; the research's transition suggestion only applies at the column-width layer);
+- **In-table scrolling**: past `maxBodyHeight` rows the body goes overflow-auto, never competing with the session's sticky-bottom for scroll; the sticky header keeps column heads visible while scrolling vertically;
+- **Cell placeholders**: not-yet-arrived cells hold shimmer skeletons or a quiet "—", always at real row height — completion swaps in with zero shift;
+- `prefers-reduced-motion`: stop the row fades and sweeps; rows render directly and skeletons freeze (demo behavior).
+
+## Real-world examples
+
+- **Streamdown memoization docs**: block-level memoization keeps finished blocks from re-rendering in streaming markdown — tables benefit as blocks, with GFM tables natively supported by remark-gfm (official docs, research 15 §5.1);
+- **Streamdown termination docs**: the termination list has no table entry — completion of unclosed tables is unverified territory and implementations must self-fallback (an official-doc absence reported honestly, research 15 §5.1);
+- **assistant-ui Mermaid skill**: the official skill states "show a skeleton while streaming, parse only when complete" — the isomorphic basis for the skeleton-table migration (research 15 §5.1);
+- **This site's <a href={entryUrl("en", "components/table")}>table</a> entry**: Ant Table's three density tiers, sticky header and virtual scrolling are the first-class abilities waiting in the completed state.
+
+## Parameter Sensitivity
+
+| Parameter | Turning it up… | Turning it down… |
+| --- | --- | --- |
+| `tableLayout` | auto re-fits widths on every row and the whole table lurches (a closing pass only) | the fixed skeleton is the streaming default; its cost is preset widths for long-text columns |
+| `skeletonRows` | past 5 the skeleton wall towers over the data and "generating" reads as "empty table" | a single skeleton row signals too weakly; long stream gaps expose the table's tail; 3 ≈ one screen of margin |
+| `rowRevealMs` | past 500ms arrivals feel delayed and the growth rhythm drags | 0 is the most honest but loses the growth feel on batched arrivals; 250ms is the lowest "visible growth" tier |
+| `maxBodyHeight` | past 360px the table competes with the session viewport and squeezes the lock | under 180px the inner scrollbar strobes; 260px ≈ five rows of sight-line |
+| `autoLayoutOnComplete` | on gives a content-fitted closing pass, but it needs the transition | off stays fixed throughout — the most stable; wide content spreads make the closing pass worth it |
+| `emptyCellPlaceholder` | dash is the quietest for dense data tables | shimmer says "data in flight" — the better fit for answer-style tables |
+
+Working ranges: fixed throughout, 3 same-height skeletons, 250ms row fades, 260px in-table scrolling; the completed table's interactive abilities (sort/density) never belong to the streaming phase.

@@ -25,6 +25,7 @@ export const SUBGROUPS = [
   { id: "data", zh: "数据", en: "Data" },
   { id: "navigation", zh: "导航", en: "Navigation" },
   { id: "other", zh: "其他", en: "Other" },
+  { id: "ai", zh: "AI 界面", en: "AI Interfaces" },
 ] as const;
 
 export type SubgroupId = (typeof SUBGROUPS)[number]["id"];

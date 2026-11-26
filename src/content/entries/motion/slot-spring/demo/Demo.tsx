@@ -21,7 +21,18 @@ const LABELS4 = ["日", "周", "月", "年"];
 const LABELS5 = ["日", "周", "月", "年", "全部"];
 
 const css = `
+/* VR3-01/R3-01(视觉评审·移动端与特殊页,high):360px 下本 demo 内容(分段控件
+   rail + 6 枚读数 chip + 双段说明)高于舞台 min-height 320px——原 position:absolute
+   + inset:0 使内容不撑开台面,flex 居中令分段控件顶缘被裁(「日」字上半切掉)、
+   底部 HIG 段被裁,舞台铭牌「● Slot Spring (Segmented)」直接叠压在控件上。
+   ≤900 单栏档改 position:static:台面自 min-height 下限随内容生长,裁切消失;
+   同时顶部预留铭牌带 --plate-h(global.css 平台级 token,≈40px = 铭牌 top 12px +
+   chip 高 ≈24px + 呼吸),绝对填充型 demo 顶部内容不再压住左上铭牌。
+   ≥901 档舞台定高 560px、内容垂直居中,铭牌在左上空档,布局维持原样 */
 .sl-stage { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 8px; }
+@media (max-width: 900px) {
+  .sl-stage { position: static; width: 100%; padding: var(--plate-h, 40px) 8px 8px; }
+}
 .sl-rail {
   position: relative; width: min(420px, calc(100% - 24px)); height: 46px;
   border-radius: 12px; background: color-mix(in srgb, var(--border) 30%, transparent);

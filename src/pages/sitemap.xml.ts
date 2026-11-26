@@ -1,14 +1,16 @@
 import type { APIRoute } from "astro";
 import { getCollection } from "astro:content";
 import { CATEGORIES } from "@/lib/types";
-import { categoryUrl, entryUrl, homeUrl, resourcesUrl, trendsUrl } from "@/lib/urls";
+import { RECIPES, isPublished } from "@/data/recipes";
+import { categoryUrl, entryUrl, homeUrl, recipeUrl, recipesUrl, resourcesUrl, trendsUrl } from "@/lib/urls";
 
 /**
  * sitemap.xml(静态端点;清单 sitemap-robots-site-missing 的零依赖等价实现,
- * 不引入 @astrojs/sitemap——零依赖纪律):双语全页清单(首页/分类/条目/资源/趋势),
- * 每条 loc 附 xhtml:link rel="alternate" hreflang 互指(zh-CN / en / x-default→zh),
- * 与 Base.astro head 的 hreflang 同源。robots.txt 端点指向本文件。
+ * 不引入 @astrojs/sitemap——零依赖纪律):双语全页清单(首页/分类/条目/资源/趋势/
+ * 设计配方),每条 loc 附 xhtml:link rel="alternate" hreflang 互指(zh-CN / en /
+ * x-default→zh),与 Base.astro head 的 hreflang 同源。robots.txt 端点指向本文件。
  * 未输出 lastmod:本站无逐页可靠修改时间数据,宁缺毋滥(如实标注)。
+ * 设计配方:列表页 + 已发布配方详情页(撰写中占位无详情页,与 getStaticPaths 同源)。
  */
 export const GET: APIRoute = async ({ site }) => {
   const entries = (await getCollection("entries")).filter((e) =>
@@ -22,8 +24,13 @@ export const GET: APIRoute = async ({ site }) => {
     { zh: homeUrl("zh"), en: homeUrl("en") },
     { zh: resourcesUrl("zh"), en: resourcesUrl("en") },
     { zh: trendsUrl("zh"), en: trendsUrl("en") },
+    { zh: recipesUrl("zh"), en: recipesUrl("en") },
     ...CATEGORIES.map((c) => ({ zh: categoryUrl("zh", c.id), en: categoryUrl("en", c.id) })),
     ...entries.map((e) => ({ zh: entryUrl("zh", e.id), en: entryUrl("en", e.id) })),
+    ...RECIPES.filter(isPublished).map((r) => ({
+      zh: recipeUrl("zh", r.id),
+      en: recipeUrl("en", r.id),
+    })),
   ];
 
   /* 绝对 URL = 站内路径(已含部署子路径,来自 urls.ts)解析到 site 上。
