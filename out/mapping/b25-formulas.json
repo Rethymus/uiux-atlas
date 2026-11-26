@@ -1,0 +1,42 @@
+[
+  {
+    "id": "type/modular-scale-math",
+    "researchRef": "out/design-study/14-formulas-data.md#1 模数倍率(Modular Scale)与流体 clamp",
+    "note": "来源=调研 14§1.1-§1.4 一手来源(A List Apart 2011 原文抓取、utopia.fyi 生产 bundle 反查、CSS Values 4 calc 规则)+ 调研 13§1.3/§3.4(Apple/Ant 字阶实测,作对照案例)。全部数值取核验值:比率表 1.067-1.618(音程命名)、base=16/ratio=1.25 阶梯 10.24-25(Node 实跑)、Utopia 默认 minVw=360/maxVw=1240、黄金样本 clamp(1.125rem, 1.0739rem + 0.2273vw, 1.25rem)。demo 的每级配对取 (min, min×ratio),与黄金样本的 base 增长对(18→20=10/9)不同构——schema effect、zh/en MDX 与 demo 页脚均如实注明「独立函数 fluidClamp(18,20,360,1240) 逐字复现」,demo 不假称等同。5 参数全 JS 型,demo 订阅 store 实跑几何级数与 fluidClamp;maxViewport=minViewport 除零边界有拦截提示;无自主动画。互链 fluid-type-scale/rhythm-formula/fluid-spacing。"
+  },
+  {
+    "id": "color/oklch-conversion",
+    "researchRef": "out/design-study/14-formulas-data.md#2 OKLCH/sRGB 色彩空间转换 + WCAG 相对亮度",
+    "note": "来源=调研 14§2.1-§2.4(Bottosson 原文 C++ 矩阵逐位核对 + CSS Color 4 规范 HTML 16 矩阵常数全量比对 + Node v22 实跑)。demo 展示五段链每级中间值(sRGB 8bit→线性→LMS→LMS′→OKLab→OKLCH)+反向链往返误差(参考值 6.7e-7);默认 #ff0000 即核验参考色 OKLab(0.628,0.2249,0.1258)/OKLCH(0.628,0.2577,29.234°),预设片含白色 OKLab(1,0,0) 与 AA 临界灰 #767676。γ 阈值 0.04045(官方注 2 背书旧值 0.03928 的变更,MDX 注明)。H 置 NaN 条件 C≤4e-6、demo 灰色输出 H 取 0 的处理在量纲表注明。单参数 source(hex)+cssVar;demo 内参考色片经 store.set 写回面板参数。浏览器版本(Chrome 111 等)标注为社区口径未逐版本核验。互链 oklch-workflow/oklch-space/wcag-contrast/gradient-interpolation。"
+  },
+  {
+    "id": "motion/spring-integrator",
+    "researchRef": "out/design-study/14-formulas-data.md#3 弹簧积分(半隐式欧拉)与手感参数",
+    "note": "来源=调研 14§3.1-§3.3(Wikipedia Semi-implicit Euler 迭代式逐字核对 + motion-dom@14.14.0 spring.mjs 默认参数实读 + Node 实跑解析/仿真对拍)。默认 k=100/c=10/m=1=Motion 出厂值,ζ=0.5/OS=16.3%/c_crit=20/解析整定 0.7824s vs 仿真 0.7917s 全部取核验值;dt 默认 4ms≈1/240s(调研核验精度)。demo 双曲线对照:半隐式(先速度后位置)vs 显式欧拉(旧速度),dt 拉大时分岔可视化;发散保护 |x|>4 截断并标注;读数条解析值与仿真实测并列。回放小球 rAF 实现零第三方库(reduced-motion 跳过回放,matchMedia 监听)。经验带 ζ∈[0.6,1]/k∈[50,300]/dt≤1/120 取调研原文。互链 damping-craft/slot-spring/motion-spring/swiftui-spring/m3-spring-tokens/linear-easing。"
+  },
+  {
+    "id": "principles/contrast-ratio-formula",
+    "researchRef": "out/design-study/14-formulas-data.md#2.3 WCAG 相对亮度与对比度(完整推导)",
+    "note": "来源=调研 14§2.3/§9.1(WCAG 2.1 规范原文两处定义逐字提取)+ 调研 13§1.5(Apple Dark Mode 4.5:1 底线/7:1 目标)与 13§3.4(Ant 正文≥7:1、#000000E0 主文本)。默认 fg #767676/bg #ffffff=核验的 AA 临界灰 4.5422:1;demo 四行推导逐行展开(归一化→γ 解码→加权求和→比值)+四档判定章(AA 正文/AA 大字/AAA 正文/AAA 大字),判定用原值不过四舍五入。大字定义 ≥24px/≥18.66px bold 与 CJK 等效字号条款写进 schema 与 MDX。比例制对深底浅字高估的适用边界(§9.1)在 a11y/MDX/demo 页脚三处注明,指向 APCA 复核(Lc 75 正文线,调研 §9.2 数值)。双 hex 参数带 cssVar,零依赖 JS 与 oklch-conversion 共享 γ 解码口径。互链 wcag-contrast/oklch-conversion/prefers-contrast/oklch-workflow。"
+  },
+  {
+    "id": "layout/grid-math",
+    "researchRef": "out/design-study/13-apple-layout.md#2.1 栅格系统 / #3.2 24 栅格与 gutter(生产口径);14#5.1 阶梯公式",
+    "note": "来源=调研 13(TDesign gutter 默认 16px 固定/margin 24px/画板 1440;Ant 24 等分/gutter (16+8n)/响应式 {xs:8,sm:16,md:24,lg:32}/Col 超 24 换行;「Gutter 宽度固定不变」原文)+ 调研 14§5(8pt/4pt 阶梯)。列宽公式 (100%−(n−1)×gap)/n 与 auto-fit 计数 ⌊(C+gap)/(minCol+gap)⌋ 为 CSS Grid track sizing 代数化,demo 以 viewBox=容器宽的等比 SVG 画真尺度列轨、读数为真实 px(1440/12/16→105.33px;auto-fit 5 列→252.8px 均可验算);(n−1)×gap 逼近容器宽时塌陷报警。subgrid 尺寸传导以 CSS 代码块+MDX 讲解(span 3 列 + rows subgrid + 跨卡对齐),demo 不做浏览器依赖的 subgrid 渲染。gap 兼 cssVar --grid-gap。subgrid 浏览器版本(Chrome 117 等)标注社区口径。互链 auto-fit-minmax/subgrid/container-queries/fluid-spacing。"
+  },
+  {
+    "id": "type/rhythm-formula",
+    "researchRef": "out/design-study/14-formulas-data.md#7 排版韵律(#7.1-#7.3);13#1.3 iOS 文字样式表;13#3.4 Ant genFontSizes",
+    "note": "来源=调研 14§7(Node 实跑:16×1.5=24;15×1.5=22.5→snap(4)=24)+ CLREQ §5.6.1/§5.5.3.2 原文逐字提取(行距≥字号 1/2 即总行高≥1.5×、注音≥1.5 倍基字)+ 调研 13§1.3(Apple Body 17/22、Footnote 13/18 实测表)与 13§3.4(Ant lineHeight=(fontSize+8)/FontSize→14/22,源码核验)。demo 真实渲染 fs/lh 正文块 + 按吸附行高铺韵律线(线盒必须重合);读数含 raw/吸附值/Δ/实际倍率/CJK 下限检查(cjkLH=max(1.5fs, fs+8))。Web 混排 1.5-1.75 倍带按调研附录 B 如实标注「社区惯例,未证实为规范值」;Apple 22/17≈1.294 不吸附的分歧在 MDX 注明(demo 倍率步进 0.05 拨不出 1.294,也如实写)。star 2 按任务。互链 vertical-rhythm/baseline-grid/modular-scale-math/cjk-typography。"
+  },
+  {
+    "id": "dataviz/scale-functions",
+    "researchRef": "out/design-study/14-formulas-data.md#8 数据可视化标度(#8.1-#8.3);#6.2 滚动进度归一化(同构旁证)",
+    "note": "来源=调研 14§8(d3-scale/src/continuous.js 与 log.js 源码实读:normalize∘interpolate 组合与 transformLog 复用同一 transformer)+ §6.2(scroll-driven progress 归一化公式与 Chrome 官方 range 语义)+ §8.3(OKLCH 色阶五站核验值 255,0,0→26,51,229)。demo 五参数(transform enum linear/log + domain×2 + range×2)订阅 store;核验样本 scaleLinear(0,100,0,640)(50)=320 与 scaleLog(1,1000,0,640)(10)=213.33 写进默认值语境与页脚标签。输入值滑杆为 demo 本地交互,normalize/interpolate 两步读数分列。log 模式 d0≤0 钳到 1 并警告、d0=d1 除零拦截显示「标度失效」(量纲表与 schema fallback 同口径);倒置 domain 合法(镜像映射)滑杆取正序。a11y 注明标度只管映射、轴标注/色带层另有人(链 dataviz-colorblind-safe)。互链 dataviz-ordinal-scale/scroll-driven-animations/modular-scale-math/dataviz-chart-axes。"
+  },
+  {
+    "id": "motion/easing-math",
+    "researchRef": "out/design-study/14-formulas-data.md#6.1 linear() 缓动:曲线即数据(css-easing-2 §2.1.2/§2.1.4 逐字提取)",
+    "note": "来源=调研 14§6.1(CSS Easing 2 规范原文抓取:cubic-bezier 求值算法、linear() 先钳制再两点一线、未定位点均摊)+ 规范关键字控制点(ease-out=(0,0,0.58,1) 等,默认值即此)。demo 细橙线=参数化精确曲线、蓝虚线=linear() 采样折线(采样 (x(tᵢ),y(tᵢ)) 二元组非 t 本身)、采样点圆点可见;时间滑杆+回放小点(reduced-motion 禁回放禁按钮,滑杆与读数保留);读数并列牛顿路径(t/轮数/y,初值 t=x、8 轮、垂直切线二分 24 轮兜底)与 linear() 路径(段内插值),采样偏差 max|Δ| 实时算(60 点牛顿反解对比)。star 2 按任务。linear() Baseline 2023-12 沿用 linear-easing 条目核验口径。互链 cubic-bezier/linear-easing/handoff-curves/spring-integrator。"
+  }
+]

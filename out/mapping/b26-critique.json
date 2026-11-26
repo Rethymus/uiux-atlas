@@ -1,0 +1,340 @@
+{
+  "batch": "b26-critique",
+  "collectedAt": "2026-11-24",
+  "note": "RG-10:三路视觉批判原始清单落盘(此前 round13 记录批判返回值未落盘、无法回溯)。来源=本轮工作流任务书原文逐条转录,含 priority 与 critic;RG 条目为上轮回归三态判定一并留档。实施记录见 uiux-atlas 对应源码注释(每项标注「批评id → 改动」)。",
+  "items": [
+    {
+      "id": "dd-01",
+      "priority": "high",
+      "critic": "视觉评审·深色桌面",
+      "where": "首页(dark-home-1440.png)「按分类浏览」bento 首行三格(风格流派 / 材质与光影 / 动效与微交互)",
+      "what": "【布局·密度】首页 bento 首行三格(style 2×2 与 materials/motion 1×2 tall)中部有约 150px 的空档:计数「18/16/33 条」之下到 44px 高的底部预览条之间全是空底色,1440×900 首屏三格并排全部呈现「上半空、下沿一条」的未完成观感。",
+      "evidence": "dark-home-1440.png 下半区三张卡:计数行底 y≈660,预览条顶 y≈810,空档≈150px(总卡高 296px,占一半)。src/styles/global.css:1219 grid-auto-rows:140px;:1221-1225 styles 2×2、materials/motion 1×2;:1354-1362 .bento-preview{height:44px;margin-top:auto}。裁剪图 docs/screenshots/audit-r2/_crops/home-bento.png 目视复核。",
+      "fix": "给跨行格加高预览:global.css 增补 `.area-styles .bento-preview,.area-materials .bento-preview,.area-motion .bento-preview{height:128px}`;或把 .bento-preview 改为可换行容器,在预览条上方补一行代表条目 chip(HomeView.astro:81-123 bento cell 内已有数据源 metas 可直接取前 2 条 slug)。"
+    },
+    {
+      "id": "dd-02",
+      "priority": "high",
+      "critic": "视觉评审·深色桌面",
+      "where": "条目页(dark-entry-slot-spring-1440.png / dark-entry-modular-scale-math-1440.png)左列「实例演示」舞台",
+      "what": "【布局·密度】条目页 workbench 拉伸链路把舞台撑到 ≈900px 高,而 demo 内容仅 ≈190px 居中:竹筒槽页首屏铭牌(y≈390)到分段控件(y≈705)之间约 315px 纯网格底,控件下方又是说明文字贴底;模数倍率页五行阶梯止于 y≈640,折页前整段舞台全空。舞台内容居中,但舞台本身被右列高度(≈804px sticky 面板 + PromptExport)撑高,首屏大半是带边框的空盒子。",
+      "evidence": "global.css:2082-2088 .workbench{align-items:stretch};:2127-2136 .demo-stage-wrap{flex:1} 注释自述「把富余高度全部交给演示台」;:2672-2675 .param-panel{position:sticky;top:76px;max-height:calc(100vh-96px);overflow:auto};WorkbenchPanel.tsx:14-16 ParamPanel 之后平铺 PromptExport(右列总高=804+导出块)。dark-entry-slot-spring-1440.png:舞台内 y≈390-705 无内容;dark-entry-modular-scale-math-1440.png:行列表止于 y≈640,下方至折页全为网格底。",
+      "fix": "改为 align-items:start(global.css:2086)并给舞台定高 `.demo-stage{height:min(560px,calc(100vh-200px))}`;右列超出部分靠 param-panel 内部滚动(已有 overflow:auto)与 PromptExport 顺排,demo 面板下方的页面背景留白远比带边框空舞台无害。若要保持等高构图,则把 PromptExport 移进 param-panel 内部、并把右列高度上限压到 ≈640px。"
+    },
+    {
+      "id": "dd-03",
+      "priority": "medium",
+      "critic": "视觉评审·深色桌面",
+      "where": "模数倍率公式条目(dark-entry-modular-scale-math-1440.png)左列 demo 阶梯行",
+      "what": "【布局·对齐】模数倍率 demo 五行阶梯的公式列左缘不齐:「12.8px/16px/20px/25px/31.25px」各行起点随样张字号逐级右移(≈340→372px),行列不成直线。原因是 .ms-row 样张列 minmax(52px,auto) 随字号增宽,把第 3 列(1fr)推右。",
+      "evidence": "dark-entry-modular-scale-math-1440.png 阶梯五行:公式首行起点 x 依次 ≈340/340/345/355/372(逐级右移)。src/content/entries/type/modular-scale-math/demo/Demo.tsx:45 `.ms-row{grid-template-columns:62px minmax(52px,auto) 1fr}` —— 第 2 列 auto 随 .ms-sample 字号增大而变宽。",
+      "fix": "第 2 列改定宽:`.ms-row{grid-template-columns:62px 150px 1fr}`(容纳 64px 上限的样张),公式列左缘即跨行对齐。"
+    },
+    {
+      "id": "dd-04",
+      "priority": "medium",
+      "critic": "视觉评审·深色桌面",
+      "where": "趋势页(dark-trends-1440.png)「正在兴起」三张卡的口径/出处键值区",
+      "what": "【布局·对齐】趋势卡「口径」「出处」键值行无悬挂缩进:值换行后折回卡片左缘、压到标签 pill 下方,首行起点 x≈168、续行 x≈119,参差 ragged;出处路径(mono 长串)三行全部错位。",
+      "evidence": "dark-trends-1440.png 三张卡的「口径」「出处」行:卡 1 出处值三行,第 2/3 行均顶到 x≈119(标签列)。src/pages/trends.astro:82-89 标签 pill 与值是同一 <p> 的 inline 流;global.css:3862-3874 .trend-note-label{display:inline-block} 无缩进处理。裁剪 _crops/trends-kv-zoom.png 放大复核。",
+      "fix": "两行式改 grid:`.trend-note,.trend-source{display:grid;grid-template-columns:auto 1fr;column-gap:var(--space-2);align-items:start}`,标签占列 1、值占列 2,换行自然悬挂对齐;或值上加 `padding-left + text-indent` 负缩进。"
+    },
+    {
+      "id": "dd-05",
+      "priority": "medium",
+      "critic": "视觉评审·深色桌面",
+      "where": "动效与微交互列表页(dark-cat-motion-1440.png)过滤条 vs 交互法则列表页(dark-cat-principles-1440.png)过滤条",
+      "what": "【布局·栅格/一致性】动效列表页过滤条装不下时,「33 / 33 条」被挤成孤行右对齐独占第二行;交互法则页 chip 少则计数与 chip 同行右缘。同族页面结果计数的垂直位置随内容宽度漂移,列表起点一页 y≈310、另一页 y≈275,翻页时头部高度跳动。",
+      "evidence": "dark-cat-motion-1440.png:计数行 y≈267 独占一行;dark-cat-principles-1440.png:计数 y≈231 与 chip 同行。裁剪 _crops/motion-filters.png、_crops/principles-filters.png 对比复核。global.css:1841 .filter-bar{flex-wrap:wrap};:1883-1888 .filter-count{margin-left:auto} —— 计数是普通 flex 子项,装不下就换行。",
+      "fix": "把第二组与计数包进同一子容器(FilterBar.tsx:230-259 的第二个 filter-group 外再包一层 `.filter-tail{display:flex;align-items:center;gap:var(--space-5);margin-left:auto}`),计数永远贴着参数化程度组右侧,不产生孤行;两页垂直节奏即一致。"
+    },
+    {
+      "id": "dd-06",
+      "priority": "medium",
+      "critic": "视觉评审·深色桌面",
+      "where": "模数倍率公式条目(dark-entry-modular-scale-math-1440.png)头部描述行(.entry-tagline)",
+      "what": "【布局·信息架构】条目页头部 tagline 单行 nowrap+ellipsis:模数倍率页整句副标「字阶的数学底座:size(n)=base×ratioⁿ …一行 CSS 就是一段线性回…」在行尾被硬截,详情页用户看不到完整导语且无处可读全文;竹筒槽页只是碰巧一行装得下,两页头部节奏不一致。",
+      "evidence": "dark-entry-modular-scale-math-1440.png 头部第三行文案在「一段线性回」处截断带「…」。global.css:2031-2039 .entry-tagline{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}(卡片变体 :1618-1628 反而是两行 clamp)。",
+      "fix": "条目页变体放宽:`.entry-tagline{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;line-clamp:2;-webkit-box-orient:vertical}`(保持卡片两行 clamp 不动);或条目页直接不截断,让其自然换行。"
+    },
+    {
+      "id": "dd-07",
+      "priority": "medium",
+      "critic": "视觉评审·深色桌面",
+      "where": "趋势页(dark-trends-1440.png)「正在兴起」三张卡的口径行",
+      "what": "【布局·信息架构】趋势卡口径值文本与标签 pill 语义重复:pill 已写「口径」,值又以「口径:」开头(卡 2、卡 3 连字重复「口径 口径:」),卡 1 为「份额口径:」近重复。同屏双标签属数据串误带了模板标签前缀。",
+      "evidence": "dark-trends-1440.png 卡 2「口径」pill 后接「口径:年度趋势报告共识…」、卡 3 接「口径:趋势报道与专家访谈…」,卡 1 接「份额口径:…」。src/data/trends.ts:57、:72、:87 三个 note 字符串均自带「(份额)口径:」前缀;trends.astro:82-84 模板又渲染 trends.noteLabel。裁剪 _crops/trends-kv-zoom.png 复核。",
+      "fix": "删掉 trends.ts:57/72/87 值文本开头的「口径:/份额口径:」前缀,限定语义并入正文(如「superdesign.dev 单一 AI 设计工具的请求份额(20.8 万次生成统计),非全市场采用率」);标签语义已由 pill 承担。"
+    },
+    {
+      "id": "dd-08",
+      "priority": "high",
+      "critic": "视觉评审·深色桌面",
+      "where": "首页(dark-home-1440.png)右侧 hero 毛玻璃演示卡正文行",
+      "what": "【层级·颜色对比】首页 hero 毛玻璃演示卡正文实测对比度 3.73:1,13px 正文低于 WCAG AA 4.5:1:「Glass only reads as glass over a rich backdrop.」压在明亮的云海/山体模糊背景上,0.82 透明度把深色文字向亮背景洗淡。该卡是站方示范「毛玻璃正确用法」的门面,自身对比不达标尤其扎眼。",
+      "evidence": "像素实测(python PIL 抽样 dark-home-1440.png 正文行区 x900-1165,y266-284):笔画最深 30 像素均值 (43,52,72),行内背景最亮 30 像素 (155,136,139),对比度 3.73:1(<4.5);同卡标题区实测 10.3:1 达标。源码 src/content/entries/styles/glassmorphism/demo/Demo.tsx:51 color:#1b2437、:68 `.gm-card p{...opacity:0.82}`(13px)。",
+      "fix": "Demo.tsx:68 正文 opacity 提到 1 并把颜色加深到 ≈#131b2e(对 (155,136,139) 背景 ≈5.2:1);或仅给正文行加局部 scrim(卡片内再叠一层中性浅色)。标题已达 10:1 可不动。"
+    },
+    {
+      "id": "dd-09",
+      "priority": "medium",
+      "critic": "视觉评审·深色桌面",
+      "where": "模数倍率公式条目(dark-entry-modular-scale-math-1440.png)左列 demo 每行样张列",
+      "what": "【细节·字形完整性】模数倍率 demo 样张源码是「Aa 字」(双语字样),但 1440 截图五行全部只见「Aa」——CJK「字」被样张列 max-width:34% + overflow:hidden 截掉且无省略号;幸存的「a」在大字号行里形似逗号/句点,读作「A,」。双语字样承诺只兑现一半。",
+      "evidence": "dark-entry-modular-scale-math-1440.png 五行样张均为「Aa」两字符(裁剪 _crops/mscale-sample-zoom.png 放大复核,大字号行「a」形似逗号)。Demo.tsx:111 `Aa 字`;:50 `.ms-sample{...max-width:34%;overflow:hidden;text-overflow:ellipsis}` —— 列宽与 34% 相互制约导致截断且省略号未显现,机制为 CSS 径向百分比宽在 auto 轨上的解析问题,但截图可见事实即「字」缺失。",
+      "fix": "去掉 34% 上限并把样张列放宽到容纳上限字号(dd-03 已定宽 150-220px,如 `grid-template-columns:62px 220px 1fr`、`.ms-sample{max-width:none}`);或样张拆两枚:「Aa」拉丁 + 独立小号「字」,保证全渲染。"
+    },
+    {
+      "id": "dd-10",
+      "priority": "medium",
+      "critic": "视觉评审·深色桌面",
+      "where": "404 页(dark-404-1440.png)页脚「许可」栏与分隔线下方 note 行(全站页脚同构)",
+      "what": "【细节·文案冗余】页脚许可栏与页脚底注逐字重复:「demo 代码 MIT · 正文 CC BY-NC 4.0 · 数值均注明一手来源」在同一屏内出现两遍(许可栏两行 + 底部 note 行),404 页因内容短、页脚上提而尤为显眼。",
+      "evidence": "dark-404-1440.png 页脚:三栏上方第一栏两行(「demo 代码 MIT · 正文 CC BY-NC 4.0 ↗」/「数值均注明一手来源」),分隔线下方再出一行同文。src/i18n/ui.ts:58 footer.note 全文即该句;src/layouts/Base.astro:204-222 许可栏渲染同一组字符串,:252 再渲染 site-footer-note。",
+      "fix": "删掉 Base.astro:252 的 <p class=\"site-footer-note\">(许可栏已完整承载);或把 note 改为非重复信息(构建版本/快照日期/「趋势数据见 /trends」)。"
+    },
+    {
+      "id": "dd-11",
+      "priority": "low",
+      "critic": "视觉评审·深色桌面",
+      "where": "卡槽弹簧条目(dark-entry-slot-spring-1440.png)左列 demo 舞台底部说明段(.sl-hint)",
+      "what": "【细节·可读性】竹筒槽 demo 底注是一段 4 行居中的中英连排长文:行为说明(「连续点击不同槽位…续接」)与 HIG 规范(「HiG:iPhone ≤5 段…」)无任何分隔地挤在同一段,12px text-faint 居中排版两侧参差,扫读困难。",
+      "evidence": "dark-entry-slot-spring-1440.png y≈790-855 四行居中灰字,中英文以分号直接续接。src/content/entries/motion/slot-spring/demo/Demo.tsx:189-194 单段输出;:48 .sl-hint{...color:var(--text-faint);text-align:center}。",
+      "fix": "拆两段渲染:第一段行为说明,第二段前加「HIG 约束 · 」小标或 mono 徽标再接规范;text-align:left + max-width 保持 560px,行首对齐更利扫读。"
+    },
+    {
+      "id": "dd-12",
+      "priority": "low",
+      "critic": "视觉评审·深色桌面",
+      "where": "404 页(dark-404-1440.png)「← 返回首页」按钮 vs 其下分类 chips",
+      "what": "【细节·按钮层级】404 的唯一恢复操作「← 返回首页」用的是全站 btn-primary(14% 蓝底 + 1px 描边),与下方分类 chip 同为描边胶囊家族,错误恢复 CTA 的权重只比快捷 chip 高半档,视觉动线不够明确。",
+      "evidence": "dark-404-1440.png:按钮为蓝描边+淡蓝底+白字,与下方描边 chip 视差有限。global.css:3324-3342 .btn-primary{background:var(--accent-dim);border:1px solid var(--accent)}(accent-dim=14% alpha,:66)。404.astro:23 使用 <a class=\"btn-primary nf-home\">。",
+      "fix": "仅给 404 回首页钮加 filled 变体:`.nf-home{background:var(--accent);color:var(--bg);border-color:var(--accent)}`(hover 提亮 --accent-strong);或在 404 语境下把 nf-cats chips 降为纯文字链,拉开两档权重。"
+    },
+    {
+      "id": "dd-13",
+      "priority": "low",
+      "critic": "视觉评审·深色桌面",
+      "where": "卡槽弹簧条目(dark-entry-slot-spring-1440.png)右列参数面板 stiffness/damping 行;模数倍率条目(dark-entry-modular-scale-math-1440.png)base/steps/minViewport 行",
+      "what": "【细节·冗余控件】参数面板每个数值参数同一数字出现两遍:行头右上蓝色 mono 读数(300)与滑杆旁数字输入框(300)上下相邻 30px 内重复,四组参数(几何/动效)均如此,面板密度被无信息量重复占用。",
+      "evidence": "dark-entry-slot-spring-1440.png stiffness/damping 参数区:蓝色读数行下紧跟滑杆+数字框,框内值与读数相同;dark-entry-modular-scale-math-1440.png base/steps/minViewport 同构。ParamPanel.tsx:395-400 .param-value(aria-live)恒渲染;:617 NumberBox 输入框恒渲染;global.css:2786-2793 .param-value{color:var(--accent);text-align:right}。",
+      "fix": "有 NumberBox 的数值参数隐藏行尾读数、仅保留 aria-live 播报(ParamPanel.tsx:395 加条件渲染 `hasNumberBox ? null : <span class=param-value>`);或读数仅在 scrubbing 时显示(global.css:2782 已有 is-scrubbing 态可复用)。"
+    },
+    {
+      "id": "dd-14",
+      "priority": "low",
+      "critic": "视觉评审·深色桌面",
+      "where": "资源页(dark-resources-1440.png)「官方设计规范」Apple HIG 卡 URL 行",
+      "what": "【细节·文案截断】资源卡 mono URL 在词中间硬截:「https://developer.apple.com/design/human-inter…」断在 human-inter,展示性 URL 断得破碎;而卡片标题本身就是链接,URL 行只是元数据。",
+      "evidence": "dark-resources-1440.png 卡 1 URL 行以「human-inter…」截断。资源页卡片模板(grep 定位 resources.astro 渲染 r.url 于 mono 行);卡内宽 ≈351px(1440 三列 399px − 内边距),该 URL 12px mono ≈418px 装不下,截断不可避免但截点任选。",
+      "fix": "显示层在目录边界截断(truncate 后保 host+首段路径,如 developer.apple.com/design/…),或干脆只显示域名 developer.apple.com(完整 URL 已由标题链接承载);resources.astro 渲染处对 r.url 做 host/目录级 shortener。"
+    },
+    {
+      "id": "VR-01",
+      "priority": "high",
+      "critic": "视觉评审·浅色与移动端",
+      "where": "mobile-entry-light-360.png / mobile-entry-dark-360.png — 顶部 header,品牌名与 EN/搜索/主题钮之间",
+      "what": "【布局·移动端】360px 下全站主导航(10 分类+资源共 11 链接)完全不可见:被压成 ~14px 宽的遮罩条带,只余一条竖线,无汉堡菜单、无任何可见入口,移动端用户无法从 header 感知/到达任何分类。",
+      "evidence": "截图头部放大(裁 0–64px)只见「● UI/UX 设计全解图集 | EN 🔍 🌙」。根因:Base.astro:114-126 把 .site-nav 与语言/搜索/主题放同一单行 flex;global.css:700-711 .site-nav 为 flex:1 + min-width:0 + overflow-x:auto + 隐藏滚动条 + mask 渐隐,360px 下被品牌区+三钮挤压至近零宽,内容全部落在不可见的裁切区——与 CSS 注释宣称的「<640 导航变横滑 chips 可见」相悖。",
+      "fix": "<640 断点改为两行 header:.site-header-inner { flex-wrap: wrap } 且 .site-nav { order: 9; flex-basis: 100% } 占满第二行横滑(同步上调 --header-h 以保 sticky 过滤栏 top 补偿);或至少给 .site-nav 设 min-width(如 48px)并让首个 chip 落在 mask 不透明区,给出可滑动的视觉线索。"
+    },
+    {
+      "id": "VR-02",
+      "priority": "high",
+      "critic": "视觉评审·浅色与移动端",
+      "where": "light-cat-motion-1440.png — 全部 9 张可见条目卡的描述区(标题与来源/星级 chips 之间)",
+      "what": "【布局·栅格/规格】目录卡 tagline 全部被截成 1 行 + 「…」,而项目自身规范(spec §3 Card、EntryCard.astro:31 注释「tagline 两行截断」)要求两行——所有列表页卡片丢失一半介绍文字。",
+      "evidence": "卡片放大裁片确认每卡仅一行描述、行尾「…」(如「纯 CSS 的动效编排:animation-delay 按 --i 递增交错起…」)。根因是类名冲突:global.css:2031-2039 条目页头的 .entry-tagline 设 white-space:nowrap + text-overflow:ellipsis,该单类选择器同样命中卡片;global.css:1618-1628 卡片规则虽有 -webkit-line-clamp:2,但 nowrap 阻止换行,clamp 退化为单行省略。",
+      "fix": "把 global.css:2031 的选择器收窄为 .entry-head .entry-tagline(条目头专属),或在 .entry-card .entry-tagline 显式补 white-space:normal;改后卡片恢复两行截断,卡片高度预留需随之校验。"
+    },
+    {
+      "id": "VR-03",
+      "priority": "medium",
+      "critic": "视觉评审·浅色与移动端",
+      "where": "light-home-1440.png — 「按分类浏览」前三卡:风格流派(2×2)、材质与光影、动效与微交互(1×2 tall)的计数与底部预览条之间",
+      "what": "【布局·密度】三张首排 bento 卡中段各有 ~150px 完全空白(截图中计数底 y≈660 到预览条顶 y≈808),标题+计数+44px 预览撑不满 296px 高格,同排三卡一起呈现「半空卡」观感。",
+      "evidence": "global.css:1219 grid-auto-rows:140px → 两行格高 296px;global.css:1354-1362 .bento-preview 高 44px + margin-top:auto 沉底,中间无任何内容节点;截图实测空档 ~148px。",
+      "fix": "为三类 2 行高的格(area-styles/area-materials/area-motion)注入一句分类简介(可复用现成的 .bento-note 样式,global.css:1559),或把这三格预览条加高至 ~96px 并放大代表元素,让高度被内容消费。"
+    },
+    {
+      "id": "VR-04",
+      "priority": "low",
+      "critic": "视觉评审·浅色与移动端",
+      "where": "light-cat-motion-1440.png — 过滤行第一组末枚「社区流派 10」与第二组标签「参数化程度」之间",
+      "what": "【布局·分组间距】两组过滤维度之间仅 ~20px,与组内 chip 间距 8px 只差 2.5 倍,「来源体系」和「参数化程度」两维读成一排连续药丸。",
+      "evidence": "global.css:1841 .filter-bar 列向 gap = --space-5(20px),global.css:1879 .filter-chips 组内 gap = --space-2(8px);截图实测组间 17–20px、组内 8px,分组仅靠两个灰色小标签区分。",
+      "fix": ".filter-bar 列向 gap 提至 --space-8(32px),或在两组间加 1px var(--border) 竖分隔线(.filter-group + .filter-group::before)。"
+    },
+    {
+      "id": "VR-05",
+      "priority": "low",
+      "critic": "视觉评审·浅色与移动端",
+      "where": "light-entry-modular-scale-math-1440.png — 左侧演示台,step +3 行以下至台底",
+      "what": "【布局·密度】默认 steps=3 时舞台仅 4 行内容顶贴上缘、公式脚注沉底,中段 ~40% 是空网格纸,左列与右栏等高拉伸的红利变成台内空洞。",
+      "evidence": "Demo.tsx:43 .ms-stage 顶对齐(flex-direction:column 无 justify)+ :57 .ms-foot margin-top:auto 沉底;global.css:2075-2136 workbench align-items:stretch 把舞台拉到与参数面板等高(VD-05 注释自述以「台内留白」换「面板下空洞」),默认仅渲染 4 行时留白最大。",
+      "fix": ".ms-stage 行区改为 justify-content:space-evenly(或给行容器 flex:1 + 居中),让行距随台高分布;或限制 .demo-stage-wrap 拉伸上限(如 max-height:560px)。"
+    },
+    {
+      "id": "VR-06",
+      "priority": "medium",
+      "critic": "视觉评审·浅色与移动端",
+      "where": "light-home-1440.png — hero 左列,主标「现代前端 UI/UX 设计全解」下方的三行副标段落",
+      "what": "【层级】副标 30px 与主标 48px 仅 1.6:1,三行大号灰字体量接近主标,首屏文字块过重、标题统治力被稀释。",
+      "evidence": "global.css:1033-1039 .hero-sub 用 --step-3(1440px 时命中 30px 上限)、--text-dim、max-width:24em,截图中实排三行;global.css:1027-1031 h1 = --step-5 = 48px/600。",
+      "fix": ".hero-sub 降至 --step-2(24px)并把行高放宽到 1.5;若坚持大副标方案,则压缩文案至两行以内,保住「主标→副标→统计」的三级落差。"
+    },
+    {
+      "id": "VR-07",
+      "priority": "medium",
+      "critic": "视觉评审·浅色与移动端",
+      "where": "light-entry-modular-scale-math-1440.png — 条目头部描述行;mobile-entry-light-360.png / mobile-entry-dark-360.png — 条目头部描述行",
+      "what": "【层级·信息架构】条目详情页的介绍文案被一行截断且句中打「…」(「…一行 CSS 就是一段线性回…」/「…背景模糊 + 低透明度…」)——详情页恰是用户来读完整介绍的地方,移动端 360px 只剩半句话。",
+      "evidence": "global.css:2031-2039 .entry-tagline white-space:nowrap + text-overflow:ellipsis 对所有视口恒一行;两张桌面/两张移动截图均在句中截断(EntryDetail.astro:104 渲染完整 schema.tagline,样式层截掉)。",
+      "fix": "详情页头改用 2 行 clamp(桌面 -webkit-line-clamp:2,<640 可放 2–3 行)替代 nowrap;若坚持「紧凑头 ≤160/140px」预算,把完整 tagline 移入信息 Accordion 或给截断行加 title 全文提示,并与 VR-02 的一并修整齐。"
+    },
+    {
+      "id": "VR-08",
+      "priority": "high",
+      "critic": "视觉评审·浅色与移动端",
+      "where": "light-home-1440.png — 「按分类浏览」材质与光影、动效与微交互两卡底部预览条(与左侧风格流派卡同排对比)",
+      "what": "【主题·浅色】浅色下 bento 预览条近乎隐形:动效格预览底色与白卡几乎同色(整块读作空白,只剩一条淡橘细线),材质格预览褪成淡青,同排风格流派格却鲜艳——三卡预览视觉权重失衡,浅色用户会以为预览缺失。",
+      "evidence": "像素实测(light-home-1440.png y=830):motion 预览底 (237,241,245) vs 卡底 (255,255,255) 基本不可分、整条仅一处曲线色 (175,111,44);materials (183,227,241) 极淡;styles (114,113,163) 饱和。根因:global.css:1385-1412 .bp-materials/.bp-motion 以 var(--bg-elev) 为底(浅色≈#eaeef3)叠白色 rgba 玻璃层(0.12/0.28,浅色下消失),而 global.css:1186-1191 .bp-styles 基底是主题无关的深 oklch(0.32…) 故不受影响;global.css:1360 再叠 opacity:.85 加重褪色。",
+      "fix": "浅色档统一重制预览基底:color-mix(in srgb, var(--cat) 10–16%, var(--surface-2)) + 1px var(--border) 内描边,白色玻璃叠层换成 color-mix(cat 色) 或提高 alpha;或在 [data-theme=\"light\"] 下取消 .bento-preview 的 opacity:.85;目标是三卡预览在浅色下同样可辨。"
+    },
+    {
+      "id": "VR-09",
+      "priority": "medium",
+      "critic": "视觉评审·浅色与移动端",
+      "where": "mobile-entry-light-360.png / mobile-entry-dark-360.png — 演示图左下角「雪山/星空/渐变」背景切换工具条(移动端该演示唯一可交互控件)",
+      "what": "【细节·触控目标】背景切换钮实际命中区仅 ~26px 高、字号 12px,远低于全站 44px 触控标准,且未套用全站统一的 ::after 扩热区处方——移动端误触率最高的控件恰好是它。",
+      "evidence": "glassmorphism/demo/Demo.tsx:101-110 .gm-toolbar button { padding:4px 12px; font-size:12px } ≈26px 高,无 position:relative + ::after 扩边;对比全站处方 global.css:725-729(.site-nav a::after inset:-6px)、global.css:1755-1760(.fchip::after);桌面截图右上角同款亦偏小。",
+      "fix": "给 .gm-toolbar button 加 position:relative 与 ::after { content:\"\"; position:absolute; inset:-8px } 把命中区扩到 ≥40–44px(视觉药丸可保持 26px);或直接把 padding 提到 10px 12px、min-height 36px。"
+    },
+    {
+      "id": "VR-10",
+      "priority": "medium",
+      "critic": "视觉评审·浅色与移动端",
+      "where": "mobile-entry-light-360.png / mobile-entry-dark-360.png — 演示图玻璃卡按钮区「主操作 Action」「取消 Cancel」",
+      "what": "【细节·移动端排版】360px 下两枚按钮文字各换行成两行(「主操作/Action」「取消/Cancel」),双语按钮被拆行,观感破碎且与桌面单行态不一致。",
+      "evidence": "两张移动截图中按钮均两行堆叠;Demo.tsx:70-79 .gm-btn 无 white-space:nowrap,玻璃卡宽 min(340px, 100%-32px)=296px、.gm-actions gap:10px 时双按钮横向放不下而换行;桌面 1440 同控件为单行。",
+      "fix": ".gm-btn 加 white-space:nowrap,.gm-actions 加 flex-wrap:wrap 允许整体换行兜底;或 ≤360px 档让 .gm-actions 改纵向堆叠、按钮各占整行,保持单行文案。"
+    },
+    {
+      "id": "VR-11",
+      "priority": "low",
+      "critic": "视觉评审·浅色与移动端",
+      "where": "mobile-entry-light-360.png / mobile-entry-dark-360.png — 条目头第一行「← 风格流派  首页 / 风格流派 / 毛玻璃」",
+      "what": "【细节·移动端 IA】返回链接与面包屑在一行内重复出现同一分类名「风格流派」两次,360px 宽度下信息冗余、挤占本已紧凑的头部。",
+      "evidence": "两张移动截图同现;EntryDetail.astro:68-80 back-link(← 分类名)与 crumbs(首页/分类名/条目名)并列渲染,移动端无减省规则。",
+      "fix": "<640 隐藏面包屑行(返回链接已承担回分类页职责);或移动端面包屑省略中间分类段只留「首页 / 毛玻璃」。"
+    },
+    {
+      "id": "RG-01",
+      "priority": "high",
+      "critic": "视觉评审·上轮回归",
+      "where": "dark-home/dark-entry-slot-spring/dark-resources/dark-trends/dark-cat-principles 五页 header(修复前 baeb34e 版 vs audit-r2 版)",
+      "what": "VD-01(header 桌面降载:链接叠压语言/搜索钮、⌘K 徽标溢出)——三态判定:已生效",
+      "evidence": "修复前以 `git show baeb34e:docs/screenshots/audit/dark-home-1440.png` 等导出图目视(baeb34e=2026-11-24 01:04 修复前采集,共查 5 张桌面图):「资源」链接与「Ctrl K」kbd 徽标直接叠绘在搜索圆钮上、EN 语言钮被挤出可视区。修复后 audit-r2/dark-home-1440.png 等 R2 全部页面 header 干净:11 枚链接+EN+搜索+主题共存无叠压,kbd 徽标消失。源码落点实读:global.css:666(gap→--space-4)、:693(链接内距→--space-2)、:739(横滑+渐隐 mask 上提全档)、:886(`.site-search-kbd{display:none}`;dist/index.html 中该类仅命中 1 次=纯 CSS 规则)。机测留档 out/layout-regression-report.json vd01:1440/1280 两档×3 页型 innerOverflow 0/overlap 0/navSlack 48px。注意:工作区 audit/ 桌面 8 张已被 b34d0b5(V4 修复提交,11:32)替换为修复后重拍版,「audit/ vs audit-r2/」桌面直接对照实为修复后 vs 修复后;真修复前状态取自 baeb34e 导出图,本判定即基于此。机测为上一轮留档(generatedAt 2026-11-23T22:16:14Z),探针脚本不在 scripts/ 目录,本会话未能重跑。",
+      "fix": "无需动作,已生效。建议按 round13 建议把 vd01–vd05 探针固化为 scripts/check-layout.mjs 常驻门禁(见 RG-11)。"
+    },
+    {
+      "id": "RG-02",
+      "priority": "high",
+      "critic": "视觉评审·上轮回归",
+      "where": "dark-entry-slot-spring 页 workbench 区(修复前 baeb34e 版 vs audit-r2 版)",
+      "what": "VD-05(workbench 左列 demo 面板下方 ~410px 空洞、左右列不等高)——三态判定:已生效",
+      "evidence": "修复前 `git show baeb34e:…/dark-entry-slot-spring-1440.png`:左列 demo 面板底边框在 y≈705,其下至截图底(~195px 可见部分)为页面背景空洞,右列参数面板延伸出图,两列明显不等高。修复后 audit-r2 同页:左列面板与右列同步延伸到截图底,demo 舞台内容(分段控件 y≈450→705)随舞台拉满下移居中。源码实读:global.css:2080 `.workbench{align-items:stretch}`、:2105 `.demo-panel` flex 列、:2129 `.demo-stage-wrap{flex:1}`。机测留档 vd05(glassmorphism 页,同一 .workbench 样式全条目页共用):workbenchH=demoPanelH=939(1440)/839(1280),deltaPx 0——留档非本会话重跑(探针脚本缺失,见 RG-11)。",
+      "fix": "无需动作,已生效。残余观察见 RG-12(舞台拉满后首屏留白密度,low)。注:本轮 dd-02(high)已按新批判改回 align-items:start + 舞台定高,构取舍见 design-spec v2.6.2。"
+    },
+    {
+      "id": "RG-03",
+      "priority": "medium",
+      "critic": "视觉评审·上轮回归",
+      "where": "dark-home bento 底部行 icons/dataviz/principles/info(两轮截图均在 900px 高度截断,该行不可见)",
+      "what": "VD-02(第 10 分类 principles 无格、掉隐式行成孤格)——三态判定:已生效(机测+源码佐证;900px 高截图无法目视该区域)",
+      "evidence": "dark-home 首屏 900px 截断在 bento 第一行,底部行两轮均不可见,截图级无法目视。可复核证据:① 机测留档 out/layout-regression-report.json vd02:gridRows 4、principlesCell true、implicitTrailingCell false、bentoBar rgb(64,200,224)(=--cat-principles #40c8e0,1440/1280 两档均过)——留档非本会话重跑;② 源码实读 HomeView.astro:87(`area-${c.id}` 十分类全量入格)、global.css:1210 注释块(VD-02 areas 重排说明)、:1522(principles 预览色引用)。",
+      "fix": "无需动作,已生效(机测+源码双佐证)。如需截图级目视,重拍时用全页截图或 1100px 高视口覆盖 bento 底部行。"
+    },
+    {
+      "id": "RG-04",
+      "priority": "high",
+      "critic": "视觉评审·上轮回归",
+      "where": "dark-home bento 首行、dark-resources 第二/三行卡、dark-cat-principles 第四行卡(修复前 baeb34e 版 vs audit-r2 版)",
+      "what": "VD-03(卡片入场区间 entry 25% cover 50% 使静止时下半屏同级卡停在半透明,读作禁用态)——三态判定:已生效",
+      "evidence": "修复前 `git show baeb34e:…/dark-home-1440.png` 首屏 bento 三卡标题/数字呈灰紫半透明;…/dark-resources-1440.png 第二行卡(TDesign/Arco/Semi)半透明、第三行(IBM Carbon/Shopify Polaris)几乎不可读;…/dark-cat-principles-1440.png 第四行卡(峰终定律/Miller 7±2/对比度偏好适配)半透明。修复后 audit-r2 三页同位置卡片全部实色可读。源码实读 global.css:568(`animation-range: entry 0% entry 100%`,注释明确旧区间 entry 25% cover 50% 的问题)。机测留档 vd03:minOpacity 1、fullyEntered 9(1440)/6(1280)——留档非本会话重跑。附:修复前 dark-home「按分类浏览」到 bento 首行间距 ~41px、修复后 ~27px,系修复前卡片带入场 translateY 残余所致,非新回归。",
+      "fix": "无需动作,已生效。"
+    },
+    {
+      "id": "RG-05",
+      "priority": "high",
+      "critic": "视觉评审·上轮回归",
+      "where": "dark-cat-principles 页头 accent 短线(修复前 baeb34e 版 vs audit-r2 版)",
+      "what": "VD-04(--cat-principles token 缺失,交互法则全链路语义色回落透明)——三态判定:已生效",
+      "evidence": "修复前 `git show baeb34e:…/dark-cat-principles-1440.png`:标题「交互法则」与「18 条」下方 accent 短线不可见(var 取非法值回落透明);修复后 audit-r2/dark-cat-principles-1440.png 同一位置青色短线清晰可见。源码实读 global.css:97(`--cat-principles:#40c8e0`,注释含 4.76 线筛选与弃用候选)、:294(浅色 #0d7086)。机测留档 vd04:listHeadBar rgb(64,200,224)(两档)——留档非本会话重跑。",
+      "fix": "无需动作,已生效。"
+    },
+    {
+      "id": "RG-06",
+      "priority": "medium",
+      "critic": "视觉评审·上轮回归",
+      "where": "mobile-entry-dark-360 与 mobile-entry-light-360 header 语言钮",
+      "what": "VD-06(zh 站语言钮标「中文」读作指向自身)——三态判定:已生效",
+      "evidence": "工作区 audit/mobile-entry-dark-360.png 与 light 版经 `git diff baeb34e HEAD --` 实测无差异(未被 b34d0b5 重拍,即修复前状态),语言钮均为「中文」;audit-r2 两张(13:03 拍)均为「EN」。源码实读 src/i18n/ui.ts:112(`langSwitch: \"EN\"`,注释标注 VD-06)。en 站对称性(指向 zh 标「中文」)未在本轮截图范围内,未验证。",
+      "fix": "无需动作,已生效。"
+    },
+    {
+      "id": "RG-07",
+      "priority": "medium",
+      "critic": "视觉评审·上轮回归",
+      "where": "dark-cat-principles 过滤条星级组(修复前 baeb34e 版 vs audit-r2 版)",
+      "what": "VD-07(星级组 count=0 的 chip 仍可点、一点即空态,与体系组两套规则)——三态判定:已生效",
+      "evidence": "修复前 `git show baeb34e:…/dark-cat-principles-1440.png`:星级组含「★ 演示为主 0」chip;修复后 audit-r2 同页仅「★★★ 全参数化 13」「★★ 部分参数化 6」两枚在场 chip。源码实读 src/components/FilterBar.tsx:82-85(presentStars 按在场过滤)、:112-116(持久化星级在场性校验、无对应条目回退 all)。悬停持久化回退行为属运行时交互,静态截图未验证,以源码为证。",
+      "fix": "无需动作,已生效。"
+    },
+    {
+      "id": "RG-08",
+      "priority": "medium",
+      "critic": "视觉评审·上轮回归",
+      "where": "dark-resources 页「官方设计规范」组卡片 URL 行(zh/en 两版 dist 产物)",
+      "what": "VD-08(资源页外链 URL 单行 ellipsis 截断后成无出处碎片)——三态判定:已生效(产物实测;悬停行为截图不可目视)",
+      "evidence": "截图两轮均可见单行 ellipsis 截断(audit-r2/dark-resources:Apple HIG 卡 URL 截至「human-inter…」),title 为悬停属性截图不可目视。产物层本会话实跑:`grep -o 'res-url\" title=\"[^\"]*\"' dist/resources/index.html` 与 dist/en/resources/index.html 均命中 `title=\"https://developer.apple.com/design/human-interface-guidelines/\"` 等全值。源码实读 src/pages/resources.astro:65(`<span class=\"res-url\" title={r.url}>`,注释标注 VD-08)。en/resources.astro 未逐行实读,以产物 grep 为证。注:本轮 dd-14 将展示文本改为 host+首段路径缩短,title/href 全值保留。",
+      "fix": "无需动作,已生效。"
+    },
+    {
+      "id": "RG-09",
+      "priority": "medium",
+      "critic": "视觉评审·上轮回归",
+      "where": "dark-entry-glassmorphism-1440 / light-entry-glassmorphism-1440(audit-r2/ 缺失,无法对照)",
+      "what": "glassmorphism 条目页第二轮未重拍——无法回归判定",
+      "evidence": "audit-r2/ 目录实查:仅 14 张,无 dark-entry-glassmorphism-1440.png/light-entry-glassmorphism-1440.png。该页的 VD-05 判定只能引用:① 机测留档 vd05 恰以此页为对象(workbenchH=demoPanelH,deltaPx 0,generatedAt 2026-11-23T22:16:14Z,非本会话重跑);② `.workbench` 样式为全条目页共用(global.css:2080),slot-spring 页截图已目视生效(RG-02)。但「该页第二轮截图对照」无法进行,如实标注。",
+      "fix": "下轮截图采集补拍 audit-r2/dark-entry-glassmorphism-1440.png 与 light 版后补判;或将条目页截图对数纳入采集脚本清单防漏。"
+    },
+    {
+      "id": "RG-10",
+      "priority": "low",
+      "critic": "视觉评审·上轮回归",
+      "where": "回归判定范围本身(方法学局限,非页面缺陷)",
+      "what": "「上一轮批判 24 项(high 9)」原始清单未落盘,本回归只能对收敛后的 VD-01…VD-08 八个修订 id 逐项判定,其余未收敛条目无法回溯",
+      "evidence": "round13-report.md §五一1 明确记录:三路批判返回值未落盘,撰稿人全盘检索(`grep -rln praised` 全工作区、workflow-runs、.mimosa)无留存,「总项数、high 计数无法从磁盘复核」。V5 工作流任务书中的「24 项(high 9)」数字无法逐项回溯到原文。本评审已实盘复核该事实并据 VD-01…08 完成判定,但未收敛进 VD 的其余批判项(应为 low/medium)内容不可知,无法对其实施效果做三态判定。",
+      "fix": "下轮三路批判返回的 JSON(含 priority 与 praised)落盘至 out/mapping/(如 b26-critique.json),使回归评审可逐项回溯原始条目。"
+    },
+    {
+      "id": "RG-11",
+      "priority": "low",
+      "critic": "视觉评审·上轮回归",
+      "where": "uiux-atlas/scripts/(缺 check-layout.mjs)与 out/layout-regression-report.json",
+      "what": "布局回归探针(vd01–vd05)未固化为常驻脚本,本会话无法在修复后构建上重跑机测,只能引用上一轮留档",
+      "evidence": "scripts/ 目录实查(ls):含 check-perf/check-a11y-static/check-theme-contrast/verify-dist 等 14 个脚本,无 check-layout.mjs;out/layout-regression-report.json(generatedAt 2026-11-23T22:16:14Z)为一次性 CDP 探针轮内留档。本会话因此对 vd01–vd05 只能引用留档 JSON(已如实逐条标注),无法在当前构建上重跑复核。round13-report §六2 已提出同一建议。",
+      "fix": "按 round13 建议实施:build+preview+量测,零依赖口径与 check-perf 一致,纳入发布前清单;本次回归的 vd01–vd05 判定即可在下轮实跑复核。"
+    },
+    {
+      "id": "RG-12",
+      "priority": "low",
+      "critic": "视觉评审·上轮回归",
+      "where": "dark-entry-slot-spring 页 demo 舞台(audit-r2 版,首屏)",
+      "what": "现存观察(非回归):workbench 等高拉伸后,demo 舞台上半部 ~335px 为纯网格留白,1440 首屏 demo 可视信息密度偏低",
+      "evidence": "audit-r2/dark-entry-slot-spring-1440.png 目视:舞台顶缘(demo-panel-head 下缘 y≈345)到内容块顶(y≈680)约 335px 纯网格背景,内容块底(y≈860)距截图底仅 ~20px——拉满等高(RG-02 已判生效)后内容 grid 居中的自然结果,但首屏 demo 可读信息(一枚分段控件+5 枚 chip+一段说明)密度偏低。修复前该区域同样偏空(舞台较矮),非新回归,为 VD-05 等高构图的取舍代价。",
+      "fix": "可选:给 .demo-stage 内容容器设 max-height(如 560px)配合 align-content:center,使等高构图下内容块更靠近舞台视觉中线偏上;或接受现状(等高语义优先)。注:本轮 dd-02 舞台定高 min(560px, 100vh−200px) 已覆盖此观察。"
+    }
+  ]
+}
