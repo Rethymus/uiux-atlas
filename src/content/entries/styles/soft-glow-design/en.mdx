@@ -1,0 +1,67 @@
+## Structure & DOM
+
+**Definition** [R]: a dark-stage design language that organizes hierarchy through light rather than color blocks — low-fill glass panels carry the nav layer, content stays on highly readable solid surfaces; every glowing element answers to a single directional light; glow color stays kin to the content's key color. It is the convergence of Liquid Glass (official, 2025) and early glassmorphism (community, 2018–2020) on the glow dimension (research 17 §9).
+
+**Lineage**: 2018–2020's glassmorphism established the "blur + low fill + lit edge" glass grammar (see the glassmorphism entry); WWDC25 (2025-06) shipped Liquid Glass and community recreation repos exploded within two weeks (GitHub API search verified: 420 repos for "liquid glass css", 2924 for "liquid-glass in:name"), elevating "glass that reflects and interacts with its environment" into an official design language; by 2026 the two lineages converge on the glow dimension into this style.
+
+**Hierarchy architecture** (the demo is exactly this):
+
+```html
+<body class="dark-stage">          <!-- dark base ≈ #0B0F14 -->
+  <nav class="glass">…</nav>       <!-- glass layer 1: nav (glass is a nav-layer privilege) -->
+  <section class="glass">…</section><!-- glass layer 2: hero/accent card -->
+  <main class="solid">…</main>     <!-- content layer: solid, high contrast, never glass -->
+</body>
+```
+
+Key points: ≤ 3 glass panels site-wide (the landed number of Apple's "sparingly" principle, research 17 §11.10); the content layer always returns to the standard five frost grades or solid fills.
+
+## Styling & Parameters
+
+Three style-level parameters (the full recipes of the constituent techniques live in the soft-glow-glass / halo-glow-border / breathing-glow entries):
+
+```css
+.dark-stage {
+  background: radial-gradient(120% 90% at 50% -20%,
+    hsl(var(--sgd-hue) 45% 22% / .55), transparent 60%), #0b0f14;  /* dark base + one top light */
+}
+.glass {
+  background: rgb(255 255 255 / .06);
+  backdrop-filter: blur(12px) saturate(1.5) brightness(1.06);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / .4),                                             /* lit edge */
+    inset 0 0 16px 2px color-mix(in srgb, hsl(var(--sgd-hue) 90% 78%) 26%, transparent), /* bleed */
+    0 0 0 1px rgb(255 255 255 / .16),
+    0 0 var(--sgd-bloom) 4px color-mix(in srgb, hsl(var(--sgd-hue) 90% 78%) 35%, transparent), /* bloom */
+    0 12px 32px rgb(0 0 0 / .35);                                                    /* drop shadow */
+}
+```
+
+Where the numbers come from: the ≈#0B0F14 dark base, single key light color, and ≤3 glass layers are research 17 §9's ground rules; hsl(hue 90% 78%), bleed 26% (range 22–32%), bloom 40px / alpha .35, lit edge .4 come from §1.3's soft-glow glass recipe ranges.
+
+**Versus glassmorphism**: glassmorphism's identity is "blur + lit edge" — light is not required; soft-glow design injects optical events (bleed/bloom/breathing) on top of the glass grammar, making light the hierarchy language itself. **Versus neumorphism**: neumorphism builds squeezed relief from same-color light/dark deltas — elements match the background and contrast is inherently weak (its a11y weakness); soft-glow design layers via light on a dark stage and mandates a solid high-contrast content layer — both pursue soft dimensionality, but soft-glow's readability floor is held by the solid content layer.
+
+## Motion & Interaction
+
+The style's motion keynote is "light responds; it does not move on its own":
+
+- Glass layers enter with fade + 8px rise, removed under `prefers-reduced-motion`; the third glass piece fades over 0.25s opacity/translate;
+- The only legal resident light animation is breathing-glow (2.4–4s, alpha/blur only, mid-frame static under reduce); every other "glow" is static composition or input-driven (pointer-following highlight; see the liquid-glass entry's touch-glow approximation);
+- "Live content" behind (slowly drifting color blobs) animates only `transform`, feeding the glass a changing scene each frame (same backdrop-filter performance rules);
+- State changes (selection, focus) prefer halos appearing/disappearing over 0.25s, always with textual/graphic redundancy.
+
+## Real-world examples
+
+- **iOS 26 / iPadOS 26 / macOS Tahoe 26 system-wide Liquid Glass**: the style's official motif — glass only in nav/control layers, ambient light reflection, sparingly (HIG Materials + WWDC25 219 verified, research 17 §0/§9);
+- **itsEricWu/ericwu.me**: a liquid-glass bento-grid personal site (GitHub API verified 373★) — the style landing in a real site-scale product;
+- **hyalite demo**: a complete style implementation with SDF lens + per-channel dispersion + rim light (repo metadata verified; demo at https://vii-cae.github.io/hyalite--liquid-glass/demo/index.html).
+
+## Parameter Sensitivity
+
+| Parameter | Turning it up… | Turning it down… |
+| --- | --- | --- |
+| `hue` | once the light leaves the content's key color family, "the scene lighting the panel" becomes "a filter slapped on"; two competing hues scramble hierarchy | back to a single key light; 32° warm amber reads most like a lamp, not neon, on dark stages |
+| `bloom` | bloom drowns dark-stage hierarchy — "everything glows"; with alpha climbing past .45 it violates the recipe range and washes panels | the bloom narrows into an accent; at 16px the style's identity rests on bleed and the lit edge |
+| `layers` | 3 is the sparingly ceiling; beyond it the transmitted layers turn muddy and hierarchy dies first (§11.10) | 1 layer is the quietest: nav glass only, the light narrative yields to content; fits tool-type pages |
+
+Working ranges: one hue scene-wide; bloom 32–48px / alpha .35; 1–2 glass layers as the norm, 3 the ceiling; zero glass in the content layer. Related entries: glassmorphism for the glass grammar base; neumorphism for the other "soft dimensionality" route and its a11y divide; soft-glow-glass / halo-glow-border / breathing-glow for the three glow-dimension material recipes; liquid-glass for the official design language's semantics and constraints.

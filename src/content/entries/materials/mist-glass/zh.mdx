@@ -1,0 +1,66 @@
+## 结构与 DOM
+
+雾面玻璃与清透磨砂(clear-frost)是**同一根清亮度轴的对数两端**:超薄档要「糊掉但更艳」,雾面要「糊掉但变灰变柔」——透出的内容只剩色温,没有信息(调研 17 §3.1)。
+
+```html
+<div class="scene">
+  <img class="backdrop" src="photo.jpg" alt="" />
+  <div class="mist">          <!-- 高雾度:大 blur + 低饱和 + 降对比 -->
+    <h3>通知</h3>
+  </div>
+</div>
+```
+
+关键点:
+
+- DOM 与 glassmorphism/clear-frost 条目同构:**背景 → 雾面板 → 内容**;差异全在参数域;
+- 「mist glass」没有官方独立定义(调研 17 §3.2 如实标注)——参数域由 Apple Material 的 ultraThick/thick 最厚档语义反向推得;
+- 雾面板通常承载**长文案**(通知、面板标题),这是它与超薄档的分工差异。
+
+## 样式与参数
+
+核心是**一根 fog density 轴联动三个滤镜函数**(调研 17 §3.3,[R] 本站工程配方):
+
+```css
+/* d ∈ [0,1]:0=clear frost,0.4=regular frost,0.8=mist,1=不透明 */
+.mist {
+  --mg-blur: calc(2px + 38px * var(--mg-d));    /* 2 → 40px */
+  --mg-fill: calc(0.05 + 0.35 * var(--mg-d));   /* .05 → .40 */
+  --mg-sat:  calc(1.9 - 1.0 * var(--mg-d));     /* 1.9 → 0.9(雾要降饱和) */
+  background: color-mix(in srgb, var(--mg-base) calc(var(--mg-fill) * 100%), transparent);
+  -webkit-backdrop-filter: blur(var(--mg-blur)) saturate(var(--mg-sat)) contrast(var(--mg-ct));
+  backdrop-filter: blur(var(--mg-blur)) saturate(var(--mg-sat)) contrast(var(--mg-ct));
+  border-radius: 24px;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .3), 0 10px 32px rgb(15 23 42 / .18);
+}
+```
+
+数值出处:
+
+- 三条公式与默认 `--d: 0.8`、contrast = 1 − 0.15×d(默认 0.88)、基底 rgb(245 247 250):全部为调研 17 §3.3 配方记载值;
+- **雾感三要点**(调研 17 §3.3):① blur ≥ 24px 才开始「没信息」;② saturate < 1 是雾与磨砂的分水岭;③ 基底用低饱和冷灰白(245 247 250)而不是白,避免雾里发蓝;
+- 滤镜函数链 blur/saturate/contrast 均为 backdrop-filter 合法函数(MDN Formal syntax 核验);Apple `Material.ultraThick` 原文 "resembles heavily frosted glass" 是最厚档的官方描述(SwiftUI Material 页核验)。
+
+## 动效与交互
+
+雾面的价值在**静态稳定**,动效需求比清透档更低:
+
+- **入场**:淡入 + 8px 上移;`prefers-reduced-motion` 时取消;
+- **不要给雾面加「呼吸/流动」效果**——雾的语义是「背景被抹平」,任何雾层自身的波动都会重新引入视觉噪声;
+- 背景**大幅变化**(切换场景)时,雾层参数不需要动画过渡:大半径 blur 的重采样本身就昂贵,直接切换更稳(backdrop-filter 条目同款性能准则);
+- 嵌套警告:雾面板内部再放 backdrop-filter 元素,子级只能采样到「父雾层」为止(MDN backdrop root 陷阱,调研 17 §11.4)——demo 卡内的四枚档位胶囊即此现象的现场展示。
+
+## 真实产品案例
+
+- **iOS 通知中心 / 锁屏毛玻璃**:厚磨砂族的系统级主场,通知文字直接压在重均质化的雾层上(SwiftUI Material 枚举对应,调研 17 §3.6);
+- **车机 / 客厅大屏面板**:背景杂乱时只要色温不要信息——HIG standard materials 的目标场景(HIG Materials 页核验)。
+
+## 参数敏感度
+
+| 参数 | 调大会… | 调小会… |
+| --- | --- | --- |
+| `density` | blur/fill 联动上升、saturate 联动下降:雾更浓,信息更不可辨;d→1 趋于不透明面板 | 跨过 d≈0.4 后进入常规磨砂域,d≈0 已是清透磨砂——「雾」的卖点消失;中间态(高饱和低雾度)最容易显脏 |
+| `contrast` | 对比保留更多,雾里透出的明暗结构更清楚;>1 是「磨砂」而非「雾」 | 雾更灰更柔,只剩色温;&lt;0.8 后整个面板发闷、文字与雾层的 micro-contrast 一并丢失 |
+| `base` | 冷灰白偏冷,雾感发「钢」;蓝相过重时雾里发蓝(要点③反例) | 偏暖偏黄的基底让雾像旧灯泡罩;偏离低饱和家族后雾变成「脏色块」 |
+
+经验区间:d 用 0.8 起步(mist 档),通知类可到 0.9;contrast 跟随公式 1−0.15×d;base 锁定 245 247 250 一族。与 clear-frost 条目互参:同一根轴的另一端;与 swiftui-materials 条目互参:厚度的官方五档语义;与 backdrop-filter 条目互参:backdrop root 与函数链语法。

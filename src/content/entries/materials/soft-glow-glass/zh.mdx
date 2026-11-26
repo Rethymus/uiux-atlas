@@ -1,0 +1,75 @@
+## 结构与 DOM
+
+柔光玻璃与普通 glassmorphism 的差别不在模糊,而在**光学事件的注入**:玻璃基底之外,再叠「向内渗光(inner bleed)+ 向外泛光(bloom)+ 受光亮边(lit edge)」三件套,让面板自己成为场景里的光源之一(调研 17 §1.1)。官方对应物是 Liquid Glass 的「reflects color and light of surrounding content」(WWDC25 219 核验)。
+
+```html
+<div class="scene">
+  <img class="backdrop" src="photo.jpg" alt="" />
+  <div class="soft-glow">          <!-- 玻璃基底:blur + 低填充 -->
+    <h3>标题</h3>
+  </div>
+</div>
+```
+
+关键点:
+
+- 结构与毛玻璃条目相同:**背景 → 玻璃面板 → 内容**三层;光学事件全部长在面板自己的 `box-shadow` 与 `::after` 上,不增加 DOM;
+- 单一方向光源:顶角再叠一层 radial-gradient 环境光(`::after`),模拟场景里只有一盏灯——柔光的「柔」来自光源的单一性;
+- 光色与内容主色同族,面板才会像「被照亮」而不是「贴了滤镜」。
+
+## 样式与参数
+
+五个参数对应配方(调研 17 §1.3,[R] 本站工程配方,box-shadow 顺序依据 MDN 规则「第一条阴影在最上层」):
+
+```css
+.soft-glow {
+  --glow: hsl(var(--sgg-hue) 90% 78%);           /* 渗光色,与内容主色同族 */
+  background: rgb(255 255 255 / .08);            /* 低填充,让 backdrop 透上来 */
+  -webkit-backdrop-filter: blur(var(--sgg-blur)) saturate(1.6) brightness(1.08);
+  backdrop-filter: blur(var(--sgg-blur)) saturate(1.6) brightness(1.08); /* brightness 抬亮=光感 */
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / var(--sgg-edge)),              /* ① 顶缘受光 lit edge */
+    inset 0 0 18px 2px color-mix(in srgb, var(--glow) var(--sgg-bleed), transparent), /* ② 内渗光 */
+    0 0 0 1px rgb(255 255 255 / .18),                              /* ③ 1px 亮描边 */
+    0 0 var(--sgg-bloom) 4px color-mix(in srgb, var(--glow) 35%, transparent),        /* ④ 外泛光 bloom */
+    0 12px 40px rgb(0 0 0 / .25);                                  /* ⑤ 落影 */
+}
+.soft-glow::after {   /* 顶角定向光源 */
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: radial-gradient(120% 70% at 50% -20%, rgb(255 255 255 / .22), transparent 55%);
+}
+```
+
+数值出处(调研 17 §1.3/§1.7 数值域建议):
+
+- `blur` 默认 14px、`bleed` 默认 30%(域 22–32%)、`bloom` 默认 40px(域 32–48)、`edge` 默认 45%、`glowHue` 默认 32°——全部为配方记载值;**bloom alpha 固定 35%**,超过 .45 会把面板「洗白」;
+- lit edge 的可行性由社区仓库 hyalite 的 rim-light 做法(Fresnel sheen + specular line + inset-shadow 边)背板——后两者在 Safari/Firefox 也能稳定渲染(README 全文核验);
+- 官方锚点:SwiftUI `Glass.tint()`(染色)与 `.interactive()`(触控光响应)证明「色相」与「交互光」在官方模型里就是两个独立参数(调研 17 §1.5);
+- 浏览器支持:backdrop-filter Baseline 2024-09;`@property` Baseline 2024-07;多层 box-shadow 全基线。
+
+## 动效与交互
+
+柔光玻璃本体是静态材质,动效克制:
+
+- **入场**:卡片淡入 + 10px 上移,只动 `opacity/translate`(合成器属性);`prefers-reduced-motion` 时取消;
+- **不要让光自己动**:持续呼吸的辉光是独立材质 breathing-glow 的职责;柔光的「光」来自构图,不来自动画;
+- **交互光**:官方 `.interactive()` 的触控光响应(光从指尖下方点亮)可用随指针的 radial 高光近似,属输入驱动而非自主运动(参照 liquid-glass 条目的触碰辉光近似);
+- backdrop 每帧重采样开销:大面积玻璃上动画只落在 `transform/opacity`(同 backdrop-filter 条目的性能准则)。
+
+## 真实产品案例
+
+- **iOS 26 / iPadOS 26 / macOS Tahoe 26 全系统 Liquid Glass**:柔光玻璃的官方母题——环境光在玻璃上回渗、控件受光(HIG Materials 页核验,调研 17 §1.6);
+- **Apple 官方示例应用 Landmarks**:「Building an app with Liquid Glass」官方教学场景(Liquid Glass 总览页核验);
+- **itsEricWu/ericwu.me**:liquid-glass bento grid 个人站(Next.js 16 + React 19 + Tailwind v4,GitHub API 核验 373★)——柔光玻璃在真实站点级产品中的社区落地。
+
+## 参数敏感度
+
+| 参数 | 调大会… | 调小会… |
+| --- | --- | --- |
+| `glowHue` | 色相偏离内容主色时,光变成「贴上去的滤镜」;跨色相环大幅旋转后与场景脱节 | 渗光/泛光偏向冷色;与主色同族时最像「环境在照亮面板」 |
+| `blur` | 背景更不可辨;>16px 开始与普通毛玻璃无异,柔光辨识度反而下降 | 背景细节穿透,渗光被纹理干扰;低于 8px 玻璃感失效(与毛玻璃条目的下限一致) |
+| `bleed` | 内缘光晕变厚,边缘「发热」感增强;>45% 开始糊住内缘文字 | 光向内衰减消失,只剩泛光;0 = 回到普通玻璃,「柔光」名不副实 |
+| `bloom` | 环境光污染加重,暗底上像霓虹灯;>48px 且 alpha 高时洗白面板 | 泛光收窄成描边状;0 = 无外光,面板退回「受光而不发光」 |
+| `edge` | 顶缘亮线更硬更白,像金属包边;>55% 与柔光气质冲突 | 受光感消失,面板像悬浮贴纸;0 = 失去「玻璃厚度暗示」 |
+
+经验区间(调研 17 §1.3):blur 12–16px、saturate 1.5–1.8、内渗光半径 14–24px / alpha .22–.32、bloom 半径 32–48px / alpha .28–.4。与 liquid-glass、backdrop-filter、swiftui-materials 条目互参:官方材质语义在那些条目,本条是「发光维度」的 web 工程配方。

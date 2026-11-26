@@ -1,0 +1,75 @@
+## Structure & DOM
+
+What separates soft-glow glass from ordinary glassmorphism is not blur but **injected optical events**: on top of the glass base, a trio of "inward light bleed + outward bloom + lit edge" makes the panel itself one of the light sources in the scene (research 17 §1.1). The official counterpart is Liquid Glass's "reflects color and light of surrounding content" (WWDC25 219, verified).
+
+```html
+<div class="scene">
+  <img class="backdrop" src="photo.jpg" alt="" />
+  <div class="soft-glow">          <!-- glass base: blur + low-alpha fill -->
+    <h3>Title</h3>
+  </div>
+</div>
+```
+
+Key points:
+
+- Same three-layer structure as the glassmorphism entry: **backdrop → glass panel → content**; all optical events live on the panel's own `box-shadow` and `::after`, with no extra DOM;
+- One directional light source: a radial-gradient ambient layer on `::after` at the top corner implies a single lamp in the scene — the "soft" comes from singularity of the light;
+- Keep the glow color in the same family as the content's key color, so the panel reads as *lit by the scene* rather than *filtered*.
+
+## Styling & Parameters
+
+Five parameters drive the recipe (research 17 §1.3, [R] this site's engineering recipe; box-shadow order follows the MDN rule that the first shadow paints on top):
+
+```css
+.soft-glow {
+  --glow: hsl(var(--sgg-hue) 90% 78%);           /* bleed color, kin to the content's key color */
+  background: rgb(255 255 255 / .08);            /* low-alpha fill lets the backdrop through */
+  -webkit-backdrop-filter: blur(var(--sgg-blur)) saturate(1.6) brightness(1.08);
+  backdrop-filter: blur(var(--sgg-blur)) saturate(1.6) brightness(1.08); /* brightness lift = light */
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / var(--sgg-edge)),              /* ① lit edge */
+    inset 0 0 18px 2px color-mix(in srgb, var(--glow) var(--sgg-bleed), transparent), /* ② light bleed */
+    0 0 0 1px rgb(255 255 255 / .18),                              /* ③ 1px light stroke */
+    0 0 var(--sgg-bloom) 4px color-mix(in srgb, var(--glow) 35%, transparent),        /* ④ bloom */
+    0 12px 40px rgb(0 0 0 / .25);                                  /* ⑤ drop shadow */
+}
+.soft-glow::after {   /* single directional light */
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: radial-gradient(120% 70% at 50% -20%, rgb(255 255 255 / .22), transparent 55%);
+}
+```
+
+Where the numbers come from (research 17 §1.3 suggested ranges):
+
+- `blur` default 14px, `bleed` default 30% (range 22–32%), `bloom` default 40px (range 32–48), `edge` default 45%, `glowHue` default 32° — all recipe-recorded values; **bloom alpha is fixed at 35%** — past .45 the panel gets "washed out";
+- The lit edge is backed by the community repo hyalite's rim-light approach (Fresnel sheen + specular line + inset-shadow rim) — the latter two render reliably in Safari/Firefox too (README verified in full);
+- Official anchors: SwiftUI `Glass.tint()` (tinting) and `.interactive()` (touch light response) prove hue and interactive light are independent parameters in the official model (research 17 §1.5);
+- Browser support: backdrop-filter Baseline 2024-09; `@property` Baseline 2024-07; multi-layer box-shadow all baseline.
+
+## Motion & Interaction
+
+Soft-glow glass is a static material — keep motion restrained:
+
+- **Entrance**: fade in + 10px rise on `opacity/translate` only (compositor-friendly); removed under `prefers-reduced-motion`;
+- **Don't animate the light itself**: continuously breathing glow belongs to the separate breathing-glow material; soft-glow's light comes from composition, not animation;
+- **Interactive light**: the official `.interactive()` touch-light response (lighting up from under the fingertip) can be approximated with a pointer-following radial highlight — input-driven, not autonomous motion (see the liquid-glass entry's touch-glow approximation);
+- Backdrop re-sampling costs per frame: on large glass areas animate only `transform/opacity` (same performance rules as the backdrop-filter entry).
+
+## Real-world examples
+
+- **iOS 26 / iPadOS 26 / macOS Tahoe 26 system-wide Liquid Glass**: the official motif — ambient light re-emitted on glass, controls catching light (HIG Materials page, verified, research 17 §1.6);
+- **Apple's Landmarks sample app**: the official "Building an app with Liquid Glass" teaching scenario (Liquid Glass overview page, verified);
+- **itsEricWu/ericwu.me**: a liquid-glass bento-grid personal site (Next.js 16 + React 19 + Tailwind v4, GitHub API verified 373★) — community production use at site scale.
+
+## Parameter Sensitivity
+
+| Parameter | Turning it up… | Turning it down… |
+| --- | --- | --- |
+| `glowHue` | when hue drifts from the content's key color, the glow reads as a slapped-on filter; large rotations decouple the panel from the scene | shifts bleed/bloom cool; staying in the same family reads most like "the scene lighting the panel" |
+| `blur` | the backdrop fades further; past 16px it becomes indistinguishable from ordinary frosted glass and the soft-glow identity drops | backdrop detail punches through and interferes with the bleed; below 8px the glass feel fails (same floor as the glassmorphism entry) |
+| `bleed` | a thicker inner halo, edges "run hot"; past 45% it starts smearing inner-edge text | the inward falloff disappears, leaving only bloom; 0 = ordinary glass, no longer soft-glow |
+| `bloom` | heavier light pollution, neon-like on dark backdrops; with high alpha past 48px it washes the panel | bloom narrows into a rim; 0 = no outward light, the panel is lit but not luminous |
+| `edge` | a harder, whiter top line, like metal trim; past 55% it fights the soft-glow temperament | the lit feeling vanishes and the panel floats like a sticker; 0 = no glass-thickness hint |
+
+Working ranges (research 17 §1.3): blur 12–16px, saturate 1.5–1.8, bleed radius 14–24px / alpha .22–.32, bloom radius 32–48px / alpha .28–.4. Related entries: liquid-glass, backdrop-filter and swiftui-materials carry the official material semantics; this entry is the web-engineering recipe on the "glow" axis.

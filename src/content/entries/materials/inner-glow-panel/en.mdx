@@ -1,0 +1,69 @@
+## Structure & DOM
+
+The inner-glow panel is the muted member of the glow family: no outward light — the glow is sealed inside, as an overall inner wash + a lit top edge + an ambient dark bottom (research 17 §7.1). The grammatical basis is MDN box-shadow's inset keyword, whose documented semantics read "as if the content is pressed into the box" (box-shadow page verified).
+
+```html
+<section class="inner-glow">   <!-- single element: every light layer lives in box-shadow -->
+  <h3>Overview</h3>
+  …
+</section>
+```
+
+Key points:
+
+- A single-element material: the wash, top-edge light, bottom ambient dark and outer stroke are all box-shadow layers — no pseudo-elements, no DOM;
+- **Paint order is light order** (MDN: earlier layers paint on top): the main glow goes first, the dark layers last — in the wrong order the top-edge light is eaten by the wash (the same syntax rule as the contact-shadows/theme-shadow entries);
+- Inset shadows paint above the background and below the content (MDN verified): so the inner glow never covers the panel's own text.
+
+## Styling & Parameters
+
+Four parameters drive the recipe (research 17 §7.3, [R]):
+
+```css
+.inner-glow {
+  background: rgb(255 255 255 / .04);
+  border-radius: 16px;
+  box-shadow:
+    inset 0 0 var(--ig-size) 2px color-mix(in srgb, var(--ig-color) var(--ig-a), transparent), /* inner wash (main light) */
+    inset 0 1px 0 rgb(255 255 255 / .35),        /* top-edge light */
+    inset 0 -1px 0 rgb(0 0 0 / .30),             /* bottom ambient dark (thickness) */
+    0 0 0 1px rgb(255 255 255 / .08);            /* optional outer stroke */
+}
+/* Single-side light: re-aim the first layer's y offset, tighten with a negative spread */
+.inner-glow--top {
+  box-shadow:
+    inset 0 18px 24px -12px color-mix(in srgb, var(--ig-color) 30%, transparent),
+    inset 0 -1px 0 rgb(0 0 0 / .3);
+}
+```
+
+Where the numbers come from:
+
+- The wash `inset 0 0 24px 2px rgb(120 180 255 / .18)` (default intensity 18% / spread 24px / #78B4FF), top edge white/.35, bottom black/.30, outer stroke white/.08, directional `inset 0 18px 24px -12px` / alpha .30: all recorded in the research 17 §7.3 recipe;
+- Ranges: wash blur 18–32px / alpha .12–.22; directional glows tighten with negative spread −8 ~ −16px (research 17 §7.3);
+- Inset semantics and paint order: MDN box-shadow page verified [S]; iOS dark-mode cards/keyboard keys' pressed-inset feel is the system-level use of this semantic.
+
+## Motion & Interaction
+
+Inner light is **static** — motion needs are minimal:
+
+- **Entrance**: fade + 8px rise; removed under `prefers-reduced-motion`;
+- **Selection changes**: transition the glow alpha over 0.2s (opacity/box-shadow); the state must still carry **graphic/text redundancy** (the demo's dot + aria-selected) — never light alone (WCAG 1.4.1);
+- **No breathing on inner light**: breathing belongs to the separate breathing-glow material, and MDN names scale/translate as vestibular triggers — if inner light must move at all, animate only box-shadow alpha/blur under the same reduce rules;
+- Zero reflow: box-shadow changes don't trigger layout, but large-panel repaints still deserve care — static is inner light's default form.
+
+## Real-world examples
+
+- **iOS dark-mode cards / keyboard keys' pressed-inset feel**: the inset semantics are literally "pressed into the box", MDN verified (research 17 §7.6) — the pressed-inset light is the system-level expression of "light sealed inside the element";
+- Dark dashboard containers / code blocks / selected states are common engineering scenarios (research 17 §7.1); per-site exemplars could not be verified (research 17 §7.6 states so honestly) — no specific sites listed.
+
+## Parameter Sensitivity
+
+| Parameter | Turning it up… | Turning it down… |
+| --- | --- | --- |
+| `intensity` | past 25% the wash starts smearing the panel's own content — the muted promise breaks | the light recedes to a thin veil; 0 = only the top/bottom edges remain, back to an ordinary dark card |
+| `spread` | the light wanders toward the panel center; at large areas with low alpha it reads "atomized"; past 32px the edge light dilutes | the light hugs the rim like a ring; at 12px it reads as a stroke, not a wash |
+| `glowColor` | straying from the cool range (e.g. saturated orange-red) turns the inner light into an "alarm", inverting the semantics | toward white/gray, and the "living surface" hint disappears; colors kin to the content's key color read most natural |
+| `direction` → top | light enters from above, a stronger "lit surface" narrative; the negative spread focuses the band | back to omni: an even full-rim wash, the quietest and most neutral form |
+
+Working ranges: intensity 12–22%, spread 18–32px, directional negative spread −8 ~ −16px, glow color locked to cool low-saturation families. Related entries: soft-glow-glass for the inner/outer divide; breathing-glow shares the "alpha/blur only" rule if inner light must move; theme-shadow/contact-shadows share the box-shadow order syntax.

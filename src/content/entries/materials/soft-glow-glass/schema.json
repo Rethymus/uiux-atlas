@@ -1,0 +1,134 @@
+{
+  "name": "Soft-Glow Glass",
+  "nameZh": "柔光玻璃",
+  "aliases": ["柔光玻璃", "发光玻璃", "Glow Glass", "Lit-Edge Glass"],
+  "category": "materials",
+  "system": "community",
+  "star": 3,
+  "tagline": {
+    "zh": "玻璃基底 + 向内渗光(inner bleed)+ 向外泛光(bloom)+ 受光亮边(lit edge)三件套:面板自己成为场景里的光源之一,而不只是被动模糊背景。",
+    "en": "Glass base + inward light bleed + outward bloom + a lit edge: the panel becomes a light source in the scene instead of passively blurring what's behind it."
+  },
+  "origin": {
+    "zh": "官方对应物是 Apple Liquid Glass 的「reflects color and light of surrounding content」(WWDC25 session 219,调研 17 §1.1/§1.2 核验);lit-edge 阴影层的可行性由社区仓库 hyalite 的 rim-light 做法(Fresnel sheen + specular line + inset-shadow 边,GitHub README 全文核验)直接支撑。CSS 配方为本站工程综合 [R](调研 17 §1.3)。",
+    "en": "The official counterpart is Apple Liquid Glass's \"reflects color and light of surrounding content\" (WWDC25 session 219, verified in research 17 §1.1/§1.2); the lit-edge shadow layer is directly supported by the community repo hyalite's rim-light approach (Fresnel sheen + specular line + inset-shadow rim, GitHub README verified in full). The CSS recipe is this site's engineering synthesis [R] (research 17 §1.3)."
+  },
+  "params": [
+    {
+      "type": "dimension",
+      "name": "glowHue",
+      "unit": "°",
+      "min": 0,
+      "max": 360,
+      "step": 1,
+      "default": 32,
+      "cssVar": "--sgg-hue",
+      "effect": {
+        "zh": "渗光/泛光色相(配方 hsl(hue 90% 78%))。默认 32°(暖琥珀)取自调研 17 §1.3 配方初值;官方锚点:SwiftUI 的 Glass.tint(_:) 证明「染色」在官方模型里是独立参数(调研 17 §1.5)。建议与内容主色同族。",
+        "en": "Hue of the bleed/bloom light (recipe hsl(hue 90% 78%)). Default 32° (warm amber) is the recipe starting value from research 17 §1.3; official anchor: SwiftUI's Glass.tint(_:) shows tinting is an independent parameter in the official model (research 17 §1.5). Keep it in the same family as your content's key color."
+      }
+    },
+    {
+      "type": "dimension",
+      "name": "blur",
+      "unit": "px",
+      "min": 0,
+      "max": 40,
+      "step": 1,
+      "default": 14,
+      "cssVar": "--sgg-blur",
+      "effect": {
+        "zh": "backdrop-filter 模糊半径。默认 14px 为调研 17 §1.3 配方值,建议域 12–16px——柔光玻璃的辨识度不在模糊强度,模糊只负责让背景退后。",
+        "en": "backdrop-filter blur radius. Default 14px is the recipe value from research 17 §1.3, suggested range 12–16px — soft-glow glass is not identified by blur strength; blur only pushes the backdrop back."
+      }
+    },
+    {
+      "type": "number",
+      "name": "bleed",
+      "unit": "%",
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "default": 30,
+      "cssVar": "--sgg-bleed",
+      "effect": {
+        "zh": "内渗光强度(inset 光晕层 alpha)。默认 30% 取调研 17 §1.3 配方(②层 rgb glow 30%),建议域 22–32%;超过 ~45% 内缘开始糊字。对应「光从边缘向内衰减」的 light bleed。",
+        "en": "Inward bleed strength (alpha of the inset glow layer). Default 30% from the research 17 §1.3 recipe (layer ② glow at 30%), suggested range 22–32%; past ~45% the inner rim starts smearing text. Implements the light-bleed falloff from edge to center."
+      }
+    },
+    {
+      "type": "dimension",
+      "name": "bloom",
+      "unit": "px",
+      "min": 16,
+      "max": 72,
+      "step": 1,
+      "default": 40,
+      "cssVar": "--sgg-bloom",
+      "effect": {
+        "zh": "外泛光(bloom)半径。默认 40px 为调研 17 §1.3 配方值(④层 0 0 40px 4px),建议域 32–48px;bloom 的 alpha 固定 35%——配方同时警告超过 .45 会把面板「洗白」。",
+        "en": "Outward bloom radius. Default 40px from research 17 §1.3 (layer ④ 0 0 40px 4px), suggested range 32–48px; bloom alpha is fixed at 35% — the recipe warns that past .45 the panel gets 'washed out'."
+      }
+    },
+    {
+      "type": "number",
+      "name": "edge",
+      "unit": "%",
+      "min": 20,
+      "max": 60,
+      "step": 1,
+      "default": 45,
+      "cssVar": "--sgg-edge",
+      "effect": {
+        "zh": "顶缘受光(lit edge)强度:inset 0 1px 0 白色高光的 alpha。默认 45% 取调研 17 §1.3 配方①层。hyalite 的 rim-light(镜面线 + inset-shadow 边)证明亮边可以在 Safari/Firefox 稳定渲染(README 核验)。",
+        "en": "Lit-edge strength: alpha of the inset 0 1px 0 white top highlight. Default 45% from research 17 §1.3 layer ①. hyalite's rim light (specular line + inset-shadow rim) proves a lit edge renders reliably even in Safari/Firefox (README verified)."
+      }
+    }
+  ],
+  "browserSupport": {
+    "note": {
+      "zh": "backdrop-filter:MDN 标注 Baseline 2024 Newly available(2024-09 起跨主流浏览器);@property:Baseline 2024(2024-07);多层 box-shadow、conic/radial 渐变、color-mix 全基线(调研 17 §1.4)。Safari 9–17 需 -webkit-backdrop-filter 前缀。",
+      "en": "backdrop-filter: MDN marks it Baseline 2024 Newly available (cross-browser since 2024-09); @property: Baseline 2024 (2024-07); multi-layer box-shadow, conic/radial gradients and color-mix are all baseline (research 17 §1.4). Safari 9–17 needs the -webkit-backdrop-filter prefix."
+    }
+  },
+  "fallback": {
+    "zh": "不支持 backdrop-filter 的旧浏览器:用 @supports not (backdrop-filter: blur(1px)) 把填充不透明度提高到 .7+ 保住文字可读;渗光/泛光/亮边三层 box-shadow 全基线,回退后仍保留发光观感(调研 17 §1.4)。",
+    "en": "Browsers without backdrop-filter: use @supports not (backdrop-filter: blur(1px)) to raise the fill opacity to .7+ for readable text; the bleed/bloom/lit-edge box-shadow layers are all baseline, so the glow look survives the fallback (research 17 §1.4)."
+  },
+  "scenarios": {
+    "use": [
+      { "zh": "暗场氛围面板:音乐播放器、媒体卡片、英雄区主视觉——面板成为场景光源(调研 17 §1.1)", "en": "Dark ambient panels: music players, media cards, hero visuals — the panel acts as a scene light source (research 17 §1.1)" },
+      { "zh": "导航层浮动玻璃——与 Liquid Glass「只在导航层、节制使用」的官方定位一致(调研 17 §11.10)", "en": "Glass in the navigation layer — consistent with Liquid Glass' official 'nav layer only, sparingly' positioning (research 17 §11.10)" },
+      { "zh": "品牌强调卡:光色与品牌主色同族时的氛围强调", "en": "Brand accent cards: atmospheric emphasis when the glow color matches the brand's key color" }
+    ],
+    "avoid": [
+      { "zh": "内容层正文与密集数据——发光稀释对比度,Apple 明确玻璃不进内容层(调研 17 §0)", "en": "Content-layer body text and dense data — glow dilutes contrast, and Apple keeps glass out of the content layer (research 17 §0)" },
+      { "zh": "浅色亮底场景:bloom 泛光在亮背景上不可见且易洗白文字", "en": "Pale, bright scenes: bloom is invisible on bright backdrops and washes out text" },
+      { "zh": "全站超过三层的玻璃堆叠——层级感先死(调研 17 §11.10)", "en": "More than three glass layers site-wide — hierarchy dies first (research 17 §11.10)" }
+    ]
+  },
+  "a11y": {
+    "zh": "文字按「透出的最亮/最暗背景 + 自身泛光」三种极端核对 4.5:1(WCAG 2.1 SC 1.4.3);bloom alpha 保持在 .4 以下防止洗白文字;发光层不得作为传达关键信息的唯一手段;发光动画遵循 prefers-reduced-motion(见 breathing-glow 条目)。",
+    "en": "Check text against three extremes — brightest backdrop, darkest backdrop, plus its own bloom — for 4.5:1 (WCAG 2.1 SC 1.4.3); keep bloom alpha under .4 so text isn't washed out; never let the glow layer be the sole carrier of key information; any glow animation must respect prefers-reduced-motion (see the breathing-glow entry)."
+  },
+  "sources": [
+    "https://developer.apple.com/design/human-interface-guidelines/materials",
+    "https://developer.apple.com/videos/play/wwdc2025/219/",
+    "https://developer.apple.com/documentation/swiftui/applying-liquid-glass-to-custom-views",
+    "https://github.com/VII-Cae/hyalite--liquid-glass",
+    "https://github.com/rdev/liquid-glass-react"
+  ],
+  "promptTemplate": {
+    "goal": {
+      "zh": "复刻一块柔光玻璃卡:玻璃基底(backdrop blur + 低填充)+ 向内渗光 + 向外泛光 + 顶缘受光亮边,光色 hsl(hue 90% 78%) 与内容主色同族,悬浮在彩色照片/渐变之上。",
+      "en": "Recreate a soft-glow glass card: glass base (backdrop blur + low-alpha fill) + inward light bleed + outward bloom + a lit top edge, with the glow color hsl(hue 90% 78%) in the same family as the content's key color, floating over a colorful photo or gradient."
+    },
+    "acceptance": [
+      { "zh": "box-shadow 五层按「最亮在最上、落影在最下」顺序写:顶缘高光 → 内渗光 → 1px 亮描边 → 外泛光 → 落影(MDN:先声明的在最上)", "en": "Write the five box-shadow layers in brightest-first order: top-edge highlight → inner bleed → 1px light stroke → outer bloom → drop shadow (MDN: earlier layers paint on top)" },
+      { "zh": "glowHue / blur / bleed / bloom / edge 五参数严格使用快照值,经 --sgg-* 变量注入", "en": "The five params glowHue / blur / bleed / bloom / edge use the exact snapshot values injected via --sgg-* variables" },
+      { "zh": "bloom alpha 固定 ≤ .4,防止面板被洗白", "en": "Bloom alpha stays ≤ .4 so the panel isn't washed out" },
+      { "zh": "提供 @supports 回退:不支持 backdrop-filter 时填充不透明度提到 .7+", "en": "Provide an @supports fallback: fill opacity raised to .7+ when backdrop-filter is unsupported" },
+      { "zh": "可选:顶部定向 radial-gradient 单一环境光层(::after),模拟单一光源", "en": "Optional: a single directional radial-gradient light layer (::after) simulating one ambient light source" }
+    ]
+  }
+}

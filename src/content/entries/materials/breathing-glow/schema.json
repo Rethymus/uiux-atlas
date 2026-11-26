@@ -1,0 +1,100 @@
+{
+  "name": "Breathing Glow",
+  "nameZh": "呼吸光晕",
+  "aliases": ["呼吸光晕", "呼吸灯", "Breathing Glow", "Pulsing Halo"],
+  "category": "materials",
+  "system": "web-std",
+  "star": 1,
+  "tagline": {
+    "zh": "环境呼吸辉光动画:柔和光斑以 2–6s 周期在 alpha/blur 上往复,用于在线状态、通知点、品牌氛围。铁律:只动 box-shadow 的 alpha/blur,不动 scale/translate。",
+    "en": "An ambient breathing-glow animation: a soft halo oscillates its alpha/blur on a 2–6s cycle, for online status, notification dots and brand mood. Iron rule: animate only box-shadow's alpha/blur — never scale/translate."
+  },
+  "origin": {
+    "zh": "无障碍锚点为 MDN prefers-reduced-motion(全文核验【S】):`no-preference`/`reduce` 两值;原文指出缩放/平移大对象是「vestibular motion triggers」(前庭触发源),官方示范用不引发前庭反应的替代动画(如 cross-fade)替换而非简单删除;媒体查询 Baseline since January 2020(调研 17 §8.2)。对应 WCAG 2.x「Animation from Interactions」(2.3.3)——调研未核验原文页,引用以 MDN 为准并如实标注。配方(2.4–4s 节律、峰值 alpha ≤ .6、reduce 取中间帧静态值)为本站工程综合 [R](调研 17 §8.3)。",
+    "en": "The a11y anchor is MDN prefers-reduced-motion (verified in full [S]): values `no-preference`/`reduce`; the doc names scaling/translating large objects as \"vestibular motion triggers\" and its official examples substitute a non-vestibular alternative animation (e.g. cross-fade) rather than simply deleting; the media query is Baseline since January 2020 (research 17 §8.2). It corresponds to WCAG 2.x \"Animation from Interactions\" (2.3.3) — the original WCAG page was not verified in the research; MDN is cited instead, stated honestly. The recipe (2.4–4s rhythm, peak alpha ≤ .6, mid-frame static value under reduce) is this site's engineering synthesis [R] (research 17 §8.3)."
+  },
+  "params": [
+    {
+      "type": "number",
+      "name": "period",
+      "unit": "s",
+      "min": 1.2,
+      "max": 8,
+      "step": 0.2,
+      "default": 3.2,
+      "cssVar": "--brg-period",
+      "effect": {
+        "zh": "呼吸周期(animation-duration)。默认 3.2s 取调研 17 §8.3 配方;约定域 2.4–4s(呼吸节律),状态灯可到 2s、氛围光斑可到 6s。",
+        "en": "Breathing period (animation-duration). Default 3.2s from the research 17 §8.3 recipe; agreed range 2.4–4s (breathing rhythm), status dots may go to 2s and ambient halos to 6s."
+      }
+    },
+    {
+      "type": "number",
+      "name": "amplitude",
+      "unit": "%",
+      "min": 0,
+      "max": 60,
+      "step": 1,
+      "default": 55,
+      "cssVar": "--brg-amp",
+      "effect": {
+        "zh": "峰值 alpha(呼吸幅度)。默认 55% 取配方 50% 帧值;约定**峰值 alpha ≤ .6**(调研 17 §8.3)——更强的光要用色相/面积表达,而不是加大闪烁幅度。0 = 静止光晕。",
+        "en": "Peak alpha (breathing amplitude). Default 55%, the recipe's 50% keyframe value; the agreed cap is **peak alpha ≤ .6** (research 17 §8.3) — stronger light should come from hue/area, not bigger flicker. 0 = a resting halo."
+      }
+    },
+    {
+      "type": "color",
+      "name": "glowColor",
+      "format": "hex",
+      "default": "#6EE7B7",
+      "presets": ["#6EE7B7", "#7CC8FF", "#FFB86C"],
+      "cssVar": "--brg-color",
+      "effect": {
+        "zh": "辉光颜色。默认 #6EE7B7 = 调研 17 §8.3 配方 rgb(110 231 183) 的十六进制形式(薄荷绿=「在线」的通行语义色);蓝=信息、橙=提醒,preset 为同亮度带工程推演示值。语义色优先于品牌色。",
+        "en": "Glow color. Default #6EE7B7 is the hex form of the research 17 §8.3 recipe rgb(110 231 183) (mint green = the conventional 'online' semantic); blue = info, orange = attention; the presets are engineering-derived demo values in the same lightness band. Semantic color wins over brand color."
+      }
+    }
+  ],
+  "browserSupport": {
+    "note": {
+      "zh": "prefers-reduced-motion 媒体查询 Baseline since January 2020(MDN 核验【S】,调研 17 §8.4);@keyframes/box-shadow 动画为基线能力;动画不支持时自然停在第一帧(静态光)。",
+      "en": "The prefers-reduced-motion media query is Baseline since January 2020 (MDN verified [S], research 17 §8.4); @keyframes/box-shadow animation is baseline capability; where animation is unsupported the element naturally rests on the first frame (a static halo)."
+    }
+  },
+  "fallback": {
+    "zh": "媒体查询/动画不支持时,元素停在第一帧的静态光晕——本身就是合法终态,无需额外回退(调研 17 §8.4);reduce 分支用中间帧静态值,而不是黑掉。",
+    "en": "Where the media query or animation is unsupported, the element rests on the first-frame static halo — itself a legal end state, no extra fallback needed (research 17 §8.4); the reduce branch uses the mid-frame static value instead of going dark."
+  },
+  "scenarios": {
+    "use": [
+      { "zh": "在线状态点、录音/直播状态指示:光斑往复=「活着」(通用模式;调研 17 §8.6,逐站点核验未做如实标注)", "en": "Online status dots, recording/live indicators: an oscillating halo = 'alive' (common pattern; research 17 §8.6, per-site verification not performed — stated honestly)" },
+      { "zh": "通知点/未读徽章的低刺激注意引导:比抖动/弹跳安静一个量级", "en": "Notification dots / unread badges as low-stimulus attention guidance: an order of magnitude calmer than shaking/bouncing" },
+      { "zh": "深色场景的品牌氛围光斑:慢周期(4–6s)+ 低幅度", "en": "Brand mood halos in dark scenes: slow period (4–6s) + low amplitude" }
+    ],
+    "avoid": [
+      { "zh": "用 scale/translate 实现「呼吸」——MDN 点名的前庭触发源,直接违反本材质铁律(调研 17 §8.2)", "en": "Implementing the breath via scale/translate — MDN's named vestibular triggers, a direct violation of this material's iron rule (research 17 §8.2)" },
+      { "zh": "幅度超 .6 的强闪烁:光敏不适风险,且已不是「呼吸」而是「闪烁」", "en": "Strong flicker above .6 amplitude: photosensitivity risk, and it is no longer breathing — it is flickering" },
+      { "zh": "正文阅读区的常驻呼吸:任何常驻动画都在偷走阅读注意力", "en": "Resident breathing over body-reading areas: any resident animation steals reading attention" }
+    ]
+  },
+  "a11y": {
+    "zh": "呼吸是状态暗示,不得作为传达关键信息的唯一手段(WCAG 1.4.1);`prefers-reduced-motion: reduce` 时收敛为**中间帧静态光晕**(alpha 取 .22 与峰值的中点,blur/spread 同取中点)——等价于 MDN 官方「替换为不引发前庭反应的替代状态」的示范思路,而非黑掉(调研 17 §8.3【S】);峰值 alpha ≤ .6;只动 box-shadow 的 alpha/blur。",
+    "en": "Breathing is a state hint and must not be the sole carrier of key information (WCAG 1.4.1); under prefers-reduced-motion: reduce it settles to the **mid-frame static halo** (alpha at the midpoint of .22 and the peak; blur/spread likewise) — equivalent to MDN's official approach of substituting a non-vestibular state, rather than going dark (research 17 §8.3 [S]); peak alpha ≤ .6; only box-shadow's alpha/blur animates."
+  },
+  "sources": [
+    "https://developer.mozilla.org/en-US/docs/Web/CSS/@media/prefers-reduced-motion"
+  ],
+  "promptTemplate": {
+    "goal": {
+      "zh": "复刻一颗呼吸光晕状态点:光斑以 3.2s 周期在 box-shadow 的 alpha/blur 上往复(0%/100% 帧 alpha .22 blur 10px,50% 帧 alpha 峰值 blur 26px spread 4px);prefers-reduced-motion 时静止在中间帧静态值。",
+      "en": "Recreate a breathing-glow status dot: the halo oscillates box-shadow's alpha/blur on a 3.2s cycle (0%/100% frames alpha .22 blur 10px; 50% frame peak alpha blur 26px spread 4px); under prefers-reduced-motion it rests at the mid-frame static value."
+    },
+    "acceptance": [
+      { "zh": "period/amplitude/glowColor 严格使用快照值,经 --brg-* 变量注入", "en": "period / amplitude / glowColor use the exact snapshot values injected via --brg-* variables" },
+      { "zh": "只动 box-shadow 的 alpha/blur——禁 scale/translate(MDN 前庭触发源)", "en": "Animate only box-shadow's alpha/blur — never scale/translate (MDN vestibular triggers)" },
+      { "zh": "峰值 alpha ≤ .6(快照 amplitude 不得越过 60%)", "en": "Peak alpha ≤ .6 (the snapshot amplitude never crosses 60%)" },
+      { "zh": "prefers-reduced-motion: reduce 时 animation: none 并落中间帧静态值(alpha 取 .22 与峰值中点),保留静态光", "en": "Under prefers-reduced-motion: reduce, animation: none and the mid-frame static value applies (alpha at the midpoint of .22 and the peak); keep the static halo" },
+      { "zh": "呼吸点旁提供文字/图形冗余状态指示", "en": "Provide textual/graphic redundant state indication beside the breathing dot" }
+    ]
+  }
+}

@@ -1,0 +1,79 @@
+## Structure & DOM
+
+The chromatic edge is **RGB separation / chromatic aberration at the rim**: real glass refracts wavelengths differently, so red and blue misalign at bright edges (research 17 §6.1). Two web routes:
+
+```html
+<!-- Route A: true displacement via SVG filters (fully supported in Chromium only) -->
+<svg width="0" height="0" aria-hidden="true">
+  <filter id="chromatic" x="-20%" y="-20%" width="140%" height="140%"
+          color-interpolation-filters="sRGB">
+    <feTurbulence type="fractalNoise" baseFrequency="0.008" numOctaves="1" seed="7" result="map"/>
+    <feDisplacementMap in="SourceGraphic" in2="map" scale="4"
+                       xChannelSelector="R" yChannelSelector="G" result="d0"/>
+    <!-- same displacement field run per channel, offsets increasing per channel -->
+    <feOffset in="d0" dx="2" dy="0" result="oR"/>
+    <feOffset in="d0" dx="-2" dy="0" result="oB"/>
+    <feBlend in="oR" in2="oB" mode="screen"/>
+  </filter>
+</svg>
+<div class="chromatic">…</div>   <!-- backdrop-filter: url(#chromatic) blur(2px) saturate(1.5) -->
+
+<!-- Route B: twin-layer copies + edge mask (all-browser fallback); body + two pseudos, no new DOM -->
+<div class="chromatic-lite">…</div>
+```
+
+Key points:
+
+- Route A is "true displacement": feDisplacementMap run per hyalite's official-grade approach of "one displacement pass per RGB channel, summed" (README verified in full [S]); **but `backdrop-filter: url(#svg)` is fully supported in Chromium only** — and `CSS.supports` returns true everywhere, so feature detection lies (research 17 §6.4);
+- Route B is "faux displacement": the body plus `::before`/`::after` copies with `background: inherit`, a double-mask leaving only a 1.5px edge, hue-split and screen-blended to approximate the aberration;
+- Dispersion layers are purely decorative: `pointer-events: none`, carrying no information.
+
+## Styling & Parameters
+
+Three parameters drive the route-B recipe (research 17 §6.3, [R]):
+
+```css
+.chromatic-lite { position: relative; }
+.chromatic-lite::before, .chromatic-lite::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit;
+  background: inherit;                       /* same base as the body */
+  mix-blend-mode: screen; opacity: calc(var(--ce-op) / 100%);
+  padding: 1.5px;
+  -webkit-mask: linear-gradient(#000, #000) padding-box, linear-gradient(#000, #000);
+  -webkit-mask-composite: xor; mask-composite: exclude;   /* edge only */
+}
+.chromatic-lite::before { transform: translateX(var(--ce-shift)); filter: hue-rotate(calc(var(--ce-hue) * -1)) saturate(3); }
+.chromatic-lite::after  { transform: translateX(calc(var(--ce-shift) * -1)); filter: hue-rotate(var(--ce-hue)) saturate(3); }
+```
+
+Where the numbers come from:
+
+- Default separation 2px: the community reference rdev/liquid-glass-react's `aberrationIntensity: 2` (README verified [S]); route B's recipe uses 1.5px; hue-rotate ±28°, opacity .35, saturate(3): route-B recipe values (research 17 §6.3);
+- hyalite's official advice [S]: dispersion is expressed in **pixels of channel separation**, independent of lens strength — "it can be zeroed alone to save a render pass", which is why dispersion is an independent parameter;
+- Route A's `scale` (displacement magnitude): MDN's example uses 50 for strong distortion; glass edges suggest 2–6 (MDN feDisplacementMap page verified);
+- **The body must carry hue**: white/gray hues barely separate — the demo card uses a saturated gradient base (cyan → violet) so the aberration reads (engineering inference, validated in this site's demo).
+
+## Motion & Interaction
+
+Dispersion is a **static material** — it needs almost no motion:
+
+- Entrance fade + 8px rise; removed under `prefers-reduced-motion` (the material has no autonomous animation, this is the only case);
+- **Never bind dispersion to the pointer**: real-time pointer-driven dispersion means redrawing the full edge twice per frame and slides toward "glitch" — a different style, not glass;
+- On state changes (card enter/leave) the dispersion layers transition with the body; no separate animation;
+- Production advice: make the dispersion zero-switch a site-level toggle — it saves a render pass (hyalite's official practice [S]).
+
+## Real-world examples
+
+- **hyalite demo**: a complete SDF lens + per-channel dispersion implementation, at https://vii-cae.github.io/hyalite--liquid-glass/demo/index.html (repo metadata verified);
+- **rdev/liquid-glass-react**: the community component parameterizing dispersion via `aberrationIntensity` (default 2) (GitHub API + README verified, 6798★);
+- Same-direction repos: electrikmilk/liquid-css ("Refractive chromatic aberration effects in CSS"), dpawlikowski/liquid-glass ("pure CSS and SVG… chromatic aberration, no WebGL") (GitHub API verified); no standalone use observed in system-level products (research 17 §6.6 states so honestly).
+
+## Parameter Sensitivity
+
+| Parameter | Turning it up… | Turning it down… |
+| --- | --- | --- |
+| `dispersion` | past 4px the edge shows obvious "ghosting" and the material reads as a glitch; cost climbs too (two edge redraws) | the aberration narrows; 0 = dispersion switched off alone (saves a render pass, hyalite's practice), the glass returns to a plain sharp edge |
+| `hueAngle` | past ±28° the red/cyan cast thickens; past 45° dispersion becomes a "rainbow trim" | the two hues converge and the offset reads only as luminance; 0 = screen-blending the same color, dispersion invisible |
+| `intensity` | past 60% edge ghosting overpowers the content | dispersion turns subtle; at 10% it is barely visible except on bright edges over dark backdrops |
+
+Working ranges: dispersion 1.5–3px, hueAngle ±20–32°, intensity 25–45%. Related entries: liquid-glass holds the official lensing/refraction descriptions; backdrop-filter documents the url() reference browser matrix; halo-glow-border — both are "edge optical events": halo adds light, chromatic shifts color.

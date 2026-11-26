@@ -1,0 +1,69 @@
+## Structure & DOM
+
+The divide between gel and soft-glow glass (soft-glow-glass): **gel is "a material with volume that deforms", soft-glow is "a material that glows"** (research 17 §4.1). Four impressions compose it: translucent candy color + glossy inner lining (top inset white light) + bottom densification (volume) + an elasticity hint (press squash & overshoot bounce).
+
+```html
+<button class="gel">Press me</button>   <!-- single element: everything lives on itself and its layers -->
+```
+
+Key points:
+
+- A single-element material: no extra DOM — the lining and bottom density are inset box-shadow layers, the gloss is a radial layer on `background`;
+- Its 2025–26 rise is tied to Liquid Glass's elastic interaction: WWDC25 219 officially describes it as "flexes and energizes on touch" (verified); SwiftUI `.interactive()` is the official API counterpart (see the liquid-glass entry);
+- Deformation happens on `transform` only, and only transiently on press — gel's "bounce" is feedback, not a resident animation.
+
+## Styling & Parameters
+
+Four parameters drive the recipe (research 17 §4.3, [R] this site's engineering recipe; honestly noted: no authoritative survey verifying "gel" as a standalone material name was found):
+
+```css
+.gel {
+  background:
+    radial-gradient(120% 90% at 30% var(--gm-hy), rgb(255 255 255 / .85), transparent 42%),
+    color-mix(in srgb, var(--gm-candy) 55%, transparent);
+  -webkit-backdrop-filter: blur(6px) saturate(1.5);
+  backdrop-filter: blur(6px) saturate(1.5);
+  border-radius: 999px;
+  box-shadow:
+    inset 0 2px 6px rgb(255 255 255 / .80),                /* glossy lining: top */
+    inset 0 -10px 18px color-mix(in srgb, var(--gm-candy) 55%, transparent), /* bottom candy density = volume */
+    inset 0 0 0 1px rgb(255 255 255 / .25),                /* surface-tension skin */
+    0 10px 24px color-mix(in srgb, var(--gm-candy) 38%, transparent);      /* candy ambient light */
+  transition: transform .18s var(--gm-bounce);             /* overshoot bounce */
+}
+.gel:active { transform: scale(calc(1 - .06 * var(--gm-squish)), calc(1 - .12 * var(--gm-squish))) translateY(1px); }
+@media (prefers-reduced-motion: reduce) { .gel:active { transform: none; } }
+```
+
+Where the numbers come from:
+
+- The 1:0.9 compression grade (squish=1 → scale(.94/.88)), the bounce bezier y2=1.56, the .18s duration, the gloss position at 30% 18%, and the candy triplet 255 122 169 (#FF7AA9): all recorded in research 17 §4.3; the recipe also warns that **over-squashing (e.g. the .8 grade) slides from jelly to plastic**;
+- Community quantification anchor: rdev/liquid-glass-react's `elasticity: 0.15` (README verified [S]) — the direct counterpart of the bounce parameter;
+- MDN box-shadow's inset semantics ("as if the content is pressed into the box") is the grammatical basis of the lining impression (box-shadow page verified);
+- The candy palette (coral pink / mint / lemon, saturation 80–90%, lightness 60–75%): described in research 17 §10; the demo's mint/lemon presets are demo values derived from that description.
+
+## Motion & Interaction
+
+The jelly trio's motion rules (research 17 §4.3):
+
+- **Press squash**: compress X/Y at the 1:0.9 grade + 1px sink over 0.18s — deformation happens **while held**; release rebounds via the transition curve;
+- **Overshoot bounce**: the bezier's y2>1 (1.56) creates the overshoot, the source of the "soft bounce" feel; the trio is all-or-nothing — remove any one and it is just a translucent button (research 17 §11.9);
+- **Under `prefers-reduced-motion: reduce`, deformation is disabled** (the recipe keeps exactly this rule): press feedback falls back to color/stroke changes;
+- The gloss **never follows interaction**: its position is a material constant — moving it declares that the light source changed.
+
+## Real-world examples
+
+- **iOS 26 system controls' elastic touch response**: the official `Glass.interactive()` capability — "applies the same responsive and fluid reactions" (Applying Liquid Glass article verified, research 17 §4.2/§4.6);
+- **rdev/liquid-glass-react's elastic hover**: the community component implements elastic interaction with `elasticity 0.15` (GitHub README verified, 6798★);
+- Jelly buttons in Framer templates: **unverified** (research 17 §4.6 states so honestly) — not listed.
+
+## Parameter Sensitivity
+
+| Parameter | Turning it up… | Turning it down… |
+| --- | --- | --- |
+| `candy` | straying from the candy range (saturation 80–90%, lightness 60–75%) reads rubber/resin; dark candy bases swallow the glossy lining | back into the coral/mint/lemon family; the sweetest spot is the recipe's own #FF7AA9 |
+| `squish` | past 1.2 it over-squashes, "jelly slides to plastic" (the recipe's warning); at 1.5 there is no elasticity left | deformation tightens; 0 = no press feedback — the trio loses its "deforms" member |
+| `highlight` | a lowered gloss reads side-lit and scrambles volume; past 35% the lining becomes a "belt" | the gloss hugs the top and the lining thins; 0 = no lining, one volume member missing |
+| `bounce` | pushing y2 higher (e.g. >1.8) overshoots into squeaky-toy territory and nauseates on frequent actions | y2≤1 removes overshoot; the rebound becomes plain ease and the "bounce" feel disappears |
+
+Working ranges: squish 0.8–1, bounce y2 1.4–1.6, highlight 15–22%, candy locked to the candy-color range. Related entries: soft-glow-glass is the other axis ("glowing" vs "having volume"); claymorphism shares the volume hint — clay inflates with a three-shadow stack, gel sweetens with lining + densification; clear-frost is the glass grade to pair with candy scenes (research 17 §10).

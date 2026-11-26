@@ -1,0 +1,119 @@
+{
+  "name": "Halo Glow Border",
+  "nameZh": "光晕描边",
+  "aliases": ["光晕描边", "光环描边", "Halo Border", "Lit Border"],
+  "category": "materials",
+  "system": "community",
+  "star": 3,
+  "tagline": {
+    "zh": "边缘光环/辉光描边:用 conic 渐变绘制 1–2px 环,再叠一层同源渐变的模糊副本外溢成「光晕」——同一渐变的双实例:锐利层做线,模糊层做光。",
+    "en": "An edge halo / glow border: draw a 1–2px ring with a conic gradient, then stack a blurred twin of the same gradient to spill as a halo — two instances of one gradient: the sharp layer is the line, the blurred layer is the light."
+  },
+  "origin": {
+    "zh": "「画环」技法谱系出自 CSS-Tricks「Gradient Borders in CSS」(Chris Coyier,2018-12-28,全文核验:双背景 + background-origin padding-box/border-box、伪元素负 z-index、clip-path 等六法);conic 渐变 from/at 语法与角度色标(MDN 全文核验);旋转的前提是 @property 注册角度自定义属性(Baseline 2024-07,MDN 核验);rim 光的可行性另由 hyalite 的 Fresnel sheen + specular line + inset-shadow rim 做法背书(README 全文核验)。双 mask 挖空 + 模糊孪生层的组合配方为本站工程综合 [R](调研 17 §5.3)。",
+    "en": "The ring-drawing lineage comes from CSS-Tricks \"Gradient Borders in CSS\" (Chris Coyier, 2018-12-28, verified in full: dual background + background-origin padding-box/border-box, negative z-index pseudo-elements, clip-path and more — six methods); conic-gradient from/at syntax and angle color stops (MDN verified in full); rotation requires @property-registered angle custom properties (Baseline 2024-07, MDN verified); rim-light feasibility is additionally backed by hyalite's Fresnel sheen + specular line + inset-shadow rim approach (README verified in full). The double-mask ring + blurred-twin combination is this site's engineering synthesis [R] (research 17 §5.3)."
+  },
+  "params": [
+    {
+      "type": "dimension",
+      "name": "ring",
+      "unit": "px",
+      "min": 0.5,
+      "max": 4,
+      "step": 0.5,
+      "default": 1.5,
+      "cssVar": "--hg-ring",
+      "effect": {
+        "zh": "环宽(mask 挖空的 padding,配方 1.5px;建议域 1–2px,调研 17 §5.5)。环是「线」,光晕是「光」——环宽超过 2px 后线感消失,变成彩色包边。",
+        "en": "Ring width (the mask knock-out padding; recipe 1.5px; suggested range 1–2px, research 17 §5.5). The ring is the line, the halo is the light — past 2px the line reads as a colored trim instead."
+      }
+    },
+    {
+      "type": "dimension",
+      "name": "glowBlur",
+      "unit": "px",
+      "min": 4,
+      "max": 16,
+      "step": 1,
+      "default": 10,
+      "cssVar": "--hg-blur",
+      "effect": {
+        "zh": "模糊孪生层的模糊半径(配方 filter: blur(10px);建议域 6–14px,调研 17 §5.3/§5.5)。模糊副本与锐利环共用同一 conic 渐变——「同源双实例」是光晕描边的本质。",
+        "en": "Blur radius of the blurred twin layer (recipe filter: blur(10px); suggested range 6–14px, research 17 §5.3/§5.5). The blurred twin shares the same conic gradient as the sharp ring — this 'same-source dual instance' is the essence of the halo border."
+      }
+    },
+    {
+      "type": "number",
+      "name": "intensity",
+      "unit": "%",
+      "min": 20,
+      "max": 100,
+      "step": 5,
+      "default": 55,
+      "cssVar": "--hg-op",
+      "effect": {
+        "zh": "光晕层不透明度(配方 ::after opacity .55;建议域 40–70%,调研 17 §5.3/§5.5)。超过 ~70% 光晕开始淹没深色底上的卡片层级。",
+        "en": "Halo layer opacity (recipe ::after opacity .55; suggested range 40–70%, research 17 §5.3/§5.5). Past ~70% the halo starts drowning the card's hierarchy on dark backdrops."
+      }
+    },
+    {
+      "type": "dimension",
+      "name": "angle",
+      "unit": "°",
+      "min": 0,
+      "max": 360,
+      "step": 1,
+      "default": 90,
+      "cssVar": "--hg-angle",
+      "effect": {
+        "zh": "conic 渐变起始相位(from 角度;静态版)。旋转动画由 @property 注册的 --hg-spin 独立驱动(Baseline 2024-07:未注册的自定义属性不可插值,这是 halo 能不能动起来的分水岭,调研 17 §5.4/§11.8)。reduce 时环静止在 90°。",
+        "en": "Starting phase of the conic gradient (the from angle; static version). The rotation is driven independently by the @property-registered --hg-spin (Baseline 2024-07: unregistered custom properties cannot interpolate — the watershed of whether a halo can move at all, research 17 §5.4/§11.8). Under reduce the ring rests at 90°."
+      }
+    }
+  ],
+  "browserSupport": {
+    "note": {
+      "zh": "conic-gradient 全基线;@property 动画角度 Baseline 2024(2024-07 起)——旧浏览器里环静止但显示正常(initial-value 兜底,调研 17 §5.4【S】);mask-composite: exclude + -webkit-mask-composite: xor 双写覆盖 Chromium/Safari/Firefox;无 conic 的极端回退用 linear-gradient 双背景法(2018 年起全支持)。",
+      "en": "conic-gradient is fully baseline; @property angle animation is Baseline 2024 (since 2024-07) — in older browsers the ring rests but renders fine (initial-value fallback, research 17 §5.4 [S]); mask-composite: exclude + -webkit-mask-composite: xor dual-written to cover Chromium/Safari/Firefox; the extreme fallback without conic is the linear-gradient dual-background method (fully supported since 2018)."
+    }
+  },
+  "fallback": {
+    "zh": "不支持 @property 插值的浏览器:旋转停摆,环以 initial-value 静态显示;不支持 mask-composite 时改用 CSS-Tricks 谱系的静态双背景法:background: linear-gradient(#111,#111) padding-box, linear-gradient(120deg, …) border-box; border: 1px solid transparent(该文核验原文)。",
+    "en": "Browsers without @property interpolation: rotation stalls and the ring shows statically via initial-value; without mask-composite, switch to CSS-Tricks' static dual-background method: background: linear-gradient(#111,#111) padding-box, linear-gradient(120deg, …) border-box; border: 1px solid transparent (the article's verified original)."
+  },
+  "scenarios": {
+    "use": [
+      { "zh": "深色 SaaS 控制台的高亮卡片与 CTA 的活动态光圈(社区通行做法;hyalite rim 光 + CSS-Tricks 谱系为技术锚点,调研 17 §5.6)", "en": "Dark SaaS dashboards' highlighted cards and CTA active-state halos (community practice; hyalite's rim light + the CSS-Tricks lineage as technical anchors, research 17 §5.6)" },
+      { "zh": "选中态/焦点态的「被点亮」暗示:光圈比加粗描边更柔和地表达状态", "en": "Selected/focused state as 'being lit': a halo expresses state more softly than a bold stroke" },
+      { "zh": "品牌氛围强调:色标组用品牌三色(建议 3 色 + 首尾同色闭合,调研 17 §5.5)", "en": "Brand atmosphere accents: color stops in brand triads (3 colors + same-color closure recommended, research 17 §5.5)" }
+    ],
+    "avoid": [
+      { "zh": "浅色亮底:光晕在亮背景上不可见,只剩一条彩线", "en": "Pale, bright backdrops: the halo disappears, leaving only a colored line" },
+      { "zh": "多卡片全量使用:人人发光等于无人发光,层级感先死", "en": "Applying it to every card: if everything glows, nothing does — hierarchy dies first" },
+      { "zh": "正文容器:旋转光圈持续吸引注意力,阅读区不可承受", "en": "Reading containers: a rotating ring keeps pulling attention that reading cannot afford" }
+    ]
+  },
+  "a11y": {
+    "zh": "光圈不得作为选中/错误的唯一指示(状态需有文字/图形冗余,WCAG 1.4.1);旋转动画遵循 prefers-reduced-motion:reduce 时静止在 90° 相位,不做淡出黑掉(保留静态光);光晕层 pointer-events: none,不挡交互。",
+    "en": "The halo must not be the sole indicator of selection/error (states need textual/graphic redundancy, WCAG 1.4.1); rotation respects prefers-reduced-motion — under reduce it rests at the 90° phase rather than going dark (the static light is kept); the halo layer sets pointer-events: none and never blocks interaction."
+  },
+  "sources": [
+    "https://css-tricks.com/gradient-borders/",
+    "https://developer.mozilla.org/en-US/docs/Web/CSS/gradient/conic-gradient",
+    "https://developer.mozilla.org/en-US/docs/Web/CSS/@property",
+    "https://github.com/VII-Cae/hyalite--liquid-glass"
+  ],
+  "promptTemplate": {
+    "goal": {
+      "zh": "复刻一块光晕描边卡:双 mask 挖空出 1.5px conic 环(三色 + 首尾同色闭合),同源渐变的模糊孪生层外溢成光晕;@property 注册角度后光圈缓慢旋转;prefers-reduced-motion 时静止。",
+      "en": "Recreate a halo-border card: double-mask knock-out draws a 1.5px conic ring (three colors + same-color closure), a blurred twin of the same gradient spills as the halo; with the angle @property-registered the ring rotates slowly; static under prefers-reduced-motion."
+    },
+    "acceptance": [
+      { "zh": "环=双 mask 挖空(linear-gradient(#000 0 0) content-box + exclude/xor),光=模糊孪生层(z-index:-1)", "en": "Ring = double-mask knock-out (linear-gradient(#000 0 0) content-box + exclude/xor); halo = blurred twin layer (z-index:-1)" },
+      { "zh": "ring/glowBlur/intensity/angle 严格使用快照值,经 --hg-* 变量注入", "en": "ring / glowBlur / intensity / angle use the exact snapshot values injected via --hg-* variables" },
+      { "zh": "旋转用 @property 注册 <angle> 的自定义属性;未注册环境回退静态 initial-value", "en": "Rotation uses a custom property @property-registered as <angle>; unregistered environments fall back to the static initial-value" },
+      { "zh": "色标组 3 色 + 首尾同色闭合(255 176 32 → 255 86 168 → 86 128 255 → 回琥珀)", "en": "Color stops: 3 colors + same-color closure (255 176 32 → 255 86 168 → 86 128 255 → back to amber)" },
+      { "zh": "prefers-reduced-motion: reduce 时 animation: none 且相位静止(保留静态光晕,不黑掉)", "en": "Under prefers-reduced-motion: reduce, animation: none with the phase at rest (keep the static halo, don't black it out)" }
+    ]
+  }
+}

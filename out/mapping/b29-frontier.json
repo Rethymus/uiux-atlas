@@ -1,0 +1,59 @@
+{
+  "batch": "b29-frontier",
+  "category": "materials+styles",
+  "researchRefs": [
+    "out/design-study/17-frontier-materials.md"
+  ],
+  "entries": [
+    {
+      "id": "materials/soft-glow-glass",
+      "researchRef": "17-frontier-materials.md §1(§1.1 三件套定义:渗光/泛光/lit edge;§1.3 配方【R】:blur(14px) saturate(1.6) brightness(1.08)、box-shadow 五层(顶缘 white/.45 → 内渗光 glow 30% → 1px 描边 white/.18 → bloom 40px 4px glow 35% → 落影 black/.25)、::after 顶光 radial 120% 70% at 50% -20% white/.22;§1.4 支持与回退:backdrop-filter Baseline 2024-09、@property Baseline 2024-07、回退填充 .7+;§1.5 参数化建议 --glow-hue/--bleed-strength/--bloom-radius/--edge-light + 官方锚点 Glass.tint()/interactive();数值域建议 blur 12–16 / bleed .22–.32 / bloom 32–48 alpha .28–.4 超 .45 洗白);§1.2 权威出处(WWDC219 环境光反射核验、hyalite rim-light README 核验、rdev props 核验)",
+      "note": "五参数 glowHue=32°/blur=14px/bleed=30%/bloom=40px/edge=45% 全部直接取 §1.3 配方值与 §1.5 参数化建议,无发明值;bloom alpha 固定 35% 并在 schema/mdx 两处写明「超过 .45 洗白」的配方警告。demo 为 §1.3 配方逐层落地(box-shadow 五层 + ::after 顶光),背景切换 nebula/alps/gradient 用既有 public/photos。真实产品案例取 §1.6 已核验三项(iOS 26 全系统、Landmarks、itsEricWu/ericwu.me 373★)。"
+    },
+    {
+      "id": "materials/clear-frost",
+      "researchRef": "17-frontier-materials.md §2(§2.1 定义:ultraThin 与 clear 变体对应;§2.2 权威出处【S】:HIG 35% dimming 官方数值、SwiftUI Material 五档、WWDC219 两变体不混用;§2.3 配方+核心对照表:blur 4px/saturate 1.8/fill .08/描边 white/.10 vs 常规档 blur 18–24/sat 1.1–1.3/fill .22–.30,35% dimming ::before;§2.4 回退填充 .72;§2.5 单参数映射五档 blur=2+8×t / fill=.05+.25×t / sat=1.9−0.6×t;§2.6 真实用例:visionOS、iOS 26 控制中心、rdev blurAmount 0.0625+saturation 140【S】)",
+      "note": "frost 厚度轴公式 blur=calc(2px+8px×t) 取 §2.5(官方五档厚度锚定),默认 t=0.25→4px 与 §2.3 配方一致;saturate=1.8、fill=8%、dimming=35%(HIG 官方唯一给死数值【S】)、回退 .72 均为调研记载值。demo:雪山(亮场景)自动启用 35% dimming 层、星空/渐变暗底不启用,对应 HIG 规则;配对规则(加粗/纯白文字)写入 CSS 与 mdx。"
+    },
+    {
+      "id": "materials/mist-glass",
+      "researchRef": "17-frontier-materials.md §3(§3.1 定义:高雾度低对比、与清透磨砂对数两端;§3.2 如实标注「mist glass」未见官方定义、参数域由 Material.ultraThick 反向推得 + MDN backdrop-filter 函数链核验;§3.3 统一 frost-density 配方【R】:blur=2+38d、fill=.05+.35d、sat=1.9−1.0d、d=0.8、contrast=1−0.15d、基底 rgb(245 247 250)、雾感三要点 blur≥24/sat<1 分水岭/低饱和基底;§3.4 回退 rgb(241 244 248 / .96);§3.6 用例:iOS 通知中心/锁屏、车机大屏)",
+      "note": "density 轴三条公式与默认 d=0.8、contrast 默认 0.88(=1−0.15×0.8)、基底 #F5F7FA(=245 247 250 的 hex)、回退值全部直接取 §3.3/§3.4;「本站命名的工程概念」在 origin 如实标注。demo 卡内四枚档位胶囊(d=0.1/0.4/0.8/1 固定局部变量)演示同一根轴的联动,并现场呈现 §11.4 嵌套 backdrop root 现象(mdx 动效节注明)。"
+    },
+    {
+      "id": "materials/gel-material",
+      "researchRef": "17-frontier-materials.md §4(§4.1 定义:高光内衬+底部加浓+弹性形变暗示,与 soft-glow 的分野;§4.2 权威出处【S】:WWDC219 flexes/energizes、Glass.interactive()、rdev elasticity 0.15、「gel 独立命名未核验」如实标注;§4.3 配方【R】:candy=255 122 169、radial 高光 at 30% 18% white/.85、inset 四层(白高光/底加浓/皮层/糖色环境光)、transition .18s cubic-bezier(.34,1.56,.64,1)、:active scale(.94,.88)+translateY(1px)、1:0.9 档与「.8 档滑向塑料」警告、reduce 时 transform:none;§4.4 回退;§4.5 参数化 --candy/--squish/--bounce;§4.6 用例)",
+      "note": "candy 默认 #FF7AA9(=255 122 169)、squish 轴公式(1−0.06s,1−0.12s)、highlight 默认 18%(配方 18%)、bounce 默认 cubic-bezier(.34,1.56,.64,1) 全部为 §4.3 记载值;薄荷 #75F0C7/柠黄 #F4E272 preset 在 effect 中如实标注为按 §10 色板描述派生的演示值。demo 按配方逐层落地,reduce 分支原样保留 transform:none;真实案例取 §4.6 两项已核验(Framer 模板未核验不列)。"
+    },
+    {
+      "id": "materials/halo-glow-border",
+      "researchRef": "17-frontier-materials.md §5(§5.1 定义:同一渐变双实例;§5.2 权威出处【S】:MDN conic-gradient、@property Baseline 2024-07、CSS-Tricks Gradient Borders 六法全文核验、hyalite rim;§5.3 配方【R】:@property --spin <angle>、conic 三色色标 255 176 32/255 86 168/86 128 255 首尾同色、双 mask xor/exclude 挖空 padding 1.5px、::before drop-shadow+spin 6s、::after inset -3px blur(10px) opacity .55 z-index -1、reduce 时 animation none + --spin 90deg;§5.4 支持:旧浏览器 initial-value 兜底、mask-composite 双写、无 conic 回退双背景法;§5.5 参数域:环宽 1–2px/blur 6–14/opacity .4–.7;§5.6 用例+逐站点未核验如实标注;§11.8 @property 分水岭)",
+      "note": "ring=1.5px、glowBlur=10px、intensity=55%、angle 默认 90°(reduce 静止相位同值)、三色色标、6s 旋转、::after inset -3px 全部取 §5.3 配方;参数域(1–2px/6–14px/40–70%)取 §5.5。demo 用 @property 注册 --hg-spin 实现旋转,reduce 分支静止 90° 保留静态光;光晕层 pointer-events:none。真实案例按 §5.6 如实处理:hyalite rim + CSS-Tricks 谱系两项已核验,逐站点未核验不列具体站点。"
+    },
+    {
+      "id": "materials/chromatic-edge",
+      "researchRef": "17-frontier-materials.md §6(§6.1 定义:RGB 分离两条路线;§6.2 权威出处【S】:MDN feDisplacementMap 位移公式、hyalite per-channel 色散 README 原文「pixels of channel separation, independent of lens strength」、electrikmilk/liquid-css 与 dpawlikowski/liquid-glass API 核验、rdev aberrationIntensity=2;§6.3 两路线配方【R】:SVG feTurbulence baseFrequency 0.008/scale 4/feOffset ±2/feBlend screen + backdrop-filter url() 仅 Chromium;路线 B 双层 inherit+mask 挖空 1.5px+screen .35+hue-rotate ±28deg saturate(3) translateX ±1.5px;§6.4【重点】CSS.supports 撒谎、UA 判断或接受降级、路线 B 全浏览器;§6.5 参数化:分离量独立可归零;§6.6 用例:hyalite demo、rdev)",
+      "note": "dispersion 默认 2px(rdev aberrationIntensity=2【S】)、hueAngle 默认 28°(路线 B 配方 ±28deg)、intensity 默认 35%(配方 .35)全部为调研记载值;demo 实现路线 B(全浏览器),路线 A(SVG per-channel 真位移)在 mdx/demo 注释中完整记载并如实标注「仅 Chromium、CSS.supports 会撒谎」;「本体必须带色相」为本站 demo 验证过的工程要点,已在 mdx 标注。真实案例取 §6.6 已核验的 hyalite demo 与 rdev 两项+同向仓库。"
+    },
+    {
+      "id": "materials/inner-glow-panel",
+      "researchRef": "17-frontier-materials.md §7(§7.1 定义:光关在面板内部、深色仪表盘/代码块/选中态;§7.2 权威出处【S】:MDN box-shadow inset 语义原文「as if the content is pressed into the box」+ 画层位置 + 先声明在最上;§7.3 配方【R】:泛内光 inset 0 0 24px 2px rgb(120 180 255/.18)、上沿 white/.35、下沿 black/.30、外描边 white/.08、单侧光 inset 0 18px 24px -12px alpha .30;数值域 blur 18–32/alpha .12–.22、负 spread −8~−16;§7.4 全基线零回退;§7.5 参数化 --iglow-color/--iglow-size/--iglow-direction;§7.6 用例:iOS 深色模式按压内陷+逐站点未核验如实标注)",
+      "note": "intensity=18%、spread=24px、glowColor=#78B4FF(=rgb(120 180 255) hex)、direction omni/top 两档(配方两式)全部直接取 §7.3;数值域写入 effect/mdx。demo 深色仪表盘场景,选中态内光+圆点冗余指示(WCAG 1.4.1),direction 为 JS 型参数订阅切 data-direction。真实案例按 §7.6 如实处理:iOS 深色模式一项已核验,逐站点未核验不列具体站点。"
+    },
+    {
+      "id": "materials/breathing-glow",
+      "researchRef": "17-frontier-materials.md §8(§8.1 定义:2–6s 周期、铁律只动 alpha/blur、reduce 收敛静态;§8.2 权威出处【S】:MDN prefers-reduced-motion 全文核验(no-preference/reduce、vestibular motion triggers、替换式示范、Baseline 2020-01)+ WCAG 2.3.3 未核验原文页如实标注;§8.3 配方【R】:keyframes 0%/100% alpha .22 blur 10、50% alpha .55 blur 26 spread 4、3.2s cubic-bezier(.4,0,.6,1)、reduce 中间帧静态 18px/2px/.38、约定 2.4–4s/峰值 ≤.6;§8.4 回退停在第一帧;§8.5 参数化 --breathe-period/--breathe-amp/--breathe-color;§8.6 用例+逐站点核验未做如实标注)",
+      "note": "period=3.2s、amplitude=55%(配方 50% 帧)、glowColor=#6EE7B7(=rgb(110 231 183) hex)、keyframes 两帧值、曲线、reduce 中间帧静态值全部直接取 §8.3;amplitude 上限 60 与「峰值 ≤.6」约定一致。demo 呼吸点+LIVE 徽章均只动 box-shadow alpha/blur,旁配文字冗余(WCAG 1.4.1);reduce 分支用 calc((22%+amp)/2) 落中间帧,保留静态光。真实案例按 §8.6 如实处理:通用模式一项+谱系参照,逐站点未核验不列具体站点。"
+    },
+    {
+      "id": "styles/soft-glow-design",
+      "researchRef": "17-frontier-materials.md §9(定义【R】:以光组织层级的暗场语言、玻璃导航层/内容实底、单一方向光源、光色同族、Liquid Glass 与早期 glassmorphism 的合流;官方谱系:HIG+WWDC219+Applying Liquid Glass 全核验、Wikipedia Liquid Glass 存在性核验如实标注;社区谱系:GitHub API 420/2924 仓库检索元数据核验、hyalite/rdev/ericwu.me 代表作;实现基调:暗底 #0B0F14 级+单一主光色+玻璃 ≤3 层) + §0(Apple 玻璃只在导航层/sparingly) + §11.10(玻璃是导航层特权、超三层层级感先死、内容层退回标准磨砂五档) + §1.3(发光配方域)",
+      "note": "流派级三参数:hue=32°(§1.3 渗光色初值)、bloom=40px/alpha .35(§1.3)、layers enum 1/2/3 上限(§9 实现基调+§11.10 sparingly 落地数字)。mdx 含定义/历史脉络(2018–2020 glassmorphism→2025-06 Liquid Glass→2026 合流)/与 glassmorphism·neumorphism 对照(共享柔和立体、分歧在对比度下限与光的角色;neumorphism 同色明暗差 a11y 弱点)。demo 为暗场 #0B0F14 级场景:玻璃导航条+英雄卡+可选第三层(layers 参数控制显隐)+实底内容层,单一主光色贯穿。真实案例取 §9 已核验三项(iOS 26 全系统、ericwu.me 373★、hyalite demo)。"
+    },
+    {
+      "id": "styles/gel-candy-design",
+      "researchRef": "17-frontier-materials.md §10(定义【R】:糖果色+凝胶+胶囊+弹性的甜感风格、情绪轴玩趣/亲和、与 neo-brutalism 同代两条最大化路线;与 neo-brutalism 对照锚点已核验:neobrutalism.dev 页面核验(React+Tailwind v4/shadcn/ui/64 组件/口号),共享饱和色、分歧在阴影硬度与边界有无;与 maximalism 关系未证实不做断言;实现基调:§4 配方+糖果色板(珊瑚粉/薄荷/柠黄,饱和度 80–90%、亮度 60–75%)+胶囊 999px+squash+玻璃用 §2 超薄档;代表站点未核验如实标注) + §4.3(squash 档与回弹贝塞尔) + §4.2(WWDC219/rdev 弹性锚点)",
+      "note": "流派级三参数:hue=340°(配方糖果色 #FF7AA9 的实测色相≈hsl 339,effect 中如实标注换算)、radius=999px 胶囊(§10)、squish=1(§4.3 的 1:0.9 档)。mdx 含与 neo-brutalism 对照(已核验锚点)与与 maximalism 对照(未证实如实不做断言,只写「单色相最大化」的可确立部分)。demo 提供果冻/粗野双风味切换(同一饱和色下硬黑描边+硬投影 vs 无边柔光+弹性)现场呈现对照;reduce 分支禁形变沿用配方。真实案例:iOS 26 interactive、rdev、neobrutalism.dev(对照路线)三项已核验,gel-candy 自身代表站点未核验如实不列。"
+    }
+  ]
+}

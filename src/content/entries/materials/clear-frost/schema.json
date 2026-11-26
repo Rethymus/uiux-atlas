@@ -1,0 +1,118 @@
+{
+  "name": "Clear Frost",
+  "nameZh": "清透磨砂",
+  "aliases": ["清透磨砂", "超薄磨砂", "Ultra-Thin Frost", "Clear Frost Glass"],
+  "category": "materials",
+  "system": "community",
+  "star": 3,
+  "tagline": {
+    "zh": "超薄磨砂:最低限度的模糊半径 + 最低限度的白色填充 + 高饱和 backdrop,让背景色彩尽量原样透过。官方对应 SwiftUI ultraThinMaterial 与 Liquid Glass 的 clear 变体。",
+    "en": "Ultra-thin frost: minimal blur radius + minimal white fill + high backdrop saturation so background color passes through almost intact. Official counterparts: SwiftUI ultraThinMaterial and Liquid Glass' clear variant."
+  },
+  "origin": {
+    "zh": "官方锚点(调研 17 §2.1/§2.2 全部核验):SwiftUI Material 枚举 ultraThin(visionOS 1.0+)与 Liquid Glass clear 变体(HIG:「highly translucent… ideal for prioritizing the visibility of the underlying content」);clear 叠亮背景时官方唯一给死的数值是 35% 深色 dimming 层。CSS 配方为本站工程综合 [R](调研 17 §2.3)。",
+    "en": "Official anchors (all verified, research 17 §2.1/§2.2): SwiftUI's Material enum ultraThin (visionOS 1.0+) and Liquid Glass' clear variant (HIG: \"highly translucent… ideal for prioritizing the visibility of the underlying content\"); the one hard official number is the 35% dark dimming layer when clear sits over bright content. The CSS recipe is this site's engineering synthesis [R] (research 17 §2.3)."
+  },
+  "params": [
+    {
+      "type": "number",
+      "name": "frost",
+      "min": 0,
+      "max": 1,
+      "step": 0.05,
+      "default": 0.25,
+      "cssVar": "--cf-t",
+      "effect": {
+        "zh": "磨砂厚度轴 t∈[0,1],映射 Apple Material 五档厚度语义(调研 17 §2.5):blur = calc(2px + 8px×t),t=0 为 ultraThin 级(2px),t=1 接近 thin 上限(10px)。默认 0.25 → blur 4px,即 §2.3 超薄配方值。只驱动模糊;饱和度与填充是独立参数。",
+        "en": "Frost thickness axis t∈[0,1] mapped to Apple Material's five-thickness semantics (research 17 §2.5): blur = calc(2px + 8px×t); t=0 is ultraThin-grade (2px), t=1 near thin's ceiling (10px). Default 0.25 → blur 4px, the §2.3 ultra-thin recipe value. Drives blur only; saturation and fill are independent."
+      }
+    },
+    {
+      "type": "number",
+      "name": "saturate",
+      "unit": "×",
+      "min": 1,
+      "max": 2.4,
+      "step": 0.1,
+      "default": 1.8,
+      "cssVar": "--cf-sat",
+      "effect": {
+        "zh": "backdrop 饱和度回填。默认 1.8 取调研 17 §2.3 配方 saturate(1.8)——超薄档靠高饱和把被模糊削弱的色彩补回来;对照:常规磨砂只用 1.1–1.3。",
+        "en": "Backdrop saturation refill. Default 1.8 from research 17 §2.3 saturate(1.8) — the ultra-thin tier compensates color lost to minimal blur with high saturation; regular frost only uses 1.1–1.3."
+      }
+    },
+    {
+      "type": "number",
+      "name": "fill",
+      "unit": "%",
+      "min": 0,
+      "max": 40,
+      "step": 1,
+      "default": 8,
+      "cssVar": "--cf-fill",
+      "effect": {
+        "zh": "白色填充不透明度。默认 8% 取调研 17 §2.3 配方(.06–.10 域中值)——只糊细节不糊色彩;对照:常规磨砂 .22–.30。配对规则:超薄档必须搭配加粗字重/纯白文字。",
+        "en": "White fill alpha. Default 8%, the midpoint of research 17 §2.3's .06–.10 range — blur detail, not color; regular frost sits at .22–.30. Pairing rule: the ultra-thin tier must use heavier font weights / pure white text."
+      }
+    },
+    {
+      "type": "number",
+      "name": "dimming",
+      "unit": "%",
+      "min": 0,
+      "max": 60,
+      "step": 1,
+      "default": 35,
+      "cssVar": "--cf-dim",
+      "effect": {
+        "zh": "亮背景上叠加的深色 dimming 层不透明度。默认 35% 为 Apple 官方唯一给死的数值(HIG:clear 变体叠亮背景时「consider adding a dark dimming layer of 35% opacity」,调研 17 §0/§2.2【S】)。暗背景场景可降到 0。",
+        "en": "Opacity of the dark dimming layer stacked over bright backdrops. Default 35% is Apple's one hard official number (HIG: for the clear variant over bright content, \"consider adding a dark dimming layer of 35% opacity\", research 17 §0/§2.2 [S]). Drop to 0 on dark scenes."
+      }
+    }
+  ],
+  "browserSupport": {
+    "note": {
+      "zh": "backdrop-filter:Baseline 2024 Newly available(2024-09 起跨主流浏览器;MDN),Safari 9–17 需 -webkit- 前缀;calc() 与自定义属性运算为基线能力(调研 17 §2.4)。不依赖 color-mix。",
+      "en": "backdrop-filter: Baseline 2024 Newly available (cross-browser since 2024-09, MDN); Safari 9–17 needs the -webkit- prefix; calc() in custom properties is baseline (research 17 §2.4). No color-mix needed."
+    }
+  },
+  "fallback": {
+    "zh": "不支持 backdrop-filter 时,不透明填充直接设 .72 左右保住文字可读,保留 1px 内描边与圆角;35% dimming 层是普通 rgba 层,全浏览器可用(调研 17 §2.4)。",
+    "en": "Without backdrop-filter, set an opaque fill around .72 to keep text readable and keep the 1px inner stroke and radius; the 35% dimming layer is a plain rgba layer available everywhere (research 17 §2.4)."
+  },
+  "scenarios": {
+    "use": [
+      { "zh": "媒体类丰富背景之上的浮动控件:控制中心、媒体播放、快捷开关——clear 变体的官方目标场景(调研 17 §2.6)", "en": "Floating controls over rich media backdrops: control centers, media transport, quick toggles — the clear variant's official target scenario (research 17 §2.6)" },
+      { "zh": "visionOS 窗口与控件:系统玻璃以 ultraThin 档保住空间感(Material API 平台表核验 visionOS 1.0+)", "en": "visionOS windows and controls: system glass keeps spatial context at the ultraThin grade (Material API platform table verifies visionOS 1.0+)" },
+      { "zh": "想让照片/视频色彩原样透过的字幕条与角标", "en": "Caption bars and badges that let photo/video color pass through intact" }
+    ],
+    "avoid": [
+      { "zh": "亮背景(照片/视频)上不加 dimming 层直接放文字——官方为此给死了 35% 数值", "en": "Text over bright backdrops with no dimming layer — the official 35% number exists exactly for this" },
+      { "zh": "常规正文与密集数据:填充太薄,对比度不可控(与 glassmorphism 条目的 avoid 一致)", "en": "Regular body text and dense data: the thin fill makes contrast uncontrolled (same avoid-list as the glassmorphism entry)" },
+      { "zh": "与 regular 档混用于同类控件——WWDC 219 明确两变体不应混用(调研 17 §2.3)", "en": "Mixing clear and regular grades on the same class of controls — WWDC 219 says the two variants should not be mixed (research 17 §2.3)" }
+    ]
+  },
+  "a11y": {
+    "zh": "超薄档的文字对比是全玻璃家族最脆弱的一档:加粗字重 + 纯白文字是配对规则;亮背景必须先叠 35% 深色 dimming 层再核对 4.5:1(WCAG 2.1 SC 1.4.3);clear 与 regular 不混用于同类控件,避免可读性预期不一致。",
+    "en": "Text contrast is the most fragile in the whole glass family at this tier: heavier weights + pure white text are the pairing rule; over bright backdrops stack the 35% dark dimming layer before checking 4.5:1 (WCAG 2.1 SC 1.4.3); never mix clear and regular grades on the same control class, so readability expectations stay consistent."
+  },
+  "sources": [
+    "https://developer.apple.com/design/human-interface-guidelines/materials",
+    "https://developer.apple.com/documentation/swiftui/material",
+    "https://developer.apple.com/documentation/swiftui/applying-liquid-glass-to-custom-views",
+    "https://github.com/rdev/liquid-glass-react"
+  ],
+  "promptTemplate": {
+    "goal": {
+      "zh": "复刻一块清透磨砂卡:blur ≤ 4px、白填充 ≈ 8%、saturate 1.8 的超薄玻璃,背景色彩原样透过;叠在亮背景(照片)上时按官方建议加 35% 深色 dimming 层。",
+      "en": "Recreate a clear-frost card: ultra-thin glass with blur ≤ 4px, ~8% white fill and saturate(1.8) so backdrop color passes through; over a bright photo backdrop, stack the officially recommended 35% dark dimming layer."
+    },
+    "acceptance": [
+      { "zh": "blur 由 frost 厚度轴映射:calc(2px + 8px×t),快照 t 值不得改动", "en": "blur maps from the frost thickness axis: calc(2px + 8px×t); the snapshot t must not be altered" },
+      { "zh": "saturate / fill / dimming 严格使用快照值,经 --cf-* 变量注入", "en": "saturate / fill / dimming use the exact snapshot values injected via --cf-* variables" },
+      { "zh": "亮背景场景必须渲染 dimming 层(默认 35%,HIG 官方数值)", "en": "Bright-backdrop scenes must render the dimming layer (default 35%, the official HIG number)" },
+      { "zh": "文字用纯白/加粗字重,并对最亮背景核对 4.5:1", "en": "Text is pure white / heavier weight, checked for 4.5:1 against the brightest backdrop" },
+      { "zh": "提供 @supports 回退:填充提到 .72 保持可读", "en": "Provide an @supports fallback: raise fill to .72 for readability" }
+    ]
+  }
+}

@@ -1,0 +1,106 @@
+{
+  "name": "Soft-Glow Design",
+  "nameZh": "柔光设计",
+  "aliases": ["柔光设计", "柔光美学", "Soft-Glow Aesthetics", "Glow-First Design"],
+  "category": "styles",
+  "system": "community",
+  "star": 3,
+  "tagline": {
+    "zh": "以「光」而非「色块」组织层级的暗场设计语言:低填充玻璃面板做导航层、内容层保持高可读实底;每个发光元素都有单一方向光源;光色与内容主色同族。",
+    "en": "A dark-stage design language that organizes hierarchy through light rather than color blocks: low-fill glass panels carry the nav layer, content stays on highly readable solid surfaces; every glowing element answers to a single directional light; glow color stays kin to the content's key color."
+  },
+  "origin": {
+    "zh": "官方谱系(调研 17 §9 全部核验):Apple Liquid Glass HIG + WWDC25 219 + Applying Liquid Glass——「玻璃只在导航层、节制使用、环境光反射、lensing」;Liquid Glass 设计语言条目(en.wikipedia.org/wiki/Liquid_Glass,存在性核验、内容未逐句核对,如实标注)。社区谱系:GitHub API 检索「liquid glass css」420 仓库 /「liquid-glass in:name」2924 仓库(检索元数据核验),代表作 hyalite(2026-09)、rdev/liquid-glass-react(2025-06)、itsEricWu/ericwu.me(liquid-glass bento)。流派定义为「Liquid Glass(官方,2025)与早期 glassmorphism(社区,2018–2020)在发光维度上的合流」[R]。",
+    "en": "Official lineage (all verified, research 17 §9): Apple Liquid Glass HIG + WWDC25 219 + Applying Liquid Glass — \"glass only in the nav layer, use sparingly, ambient light reflection, lensing\"; the Liquid Glass design-language article (en.wikipedia.org/wiki/Liquid_Glass, existence verified, content not checked line-by-line — stated honestly). Community lineage: GitHub API search found 420 repos for \"liquid glass css\" / 2924 for \"liquid-glass in:name\" (search metadata verified), with exemplars hyalite (2026-09), rdev/liquid-glass-react (2025-06), itsEricWu/ericwu.me (liquid-glass bento). The style is defined as the convergence of Liquid Glass (official, 2025) and early glassmorphism (community, 2018–2020) on the glow dimension [R]."
+  },
+  "params": [
+    {
+      "type": "dimension",
+      "name": "hue",
+      "unit": "°",
+      "min": 0,
+      "max": 360,
+      "step": 1,
+      "default": 32,
+      "cssVar": "--sgd-hue",
+      "effect": {
+        "zh": "全场单一主光色相(§9 实现基调:暗底 + 单一主光色)。默认 32°(暖琥珀)取柔光玻璃配方初值(调研 17 §1.3)。流派铁律之一:光色与内容主色同族;两个光源色相打架时层级感先死。",
+        "en": "The scene's single key light hue (§9's ground rule: dark base + one key light color). Default 32° (warm amber) is the soft-glow glass recipe's starting value (research 17 §1.3). One of the style's iron rules: glow color stays kin to the content's key color; two competing light hues kill hierarchy first."
+      }
+    },
+    {
+      "type": "dimension",
+      "name": "bloom",
+      "unit": "px",
+      "min": 16,
+      "max": 72,
+      "step": 1,
+      "default": 40,
+      "cssVar": "--sgd-bloom",
+      "effect": {
+        "zh": "主面板外泛光半径(全场景共用一根 bloom 轴)。默认 40px 取调研 17 §1.3 配方;alpha 固定 35%(超过 .45 洗白面板)。流派级约束:所有发光元素共用同一光强等级,不做「亮度竞赛」。",
+        "en": "The primary panel's outward bloom radius (one bloom axis shared scene-wide). Default 40px from research 17 §1.3; alpha fixed at 35% (past .45 panels wash out). Style-level constraint: all glowing elements share one light-intensity grade — no brightness races."
+      }
+    },
+    {
+      "type": "enum",
+      "name": "layers",
+      "options": [
+        { "value": "1", "label": { "zh": "1 层玻璃", "en": "1 glass layer" } },
+        { "value": "2", "label": { "zh": "2 层玻璃", "en": "2 glass layers" } },
+        { "value": "3", "label": { "zh": "3 层玻璃(上限)", "en": "3 glass layers (ceiling)" } }
+      ],
+      "default": "2",
+      "effect": {
+        "zh": "场景中玻璃面板层数。上限 3 层是 Apple「节制使用(sparingly)」原则的落地数字(调研 17 §9 实现基调/§11.10:全站玻璃超过三层,层级感先死;内容层一律退回标准磨砂五档)。JS 型参数(demo 订阅后切 data-layers,控制第三块玻璃的显隐)。",
+        "en": "Number of glass panels in the scene. The ceiling of 3 lands Apple's \"use sparingly\" principle as a number (research 17 §9 ground rules / §11.10: past three glass layers site-wide, hierarchy dies first; content always returns to the standard five frost grades). JS-type param (the demo subscribes and toggles data-layers, controlling the third glass piece)."
+      }
+    }
+  ],
+  "browserSupport": {
+    "note": {
+      "zh": "组成技法全基线或近基线:backdrop-filter Baseline 2024-09(MDN)、@property Baseline 2024-07、box-shadow 多层/渐变全基线(调研 17 §1.4);不支持 backdrop-filter 的环境回退为实底面板,流派观感靠光色与层级仍可保全大半。",
+      "en": "Constituent techniques are baseline or near-baseline: backdrop-filter Baseline 2024-09 (MDN), @property Baseline 2024-07, multi-layer box-shadow/gradients fully baseline (research 17 §1.4); environments without backdrop-filter fall back to solid panels — the style's look survives largely through light color and hierarchy."
+    }
+  },
+  "fallback": {
+    "zh": "backdrop-filter 缺失时玻璃面板退回实底(填充提到 .7+,调研 17 §1.4);流派的层级组织(导航玻璃层/内容实底、单一光源、光色同族)不依赖 backdrop-filter,回退后仍然成立。",
+    "en": "Without backdrop-filter, glass panels fall back to solid fills (opacity raised to .7+, research 17 §1.4); the style's hierarchy organization (glass nav / solid content, single light, kin glow color) does not depend on backdrop-filter and survives the fallback."
+  },
+  "scenarios": {
+    "use": [
+      { "zh": "暗场产品:开发者工具、音乐/媒体、游戏与品牌站——「光」是天然的主题语言(调研 17 §9)", "en": "Dark-stage products: developer tools, music/media, games and brand sites — light is the natural thematic language (research 17 §9)" },
+      { "zh": "导航层玻璃 + 内容层实底的二分结构(Apple HIG 原则的流派化落地,调研 17 §0/§9)", "en": "The glass-nav / solid-content split (a stylized landing of Apple's HIG principle, research 17 §0/§9)" },
+      { "zh": "需要「面板参与场景光照」的品牌叙事:产品图、仪表盘、英雄区", "en": "Brand narratives where panels participate in scene lighting: product shots, dashboards, heroes" }
+    ],
+    "avoid": [
+      { "zh": "浅色主题:柔光的「暗场 + 泛光」前提在亮底上不成立(改用玻璃参数收敛的 glassmorphism)", "en": "Light themes: the dark-stage + bloom premise fails on bright ground (fall back to glassmorphism with tightened glass params)" },
+      { "zh": "内容层玻璃化:官方明确玻璃不进内容层、全站 ≤3 层(调研 17 §11.10)", "en": "Glassifying the content layer: Apple keeps glass out of content and ≤3 layers site-wide (research 17 §11.10)" },
+      { "zh": "多光源色相混用:两个主光色打架时,「单一方向光源」的流派前提崩塌", "en": "Mixing multiple key-light hues: two competing lights collapse the single-directional-light premise" }
+    ]
+  },
+  "a11y": {
+    "zh": "流派级铁律:内容层一律实底高对比(4.5:1,WCAG 2.1 SC 1.4.3),玻璃只许在导航层;发光是装饰叙事,状态与信息必须有文字/图形冗余;呼吸类光动画遵循 prefers-reduced-motion(breathing-glow 条目同规则);暗底上的玻璃面板按透出最亮/最暗背景双极核对。",
+    "en": "Style-level iron rules: the content layer is always solid and high-contrast (4.5:1, WCAG 2.1 SC 1.4.3); glass is allowed only in the nav layer; glow is decorative narrative and states/information need textual/graphic redundancy; breathing-type light animation follows prefers-reduced-motion (same rules as the breathing-glow entry); glass panels on dark stages are checked against both the brightest and darkest transmitted backdrop."
+  },
+  "sources": [
+    "https://developer.apple.com/design/human-interface-guidelines/materials",
+    "https://developer.apple.com/videos/play/wwdc2025/219/",
+    "https://en.wikipedia.org/wiki/Liquid_Glass",
+    "https://github.com/VII-Cae/hyalite--liquid-glass",
+    "https://github.com/itsEricWu/ericwu.me"
+  ],
+  "promptTemplate": {
+    "goal": {
+      "zh": "以柔光设计流派搭一屏暗场页面:深暗底(≈#0B0F14)、玻璃导航条 + 玻璃英雄卡(≤3 层玻璃)、内容区实底高对比;单一主光色 hsl(hue 90% 78%) 贯穿所有渗光/泛光,单一顶光方向。",
+      "en": "Build one dark-stage screen in the soft-glow style: deep-dark base (≈#0B0F14), a glass nav bar + glass hero card (≤3 glass layers), solid high-contrast content; one key light color hsl(hue 90% 78%) running through all bleed/bloom, one top light direction."
+    },
+    "acceptance": [
+      { "zh": "玻璃面板 ≤ 3 层且只在导航/强调层;内容层实底(≥4.5:1)", "en": "Glass panels ≤ 3 and only in nav/accent layers; content is solid (≥4.5:1)" },
+      { "zh": "hue/bloom/layers 严格使用快照值;全场单一主光色,不做亮度竞赛", "en": "hue / bloom / layers use the exact snapshot values; one key light color scene-wide, no brightness races" },
+      { "zh": "每个发光元素都有单一方向光源(顶光/侧光二选一,不混用)", "en": "Every glowing element answers to one directional light (top or side, never mixed)" },
+      { "zh": "box-shadow 五层按最亮→最暗排序;渗光/泛光 alpha 在配方域内(bleed 22–32%、bloom ≤ .4)", "en": "The five box-shadow layers run brightest→darkest; bleed/bloom alphas stay in the recipe ranges (bleed 22–32%, bloom ≤ .4)" },
+      { "zh": "呼吸类光动画遵循 prefers-reduced-motion;不支持 backdrop-filter 时面板退实底", "en": "Breathing-type light animation follows prefers-reduced-motion; panels fall back to solid without backdrop-filter" }
+    ]
+  }
+}

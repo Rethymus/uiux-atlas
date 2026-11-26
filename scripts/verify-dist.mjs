@@ -13,13 +13,16 @@ const CONFIG_BASE =
 const BASE_SLASH = CONFIG_BASE.endsWith("/") ? CONFIG_BASE : `${CONFIG_BASE}/`;
 
 const EXPECTED = {
-  // styles 第 8 批 8 个 + 第 9 批(b13)maximalism / classic-brutalism / spatial-ui 共 18 个
+  // styles 第 8 批 8 个 + 第 9 批(b13)maximalism / classic-brutalism / spatial-ui
+  // + 新批 soft-glow-design / gel-candy-design 共 20 个
   // (与 scripts/verify-entries.mjs 的 styles 同一清单);
   // 条目页 zh 标记照通用规则 = nameZh ?? name,en = name(见下方逐条全检循环)。
-  styles: ["glassmorphism", "neumorphism", "claymorphism", "neo-brutalism", "minimalism", "cyberpunk", "bento-grid", "flat-design", "skeuomorphism", "memphis-design", "swiss-international", "editorial-magazine", "frutiger-aero", "y2k-retro-futurism", "holographic-chrome", "maximalism", "classic-brutalism", "spatial-ui"],
-  // materials 12 条基础 + b21-materials2 批(材质与光影补全)4 条,共 16 个
+  styles: ["glassmorphism", "neumorphism", "claymorphism", "neo-brutalism", "minimalism", "cyberpunk", "bento-grid", "flat-design", "skeuomorphism", "memphis-design", "swiss-international", "editorial-magazine", "frutiger-aero", "y2k-retro-futurism", "holographic-chrome", "maximalism", "classic-brutalism", "spatial-ui", "soft-glow-design", "gel-candy-design"],
+  // materials 12 条基础 + b21-materials2 批(材质与光影补全)4 条
+  // + 新批(光感扩展)8 条(soft-glow-glass / clear-frost / mist-glass / gel-material /
+  // halo-glow-border / chromatic-edge / inner-glow-panel / breathing-glow),共 24 个
   // (与 scripts/verify-entries.mjs 的 materials 同一清单)。
-  materials: ["backdrop-filter", "filter-functions", "liquid-glass", "swiftui-materials", "fluent-acrylic", "fluent-mica", "m3-state-layers", "aurora-gradient", "grain-gradient", "blend-modes", "theme-shadow", "glass-effect-api", "contact-shadows", "specular-highlight", "dimming-layer", "depth-of-field"],
+  materials: ["backdrop-filter", "filter-functions", "liquid-glass", "swiftui-materials", "fluent-acrylic", "fluent-mica", "m3-state-layers", "aurora-gradient", "grain-gradient", "blend-modes", "theme-shadow", "glass-effect-api", "contact-shadows", "specular-highlight", "dimming-layer", "depth-of-field", "soft-glow-glass", "clear-frost", "mist-glass", "gel-material", "halo-glow-border", "chromatic-edge", "inner-glow-panel", "breathing-glow"],
   // motion 第 8 批 8 个 + b14 批(动效补全)6 条 + b19 批(微交互补全·二)6 条
   // + 公式批(b25-math)spring-integrator / easing-math 2 条,共 33 个
   // (与 scripts/verify-entries.mjs 的 motion 同一清单);

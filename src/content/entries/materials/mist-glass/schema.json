@@ -1,0 +1,99 @@
+{
+  "name": "Mist Glass",
+  "nameZh": "雾面玻璃",
+  "aliases": ["雾面玻璃", "雾玻璃", "Mist Glass", "Heavy Frost"],
+  "category": "materials",
+  "system": "community",
+  "star": 2,
+  "tagline": {
+    "zh": "高雾度、低对比:背景被重度均质化(大半径 blur),同时降低饱和与对比,让透出的内容只剩「色温」而非「信息」。与清透磨砂是同一根轴的对数两端。",
+    "en": "High haze, low contrast: the backdrop is heavily homogenized (large-radius blur) while saturation and contrast drop, so what shows through carries color temperature, not information. The logarithmic opposite end of the same axis as clear frost."
+  },
+  "origin": {
+    "zh": "「mist glass」作为独立命名在权威来源中未见官方定义(调研 17 §3.2 如实标注,为本站命名的工程概念);参数域由 Apple 官方厚度枚举反向推得——Material.ultraThick/thick 是最厚档,背景透过度最低(SwiftUI Material 页核验);滤镜函数链 blur/saturate/contrast 均为 backdrop-filter 合法函数(MDN Formal syntax 核验)。配方为本站工程综合 [R](调研 17 §3.3)。",
+    "en": "\"Mist glass\" has no official standalone definition in authoritative sources (research 17 §3.2, stated honestly — it is this site's engineering concept); its parameter range is reverse-derived from Apple's official thickness enum — Material.ultraThick/thick is the densest grade with the lowest backdrop transmission (SwiftUI Material page verified); blur/saturate/contrast are all legal backdrop-filter functions (MDN formal syntax verified). The recipe is this site's engineering synthesis [R] (research 17 §3.3)."
+  },
+  "params": [
+    {
+      "type": "number",
+      "name": "density",
+      "min": 0,
+      "max": 1,
+      "step": 0.05,
+      "default": 0.8,
+      "cssVar": "--mg-d",
+      "effect": {
+        "zh": "雾度轴 d∈[0,1](调研 17 §3.3 统一 frost-density 参数化):blur = calc(2px + 38px×d)、fill = calc(.05 + .35×d)、saturate = calc(1.9 − 1.0×d) 同时联动。默认 0.8(mist 档);d≈0 为清透磨砂、d≈0.4 为常规磨砂、d→1 趋于不透明。建议作为站点级 token。",
+        "en": "Haze axis d∈[0,1] (research 17 §3.3 unified frost-density parameterization): blur = calc(2px + 38px×d), fill = calc(.05 + .35×d) and saturate = calc(1.9 − 1.0×d) all move together. Default 0.8 (mist grade); d≈0 is clear frost, d≈0.4 regular frost, d→1 approaches opaque. Recommended as a site-level token."
+      }
+    },
+    {
+      "type": "number",
+      "name": "contrast",
+      "min": 0.7,
+      "max": 1.1,
+      "step": 0.05,
+      "default": 0.88,
+      "cssVar": "--mg-ct",
+      "effect": {
+        "zh": "对比衰减(contrast 滤镜)。默认 0.88 = 配方公式 1 − 0.15×d 在 d=0.8 处的值(调研 17 §3.3)——雾的关键是「糊掉但变灰变柔」,对比必须与模糊同步衰减。",
+        "en": "Contrast attenuation (contrast filter). Default 0.88 = the recipe formula 1 − 0.15×d evaluated at d=0.8 (research 17 §3.3) — the key to mist is \"blurred but grayer and softer\": contrast must decay in step with blur."
+      }
+    },
+    {
+      "type": "color",
+      "name": "base",
+      "format": "hex",
+      "default": "#F5F7FA",
+      "presets": ["#F5F7FA", "#EEF1F5", "#E8ECF1"],
+      "cssVar": "--mg-base",
+      "effect": {
+        "zh": "基底色(rgb 三元组 245 247 250 的十六进制形式)。调研 17 §3.3 雾感三要点之三:基底用低饱和冷灰白而不是纯白,避免雾里发蓝。presets 为同一低饱和家族的相邻档,工程推演示值。",
+        "en": "Base color (hex form of the recipe's 245 247 250 triplet). Third of research 17 §3.3's three mist rules: use a low-saturation cool gray-white, not pure white, so the mist doesn't tint blue. Presets are adjacent grades of the same low-saturation family, engineering-derived demo values."
+      }
+    }
+  ],
+  "browserSupport": {
+    "note": {
+      "zh": "backdrop-filter:Baseline 2024 Newly available(2024-09 起;MDN),Safari 9–17 需 -webkit- 前缀;自定义属性中的 calc() 为基线能力(调研 17 §3.4)。",
+      "en": "backdrop-filter: Baseline 2024 Newly available (since 2024-09, MDN); Safari 9–17 needs the -webkit- prefix; calc() in custom properties is baseline (research 17 §3.4)."
+    }
+  },
+  "fallback": {
+    "zh": "不支持 backdrop-filter 时回退为不透明 rgb(241 244 248 / .96)(调研 17 §3.4)——雾面本来就在「接近不透明」档,回退几乎无损;保留描边与圆角。",
+    "en": "Without backdrop-filter, fall back to opaque rgb(241 244 248 / .96) (research 17 §3.4) — mist already lives near the opaque end, so the fallback is nearly lossless; keep the stroke and radius."
+  },
+  "scenarios": {
+    "use": [
+      { "zh": "iOS 通知中心/锁屏式毛玻璃:厚磨砂族的系统级场景(Material 枚举对应,调研 17 §3.6)", "en": "iOS Notification Center / lock-screen style frost: system-grade thick-frost scenarios (Material enum counterparts, research 17 §3.6)" },
+      { "zh": "车机/客厅大屏面板:背景杂乱时只要色温不要信息(HIG standard materials 的目标场景,调研 17 §3.6)", "en": "Automotive / living-room large-screen panels: keep color temperature, drop information when the backdrop is busy (HIG standard materials' target scenario, research 17 §3.6)" },
+      { "zh": "需要长文案可读性的浮层:雾度稳定后文字对比不再随背景内容跳动", "en": "Overlays carrying long copy: once misted, text contrast stops jumping with backdrop content" }
+    ],
+    "avoid": [
+      { "zh": "想让背景色彩/内容可辨识的场景——那是清透磨砂(clear-frost)的职责", "en": "Scenes where backdrop color/content should stay legible — that is clear frost's job" },
+      { "zh": "saturate < 1 且 blur < 24px 的中间态:既不雾也不透,是最容易显脏的参数域", "en": "The in-between state (saturate < 1 with blur < 24px): neither mist nor clear — the dirtiest-looking parameter range" },
+      { "zh": "纯白基底:雾里会发蓝(调研 17 §3.3 要点③)", "en": "Pure-white base: the mist tints blue (research 17 §3.3, rule ③)" }
+    ]
+  },
+  "a11y": {
+    "zh": "雾面的优势是对比稳定:背景信息被均质化后,文字对比不再随滚动内容跳动——但仍需按雾层成像后的实际色核对 4.5:1(WCAG 2.1 SC 1.4.3);雾层不得作为传达关键信息的唯一手段。",
+    "en": "Mist's advantage is stable contrast: with the backdrop homogenized, text contrast stops tracking scrolling content — still verify 4.5:1 against the actual misted image (WCAG 2.1 SC 1.4.3); never let the mist layer be the sole carrier of key information."
+  },
+  "sources": [
+    "https://developer.apple.com/documentation/swiftui/material",
+    "https://developer.mozilla.org/en-US/docs/Web/CSS/backdrop-filter"
+  ],
+  "promptTemplate": {
+    "goal": {
+      "zh": "复刻一块雾面玻璃面板:大半径 blur + 低饱和 + 降对比 + 冷灰白基底,背景只剩色温没有信息;雾度由单一 density 轴驱动(blur/fill/saturate 联动)。",
+      "en": "Recreate a mist-glass panel: large-radius blur + reduced saturation + lowered contrast over a cool gray-white base, so the backdrop keeps only its color temperature; haze is driven by a single density axis (blur/fill/saturate coupled)."
+    },
+    "acceptance": [
+      { "zh": "density 轴公式严格落地:blur = 2px+38px×d、fill = .05+.35×d、saturate = 1.9−1.0×d(快照 d 值不得改动)", "en": "The density axis formulas are implemented exactly: blur = 2px+38px×d, fill = .05+.35×d, saturate = 1.9−1.0×d (the snapshot d must not be altered)" },
+      { "zh": "contrast 使用快照值(默认 0.88),与模糊同步衰减", "en": "contrast uses the snapshot value (default 0.88), decaying in step with blur" },
+      { "zh": "基底色用低饱和冷灰白(默认 #F5F7FA),不用纯白", "en": "The base color is a low-saturation cool gray-white (default #F5F7FA), never pure white" },
+      { "zh": "blur ≥ 24px 才称得上「没信息」——快照值低于该线时如实提示", "en": "Only blur ≥ 24px truly erases information — if the snapshot falls below that line, say so honestly" },
+      { "zh": "提供 @supports 回退:不透明 rgb(241 244 248 / .96)", "en": "Provide an @supports fallback: opaque rgb(241 244 248 / .96)" }
+    ]
+  }
+}

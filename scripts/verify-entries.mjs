@@ -72,6 +72,8 @@ const EXPECTED = {
     "flat-design", "skeuomorphism", "memphis-design", "swiss-international",
     "editorial-magazine", "frutiger-aero", "y2k-retro-futurism", "holographic-chrome",
     "maximalism", "classic-brutalism", "spatial-ui",
+    // 新批(styles 质感扩展):soft-glow-design / gel-candy-design 落地即并入缺失强制校验(同前批动作)。
+    "soft-glow-design", "gel-candy-design",
   ],
   materials: [
     "backdrop-filter", "filter-functions", "liquid-glass", "swiftui-materials",
@@ -80,6 +82,11 @@ const EXPECTED = {
     // b21-materials2 批(材质与光影补全):4 条(调研 09/12),落地即并入缺失强制校验
     // (与 color b12 批同动作)。
     "contact-shadows", "specular-highlight", "dimming-layer", "depth-of-field",
+    // 新批(materials 光感扩展):8 条(soft-glow-glass / clear-frost / mist-glass /
+    // gel-material / halo-glow-border / chromatic-edge / inner-glow-panel / breathing-glow),
+    // 落地即并入缺失强制校验(与 styles 新批同动作)。
+    "soft-glow-glass", "clear-frost", "mist-glass", "gel-material",
+    "halo-glow-border", "chromatic-edge", "inner-glow-panel", "breathing-glow",
   ],
   // motion 第 8 批:8 个工艺/行为条目已落地,自本轮起并入缺失强制校验(与 styles 第 8 批同动作)。
   // b14 批(动效补全):6 条 M3/Web 动效条目并入同一强制校验。
