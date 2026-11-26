@@ -87,6 +87,9 @@ const EXPECTED = {
     // 落地即并入缺失强制校验(与 styles 新批同动作)。
     "soft-glow-glass", "clear-frost", "mist-glass", "gel-material",
     "halo-glow-border", "chromatic-edge", "inner-glow-panel", "breathing-glow",
+    // b30 批(materials 质感补全):4 条(glass-text / iridescent-glass / smoked-glass /
+    // paper-texture),落地即并入缺失强制校验(与前批同动作)。
+    "glass-text", "iridescent-glass", "smoked-glass", "paper-texture",
   ],
   // motion 第 8 批:8 个工艺/行为条目已落地,自本轮起并入缺失强制校验(与 styles 第 8 批同动作)。
   // b14 批(动效补全):6 条 M3/Web 动效条目并入同一强制校验。

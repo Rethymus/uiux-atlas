@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
-import type { ReactNode } from "react";
-import { getEntryStore } from "@/lib/store";
+import type { CSSProperties, ReactNode } from "react";
+import { getEntryStore, serializeParamValue } from "@/lib/store";
 import { applyShareHash } from "@/lib/shareLink";
 import type { EntrySchema } from "@/lib/types";
 import ContrastChecker from "@/components/ContrastChecker";
@@ -28,11 +28,26 @@ interface DemoStageProps {
  *
  * color 分类两条目(oklch-workflow / wcag-contrast)额外内嵌对比度校验
  * 附加面板(ContrastChecker,舞台右下角可收起),不动这两条目的 schema 与 demo。
+ *
+ * SJ-04(视觉评审·V7):cssVar 型参数此前仅在挂载后的 useEffect(store.setRoot →
+ * applyAll)才落到 .demo-stage 上——首帧绘制早于 effect,demo 配方里所有依赖
+ * var(--xxx-*) 的声明在那一帧「invalid at computed-value time」整条失效
+ * (静态色还在、变量面全透明:糖果果冻风舞台曾只剩网格纸)。现于渲染期把
+ * schema 各 cssVar 参数的官方默认值序列化成内联 style 挂在舞台元素上:
+ * SSR HTML / 首帧即有变量,.effect 再以同一 setProperty 接管(默认值一致,
+ * 分享 hash / 用户调参照常覆盖)。序列化复用 store 的 serializeParamValue,
+ * 与 setRoot 后写入的值逐字相同。
  */
 export default function DemoStage({ entryId, schema, children }: DemoStageProps) {
   const store = getEntryStore(entryId, schema);
   const rootRef = useRef<HTMLDivElement>(null);
   const withChecker = entryId === "color/oklch-workflow" || entryId === "color/wcag-contrast";
+
+  const defaultVarsStyle = Object.fromEntries(
+    schema.params
+      .filter((p) => p.cssVar)
+      .map((p) => [p.cssVar as string, serializeParamValue(p, p.default)]),
+  ) as CSSProperties;
 
   useEffect(() => {
     store.setRoot(rootRef.current);
@@ -43,7 +58,7 @@ export default function DemoStage({ entryId, schema, children }: DemoStageProps)
   }, [store, schema]);
 
   return (
-    <div ref={rootRef} className="demo-stage">
+    <div ref={rootRef} className="demo-stage" style={defaultVarsStyle}>
       <span className="stage-plate" aria-hidden="true">
         <span className="stage-plate-dot" />
         {schema.name}

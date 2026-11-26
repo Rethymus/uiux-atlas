@@ -81,7 +81,10 @@ const css = `
   color: #fff;
   background: rgb(15 23 42 / 0.35);
 }
-.ce-btn-primary { background: rgba(15, 40, 90, 0.85); border-color: transparent; }
+/* SJ-05(视觉评审·V7):主按钮统一站内演示亮蓝主色(与 halo .hg-btn-primary /
+   soft-glow-glass .sgg-btn-primary 同值 rgba(30,90,220,.85))——原深藏青与
+   幽灵钮在色散卡中调渐变底上读不出主次,同站演示组件语言也分裂 */
+.ce-btn-primary { background: rgba(30, 90, 220, 0.85); border-color: transparent; }
 .ce-toolbar {
   position: absolute;
   right: 12px;

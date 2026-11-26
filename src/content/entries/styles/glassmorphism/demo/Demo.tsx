@@ -170,7 +170,11 @@ export default function Demo({ entryId, schema }: DemoProps) {
               aria-hidden="true"
               width={1600}
               height={1067}
-              loading="lazy"
+              /* hg-02(视觉评审·首页回归 r4):首屏 hero 的衬底照(默认 alps)是
+                 毛玻璃成立的对照面,lazy 曾让 r4 截图/弱网首帧露网格底——改
+                 eager + 高抓取优先级(首页 hero 静态直出本 demo) */
+              loading="eager"
+              fetchPriority="high"
               decoding="async"
             />
           )}

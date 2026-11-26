@@ -142,7 +142,10 @@ export default function Demo({ entryId, schema }: DemoProps) {
               aria-hidden="true"
               width={1600}
               height={1067}
-              loading="lazy"
+              /* SJ-07(视觉评审·V7):底材照是 demo 核心内容(玻璃须有底可衬),
+                 非懒加载收益项——eager + 高优先级,首屏捕获/真实用户首帧都即有底 */
+              loading="eager"
+              fetchPriority="high"
               decoding="async"
             />
           )}

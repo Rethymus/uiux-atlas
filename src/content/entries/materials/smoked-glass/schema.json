@@ -1,0 +1,101 @@
+{
+  "name": "Smoked Glass",
+  "nameZh": "烟熏玻璃",
+  "aliases": ["烟熏玻璃", "熏黑玻璃", "黑色玻璃", "暗色磨砂", "Smoked Glass", "Dark Glass"],
+  "category": "materials",
+  "system": "community",
+  "star": 2,
+  "tagline": {
+    "zh": "深色基底 + 顶部拉丝高光 + 极低透底的「黑色玻璃」:磨砂密度轴(§3.3)推到暗色端,背景只剩色温不剩信息,文字对比天然稳固。调研 17 §12.3 如实标注:参数域是 §3 mist 的暗色分支,工程推演。",
+    "en": "The \"black glass\": a dark substrate, a brushed top highlight, and a barely-transmissive base — the frost-density axis (§3.3) pushed to its dark end, leaving only color temperature from the backdrop, with naturally stable text contrast. Research 17 §12.3 states honestly: its parameter domain is the dark branch of §3 mist, engineering extrapolation."
+  },
+  "origin": {
+    "zh": "工程推演 [R]:调研 17 §12.3 记载候选条目「烟熏玻璃 smoked glass:深色基底 + 顶部拉丝高光 + 极低透底的黑色玻璃;参数域是 §3 mist 的暗色分支,工程推演」。已核验构件【S】:frost-density 轴三条公式 blur=2+38d / fill=.05+.35d / sat=1.9−1.0d 与 contrast=1−0.15d(§3.3);backdrop-filter 函数链 blur/saturate/contrast 合法性(MDN §3.2 核验);SwiftUI Material ultraThick/thick 最厚档对应物(§3.2 枚举核验);顶缘高光参考 §1.3 ① 层 inset 0 1px 0 white/.45;深色基底取 §9 暗底基调「#0B0F14 级别」[R];mist 回退思路 .96(§3.4)。「smoked glass」作为独立材质名未见权威定义(未证实)。",
+    "en": "Engineering extrapolation [R]: research 17 §12.3 records the candidate \"smoked glass: a black glass of dark substrate + brushed top highlight + barely-transmissive base; its parameter domain is the dark branch of §3 mist — engineering extrapolation.\" Verified building blocks [S]: the frost-density axis formulas blur=2+38d / fill=.05+.35d / sat=1.9−1.0d and contrast=1−0.15d (§3.3); legality of blur/saturate/contrast in the backdrop-filter function chain (MDN, §3.2 verified); the SwiftUI Material ultraThick/thick heaviest stops as the official counterpart (§3.2 enum verified); the top-edge highlight referencing §1.3's layer ① inset 0 1px 0 white/.45; the dark substrate taking §9's dark-field keynote \"#0B0F14-class\" [R]; mist's .96 fallback idea (§3.4). \"Smoked glass\" as a standalone material name has no authoritative definition (unverified)."
+  },
+  "params": [
+    {
+      "type": "number",
+      "name": "density",
+      "unit": "",
+      "min": 0,
+      "step": 0.05,
+      "max": 1,
+      "default": 0.9,
+      "cssVar": "--sm-density",
+      "effect": {
+        "zh": "磨砂密度轴 d(§3.3 公式,应用于深色基底为本条 [R] 推演):blur=2+38d px、saturate=1.9−1.0d、contrast=1−0.15d、填充 alpha=.05+.35d。默认 0.9 取「极低透底」档(§12.3 定义);0.8 为 §3.3 mist 档参照。要点沿用:blur≥24px 才「没信息」、saturate<1 是雾与磨砂的分水岭(§3.3)。",
+        "en": "The frost-density axis d (§3.3 formulas; applying them to a dark substrate is this entry's [R] extrapolation): blur=2+38d px, saturate=1.9−1.0d, contrast=1−0.15d, fill alpha=.05+.35d. Default 0.9 takes the \"barely transmissive\" stop (§12.3's definition); 0.8 is §3.3's mist reference. Key thresholds carry over: blur≥24px before information dies, saturate<1 is the fog/frost watershed (§3.3)."
+      }
+    },
+    {
+      "type": "color",
+      "name": "tint",
+      "format": "hex",
+      "default": "#0B0F14",
+      "presets": ["#0B0F14", "#111928"],
+      "cssVar": "--sm-tint",
+      "effect": {
+        "zh": "深色基底色。默认 #0B0F14 取 §9 暗场基调「暗底 #0B0F14 级别」[R];预设 #111928 为调研 03§1 生产实测深玻璃 rgb(17,25,40) 的 hex(本站 glassmorphism 条目深色变体沿用),供对照。基底用低饱和冷灰黑而非纯黑,避免雾里死黑(§3.3「基底不用白」的暗色版,工程推演)。",
+        "en": "The dark substrate color. Default #0B0F14 takes §9's dark-field keynote \"#0B0F14-class\" [R]; the preset #111928 is the hex of research 03§1's production-measured dark glass rgb(17,25,40) (reused by this site's glassmorphism dark variant) for comparison. Use a low-chroma cool gray-black, not pure black, to avoid dead black in the fog (the dark version of §3.3's \"don't use white as the base\" — engineering extrapolation)."
+      }
+    },
+    {
+      "type": "number",
+      "name": "highlight",
+      "unit": "%",
+      "min": 0,
+      "max": 80,
+      "step": 5,
+      "default": 45,
+      "cssVar": "--sm-highlight",
+      "effect": {
+        "zh": "顶部拉丝高光强度(1px 顶缘亮线 + 顶部渐变受光的 alpha)。默认 45% 取 §1.3 ① 层顶缘镜面高光 white/.45;「拉丝」细纹(顶部叠 repeating-linear-gradient 1px 细线)为本条工程推演 [R](§12.3 只定义了「顶部拉丝高光」,未记载数值)。0 = 关闭高光,纯哑光黑玻璃。",
+        "en": "Brushed top-highlight strength (the alpha of the 1px lit top edge + top gradient sheen). Default 45% takes §1.3's layer ① top specular highlight white/.45; the brushed texture (a repeating-linear-gradient of 1px lines near the top) is this entry's engineering extrapolation [R] (§12.3 defines \"brushed top highlight\" but records no values). 0 = highlight off, pure matte black glass."
+      }
+    }
+  ],
+  "browserSupport": {
+    "note": {
+      "zh": "backdrop-filter Baseline 2024 Newly available,自 2024-09 起跨主流浏览器(§1.4,MDN 核验【S】);Safari 9–17 需 -webkit- 前缀;calc() 在自定义属性中的用法为基线能力(§3.4);saturate/contrast/brightness 均为合法滤镜函数(§3.2,MDN backdrop-filter Formal syntax 核验【S】);color-mix 不需要——填充层用「实色 + opacity」双层结构,基线能力。",
+      "en": "backdrop-filter is Baseline 2024 Newly available, cross-browser since 2024-09 (§1.4, MDN verified [S]); Safari 9–17 needs the -webkit- prefix; calc() inside custom properties is baseline (§3.4); saturate/contrast/brightness are all legal filter functions (§3.2, MDN backdrop-filter formal syntax verified [S]); color-mix is not needed — the fill is a two-layer \"solid + opacity\" structure, baseline capability."
+    }
+  },
+  "fallback": {
+    "zh": "不支持 backdrop-filter 时:按 §3.4 mist 的回退思路(.96 不透明)把深色填充层 opacity 提到 .96,玻璃退为近实底深色面板——烟熏本体就是深色,回退几乎无损(深基底、顶部高光、描边全部保留,只损失透底色温)。",
+    "en": "Without backdrop-filter: per §3.4's mist fallback idea (.96 opacity), raise the dark fill layer's opacity to .96 and the glass degrades to a near-solid dark panel — smoked glass is dark to begin with, so the fallback is nearly lossless (dark substrate, top highlight and border all survive; only the transmitted color temperature is lost)."
+  },
+  "scenarios": {
+    "use": [
+      { "zh": "亮背景(照片/视频)上需要稳文字对比的浮层——对照 clear-frost 需加 35% 暗色 dimming 层(§2.3【S】),烟熏自带深基底", "en": "Overlays over bright backdrops (photos/video) that need stable text contrast — where clear-frost would need a 35% dark dimming layer (§2.3 [S]), smoked glass carries its own dark substrate" },
+      { "zh": "暗色仪表盘、播放器与影院模式面板(§3.6 车机/客厅大屏的暗色分支)", "en": "Dark dashboards, players, and cinema-mode panels (the dark branch of §3.6's car/TV screens)" },
+      { "zh": "悬浮导航条与工具条——玻璃导航层特权(§11.10)的暗色兑现", "en": "Floating nav bars and toolbars — the dark realization of glass's navigation-layer privilege (§11.10)" }
+    ],
+    "avoid": [
+      { "zh": "浅色主题大面积使用:深面板与浅主题的层级语言互相打架", "en": "Large surfaces in light themes: dark panels and light themes fight over the layering language" },
+      { "zh": "数据密集表格:极低透底已接近实底,不值得付 backdrop-filter 的高档 blur 采样成本(§3.3 要点①)", "en": "Dense data tables: barely-transmissive is near-solid — not worth backdrop-filter's high-stop blur sampling cost (§3.3 point ①)" },
+      { "zh": "正文小字直接压在玻璃上:文字应放在内容层的实底上,玻璃只做导航层(§11.10)", "en": "Body text directly on the glass: text belongs on the content layer's solid ground; glass is for the navigation layer only (§11.10)" }
+    ]
+  },
+  "a11y": {
+    "zh": "深色基底让文字对比天然稳固,但仍须按「透出的最亮背景」核对 4.5:1(WCAG 2.1 SC 1.4.3)——烟熏透底极低,对比漂移远小于 clear-frost;顶部拉丝高光与描边纯装饰,不承载信息;本材质无自主动画,prefers-reduced-motion 仅取消入场。",
+    "en": "The dark substrate makes text contrast naturally stable, but still check 4.5:1 against the brightest transmitted backdrop (WCAG 2.1 SC 1.4.3) — smoked glass's near-zero transmission drifts far less than clear-frost; the brushed highlight and border are pure decoration carrying no information; the material has no autonomous animation — prefers-reduced-motion only cancels the entrance."
+  },
+  "sources": [
+    "https://developer.apple.com/documentation/swiftui/material",
+    "https://developer.mozilla.org/en-US/docs/Web/CSS/backdrop-filter"
+  ],
+  "promptTemplate": {
+    "goal": {
+      "zh": "复刻一块烟熏玻璃卡:深色低饱和基底(#0B0F14 级)按 frost-density 轴公式着色(alpha=.05+.35d,d=0.9)、backdrop-filter blur(2+38d) saturate(1.9−d) contrast(1−0.15d)、顶部拉丝高光(1px 顶缘亮线 white/.45 + 顶部渐变受光 + 1px 细线纹理)、柔落影;亮背景上文字对比依然稳固。",
+      "en": "Recreate a smoked-glass card: a low-chroma dark substrate (#0B0F14-class) tinted per the frost-density axis (alpha=.05+.35d with d=0.9), backdrop-filter blur(2+38d) saturate(1.9−d) contrast(1−0.15d), a brushed top highlight (1px lit edge at white/.45 + top gradient sheen + 1px line texture), a soft drop shadow; text contrast stays stable over bright backdrops."
+    },
+    "acceptance": [
+      { "zh": "density/tint/highlight 严格使用快照值,经 --sm-density/--sm-tint/--sm-highlight 注入", "en": "density / tint / highlight use the exact snapshot values injected via --sm-density/--sm-tint/--sm-highlight" },
+      { "zh": "密度轴公式逐条落地:blur=2+38d、saturate=1.9−d、contrast=1−0.15d、填充 alpha=.05+.35d(§3.3)", "en": "The density-axis formulas land verbatim: blur=2+38d, saturate=1.9−d, contrast=1−0.15d, fill alpha=.05+.35d (§3.3)" },
+      { "zh": "填充层 = 实色 tint + opacity 公式值的双层结构(不依赖 color-mix)", "en": "The fill is a two-layer \"solid tint + opacity\" structure (no color-mix dependency)" },
+      { "zh": "@supports not (backdrop-filter…) 回退:填充层 opacity 提到 .96(§3.4 思路)", "en": "@supports not (backdrop-filter…) fallback: fill layer opacity raised to .96 (§3.4's idea)" },
+      { "zh": "顶部拉丝高光经 --sm-highlight 驱动,0 = 纯哑光;工程推演值在 MDX 标注", "en": "The brushed top highlight is driven by --sm-highlight; 0 = pure matte; extrapolated values are labeled in the MDX" }
+    ]
+  }
+}

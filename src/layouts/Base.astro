@@ -11,7 +11,7 @@ import "@fontsource/noto-sans-sc/700.css";
 import "@/styles/global.css";
 import { t } from "@/i18n/ui";
 import { CATEGORIES, type Locale } from "@/lib/types";
-import { categoryUrl, homeUrl, recipesUrl, resourcesUrl, trendsUrl, withBase } from "@/lib/urls";
+import { categoryUrl, homeUrl, pathsUrl, recipesUrl, resourcesUrl, trendsUrl, withBase } from "@/lib/urls";
 import CommandPalette from "@/components/CommandPalette";
 
 interface Props {
@@ -21,8 +21,8 @@ interface Props {
   /** 对应另一语言的 URL,用于语言切换 */
   altUrl: string;
   activeCategory?: string;
-  /** 资源/配方等非分类页面:导航对应项的当前态(activeCategory 不匹配它们) */
-  activeNav?: "resources" | "recipes";
+  /** 资源/配方/路径等非分类页面:导航对应项的当前态(activeCategory 不匹配它们) */
+  activeNav?: "resources" | "recipes" | "paths";
   /** OG 类型:条目页 = article(清单 og-twitter-missing),其余默认 website */
   ogType?: "website" | "article";
 }
@@ -119,12 +119,13 @@ const ogLocaleAlt = locale === "zh" ? "en" : "zh_CN";
               </a>
             ))
           }
-          {/* 「资源」「设计配方」排在十分类之后;各自页面标记当前(activeCategory 不覆盖它们) */}
+          {/* 「资源」排在十分类之后;资源页标记当前(activeCategory 不覆盖它)。
+              hg-01(视觉评审·首页回归 r4):「设计配方」页头入口回退——本轮预期
+              「无新导航项」,第 12 枚链接在 1440 档撑破容器被渐隐 mask 裁成幽灵字;
+              配方页可达性由页脚导航(下方 site-footer-links)与首页入口行承载,
+              activeNav="recipes" 机制保留(资源页同机制) */}
           <a href={resourcesUrl(locale)} aria-current={activeNav === "resources" ? "true" : undefined}>
             {dict.nav.resources}
-          </a>
-          <a href={recipesUrl(locale)} aria-current={activeNav === "recipes" ? "true" : undefined}>
-            {dict.recipes.navLabel}
           </a>
         </nav>
         <a class="lang-switch" href={altUrl} hreflang={locale === "zh" ? "en" : "zh-CN"} rel="alternate">
@@ -237,6 +238,12 @@ const ogLocaleAlt = locale === "zh" ? "en" : "zh_CN";
               <li><a href={resourcesUrl(locale)}>{dict.nav.resources}</a></li>
               <li><a href={trendsUrl(locale)}>{dict.trends.title}</a></li>
               <li><a href={recipesUrl(locale)}>{dict.recipes.navLabel}</a></li>
+              {/* 学习路径入口:页脚「分类导航」列(与设计配方同位)。页头 .site-nav
+                  不加——hg-01(视觉评审·首页回归 r4)+ check-layout vd01 门禁把页头
+                  导航锁在 11 枚链接(十分类+资源),第 12 枚在 1440 档被渐隐 mask
+                  裁成幽灵字;路径页可达性由本页脚列与首页入口行承载(activeNav
+                  "paths" 机制保留,资源/配方页同机制) */}
+              <li><a href={pathsUrl(locale)}>{dict.paths.navLabel}</a></li>
             </ul>
           </nav>
           <nav class="site-footer-col" aria-label={dict.footer.colMachine}>

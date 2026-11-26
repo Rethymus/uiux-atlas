@@ -1,0 +1,35 @@
+{
+  "batch": "b30-frontier2",
+  "category": "materials",
+  "researchRefs": [
+    "out/design-study/17-frontier-materials.md"
+  ],
+  "entries": [
+    {
+      "id": "materials/glass-text",
+      "researchRef": "17-frontier-materials.md §12.5(候选清单第 5 条:折射文字 glass text——文字级透镜变形/边缘色散;§6 的 SVG 位移滤镜天然适用于文本;hyalite/rdev 均为容器级,文字级实现为工程推演,未核验先例)+ §6.2(MDN feDisplacementMap 位移公式与属性全文核验【S】、hyalite/rdev README 核验【S】)+ §6.3(路线 A 配方构件:feTurbulence baseFrequency 0.008/numOctaves 1/seed 7/scale 4;路线 B:hue-rotate ±28deg saturate(3))+ §6.4(backdrop-filter:url() 仅 Chromium、CSS.supports 会撒谎【S】——元素级 filter:url() 矩阵调研未核验,如实标注)+ §6.5(rdev aberrationIntensity=2、MDN scale 50 强扭曲/玻璃档 2–6)",
+      "note": "三参数:dispersion 默认 2px(rdev aberrationIntensity=2【S】)、lensScale 默认 4(§6.3 路线 A 配方 scale=4,JS 型参数——滤镜 primitive 属性不接受 CSS 变量,demo 订阅后经 React 属性改写 SVG)、hueAngle 默认 28°(路线 B 配方 ±28deg)全部为调研记载值;文字级配方整体按 [R] 对待并在 origin/MDX 如实标注「未核验先例」。demo 默认路线 B(双层 attr(data-text) 副本 + hue-rotate + screen,全浏览器),路线 A 为增强开关(逐浏览器矩阵未核验,失效即静默降级);文字本体保持真实 DOM 文本,装饰副本 aria 不可见 + pointer-events:none。真实案例仅列已核验的 hyalite demo 与 rdev 两项容器级实现。"
+    },
+    {
+      "id": "materials/iridescent-glass",
+      "researchRef": "17-frontier-materials.md §12.2(候选清单第 2 条:极光玻璃 iridescent glass——hue 随视角/时间漂移的薄膜干涉质感;§5 conic 环 + §1 渗光的组合推广;配方为工程推演,未见权威综述核验)+ §5.3(halo 配方:conic 三色首尾闭合、双 mask xor/exclude 挖空、@property --spin <angle>、spin 6s linear infinite、blur(10px) 模糊孪生层 opacity .55、reduce 静止 90deg【S】)+ §5.2(MDN conic-gradient/@property 全文核验【S】)+ §1.3(--glow-hue 初值 32、内渗光 inset 0 0 18px 2px 渗光色 hsl(hue 90% 78%) alpha 30%、bloom 超 .45 洗白警告、落影 0 12px 40px black/.25)+ §11.8(@property 注册是旋转分水岭)",
+      "note": "三参数:drift 默认 6s(§5.3 配方 spin 6s)、hue 默认 32°(§1.3 --glow-hue 初值;与 §5.3 首色标 rgb(255 176 32) 实测色相 ≈34° 的工程换算并列)、bleed 默认 30%(§1.3 ② 层)均为调研记载值;hue 无单位注入以便 hsl(calc(基準±偏移)) 运算,±90°/±200° 色标派生为本站工程推演 [R] 已在 effect/MDX 标注。demo 复刻 halo 同源双实例(锐环 ::before + 模糊光 ::after)+ 渗光箱影;drift=0 与 prefers-reduced-motion 同为摘除动画静止 90deg(§5.3 reduce 分支原样沿用),保留静态结构色;环/光层 pointer-events:none。真实案例按 §12.2 如实处理:配方未经权威综述核验,不引用未核验站点,只列 MDN 两页与 halo/soft-glow 姊妹配方谱系;与既有 aurora-gradient(背景层极光)的区分写入 tagline/MDX。"
+    },
+    {
+      "id": "materials/smoked-glass",
+      "researchRef": "17-frontier-materials.md §12.3(候选清单第 3 条:烟熏玻璃 smoked glass——深色基底 + 顶部拉丝高光 + 极低透底;参数域是 §3 mist 的暗色分支,工程推演)+ §3.3(frost-density 轴四条公式 blur=2+38d/fill=.05+.35d/sat=1.9−1.0d/ct=1−0.15d、雾感三要点、mist 档 d=0.8)+ §3.2(SwiftUI Material ultraThick/thick 枚举核验【S】、MDN backdrop-filter 函数链核验【S】)+ §3.4(回退 .96)+ §1.3(① 顶缘亮线 white/.45、⑤ 落影)+ §2.3(clear 变体亮背景 35% dimming 官方规则【S】,烟熏对照点)+ §9(暗底 #0B0F14 级基调 [R])",
+      "note": "三参数:density 默认 0.9(§12.3「极低透底」档;0.8=mist 档参照)、tint 默认 #0B0F14(§9 暗场基调 [R];预设 #111928=调研 03 生产实测 rgb(17,25,40) 的 hex,本站 glassmorphism 深色变体沿用)、highlight 默认 45%(§1.3 ① 层 white/.45)——公式为 §3.3 记载值,应用于深色基底的部分逐处标注 [R]。demo 密度轴四条公式以 calc() 逐条落地;填充层用「实色 tint + opacity」双层结构规避 color-mix 依赖;@supports 回退把填充层提到 .96(§3.4 思路);拉丝细纹(1px/4px 周期)为工程推演 [R] 已标注。demo 背景切换含雪山(亮)场景,现场对照「烟熏在亮背景无需 35% dimming 层(clear-frost 的 HIG 规则)」。真实案例按 §12.3 如实处理:逐站点例未核验不引用,官方对应物只列 SwiftUI Material 最厚档(已核验)。"
+    },
+    {
+      "id": "materials/paper-texture",
+      "researchRef": "17-frontier-materials.md §12.4(候选清单第 4 条:纸纹 / riso 材质 paper texture——噪点、网格、riso 印刷质感;旁证:Codrops《Paper, Curated》2026-10-28 搜索结果核验)+ §0(柔光玻璃时代光谱——本条为哑光反面)+ §6.2(feDisplacementMap 全文核验【S】;feTurbulence 未在 17 号调研单核,如实标注)+ 跨调研:CSS-Tricks《Grainy Gradients》fractalNoise baseFrequency 0.65/numOctaves 3 与 CodeFronts 噪点层 opacity 0.16(调研 06§四15 一手抓取,本站 grain-gradient 条目已核验沿用)",
+      "note": "三参数:grain 默认 0.16(调研 06 已核验的 CodeFronts 轻量变体值)、misalign 默认 2px 与 grid 默认 15%(社区常见值,未证实——调研未记载数值,逐处如实标注)。demo 为 riso 海报卡:噪点 data-URI 平铺层 + 双向 1px/24px 网格线 + 双色油墨版标题(::before/::after content:attr(data-text),multiply 叠印 ±misalign)+ 几何油墨形;「重印」按钮循环四种套准/错位方向(离散开关,reduce 取消过渡);三层装饰全部 pointer-events:none,信息只在实底纸色层。错印 multiply 与玻璃色散 screen 的分野写入 MDX;riso 逐站点例未核验不引用,只列 Codrops 旁证(注明其证明的是工具生态热度而非具体实现)。"
+    }
+  ],
+  "excluded": [
+    {
+      "candidate": "§12.1 液态金属 liquid metal / chrome blob",
+      "reason": "调研自身路线为 WebGL(唯一锚点 Codrops 2025-03-13 Three.js 文章,搜索结果核验);与本批「demo 自包含可玩、零第三方库」约束不兼容,纯 CSS 版本将是调研之外的自行发明,按「最成熟 4 条」口径如实排除,不做降级实现。"
+    }
+  ]
+}

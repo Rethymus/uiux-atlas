@@ -1,0 +1,25 @@
+---
+import PathsDetail from "@/components/paths/PathsDetail.astro";
+import { PATHS, PATH_IDS, assertPathsValid, isPublishedPath } from "@/data/paths";
+import { RECIPES, isPublished as isPublishedRecipe } from "@/data/recipes";
+import { listEntryMetas } from "@/lib/metas";
+
+// Learning path detail page (en): /en/paths/[id]/ — getStaticPaths only emits
+// published paths (drafts have no detail page; their list cards are non-links
+// accordingly). The step-reference guard runs in getStaticPaths (assertPathsValid:
+// entry slugs must exist + recipes must be published + status agreement).
+export async function getStaticPaths() {
+  const metas = await listEntryMetas();
+  assertPathsValid(
+    metas,
+    [...PATH_IDS],
+    RECIPES.filter(isPublishedRecipe).map((r) => r.id),
+  );
+  return PATHS.filter(isPublishedPath).map((path) => ({
+    params: { id: path.id },
+    props: { path },
+  }));
+}
+---
+
+<PathsDetail locale="en" path={Astro.props.path} />

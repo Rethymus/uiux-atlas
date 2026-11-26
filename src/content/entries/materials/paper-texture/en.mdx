@@ -1,0 +1,88 @@
+## Structure & DOM
+
+Paper texture is a **matte composite of grain + grid + riso-style plate misregistration** (research 17 §12.4; the side evidence is the verified existence of Codrops' 2026-10-28 article; recipe values are this site's engineering values / community-common values). Three decorative layers stack on a solid paper ground:
+
+```html
+<div class="poster">                    <!-- solid paper ground; all information lives here -->
+  <h2 class="plate" data-text="PAPER">PAPER</h2>   <!-- two-plate headline -->
+  <p>Body copy sits on clean areas, off the texture.</p>
+  <div class="shapes" aria-hidden="true">…geometric ink shapes…</div>
+</div>
+```
+
+Key points:
+
+- **Information lives only on the solid ground**: paper base, headline body, and copy are normal document flow; the noise layer (`::after` tiling a feTurbulence data-URI), grid lines, and misprint copies are all pure decoration (`pointer-events: none`);
+- **Misprint = two-plate copies**: the headline prints once per ink via `::before`/`::after` (`content: attr(data-text)`), `mix-blend-mode: multiply` overprint + `translate ±misalign` — screen-printing registration error; note the line against the glass chromatic edge: dispersion is an optical event (`screen` brightens), misprint is ink overprint (`multiply` darkens);
+- **The grain recipe reuses verified values**: fractalNoise + baseFrequency 0.65 + numOctaves 3 (CSS-Tricks, research 06 §4-15 fetched first-hand; the same source as this site's grain-gradient entry), tiled as a data-URI background with opacity driven by `--pt-grain`;
+- Report 17 verified only its sibling feDisplacementMap (§6.2); using feTurbulence is baseline capability, stated honestly.
+
+## Styling & Parameters
+
+Three parameters injected via `--pt-*` variables (0.16 is a verified value; 2px/15% are community-common values, unverified):
+
+```css
+.poster {
+  position: relative;
+  border-radius: 12px;
+  background: #f5f1e8;                 /* warm paper ground (engineering value [R]) */
+  color: #26221c;                      /* dark ink body, full contrast */
+  overflow: hidden;
+}
+/* Grid lines: bidirectional 1px lines at a 24px pitch, alpha driven by --pt-grid [R] */
+.poster::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background:
+    repeating-linear-gradient(0deg,
+      rgb(38 34 28 / calc(var(--pt-grid) / 100)) 0 1px, transparent 1px 24px),
+    repeating-linear-gradient(90deg,
+      rgb(38 34 28 / calc(var(--pt-grid) / 100)) 0 1px, transparent 1px 24px);
+}
+/* Noise layer: tiled feTurbulence data-URI (CSS-Tricks recipe 0.65/3, verified in research 06) */
+.poster::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  opacity: var(--pt-grain);
+}
+/* Misprint copies: two inks multiply-overprinted at ±misalign [R] */
+.plate { position: relative; }
+.plate::before, .plate::after {
+  content: attr(data-text);
+  position: absolute; inset: 0;
+  mix-blend-mode: multiply;
+  opacity: 0.8;
+  pointer-events: none;
+}
+.plate::before { color: rgb(232 62 118); transform: translate(var(--pt-misalign), calc(var(--pt-misalign) * -0.5)); }
+.plate::after  { color: rgb(38 92 255);  transform: translate(calc(var(--pt-misalign) * -1), calc(var(--pt-misalign) * 0.5)); }
+```
+
+Where the numbers come from:
+
+- Noise baseFrequency 0.65 / numOctaves 3 and the layer's default opacity 0.16: CSS-Tricks "Grainy Gradients" and CodeFronts' light variant (research 06 §4-15 fetched first-hand, carried over from the verified grain-gradient entry);
+- Misprint default 2px (community-common 1–3px, unverified), the ink colors (magenta rgb(232 62 118) / blue rgb(38 92 255), in the common riso fluorescent-pink/blue direction), multiply opacity 0.8, the grid's 24px pitch and 15% alpha, and the warm paper ground #f5f1e8: all this site's engineering values [R] (the research records no numbers — stated honestly).
+
+## Motion & Interaction
+
+Paper is a **static material**; motion is only allowed as a "one-shot state change":
+
+- "Reprint"-style interactions (switching registration/offset direction) are discrete toggles: the misprint copies' transform transitions once over 0.25s; under `prefers-reduced-motion` the transition is cancelled and the switch is direct;
+- Entrance fade + 6px rise; removed under `prefers-reduced-motion`;
+- **Never let the grain/grid flow**: continuously animated grain reads as "signal interference", not paper; grain is the silent texture of print;
+- Parameter changes take effect immediately with no parameter transition (same ruling as smoked glass: parameters are recipe axes, not states).
+
+## Real-world examples
+
+- **Handled honestly per §12.4**: this entry's only research anchor is **side evidence** — Codrops' "Paper, Curated: The Tutorials, Tips, Tools…" 2026-10-28 (https://tympanus.net/codrops/2026/10/28/paper-design-tutorials-tips-tools/ , verified via search results), which evidences the ecosystem heat of the HTML+CSS design tool Paper in 2026, not any concrete paper-textured page's implementation;
+- The verified source of the grain recipe: CSS-Tricks "Grainy Gradients" (research 06 §4-15 fetched first-hand), which this site's grain-gradient entry already turned into an entry;
+- **Riso-style per-site examples unverified**: the research located no concrete site pages — stated honestly; this entry cites none.
+
+## Parameter Sensitivity
+
+| Parameter | Turning it up… | Turning it down… |
+| --- | --- | --- |
+| `grain` | past 0.3 the paper starts "sanding", overpowering light-weight titles; 0.35+ approaches sandpaper | toward matte flat color; 0 = no grain, losing print's grain memory (community-common 0.2–0.35, unverified) |
+| `misalign` | past 3px the misprint reads as "misprinted"; past 4.5px the plates visibly separate — a ghosting glitch | toward registered; 0 = fully registered, inks overlapping into one deep plate (community-common 1–3px, unverified) |
+| `grid` | past 25% the grid overpowers content — graph paper becomes "table"; bright grids on dark grounds easily moiré | toward plain paper; 0 = no grid, losing the graph-paper language (engineering-perception value, unverified) |
+
+Working ranges: grain 0.14–0.24, misalign 1.5–3px, grid 10–20%; all three decorative layers can be zeroed independently and the information layer never suffers. Related entries: grain-gradient, the parent entry of the noise recipe (baseFrequency/numOctaves semantics); blend-modes, the multiply (ink overprint) vs screen (optical brightening) divide; soft-glow-glass, the matte end of the material spectrum (§0's backdrop); chromatic-edge, the other "twin copies offset" — an optical event vs an ink event.

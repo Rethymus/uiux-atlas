@@ -1,0 +1,217 @@
+---
+import Base from "@/layouts/Base.astro";
+import { PATH_IDS, assertPathsValid, type LearningPath, type PathStep } from "@/data/paths";
+import { RECIPES, isPublished as isPublishedRecipe } from "@/data/recipes";
+import { listEntryMetas } from "@/lib/metas";
+import { displayName, secondaryName } from "@/lib/displayName";
+import type { Locale } from "@/lib/types";
+import { t } from "@/i18n/ui";
+import { entryUrl, pathsUrl, recipeUrl, resourcesUrl } from "@/lib/urls";
+
+interface Props {
+  locale: Locale;
+  path: LearningPath;
+}
+
+const { locale, path } = Astro.props;
+const dict = t(locale);
+const paths = dict.paths;
+
+const metas = await listEntryMetas();
+
+/* 构建期守卫(与列表页同一守卫;getStaticPaths 只产出 published 路径) */
+assertPathsValid(
+  metas,
+  [...PATH_IDS],
+  RECIPES.filter(isPublishedRecipe).map((r) => r.id),
+);
+
+/* 步骤引用解析:entry → 条目展示名(meta,守卫保证必命中)+
+   recipe → 配方展示名(注册表直读,守卫保证已发布) */
+const stepRef = (s: PathStep): { name: string; secondary: string | null; href: string } => {
+  if (s.kind === "recipe") {
+    const r = RECIPES.find((x) => x.id === s.slug)!;
+    const name = locale === "zh" ? r.nameZh : r.name;
+    return { name, secondary: secondaryName(r, locale), href: recipeUrl(locale, r.id) };
+  }
+  const m = metas.find((x) => x.slug === `${s.category}/${s.slug}`)!;
+  return { name: displayName(m, locale), secondary: null, href: entryUrl(locale, m.slug) };
+};
+
+/* 步骤类型 mono 徽标:kind 原词大写(注册表术语本身,双语同形;同 .recipe-draft-badge 工艺) */
+const kindBadge = (s: PathStep): string => s.kind.toUpperCase();
+
+// zh 站 h1 英文副名(可检索性;EntryDetail / RecipesDetail 同法)
+const pathName = locale === "zh" ? path.nameZh : path.name;
+const pathNameEn = secondaryName(path, locale);
+const altUrl = pathsUrl(locale === "en" ? "zh" : "en");
+---
+
+<Base locale={locale} title={pathName} description={path.outcome[locale]} altUrl={altUrl} activeNav="paths">
+  <div class="resources-page">
+    {/* 返回可供性:「← 学习路径」;Base.astro 全站脚本对 [data-back] 接管
+        (同源历史 history.back(),直链原生 <a> 兜底回路径列表页) */}
+    <p class="page-back">
+      <a class="back-link" href={pathsUrl(locale)} data-back>
+        <span class="back-arrow" aria-hidden="true">←</span>
+        {paths.title}
+      </a>
+    </p>
+
+    {/* 路径头:复用列表页头骨架(.list-title --step-4;无分类语境 → --accent 3px 短条) */}
+    <header class="list-head">
+      <h1 class="list-title">
+        {pathName}
+        {pathNameEn && (
+          <span class="recipe-name-en" lang="en">
+            {pathNameEn}
+          </span>
+        )}
+      </h1>
+      <p class="recipe-chips recipe-head-chips">
+        <span class="chip">
+          <span class="list-count-num">{path.steps.length}</span> {paths.stepsCountSuffix}
+        </span>
+      </p>
+    </header>
+    <p class="res-intro">{path.outcome[locale]}</p>
+    <p class="trend-note path-meta-row">
+      <span class="trend-note-label">{paths.audienceLabel}</span>
+      <span class="trend-note-value">{path.audience[locale]}</span>
+    </p>
+
+    {/* ── 路径步骤(有序):每步 = mono 序号 + ENTRY/RECIPE 徽标 + 条目/配方链接
+        (站内地址一律 entryUrl/recipeUrl = withBase)+「为什么现在学」一句话 ── */}
+    <h2 class="section-title">{paths.stepsLabel}</h2>
+    <ol class="path-steps">
+      {
+        path.steps.map((s, i) => {
+          const ref = stepRef(s);
+          return (
+            <li class="path-step reveal" style={`--i: ${i};`}>
+              <span class="path-step-num" aria-hidden="true">
+                {String(i + 1).padStart(2, "0")}
+              </span>
+              <div class="path-step-body">
+                <p class="path-step-head">
+                  <a class="path-step-link" href={ref.href}>
+                    {ref.name}
+                  </a>
+                  {ref.secondary && (
+                    <span class="recipe-name-en" lang="en">
+                      {ref.secondary}
+                    </span>
+                  )}
+                  <span class="path-step-kind">{kindBadge(s)}</span>
+                </p>
+                <p class="path-step-why">
+                  <span class="trend-note-label">{paths.whyNowLabel}</span>
+                  {s.whyNow[locale]}
+                </p>
+              </div>
+            </li>
+          );
+        })
+      }
+    </ol>
+
+    {/* ── 完成自测区:勾选进度 = 纯脚本(localStorage;零依赖,无岛屿,
+            路径页岛屿数与资源/趋势页同级 = 仅 Base 的命令面板)。无 JS 时
+            勾选框原生可用、内容完整可达(spec §8 ②),进度行静态兜底 ── */}
+    <h2 class="section-title">{paths.checklistTitle}</h2>
+    <section class="path-checklist" data-path-checklist data-path-id={path.id}>
+      <p class="path-checklist-hint">{paths.checklistHint}</p>
+      <div class="path-checklist-head">
+        <p class="path-checklist-progress" role="status">
+          {paths.progressLabel}
+          <span class="list-count-num">
+            <span data-path-progress>0</span> / {path.checklist.length}
+          </span>
+        </p>
+        <button type="button" class="path-checklist-reset" data-path-reset>
+          {paths.checklistReset}
+        </button>
+      </div>
+      <ul class="path-checklist-items">
+        {
+          path.checklist.map((c, i) => (
+            <li class="path-check-item">
+              <label>
+                <input type="checkbox" data-path-check={i} />
+                <span class="path-check-text">{c[locale]}</span>
+              </label>
+            </li>
+          ))
+        }
+      </ul>
+    </section>
+
+    {/* 页尾互链:回流「授人之渔」资源页(配方详情页同法) */}
+    <p class="home-res-link">
+      <a href={resourcesUrl(locale)}>{dict.resources.homeEntry}</a>
+    </p>
+  </div>
+</Base>
+
+<script>
+  // 学习路径完成自测:勾选进度持久化(localStorage;键 atlas-path-<id>,值 = 已勾
+  // 序号数组)。零依赖纯脚本:无岛屿、无第三方库;存储读写全 try/catch(file://、
+  // 隐私模式降级为仅本次会话勾选,同 atlas-theme 处方)。进度行 role="status",
+  // 勾选/重置后更新文本即读屏播报;全勾时进度数字转 --ok(计数文字仍在,色不唯一承载)。
+  for (const rootEl of document.querySelectorAll<HTMLElement>("[data-path-checklist]")) {
+    const pathId = rootEl.dataset.pathId ?? "";
+    const KEY = `atlas-path-${pathId}`;
+    const boxes = Array.from(rootEl.querySelectorAll<HTMLInputElement>("input[data-path-check]"));
+    const progressEl = rootEl.querySelector<HTMLElement>("[data-path-progress]");
+    const resetBtn = rootEl.querySelector<HTMLButtonElement>("[data-path-reset]");
+
+    const read = (): Set<number> => {
+      try {
+        const raw = localStorage.getItem(KEY);
+        const arr = raw ? (JSON.parse(raw) as unknown) : [];
+        if (!Array.isArray(arr)) return new Set();
+        return new Set(arr.filter((n): n is number => typeof n === "number" && n >= 0 && n < boxes.length));
+      } catch {
+        return new Set();
+      }
+    };
+    const write = (done: Set<number>) => {
+      try {
+        localStorage.setItem(KEY, JSON.stringify([...done].sort((a, b) => a - b)));
+      } catch {
+        /* 存储不可用:仅本次会话生效 */
+      }
+    };
+    const sync = (done: Set<number>) => {
+      for (const [i, box] of boxes.entries()) box.checked = done.has(i);
+      if (progressEl) {
+        progressEl.textContent = String(done.size);
+        progressEl.classList.toggle("is-all", boxes.length > 0 && done.size === boxes.length);
+      }
+      if (resetBtn) resetBtn.disabled = done.size === 0;
+    };
+
+    let done = read();
+    sync(done);
+
+    for (const box of boxes) {
+      box.addEventListener("change", () => {
+        done = read();
+        const idx = Number(box.dataset.pathCheck);
+        if (box.checked) done.add(idx);
+        else done.delete(idx);
+        write(done);
+        sync(done);
+      });
+    }
+    resetBtn?.addEventListener("click", () => {
+      try {
+        localStorage.removeItem(KEY);
+      } catch {
+        /* 存储不可用:仅清当前勾选态 */
+      }
+      done = new Set();
+      sync(done);
+    });
+  }
+</script>

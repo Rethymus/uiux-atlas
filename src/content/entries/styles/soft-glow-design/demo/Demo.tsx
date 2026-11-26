@@ -13,14 +13,20 @@ const css = `
   position: absolute;
   inset: 0;
   overflow: hidden;
-  /* 流派底色:暗场 #0B0F14 级别(调研 17 §9 实现基调),单一顶光方向 */
+  /* 流派底色:暗场 #0B0F14 级别(调研 17 §9 实现基调),单一顶光方向。
+     SJ-06:所有 var(--sgd-hue) 带官方默认值回退(schema hue default 32°,
+     同 DemoStage 内联注入)——变量未注入的首帧也能画出场景底,不露网格纸 */
   background:
-    radial-gradient(120% 90% at 50% -20%, hsl(var(--sgd-hue) 45% 22% / 0.55), transparent 60%),
-    radial-gradient(60% 50% at 85% 100%, hsl(calc(var(--sgd-hue) + 20) 35% 14% / 0.5), transparent 70%),
+    radial-gradient(120% 90% at 50% -20%, hsl(var(--sgd-hue, 32) 45% 22% / 0.55), transparent 60%),
+    /* SJ-06:var 携带角度单位(schema unit deg)——calc 色相加减必须同域
+       (angle±number 非法,曾令整个 background 计算值期失效),回退值用 deg */
+    radial-gradient(60% 50% at 85% 100%, hsl(calc(var(--sgd-hue, 32deg) + 20deg) 35% 14% / 0.5), transparent 70%),
     #0b0f14;
   display: flex;
   flex-direction: column;
-  padding: 14px 16px 16px;
+  /* SJ-02:底部为 .sgd-note 预留一行——note 为 absolute bottom:8px 的两行文案,
+     560px 定高舞台上曾与流内最后一个子项 .sgd-content 同基线叠印 */
+  padding: 14px 16px 48px;
   gap: 14px;
 }
 /* 玻璃层通用配方:渗光 + 泛光 + 受光亮边(调研 17 §1.3),全场单一主光色 */
@@ -30,9 +36,9 @@ const css = `
   backdrop-filter: blur(12px) saturate(1.5) brightness(1.06);
   box-shadow:
     inset 0 1px 0 rgb(255 255 255 / 0.4),
-    inset 0 0 16px 2px color-mix(in srgb, hsl(var(--sgd-hue) 90% 78%) 26%, transparent),
+    inset 0 0 16px 2px color-mix(in srgb, hsl(var(--sgd-hue, 32) 90% 78%) 26%, transparent),
     0 0 0 1px rgb(255 255 255 / 0.16),
-    0 0 var(--sgd-bloom) 4px color-mix(in srgb, hsl(var(--sgd-hue) 90% 78%) 35%, transparent),
+    0 0 var(--sgd-bloom, 40px) 4px color-mix(in srgb, hsl(var(--sgd-hue, 32) 90% 78%) 35%, transparent),
     0 12px 32px rgb(0 0 0 / 0.35);
   color: #e8eef7;
   animation: sgd-in 0.5s ease-out both;
@@ -59,7 +65,7 @@ const css = `
   font-weight: 700;
   cursor: pointer;
   color: #10151c;
-  background: hsl(var(--sgd-hue) 90% 78%);
+  background: hsl(var(--sgd-hue, 32) 90% 78%);
 }
 /* 玻璃层 2:英雄卡 */
 .sgd-hero {

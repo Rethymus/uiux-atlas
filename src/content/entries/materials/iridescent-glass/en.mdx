@@ -1,0 +1,92 @@
+## Structure & DOM
+
+Iridescent glass is **thin-film interference whose hue drifts with phase** (research 17 §12.2): the recipe is a generalized combination of §5's conic ring + §1's light bleed [R]. It shares halo-glow-border's twin-instance structure, plus one bleed layer:
+
+```html
+<div class="scene">
+  <div class="iridescent">       <!-- glass body: backdrop-filter + bleed box-shadow -->
+    <h3>Title</h3>
+    <p>Body</p>
+  </div>
+</div>
+```
+
+Key points:
+
+- **Ring = sharp layer**: `::before` knocks a 1.5px hairline out with the double mask (`-webkit-mask-composite: xor` / `mask-composite: exclude` dual declarations); stops derive from `--ig-hue` and close end-to-end;
+- **Glow = blurred twin**: `::after` is a blurred copy of the same gradient (outset 3px, `blur(10px)`, reduced opacity) spilling out behind the card — §5.3's "sharp layer draws the line, blurred layer draws the glow" carried over verbatim;
+- **Bleed lives in box-shadow**: §1.3's layer ② `inset 0 0 18px 2px` at 30% glow lets the ring color decay into the panel;
+- **Registration is the prerequisite**: `@property --ig-spin { syntax: "<angle>" }` — unregistered custom properties cannot interpolate; this is the 2024-07 (Baseline) watershed for whether it spins at all (§11.8);
+- Difference from the existing `aurora-gradient` entry: that one is an **aurora gradient in the background layer**; this entry is a **panel material** — structural color lives on the glass rim and lining.
+
+## Styling & Parameters
+
+Three parameters injected via `--ig-*` variables:
+
+```css
+@property --ig-spin { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+
+.iridescent {
+  position: relative;
+  border-radius: 20px;
+  background: rgb(255 255 255 / 0.08);                 /* §5.3 low-fill body */
+  -webkit-backdrop-filter: blur(12px) saturate(1.4);   /* §5.3 */
+  backdrop-filter: blur(12px) saturate(1.4);
+  /* bleed (§1.3 ②) + drop shadow (§1.3 ⑤), alpha driven by --ig-bleed */
+  box-shadow:
+    inset 0 0 18px 2px hsl(var(--ig-hue) 90% 78% / calc(var(--ig-bleed) / 100)),
+    0 12px 40px rgb(0 0 0 / 0.25);
+}
+.iridescent::before, .iridescent::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit;
+  pointer-events: none;
+  background: conic-gradient(from calc(90deg + var(--ig-spin)),
+    hsl(var(--ig-hue) 90% 62%),
+    hsl(calc(var(--ig-hue) + 90) 85% 62%),
+    hsl(calc(var(--ig-hue) + 200) 85% 62%),
+    hsl(var(--ig-hue) 90% 62%));                        /* closed end-to-end */
+  padding: 1.5px;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor; mask-composite: exclude;
+  animation: ig-spin var(--ig-period) linear infinite;
+}
+.iridescent::before { filter: drop-shadow(0 0 6px hsl(var(--ig-hue) 90% 70% / 0.45)); z-index: 1; }
+.iridescent::after  { inset: -3px; padding: 3.5px; filter: blur(10px); opacity: 0.55; z-index: -1; }
+
+@keyframes ig-spin { to { --ig-spin: 360deg; } }
+@media (prefers-reduced-motion: reduce) {
+  .iridescent::before, .iridescent::after { animation: none; --ig-spin: 90deg; }
+}
+```
+
+Where the numbers come from:
+
+- `--ig-spin` registration, three conic stops closed end-to-end, double-mask knock-out, blur(10px), opacity .55, 6s rotation, reduce static at 90deg: all documented values of §5.3's halo recipe;
+- Bleed `inset 0 0 18px 2px`, glow color hsl(hue 90% 78%), alpha 30%: §1.3 layer ② documented values (the `--glow` definition hsl(var(--glow-hue) 90% 78%));
+- hue default 32°: §1.3's `--glow-hue` initial value; the ±90°/±200° stop derivation and the static `from 90deg + spin` phase are engineering inference [R];
+- Other drift values are demo range only (the research records just 6s), honestly labeled in the param effect.
+
+## Motion & Interaction
+
+Iridescence is a **slow ambient animation**, restrained to "angles only":
+
+- The only animation is `--ig-spin` angle interpolation (§5.3's spin verbatim) — no element translation or scaling, which are vestibular motion triggers (§8.2, MDN verified);
+- `prefers-reduced-motion: reduce`: frozen at the 90deg phase, **static structural color retained** (§5.3's reduce branch carried over verbatim — replace with a non-animated state, do not black it out);
+- drift = 0 means drift stopped, also frozen at 90deg; the demo produces no flicker at zero period (the animation is removed outright);
+- Keep the glass body in the navigation layer, sparingly (≤3 layers, §11.10); the content layer falls back to the standard five frost thicknesses.
+
+## Real-world examples
+
+- **Handled honestly per §12.2**: the iridescent-glass recipe is engineering extrapolation with **no authoritative review verified** — this entry cites no unverified sites;
+- Verified technical-lineage anchors: the MDN conic-gradient and @property pages (§5.2 verified in full), halo-glow-border's §5.3 recipe (same twin-instance family), soft-glow-glass's §1.3 bleed recipe;
+- Adjacent community practice: hyalite's rim-light treatment (Fresnel sheen + specular line + per-pixel inset-shadow rim, README verified in full [S]) proves "edge optical events can be built from box-shadow/gradients."
+
+## Parameter Sensitivity
+
+| Parameter | Turning it up… | Turning it down… |
+| --- | --- | --- |
+| `drift` | longer period, slower rotation, more "mineral"; 12s approaches a still exhibit | faster rotation; under 3s it starts reading as a "rotating beacon" rather than thin-film interference; 0 = static at 90deg |
+| `hue` | shifts the whole structural-color set along the wheel; most stable when kept within ±30° of the content's dominant hue (§9, one light-color family) | toward the 0°/360° red end; stops span 300°+, so every base keeps the three hues distinct |
+| `bleed` | past 40% you enter wash-out territory (bloom past .45 washes out — same warning lineage, §1.3) | bleed decays; 0 = bleed switched off alone, only the iridescent ring remains (ring and bleed decoupled, in the chromatic-edge "zero it independently" spirit) |
+
+Working ranges: drift 4–8s, hue within ±30° of the content hue, bleed 22–32% (§1.3's range); without @property the ring degrades to static automatically, zero fallback cost. Related entries: halo-glow-border holds the twin-instance parent recipe; soft-glow-glass holds the bleed trio (bleed/bloom/lit edge); chromatic-edge, the "independently zeroable parameter" convention; aurora-gradient, the background-gradient vs panel-material divide.

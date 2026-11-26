@@ -701,8 +701,13 @@ html {
    为全宽档通用)——内容放得下时无滚动无裁切,放不下(≈900–1230px 视口)时容器内
    滑动,绘制永不溢出到语言/搜索钮上(此前 .site-nav min-width:0 允许收缩但链接
    nowrap 溢出绘制,把「交互法则/资源」压在语言钮与放大镜图标上)。flex:1 让容器
-   在有富余时占满品牌区与右侧钮组之间的整段,mask 渐隐落在空白处不伤末链接。
-   容器内滑动不产生页面级横向滚动(spec §7 红线) */
+   在有富余时占满品牌区与右侧钮组之间的整段。容器内滑动不产生页面级横向滚动
+   (spec §7 红线)。
+   SJ-01(视觉评审·V7):旧 mask(92% 起渐隐)曾假设「渐隐落在空白处不伤末链接」,
+   末项尾部落进渐隐带被吞掉半个词。现改为「预留渐隐带」处方:右端 padding-right
+   (--space-8 = 32px)永远留白,mask 实心段收在 calc(100% − --space-10)——渐隐
+   只落在预留空白内,永不压到任何字形;scroll-padding-right 同带宽,容器内滑时
+   聚焦/吸附的末项可完整滚出渐隐带。 */
 .site-nav {
   display: flex;
   gap: var(--space-1);
@@ -712,8 +717,10 @@ html {
   overflow-x: auto;
   scrollbar-width: none;
   -webkit-overflow-scrolling: touch;
-  -webkit-mask-image: linear-gradient(90deg, #000 92%, transparent);
-  mask-image: linear-gradient(90deg, #000 92%, transparent);
+  padding-right: var(--space-8);
+  scroll-padding-right: var(--space-10);
+  -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - var(--space-10)), transparent);
+  mask-image: linear-gradient(90deg, #000 calc(100% - var(--space-10)), transparent);
 }
 .site-nav::-webkit-scrollbar {
   display: none;
@@ -2851,6 +2858,21 @@ html {
   max-height: calc(100vh - 96px);
   overflow: auto;
   min-width: 0;
+  /* SJ-10(视觉评审·V7):面板内部滚动条从全站档(--border-strong 拇指,webkit 8px)
+     退后到 hairline 装饰档(--border),宽 6px、轨道透明——滚动能力不变,
+     右缘恢复与 1px 面板边框同级的静音感(标准属性管色彩、webkit 伪元素管宽度) */
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+.param-panel::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.param-panel::-webkit-scrollbar-thumb {
+  background: var(--border);
+}
+.param-panel::-webkit-scrollbar-thumb:hover {
+  background: var(--border-strong);
 }
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .param-panel {
@@ -4259,6 +4281,211 @@ a.chip:hover {
 /* demo 面板落底前留呼吸(页面容器 .resources-page 内) */
 .recipe-demo-panel {
   margin-bottom: var(--space-8);
+}
+
+/* ────────────────────────────────────────────────────────────
+   8d. 学习路径页(/paths/ 与 /en/paths/;架构逐字对照 /recipes/ 层)
+       列表卡与撰写中占位卡完全复用配方层工艺(.entry-card / .trend-card);
+       本段只补路径层专属行:步骤有序列表 + 完成自测区。
+       全部走现有 token,无新增色值;勾选进度为纯脚本(无岛屿)。
+   ──────────────────────────────────────────────────────────── */
+/* 路径卡标题拉伸链接(工艺同 .recipe-card-link:标题 = 卡级「拉伸链接」,
+   ::after 铺满整卡,卡内其余可点元素 z 抬到其上;本卡无内嵌链接,z 层预留) */
+.path-card-link {
+  color: var(--text);
+}
+.path-card-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+a.path-card-link:hover {
+  color: var(--text);
+  text-decoration: none;
+}
+/* 路径卡目标人群行:条目 tagline 档 + 3 行截断(目标人群长句比配方 tagline 长;
+   VR-02 的 white-space:normal 防御随基类继承保留) */
+.path-card .path-audience {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  white-space: normal;
+}
+/* 目标人群键值行(详情页;复用趋势键值行两列 grid)。与导语同属一个信息组:
+   拉回 .res-intro 底距的 20px,组内净距 = --space-3(组间:组内 = 2:1,spec §2.3) */
+.path-meta-row {
+  margin: calc(var(--space-5) * -1) 0 var(--space-8);
+  max-width: 72ch;
+}
+/* 步骤有序列表:mono 序号(mono 角标编号美学 spec §6-16)+ 步骤主体;
+   列表本体不认 <ol> 默认序号(list-style none),序号由 .path-step-num 承担 */
+.path-steps {
+  list-style: none;
+  margin: 0 0 var(--space-8);
+  padding: 0;
+  max-width: 72ch;
+}
+.path-step {
+  display: flex;
+  gap: var(--space-4);
+  align-items: flex-start;
+  padding: var(--space-4) 0;
+  min-width: 0;
+}
+.path-step + .path-step {
+  border-top: 1px solid var(--border);
+}
+.path-step-num {
+  flex: none;
+  font-family: var(--font-mono);
+  font-size: var(--step--1);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-faint);
+  padding-top: 2px;
+}
+.path-step-body {
+  min-width: 0;
+}
+.path-step-head {
+  margin: 0;
+  display: flex;
+  gap: var(--space-2);
+  align-items: baseline;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.path-step-link {
+  font-size: var(--step-1);
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--text);
+}
+.path-step-link:hover {
+  color: var(--accent-strong);
+  text-decoration: none;
+}
+/* 步骤类型徽标:kind 原词 ENTRY/RECIPE(mono pill,注册表术语;同 .recipe-draft-badge 工艺) */
+.path-step-kind {
+  display: inline-flex;
+  align-items: baseline;
+  padding: 1px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  font-family: var(--font-mono);
+  font-size: var(--step--1);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+/* 「为什么现在学」一行:键值行工艺同 .trend-note(标签 pill + 正文),
+   值不单独占格——标签行内随文(长句自然换行悬挂在标签后) */
+.path-step-why {
+  margin: var(--space-1) 0 0;
+  color: var(--text-dim);
+  font-size: var(--step--1);
+  line-height: 1.45;
+}
+.path-step-why .trend-note-label {
+  margin-right: var(--space-2);
+}
+/* 完成自测区:.go-deeper 同款信息卡容器(surface+border+radius-l,
+   max-width 720px 不铺满全宽);卡不可点击 → 无 hover 态(spec §3 Card 纪律) */
+.path-checklist {
+  margin: 0 0 var(--space-8);
+  padding: var(--space-4) var(--space-5);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-l);
+  max-width: 720px;
+  min-width: 0;
+}
+.path-checklist-hint {
+  margin: 0;
+  font-size: var(--step--1);
+  color: var(--text-faint);
+  line-height: 1.45;
+}
+.path-checklist-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  margin: var(--space-3) 0;
+}
+.path-checklist-progress {
+  margin: 0;
+  font-size: var(--step--1);
+  color: var(--text-dim);
+}
+/* 全勾时进度数字转成功色(计数文字仍在,色只作强化、不唯一承载,§3 Badge 纪律) */
+.path-checklist-progress .is-all {
+  color: var(--ok);
+}
+.path-checklist-reset {
+  position: relative;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  padding: var(--space-1) var(--space-3);
+  font-size: var(--step--1);
+  font-weight: 500;
+  color: var(--text-dim);
+  cursor: pointer;
+  transition:
+    color var(--dur-1) var(--ease-standard),
+    border-color var(--dur-1) var(--ease-standard);
+}
+/* 重置钮热区 ≥44px(spec §7 chip 系 ::after 扩边处方);禁用态保留文案语义 */
+.path-checklist-reset::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
+}
+.path-checklist-reset:hover:not(:disabled) {
+  color: var(--text);
+  border-color: var(--border-strong);
+}
+.path-checklist-reset:disabled {
+  color: var(--text-ghost);
+  cursor: default;
+}
+.path-checklist-items {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.path-check-item + .path-check-item {
+  border-top: 1px solid var(--border);
+}
+.path-check-item label {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+  padding: var(--space-2) 0;
+  cursor: pointer;
+  min-width: 0;
+}
+/* 原生勾选框 + accent 着色(全站唯一交互强调色;原生语义,零自绘零依赖) */
+.path-check-item input[type="checkbox"] {
+  flex: none;
+  accent-color: var(--accent);
+  margin-top: 2px;
+}
+.path-check-text {
+  min-width: 0;
+  color: var(--text-dim);
+  font-size: var(--step--1);
+  line-height: 1.45;
+}
+/* 勾选后判据文字提亮(视觉确认;状态不靠删除线承载——保留可读性) */
+.path-check-item label:has(input:checked) .path-check-text {
+  color: var(--text);
 }
 
 /* ────────────────────────────────────────────────────────────

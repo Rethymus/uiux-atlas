@@ -1,0 +1,95 @@
+---
+import Base from "@/layouts/Base.astro";
+import { PATHS, PATH_IDS, assertPathsValid, isPublishedPath } from "@/data/paths";
+import { RECIPES, isPublished as isPublishedRecipe } from "@/data/recipes";
+import { listEntryMetas } from "@/lib/metas";
+import { t } from "@/i18n/ui";
+import { homeUrl, pathUrl, pathsUrl, resourcesUrl } from "@/lib/urls";
+
+// 「学习路径」列表页(zh):把条目与配方编排成有序路线的路径层;数据全部来自
+// src/data/paths.ts(架构逐字对照 /recipes/ 列表页)。撰写中占位路径渲染
+// 「撰写中」态卡(不可点击 → 无 hover,spec §3 Card 纪律)。
+const dict = t("zh");
+const paths = dict.paths;
+
+const metas = await listEntryMetas();
+
+/* 构建期守卫(仿 assertRecipesValid):步骤 slug 必须真实存在
+   (entry → src/content/entries;recipe → 已发布配方)+ 状态与 PATH_IDS 一致 */
+assertPathsValid(
+  metas,
+  [...PATH_IDS],
+  RECIPES.filter(isPublishedRecipe).map((r) => r.id),
+);
+
+const published = PATHS.filter(isPublishedPath);
+const drafts = PATHS.filter((p) => !isPublishedPath(p));
+---
+
+<Base locale="zh" title={paths.title} description={paths.intro} altUrl={pathsUrl("en")} activeNav="paths">
+  <div class="resources-page">
+    {/* 返回可供性:「← 首页」;Base.astro 全站脚本对 [data-back] 接管
+        (同源历史 history.back(),直链原生 <a> 兜底回首页) */}
+    <p class="page-back">
+      <a class="back-link" href={homeUrl("zh")} data-back>
+        <span class="back-arrow" aria-hidden="true">←</span>
+        {dict.list.backHome}
+      </a>
+    </p>
+    {/* 页头:与资源/趋势/配方页同一骨架(.list-head,--step-4 标题 + mono 计数;
+        无分类语境,::after 3px 短条取 :root 默认 --cat = --accent,spec §4.4-1 同法) */}
+    <header class="list-head">
+      <h1 class="list-title">{paths.title}</h1>
+      <p class="list-count">
+        <span class="list-count-num">{PATHS.length}</span> {paths.countLabel}
+      </p>
+    </header>
+    <p class="res-intro">{paths.intro}</p>
+
+    {/* 已发布路径卡:.entry-card 基类 hover 微交互(spec §3 Card);article 结构 +
+        标题「拉伸链接」(卡级可点,工艺同 .recipe-card-link);卡面 = 名称 /
+        目标人群 / 步骤数 chip / 进入路径 CTA,全部来自注册表 */}
+    <div class="entry-grid">
+      {
+        published.map((p, i) => (
+          <article class="entry-card path-card reveal" style={`--i: ${i};`}>
+            <a class="entry-name path-card-link" href={pathUrl("zh", p.id)}>
+              {p.nameZh}
+            </a>
+            <span class="entry-tagline path-audience">{p.audience.zh}</span>
+            <span class="recipe-chips">
+              <span class="chip">
+                <span class="list-count-num">{p.steps.length}</span> {paths.stepsCountSuffix}
+              </span>
+            </span>
+            <span class="recipe-cta">
+              {paths.entryCta}
+              <span class="recipe-cta-arrow" aria-hidden="true">
+                →
+              </span>
+            </span>
+          </article>
+        ))
+      }
+      {/* 撰写中占位卡:以注册表数据为准;不可点击 → 无 hover 态(复用趋势卡
+          基类 .trend-card = 非点击卡工艺 surface+border+radius-l,无 hover 变体);
+          徽标 + 名称 + 目标人群(占位也帮读者判断要不要等这条路径) */}
+      {
+        drafts.map((p, i) => (
+          <article class="trend-card path-draft reveal" style={`--i: ${published.length + i};`}>
+            <p class="recipe-draft-row">
+              <span class="recipe-draft-badge">{paths.draftBadge}</span>
+            </p>
+            <h3 class="trend-title">{p.nameZh}</h3>
+            <p class="trend-summary">{p.audience.zh}</p>
+          </article>
+        ))
+      }
+    </div>
+
+    {/* 页尾互链:回流「授人以渔」资源页 */}
+    <p class="home-res-link">
+      <a href={resourcesUrl("zh")}>{dict.resources.homeEntry}</a>
+    </p>
+  </div>
+</Base>

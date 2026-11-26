@@ -127,6 +127,25 @@ export const ui = {
       draftBadge: "撰写中",
       homeEntry: "设计配方 →",
     },
+    /** 学习路径层(/paths/ 与 /en/paths/):把条目与配方编排成有序学习路线;架构逐字对照 recipes 层 */
+    paths: {
+      navLabel: "学习路径",
+      title: "学习路径",
+      intro:
+        "把既有条目与配方编排成有序学习路线的路径层:每条路径写明目标人群、学完能做什么、按序引用哪些条目/配方(每步附「为什么现在学」),并以完成自测判据收尾(勾选进度保存在本浏览器)。以注册表数据为准(src/data/paths.ts),逐条填充。",
+      countLabel: "条路径",
+      entryCta: "进入路径 →",
+      audienceLabel: "目标人群",
+      stepsLabel: "路径步骤",
+      stepsCountSuffix: "步",
+      whyNowLabel: "为什么现在学",
+      checklistTitle: "完成自测",
+      checklistHint: "逐条勾选自测判据;进度保存在本浏览器(localStorage),不同步到服务器。",
+      checklistReset: "重置进度",
+      progressLabel: "已完成",
+      draftBadge: "撰写中",
+      homeEntry: "学习路径 →",
+    },
     /** 404 页(zh 单页;设计语言内,清单 missing-404-page) */
     notFound: {
       title: "页面未找到",
@@ -259,6 +278,25 @@ export const ui = {
       promptTitle: "Composite replication prompt",
       draftBadge: "In writing",
       homeEntry: "Design recipes →",
+    },
+    /** Learning paths layer (/paths/ and /en/paths/): ordered routes through entries and recipes; architecture mirrors the recipes layer */
+    paths: {
+      navLabel: "Learning paths",
+      title: "Learning paths",
+      intro:
+        "The paths layer: ordered learning routes through existing entries and recipes — each path states who it is for, what you can do when you finish, which entries/recipes it cites in order (each step with a \"why now\" note), and closes with a self-check list (progress is saved in your browser). Data-driven from the registry (src/data/paths.ts), filled in batch by batch.",
+      countLabel: "paths",
+      entryCta: "Open path →",
+      audienceLabel: "Who it's for",
+      stepsLabel: "Path steps",
+      stepsCountSuffix: "steps",
+      whyNowLabel: "Why now",
+      checklistTitle: "Self-check",
+      checklistHint: "Tick each criterion as you verify it; progress is saved in your browser (localStorage), never synced to a server.",
+      checklistReset: "Reset progress",
+      progressLabel: "Done",
+      draftBadge: "In writing",
+      homeEntry: "Learning paths →",
     },
     /** 404 page (zh-only page; kept in the site design language, checklist missing-404-page) */
     notFound: {

@@ -1,0 +1,97 @@
+---
+import Base from "@/layouts/Base.astro";
+import { PATHS, PATH_IDS, assertPathsValid, isPublishedPath } from "@/data/paths";
+import { RECIPES, isPublished as isPublishedRecipe } from "@/data/recipes";
+import { listEntryMetas } from "@/lib/metas";
+import { t } from "@/i18n/ui";
+import { homeUrl, pathUrl, pathsUrl, resourcesUrl } from "@/lib/urls";
+
+// Learning paths list page (en): the paths layer ordering entries and recipes into
+// routes; data comes from src/data/paths.ts (architecture mirrors the /recipes/ list
+// page). Draft placeholders render an "in writing" card (not clickable → no hover,
+// spec §3 Card discipline).
+const dict = t("en");
+const paths = dict.paths;
+
+const metas = await listEntryMetas();
+
+/* Build-time guard (mirrors assertRecipesValid): step slugs must exist
+   (entry → src/content/entries; recipe → published recipes) + status must agree with PATH_IDS */
+assertPathsValid(
+  metas,
+  [...PATH_IDS],
+  RECIPES.filter(isPublishedRecipe).map((r) => r.id),
+);
+
+const published = PATHS.filter(isPublishedPath);
+const drafts = PATHS.filter((p) => !isPublishedPath(p));
+---
+
+<Base locale="en" title={paths.title} description={paths.intro} altUrl={pathsUrl("zh")} activeNav="paths">
+  <div class="resources-page">
+    {/* Back affordance: "← Back home"; the Base.astro global script intercepts [data-back]
+        (history.back() when same-origin, plain <a href> fallback to home otherwise) */}
+    <p class="page-back">
+      <a class="back-link" href={homeUrl("en")} data-back>
+        <span class="back-arrow" aria-hidden="true">←</span>
+        {dict.list.backHome}
+      </a>
+    </p>
+    {/* Page head: same skeleton as resources/trends/recipes (.list-head, --step-4 title +
+        mono count; no category context, the 3px bar takes the :root default --cat = --accent,
+        spec §4.4-1) */}
+    <header class="list-head">
+      <h1 class="list-title">{paths.title}</h1>
+      <p class="list-count">
+        <span class="list-count-num">{PATHS.length}</span> {paths.countLabel}
+      </p>
+    </header>
+    <p class="res-intro">{paths.intro}</p>
+
+    {/* Published path cards: .entry-card base hover micro-interaction (spec §3 Card);
+        article + stretched-link title (card-level click, same craft as .recipe-card-link);
+        card face = name / audience / step-count chip / open-path CTA, all registry-driven */}
+    <div class="entry-grid">
+      {
+        published.map((p, i) => (
+          <article class="entry-card path-card reveal" style={`--i: ${i};`}>
+            <a class="entry-name path-card-link" href={pathUrl("en", p.id)}>
+              {p.name}
+            </a>
+            <span class="entry-tagline path-audience">{p.audience.en}</span>
+            <span class="recipe-chips">
+              <span class="chip">
+                <span class="list-count-num">{p.steps.length}</span> {paths.stepsCountSuffix}
+              </span>
+            </span>
+            <span class="recipe-cta">
+              {paths.entryCta}
+              <span class="recipe-cta-arrow" aria-hidden="true">
+                →
+              </span>
+            </span>
+          </article>
+        ))
+      }
+      {/* Draft placeholder cards: registry-driven; not clickable → no hover state
+          (reuses the trend-card base = non-clickable card craft surface+border+radius-l);
+          badge + name + audience (the placeholder still tells readers whether to wait) */}
+      {
+        drafts.map((p, i) => (
+          <article class="trend-card path-draft reveal" style={`--i: ${published.length + i};`}>
+            <p class="recipe-draft-row">
+              <span class="recipe-draft-badge">{paths.draftBadge}</span>
+            </p>
+            <h3 class="trend-title">{p.name}</h3>
+            <p class="trend-summary">{p.audience.en}</p>
+          </article>
+        ))
+      }
+    </div>
+
+    {/* Footer cross-link: back to the resources page */}
+    <p class="home-res-link">
+      <a href={resourcesUrl("en")}>{dict.resources.homeEntry}</a>
+    </p>
+  </div>
+</Base>

@@ -158,9 +158,13 @@ function collectTargets(rawLocs, baseDir) {
 
 // 条目页判定(不含分类/首页等聚合页):zh = 路径两级({分类}/{条目}),en = 三级(en/{分类}/{条目})。
 // 新增分类自动纳入,无需在此维护清单。
+// 路径层豁免(V8):/paths/(学习路径列表)与 /paths/{id}/(路径详情)不是条目页——
+// 详情页本体是「有序步骤 + 自测清单」视图,无「复制复刻 Prompt」按钮(与 recipes 详情页
+// 携带同款按钮的情形不同),若按两级/三级启发式套条目断言会误报;按普通页面(200 + 非空)巡检。
 function entryMarkerFor(rel) {
   const segs = rel.split("/").filter(Boolean);
   // zh 条目 = 两级且首段非 en;en 分类/资源/趋势页(en/{x}/ 两级)不是条目页
+  if (segs[0] === "paths" || (segs[0] === "en" && segs[1] === "paths")) return null;
   if (segs.length === 2 && segs[0] !== "en") return { lang: "zh", marker: MARKER_ZH };
   if (segs.length === 3 && segs[0] === "en") return { lang: "en", marker: MARKER_EN };
   return null;

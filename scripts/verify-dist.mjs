@@ -20,9 +20,10 @@ const EXPECTED = {
   styles: ["glassmorphism", "neumorphism", "claymorphism", "neo-brutalism", "minimalism", "cyberpunk", "bento-grid", "flat-design", "skeuomorphism", "memphis-design", "swiss-international", "editorial-magazine", "frutiger-aero", "y2k-retro-futurism", "holographic-chrome", "maximalism", "classic-brutalism", "spatial-ui", "soft-glow-design", "gel-candy-design"],
   // materials 12 条基础 + b21-materials2 批(材质与光影补全)4 条
   // + 新批(光感扩展)8 条(soft-glow-glass / clear-frost / mist-glass / gel-material /
-  // halo-glow-border / chromatic-edge / inner-glow-panel / breathing-glow),共 24 个
+  // halo-glow-border / chromatic-edge / inner-glow-panel / breathing-glow)
+  // + b30 批 4 条(glass-text / iridescent-glass / smoked-glass / paper-texture),共 28 个
   // (与 scripts/verify-entries.mjs 的 materials 同一清单)。
-  materials: ["backdrop-filter", "filter-functions", "liquid-glass", "swiftui-materials", "fluent-acrylic", "fluent-mica", "m3-state-layers", "aurora-gradient", "grain-gradient", "blend-modes", "theme-shadow", "glass-effect-api", "contact-shadows", "specular-highlight", "dimming-layer", "depth-of-field", "soft-glow-glass", "clear-frost", "mist-glass", "gel-material", "halo-glow-border", "chromatic-edge", "inner-glow-panel", "breathing-glow"],
+  materials: ["backdrop-filter", "filter-functions", "liquid-glass", "swiftui-materials", "fluent-acrylic", "fluent-mica", "m3-state-layers", "aurora-gradient", "grain-gradient", "blend-modes", "theme-shadow", "glass-effect-api", "contact-shadows", "specular-highlight", "dimming-layer", "depth-of-field", "soft-glow-glass", "clear-frost", "mist-glass", "gel-material", "halo-glow-border", "chromatic-edge", "inner-glow-panel", "breathing-glow", "glass-text", "iridescent-glass", "smoked-glass", "paper-texture"],
   // motion 第 8 批 8 个 + b14 批(动效补全)6 条 + b19 批(微交互补全·二)6 条
   // + 公式批(b25-math)spring-integrator / easing-math 2 条,共 33 个
   // (与 scripts/verify-entries.mjs 的 motion 同一清单);
@@ -212,6 +213,26 @@ for (const [cat, slugs] of Object.entries(EXPECTED)) {
       [asRenderedText(r?.name ?? id), "Copy replication prompt"],
       `en recipe ${id}`,
     );
+  }
+}
+
+// ── 路径页:列表页 ×2 + 路径详情页 ×2 ×N(清单 = out/paths-manifest.json)──
+// 列表页标记 = 页面标题 + 计数单位(i18n dict.paths,双语稳定文案);
+// 详情页 zh 标记 = nameZh、en = name(经 asRenderedText 转义后匹配,同条目/配方页规则)。
+{
+  let paths = [];
+  try {
+    paths = JSON.parse(readFileSync(join(root, "out", "paths-manifest.json"), "utf8"));
+    if (!Array.isArray(paths)) throw new Error("manifest is not an array");
+  } catch (e) {
+    contentFails.push(`paths manifest unreadable [out/paths-manifest.json]: ${e.message}`);
+  }
+  checkPage(join("paths", "index.html"), ["学习路径", "条路径"], "zh paths list");
+  checkPage(join("en", "paths", "index.html"), ["Learning paths", "paths"], "en paths list");
+  for (const p of paths) {
+    const id = p?.id ?? "?";
+    checkPage(join("paths", id, "index.html"), [asRenderedText(p?.nameZh ?? id)], `zh path ${id}`);
+    checkPage(join("en", "paths", id, "index.html"), [asRenderedText(p?.name ?? id)], `en path ${id}`);
   }
 }
 

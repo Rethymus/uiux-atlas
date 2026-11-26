@@ -1,0 +1,103 @@
+{
+  "name": "Glass Text",
+  "nameZh": "折射文字",
+  "aliases": ["折射文字", "玻璃文字", "文字透镜", "文字色散", "Glass Text Effect"],
+  "category": "materials",
+  "system": "community",
+  "star": 2,
+  "tagline": {
+    "zh": "文字级的透镜变形与边缘色散:SVG feDisplacementMap 位移滤镜天然适用于文本,把玻璃色散边从容器缩到字形上——字形边缘出现轻微扭曲与红蓝错位,像隔着一块小透镜看字。",
+    "en": "Lens distortion and edge dispersion at the glyph level: the SVG feDisplacementMap filter applies naturally to text, shrinking the container-level chromatic edge down onto letterforms — slight warping and red/blue misalignment at glyph edges, as if reading through a small lens."
+  },
+  "origin": {
+    "zh": "容器级透镜与色散在社区仓库已核验:hyalite(SDF 位移贴图 + per-channel 色散,README 全文核验【S】)与 rdev/liquid-glass-react(aberrationIntensity 默认 2,README 核验【S】);feDisplacementMap 位移公式 P'(x,y) ← P(x + scale·(XC−0.5),…) 与 in/in2/scale/xChannelSelector/yChannelSelector 属性(MDN 全文核验【S】)。文字级实现为工程推演 [R]:调研 17 §12.5 明确记载「hyalite/rdev 均为容器级,文字级实现为工程推演,未核验先例」,本条配方全部按 [R] 对待;路线 A 配方构件(feTurbulence baseFrequency 0.008 / numOctaves 1 / seed 7 / scale 4、per-channel 偏移)取自 §6.3 路线 A 已记载值。",
+    "en": "Container-level lensing and dispersion are community-verified: hyalite (SDF displacement map + per-channel dispersion, README verified in full [S]) and rdev/liquid-glass-react (aberrationIntensity default 2, README verified [S]); feDisplacementMap's displacement formula P'(x,y) ← P(x + scale·(XC−0.5),…) and its in/in2/scale/xChannelSelector/yChannelSelector attributes (MDN verified in full [S]). The text-level implementation is engineering extrapolation [R]: research 17 §12.5 explicitly notes \"hyalite/rdev are container-level; the text-level implementation is engineering extrapolation with no verified precedent\" — every recipe value here is treated as [R]; route A's building blocks (feTurbulence baseFrequency 0.008 / numOctaves 1 / seed 7 / scale 4, per-channel offsets) come from §6.3 route A's documented values."
+  },
+  "params": [
+    {
+      "type": "number",
+      "name": "dispersion",
+      "unit": "px",
+      "min": 0,
+      "max": 6,
+      "step": 0.5,
+      "default": 2,
+      "cssVar": "--gt-shift",
+      "effect": {
+        "zh": "色散位移量(路线 B 双层文字副本的 ±translateX)。默认 2px 参考 rdev 的 aberrationIntensity: 2(README 核验【S】);chromatic-edge 路线 B 配方用 1.5px。0 = 关闭色散,字形回到清晰版。文字笔画细,位移超过 3px 会直接吃掉笔画。",
+        "en": "Dispersion offset (route B twin text copies' ±translateX). Default 2px references rdev's aberrationIntensity: 2 (README verified [S]); the chromatic-edge route-B recipe uses 1.5px. 0 = dispersion off, glyphs return to the clean version. Text strokes are thin — past 3px the offset starts eating the strokes."
+      }
+    },
+    {
+      "type": "number",
+      "name": "lensScale",
+      "unit": "",
+      "min": 0,
+      "max": 16,
+      "step": 1,
+      "default": 4,
+      "effect": {
+        "zh": "路线 A 的 feDisplacementMap scale(位移幅度)。默认 4 为调研 17 §6.3 路线 A 配方记载值;MDN 示例 50 为强扭曲,玻璃/文字档建议 2–6(MDN 页核验【S】)。JS 型参数:demo 订阅后 setAttribute 改写 SVG 属性(滤镜 primitive 属性不接受 CSS 变量,工程约束),仅路线 A 消费。",
+        "en": "Route A's feDisplacementMap scale (displacement magnitude). Default 4 is the documented value of research 17 §6.3's route-A recipe; MDN's example uses 50 for strong distortion, glass/text ranges suggest 2–6 (MDN page verified [S]). JS-type param: the demo subscribes and rewrites the SVG attribute via setAttribute (filter primitive attributes do not accept CSS variables, an engineering constraint); consumed by route A only."
+      }
+    },
+    {
+      "type": "number",
+      "name": "hueAngle",
+      "unit": "deg",
+      "min": 0,
+      "max": 60,
+      "step": 1,
+      "default": 28,
+      "cssVar": "--gt-hue",
+      "effect": {
+        "zh": "路线 B 双层副本的 hue-rotate ±角度(配方 ±28deg,调研 17 §6.3)——用「两层字形同色相错开」近似「红蓝折射率差」。saturate(3) 加持让偏色可读(配方记载值)。",
+        "en": "Route B twin copies' hue-rotate ± angle (recipe ±28deg, research 17 §6.3) — approximating the red/blue refraction mismatch by splitting one glyph color into two hues. saturate(3) makes the split readable (documented recipe value)."
+      }
+    }
+  ],
+  "browserSupport": {
+    "note": {
+      "zh": "feDisplacementMap 本身 2015-07 起全浏览器(MDN 核验【S】)。路线 A 经元素级 filter: url(#svg) 挂到文字——该路线的逐浏览器矩阵调研未核验,如实标注(调研 17 §6.4 只核验了 backdrop-filter: url() 的 Chromium-only 矩阵与「CSS.supports 会撒谎」【S】,元素级 filter 不能援引该结论,也不能用 CSS.supports 判断);路线 B(双层文字副本 + hue-rotate + screen 混合)为纯 CSS 基线能力,全浏览器。",
+      "en": "feDisplacementMap itself is universal since 2015-07 (MDN verified [S]). Route A hangs the filter on text via element-level filter: url(#svg) — that route's per-browser matrix was NOT verified in the research, stated honestly (research 17 §6.4 only verified the backdrop-filter: url() Chromium-only matrix and that \"CSS.supports lies\" [S]; element-level filter cannot cite that conclusion, nor be gated on CSS.supports). Route B (twin copies + hue-rotate + screen blend) is baseline CSS, all browsers."
+    }
+  },
+  "fallback": {
+    "zh": "路线 B 即回退:双层 attr() 文字副本 + hue-rotate + screen 混合,不依赖 SVG 滤镜;路线 A 失效时表现为无位移的清晰文字(滤镜被静默丢弃),信息无损——文字本体始终是真实 DOM 文本,滤镜与副本层只是装饰,装饰消失不改变内容。",
+    "en": "Route B is the fallback: twin attr() text copies + hue-rotate + screen blend, no SVG filter involved; when route A fails it degrades to clean undisplaced text (the filter is silently dropped) with zero information loss — the text body is always real DOM text, and the filter/copy layers are pure decoration whose absence never changes content."
+  },
+  "scenarios": {
+    "use": [
+      { "zh": "品牌标语 / hero 大字号标题:字形面积大,色散读得出来且不伤小字辨识", "en": "Brand taglines / large hero headlines: big glyph area makes dispersion legible without hurting small-text recognition" },
+      { "zh": "玻璃主题站点与 liquid-glass 面板的配套字形点睛(容器级透镜的文字对应物)", "en": "Glass-themed sites: the typographic companion to liquid-glass panels (the text-level counterpart of container lensing)" },
+      { "zh": "科技 / 光学主题的海报、封面与 404 页的整句标语", "en": "Tech / optics themed posters, covers, and full-sentence taglines on 404 pages" }
+    ],
+    "avoid": [
+      { "zh": "正文与小号文字:位移直接吃掉笔画,可读性崩坏(笔画越细越不可位移)", "en": "Body copy and small text: displacement eats strokes outright — the thinner the stroke, the less it tolerates offset" },
+      { "zh": "用 CSS.supports 检测启用路线 A:检测会撒谎(调研 17 §6.4【S】),必须接受静默降级", "en": "Gating route A on CSS.supports: the check lies (research 17 §6.4 [S]) — accept the silent downgrade instead" },
+      { "zh": "笔画密集的表意文字长句(汉字/假名长文):逐字位移叠加后整行发虚", "en": "Long strokes-dense CJK passages: per-glyph displacement stacks up and blurs the whole line" }
+    ]
+  },
+  "a11y": {
+    "zh": "文字本体必须是真实 DOM 文本(可选中、可朗读、可缩放),滤镜与副本层纯装饰:副本经 ::before/::after content 或 aria-hidden,均不进入无障碍树,pointer-events: none;正文对比度按未加滤镜版本核对 4.5:1(WCAG 2.1 SC 1.4.3);本材质无自主动画,prefers-reduced-motion 仅取消入场。",
+    "en": "The text body must be real DOM text (selectable, readable by AT, zoomable); the filter and copy layers are pure decoration: copies live in ::before/::after content or aria-hidden nodes, never enter the accessibility tree, and get pointer-events: none; check body contrast at 4.5:1 against the un-filtered version (WCAG 2.1 SC 1.4.3); the material has no autonomous animation — prefers-reduced-motion only cancels the entrance."
+  },
+  "sources": [
+    "https://developer.mozilla.org/en-US/docs/Web/SVG/Element/feDisplacementMap",
+    "https://github.com/VII-Cae/hyalite--liquid-glass",
+    "https://github.com/rdev/liquid-glass-react"
+  ],
+  "promptTemplate": {
+    "goal": {
+      "zh": "复刻一块折射文字标题:大字形经 SVG feDisplacementMap 位移滤镜呈现透镜变形与边缘色散(feTurbulence 位移贴图 + scale 4);全浏览器环境回退为双层文字副本 + hue-rotate ±28° + saturate(3) + screen 混合的假色散,translateX ±2px。",
+      "en": "Recreate a refracted-text headline: large glyphs pass through an SVG feDisplacementMap filter (feTurbulence displacement map + scale 4) for lens distortion and edge dispersion; all-browser fallback is faux dispersion via twin text copies + hue-rotate ±28° + saturate(3) + screen blending, translateX ±2px."
+    },
+    "acceptance": [
+      { "zh": "dispersion/lensScale/hueAngle 严格使用快照值:前两者经 --gt-shift/--gt-hue 注入,lensScale 由 demo 改写 SVG scale 属性", "en": "dispersion / lensScale / hueAngle use the exact snapshot values: the first and third injected via --gt-shift/--gt-hue, lensScale rewritten into the SVG scale attribute by the demo" },
+      { "zh": "路线 B 双层:content: attr(data-text) + translateX(±shift) + hue-rotate(±angle) saturate(3) + mix-blend-mode: screen", "en": "Route B twins: content: attr(data-text) + translateX(±shift) + hue-rotate(±angle) saturate(3) + mix-blend-mode: screen" },
+      { "zh": "路线 A 仅作增强:失效时静默降级为清晰文字,不用 CSS.supports 判断", "en": "Route A is enhancement only: silent downgrade to clean text on failure, never gated on CSS.supports" },
+      { "zh": "文字保持真实 DOM 文本,装饰副本 aria 不可见且 pointer-events: none", "en": "Text stays real DOM text; decorative copies are aria-invisible with pointer-events: none" },
+      { "zh": "色散是独立参数可归零:0 = 字形回到清晰版", "en": "Dispersion is an independent parameter that can be zeroed: 0 = glyphs return to the clean version" }
+    ]
+  }
+}

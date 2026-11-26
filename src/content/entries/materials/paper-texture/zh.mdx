@@ -1,0 +1,88 @@
+## 结构与 DOM
+
+纸纹材质是**噪点 + 网格 + riso 套色错位**的哑光复合肌理(调研 17 §12.4;旁证为 Codrops 2026-10-28 文章存在性核验,配方数值为本站工程值/社区常见值)。三层装饰叠在实底纸色上:
+
+```html
+<div class="poster">                    <!-- 实底纸色,信息都在这一层 -->
+  <h2 class="plate" data-text="纸纹 PAPER">纸纹 PAPER</h2>   <!-- 双色版标题 -->
+  <p>正文铺在纯色区,不压纹理。</p>
+  <div class="shapes" aria-hidden="true">…几何油墨形…</div>
+</div>
+```
+
+关键点:
+
+- **信息只在实底层**:纸色基底、标题本体、正文都是正常文档流;噪点层(`::after` 平铺 feTurbulence data-URI)、网格线、错印副本三层全部纯装饰(`pointer-events: none`);
+- **错印 = 双色版副本**:标题用 `::before`/`::after`(`content: attr(data-text)`)各印一版彩色油墨,`mix-blend-mode: multiply` 叠印 + `translate ±misalign` 错位——孔版印刷的套准偏差;注意与玻璃色散边的分野:色散是光学事件(`screen` 提亮),错印是油墨叠印(`multiply` 压暗);
+- **噪点配方沿用已核验值**:fractalNoise + baseFrequency 0.65 + numOctaves 3(CSS-Tricks,调研 06§四15 一手抓取,本站 grain-gradient 条目同源),作为 data-URI 背景平铺,opacity 由 `--pt-grain` 驱动;
+- 17 号调研只核验了同族的 feDisplacementMap(§6.2);feTurbulence 的使用是基线能力,如实标注。
+
+## 样式与参数
+
+三个参数经 `--pt-*` 变量注入(0.16 为已核验值;2px/15% 为社区常见值,未证实):
+
+```css
+.poster {
+  position: relative;
+  border-radius: 12px;
+  background: #f5f1e8;                 /* 暖纸底(工程值 [R]) */
+  color: #26221c;                      /* 深墨色正文,全对比 */
+  overflow: hidden;
+}
+/* 网格线:双向 1px 细线,24px 间距,alpha 由 --pt-grid 驱动 [R] */
+.poster::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background:
+    repeating-linear-gradient(0deg,
+      rgb(38 34 28 / calc(var(--pt-grid) / 100)) 0 1px, transparent 1px 24px),
+    repeating-linear-gradient(90deg,
+      rgb(38 34 28 / calc(var(--pt-grid) / 100)) 0 1px, transparent 1px 24px);
+}
+/* 噪点层:feTurbulence data-URI 平铺(CSS-Tricks 配方 0.65/3,调研 06 已核验) */
+.poster::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  opacity: var(--pt-grain);
+}
+/* 错印副本:双色油墨 multiply 叠印 + ±misalign 错位 [R] */
+.plate { position: relative; }
+.plate::before, .plate::after {
+  content: attr(data-text);
+  position: absolute; inset: 0;
+  mix-blend-mode: multiply;
+  opacity: 0.8;
+  pointer-events: none;
+}
+.plate::before { color: rgb(232 62 118); transform: translate(var(--pt-misalign), calc(var(--pt-misalign) * -0.5)); }
+.plate::after  { color: rgb(38 92 255);  transform: translate(calc(var(--pt-misalign) * -1), calc(var(--pt-misalign) * 0.5)); }
+```
+
+数值出处:
+
+- 噪点 baseFrequency 0.65 / numOctaves 3、层 opacity 默认 0.16:CSS-Tricks《Grainy Gradients》与 CodeFronts 轻量变体(调研 06§四15 一手抓取,grain-gradient 条目已核验沿用);
+- 错位默认 2px(社区常见 1–3px,未证实)、油墨色(品红 rgb(232 62 118)/蓝 rgb(38 92 255),riso 荧光粉/蓝的常见方向)、multiply opacity 0.8、网格 24px 间距与 15% alpha、暖纸底 #f5f1e8:全部为本站工程值 [R](调研未记载数值,如实标注)。
+
+## 动效与交互
+
+纸纹是**静态材质**,动效只允许「换一次状态」:
+
+- 「重印」类交互(切换套准/错位方向)是离散开关:错位副本 transform 0.25s 过渡一次到位;`prefers-reduced-motion` 时取消过渡、直接切换;
+- 入场淡入 + 6px 上移;`prefers-reduced-motion` 时取消;
+- **不要让噪点/网格流动**:连续动画的颗粒会读作「信号干扰」而非纸张;噪点是印刷品的静默质感;
+- 纹理参数调整即时生效即可,不做参数过渡(与烟熏玻璃同判:参数是配方轴,不是状态)。
+
+## 真实产品案例
+
+- **按 §12.4 如实处理**:本条唯一调研锚点是**旁证**——Codrops《Paper, Curated: The Tutorials, Tips, Tools…》2026-10-28(https://tympanus.net/codrops/2026/10/28/paper-design-tutorials-tips-tools/ ,搜索结果核验),它证明的是 HTML+CSS 设计工具 Paper 在 2026 年的生态热度,而非某张具体纸纹页面的实现;
+- 噪点配方的已核验出处:CSS-Tricks《Grainy Gradients》(调研 06§四15 一手抓取),本站 grain-gradient 条目即其条目化;
+- riso 风格的逐站点例**未核验**:调研未定位具体站点页,如实标注,本条目不引用。
+
+## 参数敏感度
+
+| 参数 | 调大会… | 调小会… |
+| --- | --- | --- |
+| `grain` | >0.3 纸面开始「起砂」,压过字重轻的标题;0.35+ 接近砂纸 | 趋向哑光平色;0 = 无噪点,失去印刷品的颗粒记忆(社区常见 0.2–0.35,未证实) |
+| `misalign` | >3px 错印变成「印坏了」;>4.5px 双版分离可辨,读作重影故障 | 趋向套准;0 = 完全套准,油墨重叠成单色深版(社区常见 1–3px,未证实) |
+| `grid` | >25% 网格压过内容,坐标纸变「表格」;深底上亮网格易摩尔 | 趋向素纸;0 = 无网格,失去制图纸语言(工程观感值,未证实) |
+
+经验区间:grain 0.14–0.24、misalign 1.5–3px、grid 10–20%;三层装饰可独立归零,信息层永不受损。与 grain-gradient 条目互参:噪点配方的母条目(baseFrequency/numOctaves 语义);与 blend-modes 条目互参:multiply(油墨叠印)与 screen(光学提亮)的分野;与 soft-glow-glass 条目互参:材质光谱的哑光端对照(§0 时代背景);与 chromatic-edge 条目互参:同为「双副本错位」,光学事件与油墨事件两种成因。

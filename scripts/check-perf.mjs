@@ -12,8 +12,9 @@
 //   首页 2/2、分类页 20/20 页均 2、条目页 372/372 页均 4(资源/趋势/404 为 1,不在本门禁样页内)。
 //   上限取实测值本身(回归门禁从严):新增岛屿必须是有意决策,须同步上调本表并留注释。
 // · 照片 img = src 以 "/photos/" 开头的 <img>(站点全部照片资产 public/photos/glass-*.jpg);
-//   断言全部含 loading="lazy"(本轮实测:修复前 2 张均无 lazy,修复后 12 张全部 lazy,
-//   其中 dist 静态 HTML 可见者为首页 hero 直出的 glassmorphism demo 背景照 ×2)。
+//   加载策略断言(hg-02/SJ-07 同步):loading="lazy"(装饰/离屏照)或
+//   loading="eager" + fetchpriority="high"(首屏 demo 底材照——glassmorphism hero
+//   / soft-glow-glass 底材是演示核心内容,非懒加载收益项)二者其一。
 // · 关键字体 CSS 在 head = head 内存在 rel="stylesheet" 且 href 为 /_astro/*.css 的链接,
 //   其目标文件磁盘实读含 @font-face(Inter Variable / Noto Sans SC 全部声明都在该打包 CSS);
 //   另断言 head 内 rel="preload" as="font" 的 LCP 字体预载链接在位(scripts/integration-font-preload.mjs
@@ -93,14 +94,19 @@ for (const { label, rel, baselineBytes, islandCap } of PAGES) {
       : `${photoSrcs.length - photoOffBase.length}/${photoSrcs.length} 张以 ${BASE_SLASH}photos/ 开头`,
   );
   const lazyImgs = photoImgs.filter((tag) => /loading="lazy"/.test(tag));
-  const missingLazy = photoImgs.length - lazyImgs.length;
+  // hg-02/SJ-07(视觉评审 r4/V7):demo 底材照是演示核心内容,合法态放宽为二选一——
+  // loading="lazy"(装饰/离屏照)或 loading="eager" 且 fetchpriority="high"(首屏
+  // demo 底材,玻璃效果须有底可衬)。裸 eager(无高优先级)不通过,防随手去 lazy。
+  const eagerPriorityImgs = photoImgs.filter((tag) => /loading="eager"/i.test(tag) && /fetchpriority="high"/i.test(tag));
+  const missingStrategy = photoImgs.length - lazyImgs.length - eagerPriorityImgs.length;
   check(
     label,
-    "照片 img loading=lazy",
-    missingLazy === 0,
+    "照片 img 加载策略(lazy 或 eager+fetchpriority=high)",
+    missingStrategy === 0,
     photoImgs.length === 0
       ? "0 张照片 img(本页静态 HTML 无照片,断言按全部满足通过)"
-      : `${lazyImgs.length}/${photoImgs.length} 张含 loading="lazy"` + (missingLazy > 0 ? ",缺失 " + missingLazy + " 张" : ""),
+      : `${lazyImgs.length} 张 lazy / ${eagerPriorityImgs.length} 张 eager+high,共 ${photoImgs.length} 张` +
+          (missingStrategy > 0 ? ",无策略 " + missingStrategy + " 张" : ""),
   );
 
   // ④ 关键字体 CSS 在 head:head 内 <base>/_astro/*.css 样式表,目标文件含 @font-face

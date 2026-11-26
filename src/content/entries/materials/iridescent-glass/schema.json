@@ -1,0 +1,103 @@
+{
+  "name": "Iridescent Glass",
+  "nameZh": "极光玻璃",
+  "aliases": ["极光玻璃", "虹彩玻璃", "薄膜干涉玻璃", "油膜玻璃", "Iridescent Glass", "Oil-slick Glass"],
+  "category": "materials",
+  "system": "community",
+  "star": 2,
+  "tagline": {
+    "zh": "hue 随相位漂移的薄膜干涉质感玻璃:同一 conic 渐变的双实例(锐利层做环、模糊层做光)+ 向内渗光,色相沿环缓慢流转,像肥皂膜/油膜上的结构色。与既有 aurora-gradient(背景层渐变)不同,这是面板材质。",
+    "en": "Glass with a thin-film interference feel whose hue drifts with phase: twin instances of one conic gradient (a sharp layer draws the ring, a blurred one draws the glow) plus inner light bleed — the hue slowly rotates around the ring like structural color on a soap film. Unlike the existing aurora-gradient (a background gradient), this is a panel material."
+  },
+  "origin": {
+    "zh": "工程综合 [R]:调研 17 §12.2 记载「极光玻璃 iridescent glass:hue 随视角/时间漂移的薄膜干涉质感(§5 conic 环 + §1 渗光的组合推广);配方为工程推演,未见权威综述核验」。已核验构件【S】:MDN conic-gradient(from/at 语法、角度色标、插值,§5.2 全文核验)、MDN @property(Baseline 2024-07,注册后自定义属性可参与动画,§5.2 全文核验)、box-shadow 多层叠序(§1.3/§7.2 MDN 核验)。配方母体:§5.3 halo 配方(@property --spin <angle>、conic 三色首尾同色、双 mask 挖空、spin 6s、reduce 静止 90deg)与 §1.3 soft-glow 配方(--glow-hue 初值 32、内渗光 inset 0 0 18px 2px alpha 30%)。「iridescent glass」作为独立材质名未见权威定义(未证实)。",
+    "en": "Engineering synthesis [R]: research 17 §12.2 records \"iridescent glass: thin-film interference with hue drifting by viewing angle/time (a generalized combination of §5's conic ring + §1's light bleed); the recipe is engineering extrapolation, no authoritative review verified.\" Verified building blocks [S]: MDN conic-gradient (from/at syntax, angle color stops, interpolation, §5.2 verified in full), MDN @property (Baseline 2024-07; registered custom properties participate in animation, §5.2 verified in full), multi-layer box-shadow order (§1.3/§7.2, MDN verified). Recipe parents: §5.3's halo recipe (@property --spin <angle>, conic three stops closed end-to-end, double-mask knock-out, spin 6s, reduce static at 90deg) and §1.3's soft-glow recipe (--glow-hue initial 32, inner bleed inset 0 0 18px 2px at alpha 30%). \"Iridescent glass\" as a standalone material name has no authoritative definition (unverified)."
+  },
+  "params": [
+    {
+      "type": "dimension",
+      "name": "drift",
+      "unit": "s",
+      "min": 0,
+      "max": 12,
+      "step": 0.5,
+      "default": 6,
+      "cssVar": "--ig-period",
+      "effect": {
+        "zh": "色相环旋转周期(--ig-spin 从 0deg 转到 360deg 一圈的时间)。默认 6s 为 §5.3 halo 配方记载值(「animation: spin 6s linear infinite」);0 = 停止漂移,静止在 90deg 相位(与 reduce 分支同相)。其余周期档位为演示范围,调研未记载,按工程值对待。",
+        "en": "Hue-ring rotation period (time for --ig-spin to travel 0deg → 360deg). Default 6s is §5.3's documented halo recipe value (\"animation: spin 6s linear infinite\"); 0 = drift stopped, frozen at the 90deg phase (same as the reduce branch). Other period values are demo range only — not recorded in the research, treated as engineering values."
+      }
+    },
+    {
+      "type": "number",
+      "name": "hue",
+      "unit": "",
+      "min": 0,
+      "max": 360,
+      "step": 1,
+      "default": 32,
+      "cssVar": "--ig-hue",
+      "effect": {
+        "zh": "薄膜色相基准角(无单位数值,deg 由消费方 hsl() 隐含;cssVar 以纯数字注入以便 hsl(calc(基準±偏移)) 运算),环上三色色标由它派生(基准 / +90° / +200°,首尾同色闭合,派生规则为本站工程推演 [R])。默认 32° 兼顾两处已核验锚点:§1.3 --glow-hue 初值 32;§5.3 首色标 rgb(255 176 32) 的实测色相 ≈34°(工程换算)。halo 配方的固定三色(32/255 86 168/86 128 255)即本参数默认档的近似形态。",
+        "en": "Base hue of the film; the ring's three color stops derive from it (base / +90° / +200°, closed end-to-end — the derivation rule is this site's engineering inference [R]). Default 32° honors two verified anchors: §1.3's --glow-hue initial value of 32, and the measured hue of §5.3's first stop rgb(255 176 32) ≈34° (engineering conversion). Halo's fixed three stops (32 / rgb(255 86 168) / rgb(86 128 255)) are essentially this parameter's default state."
+      }
+    },
+    {
+      "type": "number",
+      "name": "bleed",
+      "unit": "%",
+      "min": 0,
+      "max": 40,
+      "step": 5,
+      "default": 30,
+      "cssVar": "--ig-bleed",
+      "effect": {
+        "zh": "向内渗光强度(inset 泛光层 alpha,§1.3 ② 层「inset 0 0 18px 2px,渗光色 30%」)。默认 30% 为配方记载值;§1.3 数值域 .22–.32,上限 40% 之外即进入「洗白」警戒(bloom alpha 超 .45 洗白,§1.3 警告,渗光同理保守对待)。0 = 关闭渗光,只剩虹彩环。",
+        "en": "Inner light-bleed strength (inset glow layer alpha, §1.3 layer ② \"inset 0 0 18px 2px, glow at 30%\"). Default 30% is the documented recipe value; §1.3's working range is .22–.32, and past the 40% cap you enter wash-out territory (bloom alpha past .45 washes the panel out, §1.3's warning — treat bleed conservatively the same way). 0 = bleed off, leaving only the iridescent ring."
+      }
+    }
+  ],
+  "browserSupport": {
+    "note": {
+      "zh": "conic-gradient 全基线(§5.4);@property 注册角度为 Baseline 2024-07(2024-07 起)——旧浏览器环静止但显示正常(initial-value 兜底,§5.4【S】);mask-composite: exclude + -webkit-mask-composite: xor 双写覆盖 Chromium/Safari/Firefox(§5.4);backdrop-filter Baseline 2024-09(§1.4);色标用 hsl(calc(…)) 派生为基线能力。",
+      "en": "conic-gradient is baseline everywhere (§5.4); @property angle registration is Baseline 2024-07 (since 2024-07) — older browsers show a static but correct ring (initial-value fallback, §5.4 [S]); mask-composite: exclude + -webkit-mask-composite: xor dual declarations cover Chromium/Safari/Firefox (§5.4); backdrop-filter is Baseline 2024-09 (§1.4); deriving stops via hsl(calc(…)) is baseline capability."
+    }
+  },
+  "fallback": {
+    "zh": "无 @property 时旋转停止,静态虹彩环正常显示(initial-value 兜底,§5.4);不支持 backdrop-filter 时提高填充不透明度到 .7+ 保住可读性(§1.4);prefers-reduced-motion: reduce 时 --ig-spin 静止在 90deg(§5.3 reduce 分支原样沿用),静态结构色保留;drift 归零同样静止在 90deg。",
+    "en": "Without @property the rotation stops and the static iridescent ring renders correctly (initial-value fallback, §5.4); without backdrop-filter, raise the fill opacity to .7+ to preserve readability (§1.4); under prefers-reduced-motion: reduce, --ig-spin freezes at 90deg (§5.3's reduce branch carried over verbatim) and the static structural color stays; drift = 0 also freezes at 90deg."
+  },
+  "scenarios": {
+    "use": [
+      { "zh": "暗场品牌 hero、演出/音乐界面的氛围强调卡(结构色是暗场语言)", "en": "Dark-field brand heroes and music/event accent cards (structural color is a dark-field language)" },
+      { "zh": "「柔光玻璃时代」光谱的高端档:比 soft-glow 更彩、比 halo 更柔的面板点睛", "en": "The high end of the soft-glass spectrum: more colorful than soft-glow, softer than halo — a panel accent" },
+      { "zh": "状态徽章与荣誉卡等小面积「奖牌感」场景", "en": "Small-badge \"medal\" moments: status badges, achievement cards" }
+    ],
+    "avoid": [
+      { "zh": "内容层大面积使用——玻璃是导航层特权,超三层层级感先死(§11.10)", "en": "Large content-layer surfaces — glass is a navigation-layer privilege; past three layers hierarchy dies (§11.10)" },
+      { "zh": "承载文字正文的表面:虹彩色相流转会持续改变局部背景,正文对比度不可控", "en": "Surfaces carrying body text: the drifting hue keeps shifting the local backdrop, so text contrast is uncontrolled" },
+      { "zh": "浅色主题大面积使用:结构色依赖暗底衬托,浅底上退成杂色", "en": "Large use in light themes: structural color needs a dark field — on pale grounds it reads as noise" }
+    ]
+  },
+  "a11y": {
+    "zh": "虹彩与渗光均为纯装饰:不承载任何信息,环/光层 pointer-events: none 且不进入无障碍树;色相漂移只动渐变角度(--ig-spin),不位移不缩放任何元素(前庭安全,§8.2 MDN 核验);prefers-reduced-motion: reduce 时静止于 90deg 相位并保留静态结构色(§5.3);面板上的正文按透出的最亮/最暗背景核对 4.5:1。",
+    "en": "Iridescence and bleed are pure decoration: they carry no information; ring/glow layers get pointer-events: none and stay out of the accessibility tree; hue drift animates only the gradient angle (--ig-spin) — no element translation or scaling (vestibular safety, §8.2 MDN verified); under prefers-reduced-motion: reduce the phase freezes at 90deg and static structural color remains (§5.3); check body text at 4.5:1 against the brightest/darkest transmitted backdrop."
+  },
+  "sources": [
+    "https://developer.mozilla.org/en-US/docs/Web/CSS/gradient/conic-gradient",
+    "https://developer.mozilla.org/en-US/docs/Web/CSS/@property"
+  ],
+  "promptTemplate": {
+    "goal": {
+      "zh": "复刻一块极光玻璃面板:玻璃本体上由同一 conic 渐变的双实例呈现虹彩——锐利层(双 mask 挖空 1.5px 环)做线,模糊外溢层(blur 10px、外扩 3px)做光;色相由 --ig-hue 派生三色首尾闭合,经 @property 注册的角度以 6s 一圈缓慢流转;面板内部叠加向内渗光(inset 0 0 18px 2px,30%)。",
+      "en": "Recreate an iridescent-glass panel: twin instances of one conic gradient over a glass body — a sharp layer (double-mask knock-out, 1.5px ring) draws the line, a blurred spill layer (blur 10px, outset 3px) draws the glow; three hue-derived stops closed end-to-end rotate slowly via a @property-registered angle at 6s per turn; inside, an inner bleed (inset 0 0 18px 2px, 30%)."
+    },
+    "acceptance": [
+      { "zh": "drift/hue/bleed 严格使用快照值,经 --ig-period/--ig-hue/--ig-bleed 注入", "en": "drift / hue / bleed use the exact snapshot values injected via --ig-period/--ig-hue/--ig-bleed" },
+      { "zh": "环 = 双 mask(exclude/xor 双写)挖空;光 = 同源渐变模糊孪生层;两层 pointer-events: none", "en": "Ring = double-mask knock-out (exclude/xor dual declarations); glow = blurred twin of the same gradient; both layers pointer-events: none" },
+      { "zh": "旋转依赖 @property 注册的 <angle> 自定义属性;reduce 时静止 90deg 保留静态色", "en": "Rotation relies on a @property-registered <angle> custom property; under reduce it freezes at 90deg with static color retained" },
+      { "zh": "色标由 hue 派生(hsl(calc(基準±偏移)))并首尾同色闭合", "en": "Stops derive from hue via hsl(calc(base ± offset)) and close end-to-end with the same color" },
+      { "zh": "drift=0 与 reduce 同为 90deg 静态相,不产生 0 周期抖动", "en": "drift=0 and reduce both yield the static 90deg phase — no zero-period flicker" }
+    ]
+  }
+}
