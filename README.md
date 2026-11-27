@@ -210,7 +210,7 @@ pnpm run check:live             # 门禁:全量巡检线上可达性,sitemap 驱
 
 ## ⚠️ 已知局限
 
-如实标注,与全部评审/开发报告口径一致:**报告已全部入库于本仓库 `out/`**(build / redesign / round2–18 共 19 份;round7 为 README 信任契约同步、round8 为 V3 材质层/微交互/风格域落地报告、round9 为全量补全(97 → 142)落地报告、round10 为全量扩编(142 → 185)+ 参数面板 v2.6 升级报告、round11 为四件打磨(返回与分页 / 调色盘 / Ctrl+K 命令面板 / OG·404·复制钮)报告、round12 为双审计(perf/a11y)修复与九项门禁落锁报告、round13 为 V4 布局优化(视觉批判三路)与公式算法域 8 条报告、round14 为 V5 上线巡检门禁(check:live)与键盘前后条导航报告、round15 为 V6 AI 界面子分组/设计配方层/视觉回归门禁报告、round16 为 V7 前沿材质域(materials 光感扩展 8 条 + styles 质感扩展 2 条)报告、round17 为 V8 学习路径层(`/paths/` 6 条)+ 前沿材质二批(materials 24 → 28)报告、round18 为 V9 关系图谱与下一步推荐(`src/data/relations.ts` 数据层 + `/graph/` 知识图谱页 ×2 + 条目页「下一步学什么」推荐面板,条目计数不变)报告,均未推翻既有口径)。以下条目经 round4–12 复核仍逐条成立(round6 标注的 spec SSOT 缺口已由 design-spec v2.4 关闭);公式与算法域 8 条(2026-11-24 落地)、V6 批(AI 界面子分组 6 条 + 设计配方层 8 份 + `check:visual` 视觉回归门禁)、V7 批(前沿材质域 10 条,2026-11-26 落地)、V8 批(学习路径层 `/paths/` 6 条 + 前沿材质二批 materials 4 条,2026-11-26 落地)与 V9 批(关系图谱与下一步推荐,2026-11-27 落地)为最新批次,其规模与门禁以本 README 实跑数字为准:
+如实标注,与全部评审/开发报告口径一致:**报告已全部入库于本仓库 `out/`**(build / redesign / round2–19 共 20 份;round7 为 README 信任契约同步、round8 为 V3 材质层/微交互/风格域落地报告、round9 为全量补全(97 → 142)落地报告、round10 为全量扩编(142 → 185)+ 参数面板 v2.6 升级报告、round11 为四件打磨(返回与分页 / 调色盘 / Ctrl+K 命令面板 / OG·404·复制钮)报告、round12 为双审计(perf/a11y)修复与九项门禁落锁报告、round13 为 V4 布局优化(视觉批判三路)与公式算法域 8 条报告、round14 为 V5 上线巡检门禁(check:live)与键盘前后条导航报告、round15 为 V6 AI 界面子分组/设计配方层/视觉回归门禁报告、round16 为 V7 前沿材质域(materials 光感扩展 8 条 + styles 质感扩展 2 条)报告、round17 为 V8 学习路径层(`/paths/` 6 条)+ 前沿材质二批(materials 24 → 28)报告、round18 为 V9 关系图谱与下一步推荐(`src/data/relations.ts` 数据层 + `/graph/` 知识图谱页 ×2 + 条目页「下一步学什么」推荐面板,条目计数不变)报告、round19 为 V10 关系网补全(推荐面板去填充 107 → 0,精选关系 178 → 434,check:relations 门禁)与图谱可用性(悬停高亮 / 筛选定位,check:graph 门禁)及 MCP 扩至七工具报告,均未推翻既有口径)。以下条目经 round4–12 复核仍逐条成立(round6 标注的 spec SSOT 缺口已由 design-spec v2.4 关闭);公式与算法域 8 条(2026-11-24 落地)、V6 批(AI 界面子分组 6 条 + 设计配方层 8 份 + `check:visual` 视觉回归门禁)、V7 批(前沿材质域 10 条,2026-11-26 落地)、V8 批(学习路径层 `/paths/` 6 条 + 前沿材质二批 materials 4 条,2026-11-26 落地)、V9 批(关系图谱与下一步推荐,2026-11-27 落地)与 V10 批(关系网补全 + 图谱可用性 + MCP 七工具,2026-11-27 落地)为最新批次,其规模与门禁以本 README 实跑数字为准:
 
 > [!WARNING]
 > - **平台专有材质是 Web 近似**:Liquid Glass / Fluent Acrylic / SwiftUI 材质的官方未公布数值以社区近似呈现,条目内逐处标注;换真机以系统渲染为准。
@@ -272,7 +272,7 @@ uiux-atlas/
 │   ├── visual-baseline/        # check:visual 基线截图(十张样页 PNG;--update 重建,双跑 diff=0 证明后才可落盘)
 │   └── screenshots/            # 九张真实运行截图(2026-11-23,生产构建;audit/ 与 audit-r2/、audit-r3/ 下另有视觉评审截图)
 ├── out/                        # 证据档案(已入库,不进入 dist):调研 out/research/、设计研究 out/design-study/、
-│                               #   来源映射 out/mapping.json 与 out/mapping/、评审报告 round2–18 与 build/redesign 报告、蓝图
+│                               #   来源映射 out/mapping.json 与 out/mapping/、评审报告 round2–19 与 build/redesign 报告、蓝图
 ├── scripts/                    # 校验脚本(用法见「快速开始」表格)
 │   ├── check-theme-contrast.mjs  # 双主题 WCAG 对比度门禁(支持 hex/rgb/oklch)
 │   ├── check-perf.mjs            # dist 关键页性能门禁(六页 36 断言:字节预算/岛屿上限/照片 lazy/子路径/字体 preload)
