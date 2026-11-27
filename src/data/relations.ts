@@ -1,26 +1,39 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { listEntryMetas } from "@/lib/metas";
 import { PATHS, isPublishedPath } from "@/data/paths";
 import { RECIPES, isPublished as isPublishedRecipe } from "@/data/recipes";
 import { entryUrl, pathUrl, recipeUrl } from "@/lib/urls";
 import { CATEGORIES } from "@/lib/types";
 import type { CategoryId, EntryMeta, Locale, LocalizedText } from "@/lib/types";
+import { partLayout } from "./relations.parts/part-layout";
+import { partComponents } from "./relations.parts/part-components";
+import { partDatavizIcons } from "./relations.parts/part-dataviz-icons";
+import { partPrinciplesAi } from "./relations.parts/part-principles-ai";
+import { partMaterialsColor } from "./relations.parts/part-materials-color";
 
 /**
  * 「条目关系」数据层 —— 站内条目关系网络(条目页推荐面板 + /graph/ 知识图谱页;
  * 依据 out/design-study/19-knowledge-graph.md 的建议,下称「19 号调研」)。
  *
- * 两层结构(19 号调研 §0-4 / §4.1):
- *  a. 自动推导层(构建期,纯函数、可复现):
+ * 三层结构(构建期,纯函数、可复现;批次 b34-relations-parts 去填充重排):
+ *  a. 人工精选层 —— curatedRelations = relations.ts 内联(既有 178 条原位保留)
+ *     + src/data/relations.parts/ 五个分文件(新增条目必须带 evidence 逐字引文,
+ *     assertCuratedEvidence 构建期逐字核对);
+ *  b. 推导层:
+ *     · 路径下一站(path-next)—— 条目是某已发布路径第 N 步 → 推荐第 N+1 步
+ *       (条目或配方),理由引用该步现成 whyNow,前缀「路径「X」的下一站:」;
+ *     · 反向推导(reverse)—— 每条精选关系 A→B 同时给 B 一条关于 A 的推荐
+ *       (pairs-with / contrasts 对称保留;A 延伸 B ⇒ B 得「先修」A;
+ *       A 先修 B ⇒ B 得「延伸」A),理由点明出处条目并引用 A 的原句;
  *     · 路径归属 —— 读 src/data/paths.ts 的 steps → 「属于路径 X 第 N 步」;
- *     · 配方归属 —— 读 src/data/recipes.ts 的 combines → 「用于配方 X」;
- *     · 同分类相邻 —— 同分类 ±1 序位(距离优先,同距离星级优先;不足 3 条时
- *       按距离递增扩池,保证每个条目都有 3 条推荐,NN/g 渐进披露的数量层)。
- *  b. 人工精选覆盖层 —— curatedRelations(初始为空骨架,作者按批填充;
- *     关系枚举收敛为 4 种:requires / extends / pairs-with / contrasts,
- *     19 号调研 §4.1 判定句式)。
+ *     · 配方归属 —— 读 src/data/recipes.ts 的 combines → 「用于配方 X」。
  *
- * 合并优先级(19 号调研 §2.4 启发式的落点):人工精选 > 路径归属 > 配方归属 >
- * 同分类相邻;按目标去重后截取 3 条(19 号调研 §4.2 规则 4:条数 ≤3)。
+ * 「同分类相邻」层(±1 序位填充)已删除:面板如实显示 1–3 条有依据的推荐,
+ * 不凑数;推荐不足 3 条的稀疏条目由 scripts/check-relations.mjs(--gaps)跟踪。
+ *
+ * 取数顺序:本条目精选(≤2)> 路径下一站 > 反向推导 > 路径归属 > 配方归属;
+ * 按目标去重后截取 3 条(19 号调研 §4.2 规则 4:条数 ≤3)。
  *
  * 零依赖纪律:本文件不引 React / 不进岛屿,只被 Astro 页面(条目详情、/graph/)
  * 在构建期消费;所有站内地址经 src/lib/urls.ts(带部署子路径,双语路由同源)。
@@ -41,14 +54,15 @@ export const RELATION_KIND_LABELS: Record<RelationKind, LocalizedText> = {
 };
 
 /**
- * 人工精选覆盖:slug(条目 id,"category/slug")→ 精选关系清单。
- * 初始为空骨架;作者填充纪律:
+ * 人工精选关系(单条)。作者填充纪律:
  *  · kind 用判定句式(19 号调研 §4.1):requires="读 A 之前必须理解 B"、
  *    extends="A 读完后,B 是自然的下一步"、pairs-with="A 与 B 常一起用"、
  *    contrasts="A 与 B 易混/二选一";
  *  · 数量纪律(19 号调研 §4.1):每条目 requires ≤2、其余合计 ≤5;
  *  · why 必须承诺目标页内容(NN/g 信息 scent),禁止「更多/相关」空词单独成理由;
- *  · slug 必须命中 src/content/entries(构建期 assertRelationsValid 守卫)。
+ *  · slug 必须命中 src/content/entries(构建期 assertRelationsValid 守卫);
+ *  · 分文件新增(src/data/relations.parts/)必须带 evidence 逐字引文
+ *    (构建期 assertCuratedEvidence 守卫),既有内联豁免。
  */
 export interface CuratedRelation {
   /** 目标条目 id("category/slug") */
@@ -56,17 +70,33 @@ export interface CuratedRelation {
   kind: RelationKind;
   /** 一句理由(为什么是现在读它;双语) */
   why: LocalizedText;
+  /**
+   * 逐字引文(≤60 字符;新增精选关系必填,assertCuratedEvidence 核对):
+   * 必须逐字出现在目标条目(src/content/entries/{slug}/)的 zh.mdx 或
+   * schema.json 正文里(空白归一后做子串匹配);既有内联精选(无 evidence)豁免。
+   */
+  evidence?: string;
+}
+
+/** 一处精选关系来源(part 文件或内联;守卫报错按 file 定位) */
+export interface CuratedRelationSource {
+  /** 来源文件路径(仓库相对;报错信息原样引用) */
+  file: string;
+  /** 该来源是否强制 evidence(分文件新增 = true;既有内联 = false 豁免) */
+  enforceEvidence: boolean;
+  relations: Record<string, CuratedRelation[]>;
 }
 
 /**
- * 人工精选注册表(作者按批填充):
+ * 人工精选注册表 · 既有内联(作者按批填充;原位保留,不搬动):
  *  · b32-relations-a:styles 全部 20 条 + materials 前 14 条(从 glassmorphism 起
  *    按 scripts/verify-entries.mjs 的 styles/materials 清单顺序取,共 34 条;
  *    每条 2-3 个关系;边仅存单向,同一无序条目对不重复建边,19 号调研 §4.1);
  *  · why 依据 = out/design-study/17/18/16 号调研对应章节或条目内容本身
- *    (schema tagline / zh.mdx 原文),不确定的关系不写。
+ *    (schema tagline / zh.mdx 原文),不确定的关系不写;
+ *  · 本批 178 条均无 evidence,享受 assertCuratedEvidence 的既有豁免。
  */
-export const curatedRelations: Record<string, CuratedRelation[]> = {
+const inlineCuratedRelations: Record<string, CuratedRelation[]> = {
   /* ── b32-relations-a · styles 全部 20 条(verify-entries.mjs 清单顺序)── */
 
   "styles/glassmorphism": [
@@ -1743,12 +1773,51 @@ export const curatedRelations: Record<string, CuratedRelation[]> = {
   ],
 };
 
+/**
+ * 精选关系来源清单(分文件 + 内联;assertCuratedEvidence 按此逐来源核对,
+ * 报错写明 part 文件 / from / to / 引文原文):
+ *  · 内联在首(enforceEvidence=false,既有 178 条豁免);
+ *  · 五个 part 追加在后(enforceEvidence=true,新增精选必须带 evidence)。
+ * 合并进 curatedRelations 时逐条目 key 拼接数组 —— 内联与 part 可共存于同一
+ * 条目,互不覆盖;同一来源内保持书写顺序(graph 页关系清单与推荐面板同序)。
+ */
+export const curatedRelationSources: CuratedRelationSource[] = [
+  { file: "src/data/relations.ts(既有内联)", enforceEvidence: false, relations: inlineCuratedRelations },
+  { file: "src/data/relations.parts/part-layout.ts", enforceEvidence: true, relations: partLayout },
+  { file: "src/data/relations.parts/part-components.ts", enforceEvidence: true, relations: partComponents },
+  { file: "src/data/relations.parts/part-dataviz-icons.ts", enforceEvidence: true, relations: partDatavizIcons },
+  { file: "src/data/relations.parts/part-principles-ai.ts", enforceEvidence: true, relations: partPrinciplesAi },
+  { file: "src/data/relations.parts/part-materials-color.ts", enforceEvidence: true, relations: partMaterialsColor },
+];
+
+/** 合并后的精选注册表(守卫 / 推荐面板 / 图谱边共用;构建期一次性拼接) */
+export const curatedRelations: Record<string, CuratedRelation[]> = (() => {
+  const merged: Record<string, CuratedRelation[]> = {};
+  for (const { relations } of curatedRelationSources) {
+    for (const [from, rels] of Object.entries(relations)) {
+      merged[from] = [...(merged[from] ?? []), ...rels];
+    }
+  }
+  return merged;
+})();
+
 /* ── 推荐项形态(条目页「下一步学什么」面板与 /graph/ 关系清单共用) ── */
 
 export type RecommendationType = "path" | "recipe" | "entry";
 
+/**
+ * 推荐来源层(条目页面板 li 的 data-next-source 值;scripts/check-relations.mjs
+ * 以同一名单为合法域):curated = 本条目精选 / path-next = 路径下一站 /
+ * reverse = 精选关系反向推导 / path = 路径归属 / recipe = 配方归属。
+ */
+export type NextSource = "curated" | "path-next" | "reverse" | "path" | "recipe";
+
+export const NEXT_SOURCES: readonly NextSource[] = ["curated", "path-next", "reverse", "path", "recipe"];
+
 export interface Recommendation {
   type: RecommendationType;
+  /** 推荐来源层(data-next-source;取数顺序 curated → path-next → reverse → path → recipe) */
+  source: NextSource;
   /** 目标页站内地址(经 withBase,随 locale 取 zh/en 路由) */
   href: string;
   titleZh: string;
@@ -1790,14 +1859,70 @@ export function assertRelationsValid(metas: { slug: string }[]): void {
   }
 }
 
+/** 空白归一:连续空白折叠为单空格并去首尾(evidence 逐字匹配前的唯一放宽) */
+const normalizeWhitespace = (s: string): string => s.replace(/\s+/g, " ").trim();
+
+const readEntryText = (entriesRoot: string, slug: string, file: string): string | null => {
+  try {
+    return readFileSync(join(entriesRoot, slug, file), "utf8");
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * evidence 守卫(构建期,/graph/ 页面与 assertRelationsValid 同点调用):
+ *  · 带 evidence 的关系(任何来源,含内联)逐字核对 —— 引文必须出现在目标条目
+ *    src/content/entries/{to}/zh.mdx 或 schema.json 正文里(空白归一后子串匹配),
+ *    不命中即抛错:报错写明来源文件 / from / to / 引文原文;
+ *  · evidence 超 60 字符同样抛错(part 填写纪律);
+ *  · 分文件来源(enforceEvidence=true)的关系缺 evidence 直接抛错 ——
+ *    新增精选关系必须带 evidence;既有内联 178 条(无 evidence)豁免。
+ * @param entriesRoot 条目根目录(缺省 = <cwd>/src/content/entries;astro build
+ *                    恒以仓库根为 cwd)
+ */
+export function assertCuratedEvidence(entriesRoot: string = join(process.cwd(), "src", "content", "entries")): void {
+  for (const { file, enforceEvidence, relations } of curatedRelationSources) {
+    for (const [from, rels] of Object.entries(relations)) {
+      for (const r of rels) {
+        const where = `[${file}] 精选关系 from "${from}" → to "${r.slug}"`;
+        if (!r.evidence) {
+          if (enforceEvidence) {
+            throw new Error(`relations evidence 守卫:${where} 缺少 evidence(新增精选关系必须带目标条目正文逐字引文)`);
+          }
+          continue;
+        }
+        if (r.evidence.length > 60) {
+          throw new Error(
+            `relations evidence 守卫:${where} 的 evidence 超 60 字符(实测 ${r.evidence.length})`,
+          );
+        }
+        const zh = readEntryText(entriesRoot, r.slug, "zh.mdx");
+        const schema = readEntryText(entriesRoot, r.slug, "schema.json");
+        if (zh === null || schema === null) {
+          throw new Error(`relations evidence 守卫:${where} 的目标条目文件(zh.mdx / schema.json)读取失败`);
+        }
+        const quote = normalizeWhitespace(r.evidence);
+        if (!normalizeWhitespace(zh).includes(quote) && !normalizeWhitespace(schema).includes(quote)) {
+          throw new Error(
+            `relations evidence 守卫:${where} 的 evidence 引文「${r.evidence}」未逐字命中目标条目 zh.mdx 或 schema.json 正文(空白归一子串匹配)`,
+          );
+        }
+      }
+    }
+  }
+}
+
 /* ── 自动推导 + 合并(构建期;同进程缓存一次) ── */
 
 /**
- * 推导缓存的轻量形态:只存目标 id 与文案,href 在 getRecommendations 里按
+ * 推导缓存的轻量形态:只存来源层 / 目标 id 与文案,href 在 getRecommendations 里按
  * locale 现生成(entryUrl/pathUrl/recipeUrl 同源),不做字符串改写。
  */
 interface RawRec {
   type: RecommendationType;
+  /** 推荐来源层(面板 li 的 data-next-source 同值) */
+  source: NextSource;
   /** type="entry" → 条目 id;type="path" → 路径 id;type="recipe" → 配方 id */
   targetId: string;
   titleZh: string;
@@ -1806,34 +1931,42 @@ interface RawRec {
   reasonEn: string;
 }
 
+/** 推荐槽:按来源层分桶(合并时按「精选 → 下一站 → 反向 → 归属」顺序取用) */
 interface SlugRelations {
   curated: RawRec[];
+  pathNext: RawRec[];
+  reverse: RawRec[];
   path: RawRec[];
   recipe: RawRec[];
-  neighbor: RawRec[];
 }
-
-/** 同分类展示名(推荐理由里点出所属分类,19 号调研 §4.2 规则 3:信息 scent) */
-const CATEGORY_NAME: Record<CategoryId, LocalizedText> = Object.fromEntries(
-  CATEGORIES.map((c) => [c.id, { zh: c.zh, en: c.en }]),
-) as Record<CategoryId, LocalizedText>;
 
 /** 展示名:zh 优先中文名(nameZh 缺省回退 name),en 恒英文名(displayName 同法) */
 const metaNameZh = (m: EntryMeta): string => m.nameZh ?? m.name;
 
 /**
- * 构建三层推导表 + 合并精选层。纯构建期计算,同进程缓存一次;
- * 数据源 = listEntryMetas(getCollection("entries"),顺序与分类列表页一致,
- * 因此「同分类相邻 ±1 序位」与分页器 prev/next 同序)。
+ * 反向推导的关系翻转(19 号调研 §4.1 判定句式的对称侧):
+ * pairs-with / contrasts 对称保留;A 延伸 B ⇒ B 得「先修」A;A 先修 B ⇒ B 得「延伸」A。
+ */
+const REVERSE_KIND: Record<RelationKind, RelationKind> = {
+  requires: "extends",
+  extends: "requires",
+  "pairs-with": "pairs-with",
+  contrasts: "contrasts",
+};
+
+/**
+ * 构建推荐推导表(精选 + 路径下一站 + 反向推导 + 路径/配方归属)。
+ * 纯构建期计算,同进程缓存一次;数据源 = listEntryMetas + 三份注册表,
+ * 同一份注册表 → 同一批推荐(可复现;推荐不足 3 条如实留空,不凑数)。
  */
 async function buildRelationsIndex(): Promise<Map<string, SlugRelations>> {
   const metas = await listEntryMetas();
   const index = new Map<string, SlugRelations>();
   for (const m of metas) {
-    index.set(m.slug, { curated: [], path: [], recipe: [], neighbor: [] });
+    index.set(m.slug, { curated: [], pathNext: [], reverse: [], path: [], recipe: [] });
   }
 
-  /* b 层 0:人工精选覆盖(优先级最高;空骨架时不产生任何推荐) */
+  /* 层 0:人工精选(优先级最高;注册顺序即推荐顺序) */
   for (const [from, rels] of Object.entries(curatedRelations)) {
     const slot = index.get(from);
     if (!slot) continue;
@@ -1842,6 +1975,7 @@ async function buildRelationsIndex(): Promise<Map<string, SlugRelations>> {
       if (!target || target.slug === from) continue;
       slot.curated.push({
         type: "entry",
+        source: "curated",
         targetId: r.slug,
         titleZh: metaNameZh(target),
         titleEn: target.name,
@@ -1851,7 +1985,56 @@ async function buildRelationsIndex(): Promise<Map<string, SlugRelations>> {
     }
   }
 
-  /* a 层 1:路径归属(steps → 属于路径 X 第 N 步;注册顺序即优先顺序) */
+  /* 层 1:路径下一站 —— 条目是某已发布路径第 N 步 → 推荐第 N+1 步(条目或配方),
+     理由 = 该步现成 whyNow(双语),前缀「路径「X」的下一站:」点明出处 */
+  for (const p of PATHS) {
+    if (!isPublishedPath(p)) continue;
+    for (let i = 0; i < p.steps.length - 1; i += 1) {
+      const cur = p.steps[i]!;
+      if (cur.kind !== "entry") continue; // 推荐面板只存在于条目页
+      const slot = index.get(`${cur.category}/${cur.slug}`);
+      if (!slot) continue;
+      const next = p.steps[i + 1]!;
+      const nextIsEntry = next.kind === "entry";
+      const targetId = nextIsEntry ? `${next.category}/${next.slug}` : next.slug;
+      const nextMeta = nextIsEntry ? metas.find((m) => m.slug === targetId) : undefined;
+      const nextRecipe = nextIsEntry ? undefined : RECIPES.find((x) => x.id === targetId);
+      if (nextIsEntry ? !nextMeta : !nextRecipe) continue;
+      slot.pathNext.push({
+        type: nextIsEntry ? "entry" : "recipe",
+        source: "path-next",
+        targetId,
+        titleZh: nextIsEntry ? metaNameZh(nextMeta!) : nextRecipe!.nameZh,
+        titleEn: nextIsEntry ? nextMeta!.name : nextRecipe!.name,
+        reasonZh: `路径「${p.nameZh}」的下一站:${next.whyNow.zh}`,
+        reasonEn: `Next stop on the "${p.name}" path: ${next.whyNow.en}`,
+      });
+    }
+  }
+
+  /* 层 2:反向推导 —— 每条精选关系 A→B 给 B 一条关于 A 的推荐:
+     理由点明出处条目 A 并逐字引用 A 页精选的原句(出处可对账) */
+  for (const [from, rels] of Object.entries(curatedRelations)) {
+    const fromMeta = metas.find((m) => m.slug === from);
+    if (!fromMeta) continue;
+    const fromNameZh = metaNameZh(fromMeta);
+    for (const r of rels) {
+      const slot = index.get(r.slug);
+      if (!slot || r.slug === from) continue;
+      const kind = REVERSE_KIND[r.kind];
+      slot.reverse.push({
+        type: "entry",
+        source: "reverse",
+        targetId: from,
+        titleZh: fromNameZh,
+        titleEn: fromMeta.name,
+        reasonZh: `反向自「${fromNameZh}」的精选:${RELATION_KIND_LABELS[kind].zh}关系,原句「${r.why.zh}」`,
+        reasonEn: `Reverse from "${fromMeta.name}" curated: ${RELATION_KIND_LABELS[kind].en} relation, quoting "${r.why.en}"`,
+      });
+    }
+  }
+
+  /* 层 3a:路径归属(steps → 属于路径 X 第 N 步;注册顺序即优先顺序) */
   for (const p of PATHS) {
     if (!isPublishedPath(p)) continue;
     let stepNo = 0;
@@ -1863,6 +2046,7 @@ async function buildRelationsIndex(): Promise<Map<string, SlugRelations>> {
       if (!slot) continue;
       slot.path.push({
         type: "path",
+        source: "path",
         targetId: p.id,
         titleZh: p.nameZh,
         titleEn: p.name,
@@ -1872,7 +2056,7 @@ async function buildRelationsIndex(): Promise<Map<string, SlugRelations>> {
     }
   }
 
-  /* a 层 2:配方归属(combines → 用于配方 X;注册顺序即优先顺序) */
+  /* 层 3b:配方归属(combines → 用于配方 X;注册顺序即优先顺序) */
   for (const r of RECIPES) {
     if (!isPublishedRecipe(r)) continue;
     for (const c of r.combines) {
@@ -1881,6 +2065,7 @@ async function buildRelationsIndex(): Promise<Map<string, SlugRelations>> {
       if (!slot) continue;
       slot.recipe.push({
         type: "recipe",
+        source: "recipe",
         targetId: r.id,
         titleZh: r.nameZh,
         titleEn: r.name,
@@ -1888,41 +2073,6 @@ async function buildRelationsIndex(): Promise<Map<string, SlugRelations>> {
         reasonEn: `Combined in the "${r.name}" recipe`,
       });
     }
-  }
-
-  /* a 层 3:同分类相邻(±1 序位优先,同距离星级优先;扩池保证可取满 3 条) */
-  const byCategory = new Map<CategoryId, EntryMeta[]>();
-  for (const m of metas) {
-    const cat = m.slug.split("/")[0] as CategoryId;
-    const list = byCategory.get(cat) ?? [];
-    list.push(m);
-    byCategory.set(cat, list);
-  }
-  for (const [catId, list] of byCategory) {
-    const catName = CATEGORY_NAME[catId];
-    list.forEach((m, i) => {
-      const slot = index.get(m.slug);
-      if (!slot) return;
-      const pool = list
-        .map((other, j) => ({ other, dist: Math.abs(j - i) }))
-        .filter(({ other }) => other.slug !== m.slug)
-        .sort(
-          (a, b) =>
-            a.dist - b.dist ||
-            b.other.star - a.other.star ||
-            (a.other.slug < b.other.slug ? -1 : 1),
-        );
-      for (const { other } of pool) {
-        slot.neighbor.push({
-          type: "entry",
-          targetId: other.slug,
-          titleZh: metaNameZh(other),
-          titleEn: other.name,
-          reasonZh: `同分类相邻条目:同属「${catName.zh}」,适合对照阅读`,
-          reasonEn: `Adjacent in ${catName.en} — read side by side`,
-        });
-      }
-    });
   }
 
   return index;
@@ -1937,8 +2087,10 @@ function getRelationsIndex(): Promise<Map<string, SlugRelations>> {
 
 /**
  * 推荐合并(条目页「下一步学什么」面板数据源):
- * 人工精选 > 路径归属 > 配方归属 > 同分类相邻,按目标去重后取前 3 条
- * (19 号调研 §4.2 规则 4:条数 ≤3,NN/g 渐进披露)。
+ * 本条目精选(≤2)> 路径下一站 > 反向推导 > 路径归属 > 配方归属,
+ * 按目标去重后取前 3 条(19 号调研 §4.2 规则 4:条数 ≤3,NN/g 渐进披露);
+ * 不足 3 条如实输出,不凑数(「同分类相邻」填充层已删,稀疏条目由
+ * scripts/check-relations.mjs 的 --gaps 跟踪)。
  *
  * @param slug   条目 id("category/slug")
  * @param locale 目标语言(推荐 href 的双语路由;缺省 zh)
@@ -1949,11 +2101,19 @@ export async function getRecommendations(slug: string, locale: Locale = "zh"): P
   if (!slot) return [];
   const seen = new Set<string>();
   const out: Recommendation[] = [];
-  for (const raw of [...slot.curated, ...slot.path, ...slot.recipe, ...slot.neighbor]) {
+  const ordered: RawRec[] = [
+    ...slot.curated.slice(0, 2),
+    ...slot.pathNext,
+    ...slot.reverse,
+    ...slot.path,
+    ...slot.recipe,
+  ];
+  for (const raw of ordered) {
     if (seen.has(`${raw.type}:${raw.targetId}`)) continue;
     seen.add(`${raw.type}:${raw.targetId}`);
     out.push({
       type: raw.type,
+      source: raw.source,
       href:
         raw.type === "path"
           ? pathUrl(locale, raw.targetId)
@@ -2008,7 +2168,8 @@ export interface GraphData {
 /**
  * 图数据构建:214 条目节点 + 8 配方 + 6 路径的「资源外节点」;
  * 边 = 配方 combines(recipe→条目)+ 路径步骤(path→条目/配方)+
- * 精选关系(条目↔条目;当前空骨架 = 0 条)。构建可复现:同一注册表 → 同一图。
+ * 精选关系(条目↔条目;内联 + relations.parts 合并后的全量边)。
+ * 构建可复现:同一注册表 → 同一图。
  */
 export async function buildGraphData(): Promise<GraphData> {
   const metas = await listEntryMetas();

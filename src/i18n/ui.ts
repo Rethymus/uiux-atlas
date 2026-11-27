@@ -62,7 +62,7 @@ export const ui = {
       pagerKbd: "方向键切换",
       /** 「下一步学什么」推荐面板(19 号调研 §4.2:关系词 + 目标条目 + 一句理由,≤3 条) */
       nextTitle: "下一步学什么",
-      nextHint: "按关系排序:精选 > 路径 > 配方 > 同分类相邻",
+      nextHint: "按依据排序:本条目精选 > 路径下一站 > 反向推导 > 路径与配方归属",
       nextTypePath: "路径",
       nextTypeRecipe: "配方",
       nextTypeEntry: "条目",
@@ -250,7 +250,7 @@ export const ui = {
       pagerKbd: "Arrow keys",
       /** "What's next" recommendation panel (research 19 §4.2: relation word + target entry + one-line reason, ≤3 items) */
       nextTitle: "What's next",
-      nextHint: "Ordered by relation: curated > path > recipe > same-category neighbor",
+      nextHint: "Ordered by grounding: curated > path next stop > reverse > path & recipe membership",
       nextTypePath: "Path",
       nextTypeRecipe: "Recipe",
       nextTypeEntry: "Entry",

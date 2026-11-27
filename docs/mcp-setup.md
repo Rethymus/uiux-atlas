@@ -1,8 +1,8 @@
 # MCP server 接入指南(Claude Desktop / Cursor)
 
-`mcp/server.mjs` 是 uiux-atlas 图集的 MCP server:**零依赖 stdio JSON-RPC**(协议依据 MCP spec 2025-03-26:initialize 握手含版本协商、tools/list / tools/call、JSON-RPC batch),只读各条目的 `src/content/entries/<分类>/<slug>/schema.json`——不联网、不写文件、不读任何凭据。从克隆仓库到四个工具可用,约五分钟。
+`mcp/server.mjs` 是 uiux-atlas 图集的 MCP server:**零依赖 stdio JSON-RPC**(协议依据 MCP spec 2025-03-26:initialize 握手含版本协商、tools/list / tools/call、JSON-RPC batch),只读各条目的 `src/content/entries/<分类>/<slug>/schema.json` 与构建产出的 `dist/registry/graph.json`——不联网、不写文件、不读任何凭据。从克隆仓库到七个工具可用,约五分钟:四个条目工具(`search_entries` / `get_entry` / `build_prompt` / `list_categories`)开箱即用;三个关系工具(`get_recommendations` / `get_recipe` / `get_path`)读 `dist/registry/graph.json`,首次使用前需在仓库根执行一次 `pnpm build`(graph.json 由构建期静态端点 `src/pages/registry/graph.json.ts` 产出,与站内「下一步学什么」面板 / 配方页 / 路径页同一份数据;文件缺失时工具返回 `isError` 并提示「请先 pnpm build」,不静默降级)。
 
-条目 id 形如 `"styles/glassmorphism"`(分类/slug);全集 194 条 × 十分类,以 `list_categories` 实时计数为准。
+条目 id 形如 `"styles/glassmorphism"`(分类/slug);全集条数以 `list_categories` 实时计数为准。
 
 ## 前置
 
@@ -42,7 +42,7 @@
 | macOS | `"/Users/you/code/uiux-atlas/mcp/server.mjs"` |
 | Linux | `"/home/you/code/uiux-atlas/mcp/server.mjs"` |
 
-不需要 `env`(可选的 `ATLAS_SITE_ORIGIN` 见下文「条目 URL」节)、不需要端口。
+不需要 `env`(可选的 `ATLAS_SITE_ORIGIN` 与 `ATLAS_GRAPH_JSON` 见下文「条目 URL」节)、不需要端口。
 
 保存后**完全退出** Claude Desktop(托盘/任务栏右键退出,不是关窗口)再启动,工具才会注册。
 
@@ -68,7 +68,7 @@ UI 入口:`Settings → MCP & Tools → Add new global MCP server`(会自动创�
 
 保存后在 MCP 面板把 `uiux-atlas` 置为 enabled;改动配置后点面板的 Refresh(或重启 Cursor 窗口)生效。
 
-## 三、四工具一览
+## 三、七工具一览
 
 | 工具 | 入参 | 返回 | 典型问法 |
 |---|---|---|---|
@@ -76,6 +76,11 @@ UI 入口:`Settings → MCP & Tools → Add new global MCP server`(会自动创�
 | `search_entries` | `query?` / `category?` / `system?` / `star?`(1–3,参数化星级) | 精简清单(id / name / nameZh / tagline / star / system / url)+ `count`;`query` 大小写不敏感子串匹配,覆盖 id、英文名、中文名、aliases、双语 tagline | 「找 3 星参数化的玻璃系条目」「在 materials 分类里搜模糊」 |
 | `get_entry` | `id`(必填;全 id `"styles/glassmorphism"` 或唯一 slug 短名 `"glassmorphism"`) | schema.json 全文 + zh/en 双语参数表(名称 / 类型 / 默认值已按 CSS 序列化 / effect)+ sources 来源清单 | 「glassmorphism 的完整参数契约和来源」 |
 | `build_prompt` | `id`(必填)、`params?`(部分覆盖,仅已知参数名,逐型校验)、`locale?`(`zh`/`en`,默认 `zh`) | 一比一复刻 prompt(目标 / 参数快照 / 验收要点 / 参数 → CSS 变量映射 / 兼容性回退 / 出处)——组装结构与站内「复制复刻 Prompt」按钮同源 | 「给 glassmorphism 出一份 blur=30 的中文复刻 prompt」 |
+| `get_recommendations` | `id`(必填;全 id 或唯一 slug 短名)、`locale?`(`zh`/`en`,默认 `zh`)、`include?`(`next`/`all`,默认 `next`) | `next` = 与条目页「下一步学什么」面板同源同序的 ≤3 条(类型 type / id / 标题 title / 关系类型 relation / 理由 reason / 地址 url;relation 取值 `curated` / `path-next` / `reverse` / `path` / `recipe`,与面板 `data-next-source` 同值);`all` = 全部关系:出向精选 `curatedOutgoing`、入向反向 `incomingReverse`、路径下一站与归属 `paths`(含步骤序号 / whyNow / 下一站)、配方归属 `recipes` | 「学完 glassmorphism 下一步学什么?」「glassmorphism 出现在哪些配方和路径里?」 |
+| `get_recipe` | `id`(必填,如 `"glass-card-pro"`)、`locale?`(默认 `zh`) | 配方名(双语)、tagline、组合条目 combines(每条带条目 id 与站内地址)、rationale 组合理由、复刻 Prompt 全文(与配方页「复制复刻 Prompt」产物同源,按 locale 输出) | 「玻璃卡片完整版配方怎么组?给我整份复刻 prompt」 |
+| `get_path` | `id`(必填,如 `"path-zero-to-glass"`)、`locale?`(默认 `zh`) | 路径名(双语)、受众 audience、学完能做什么 outcome、有序步骤 steps(每步:序号 / 类型 entry·recipe / id / 标题 / whyNow / 站内地址)、自测清单 checklist | 「从零到一块玻璃卡的路径怎么走?每一步为什么是现在学?」 |
+
+三个关系工具的数据源 = `dist/registry/graph.json`(astro build 静态端点 `src/pages/registry/graph.json.ts` 产出;环境变量 `ATLAS_GRAPH_JSON` 可覆盖路径)。**graph.json 缺失或不可解析时,这三个工具返回 `isError: true` 并提示「请先 pnpm build」——不静默降级、不返回空结果冒充成功**;四个条目工具不受影响,仍开箱即用。返回的 id 可直接续调:`get_recommendations(include="all")` 里 `recipes[].id` 可传给 `get_recipe`、`paths[].id` 可传给 `get_path`,推荐/步骤里的条目 id 可传回 `get_entry` / `build_prompt`。
 
 `category` 只收十分类枚举 id:`styles`(风格流派)/ `materials`(材质与光影)/ `motion`(动效与微交互)/ `color`(色彩与主题)/ `type`(排版)/ `layout`(布局与响应式)/ `components`(前端部件)/ `icons`(图标体系)/ `dataviz`(数据可视化)/ `principles`(交互法则);`system` 只收六来源体系 id:`apple`(Apple HIG)/ `m3`(Material 3)/ `fluent`(Fluent)/ `web-std`(Web 标准)/ `component-lib`(组件库)/ `community`(社区流派)。拿不准就先 `list_categories`,再 `search_entries` 发现 id。
 
@@ -99,6 +104,8 @@ UI 入口:`Settings → MCP & Tools → Add new global MCP server`(会自动创�
 
 换部署域名/子路径只需改 `astro.config.mjs` 的 `site` / `base` 两处,server 与各校验脚本自动跟随。
 
+**配方页与路径页的在线地址(与条目页同口径):** 三个关系工具返回的 `url` 同样带部署子路径——配方详情页形如 `/uiux-atlas/recipes/<配方id>/`(en 页在 `/en/` 下,如 `/uiux-atlas/en/recipes/glass-card-pro/`),路径详情页形如 `/uiux-atlas/paths/<路径id>/`(如 `/uiux-atlas/paths/path-zero-to-glass/`);地址直接取自 graph.json 节点的 `hrefZh` / `hrefEn`(与站内同一份 `src/lib/urls.ts` 口径),设置 `ATLAS_SITE_ORIGIN` 后同样输出为可直接打开的绝对地址。graph.json 的产出路径可用环境变量 **`ATLAS_GRAPH_JSON`** 覆盖(如指向另一份构建产物或自定义导出;缺省即 `<repo>/dist/registry/graph.json`,传相对路径时相对 server 进程工作目录,建议写绝对路径)。
+
 ## 五、三分钟验证
 
 **第 1 分钟 —— 先验 server 本身(不依赖任何客户端):**
@@ -108,11 +115,11 @@ UI 入口:`Settings → MCP & Tools → Add new global MCP server`(会自动创�
 pnpm run test:mcp        # 等价:node scripts/test-mcp-server.mjs
 ```
 
-预期输出 `test-mcp-server: PASS (12/12 assertions)`——12 断言:initialize 响应含 capabilities 与 serverInfo 且协商版本 `2025-03-26`、tools/list 含四工具(逐工具一条 ×4)、`get_entry(glassmorphism)` 未报错且含「毛玻璃」、条目 URL 带部署子路径 `/uiux-atlas/`、`build_prompt(blur=30)` 未报错且含 `blur 30px`。任何失败都会打印明细并 `exit 1`。
+预期输出 `test-mcp-server: PASS (34/34 assertions)`——34 断言:initialize 响应含 capabilities 与 serverInfo 且协商版本 `2025-03-26`、tools/list 含七个工具(逐工具一条 ×7)、`get_entry(glassmorphism)` 未报错且含「毛玻璃」、条目 URL 带部署子路径 `/uiux-atlas/`、`build_prompt(blur=30)` 未报错且含 `blur 30px`;关系工具:`get_recommendations(glassmorphism)` 含 `materials/backdrop-filter` 且关系类型为 `curated`、`locale=en` 切英文、`include=all` 入向反向非空且命中配方归属(`glass-card-pro`)与路径归属(`path-zero-to-glass` 第 1 步)、`get_recipe(glass-card-pro)` 的 prompt 含关键参数(`blur` `20px`)且配方页地址带部署子路径、`get_path(path-zero-to-glass)` 步骤数为 6(每步 whyNow,末步指向配方)、三个工具的未知 id 均返回 `isError`、以及 graph.json 缺失(用 `ATLAS_GRAPH_JSON` 指向不存在文件的独立探针进程)返回 `isError` 且说明含「请先 pnpm build」。任何失败都会打印明细并 `exit 1`。三个关系工具的断言要求 `dist/registry/graph.json` 存在——克隆后未构建时先跑 `pnpm build` 再跑本测试。
 
-**第 2 分钟 —— 客户端注册确认:** 按上文配置并完全重启客户端;Claude Desktop 在输入框工具区、Cursor 在 MCP 面板应能看到 `uiux-atlas` 与四个工具。
+**第 2 分钟 —— 客户端注册确认:** 按上文配置并完全重启客户端;Claude Desktop 在输入框工具区、Cursor 在 MCP 面板应能看到 `uiux-atlas` 与七个工具。
 
-**第 3 分钟 —— 实弹一问:** 问客户端「用 uiux-atlas 列出全部分类」——预期返回十分类清单与计数(全集 194 条);再问「用 uiux-atlas 搜索 glassmorphism 并给出复刻 prompt 的验收要点」,能返回条目卡与 `build_prompt` 产物即接线成功。
+**第 3 分钟 —— 实弹一问:** 问客户端「用 uiux-atlas 列出全部分类」——预期返回十分类清单与计数;再问「用 uiux-atlas 搜索 glassmorphism 并给出复刻 prompt 的验收要点」,能返回条目卡与 `build_prompt` 产物即接线成功;若已 `pnpm build`,再问「glassmorphism 下一步学什么、出现在哪些配方和路径里」,能返回推荐清单与 `glass-card-pro` / `path-zero-to-glass` 即关系层也接线成功。
 
 ## 六、常见问题(FAQ)
 
@@ -137,9 +144,9 @@ printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocol
 - 仍失败看客户端日志:Claude Desktop `Settings → Developer`(含 MCP logs 文件);Cursor `View → Output → MCP`。
 
 **Q4:权限与安全?**
-- server 只读仓库内 `src/content/entries/<分类>/<slug>/schema.json`:无网络访问、无文件写入、不读任何凭据;把它指向你信任的本地克隆即可,无需额外授权开关;
+- server 只读仓库内 `src/content/entries/<分类>/<slug>/schema.json` 与构建产出的 `dist/registry/graph.json`(或 `ATLAS_GRAPH_JSON` 指向的文件):无网络访问、无文件写入、不读任何凭据;把它指向你信任的本地克隆即可,无需额外授权开关;
 - Claude Desktop 对本地 stdio MCP 首次调用会弹一次允许确认,之后按会话记住;Cursor 需在 MCP 面板手动 enabled;
-- 工具层错误(条目不存在、过滤值非法、未知参数名)以 `isError: true` 的工具结果返回,属正常业务回执;协议层错误(-32601/-32602/-32700)才说明请求形状不对。
+- 工具层错误(条目/配方/路径不存在、过滤值非法、未知参数名、graph.json 缺失)以 `isError: true` 的工具结果返回,属正常业务回执;协议层错误(-32601/-32602/-32700)才说明请求形状不对。
 
 **Q5:报 `unknown category/system` 或「entry not found」?**
-`category` / `system` 只收上文枚举 id(传中文或别名会报错,合法 id 列表在错误信息里);`get_entry` 支持唯一 slug 短名,slug 撞名时必须给全 id(`分类/slug`)——先用 `search_entries` 拿精确 id。
+`category` / `system` 只收上文枚举 id(传中文或别名会报错,合法 id 列表在错误信息里);`get_entry` / `get_recommendations` 支持唯一 slug 短名,slug 撞名时必须给全 id(`分类/slug`)——先用 `search_entries` 拿精确 id;`get_recipe` / `get_path` 只收配方 / 路径 id(错误信息会列出全部可用 id)。关系工具报「关系图数据缺失」时,先在仓库根执行 `pnpm build` 产出 `dist/registry/graph.json`(或用 `ATLAS_GRAPH_JSON` 指向已有的 graph.json)。

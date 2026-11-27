@@ -12,7 +12,11 @@
  *   (条目不存在、过滤值非法等)→ result.isError: true。
  * - 2025-03-26 版仍允许 JSON-RPC batch(数组消息),一并支持。
  *
- * 不引入任何运行时依赖;只读 src/content/entries/<分类>/<slug>/schema.json。
+ * 不引入任何运行时依赖;search_entries / get_entry / build_prompt / list_categories
+ * 只读 src/content/entries/<分类>/<slug>/schema.json;
+ * get_recommendations / get_recipe / get_path 读构建产出的 dist/registry/graph.json
+ * (由 src/pages/registry/graph.json.ts 静态端点产出;环境变量 ATLAS_GRAPH_JSON 可覆盖
+ * 路径;文件缺失时返回 isError 的说明「请先 pnpm build」,不静默降级)。
  * 条目 id 形如 "styles/glassmorphism"(与 src/lib/urls.ts 的 entryUrl 注释同源)。
  */
 import { createInterface } from "node:readline";
@@ -139,6 +143,123 @@ const SITE_ORIGIN = /^https?:\/\/[^/\s]+$/i.test(process.env.ATLAS_SITE_ORIGIN ?
 const siteUrl = (path) => (SITE_ORIGIN ? `${SITE_ORIGIN}${path}` : path);
 const entryUrlZh = (id) => siteUrl(`${SITE_BASE}${id}/`);
 const entryUrlEn = (id) => siteUrl(`${SITE_BASE}en/${id}/`);
+
+// ---------------------------------------------------------------------------
+// 关系图数据出口 dist/registry/graph.json —— get_recommendations / get_recipe /
+// get_path 三工具的数据源。graph.json 由 astro build 的静态端点
+// src/pages/registry/graph.json.ts 产出(entryCount / nodes / edges /
+// recommendations / recipes / paths 六段,与站内面板 / 配方页 / 路径页同一份
+// 注册表);环境变量 ATLAS_GRAPH_JSON 可覆盖路径。文件缺失 / 不可解析 →
+// isError 明示「请先 pnpm build」,绝不静默降级(其余四工具不受影响,
+// 仍读 src 条目);懒加载 + 缓存,与 loadEntries 同法。
+// ---------------------------------------------------------------------------
+
+/** 条目间精选边的 kind 集合(与 graph.json edges 同源;recipe:/path: 边另两域) */
+const CURATED_EDGE_KINDS = ["pairs-with", "extends", "contrasts", "requires"];
+
+const GRAPH_PATH =
+  typeof process.env.ATLAS_GRAPH_JSON === "string" && process.env.ATLAS_GRAPH_JSON.trim() !== ""
+    ? process.env.ATLAS_GRAPH_JSON
+    : join(SERVER_ROOT, "dist", "registry", "graph.json");
+
+let graphCache; // undefined = 未加载;{ data } 或 { error }
+
+function loadGraph() {
+  if (graphCache) return graphCache;
+  if (!existsSync(GRAPH_PATH)) {
+    graphCache = {
+      error: `关系图数据缺失:找不到 ${GRAPH_PATH}。graph.json 由 astro build 的静态端点(src/pages/registry/graph.json.ts)产出,请先 pnpm build 再调用本工具;或用环境变量 ATLAS_GRAPH_JSON 指向有效的 graph.json。`,
+    };
+    return graphCache;
+  }
+  try {
+    const data = JSON.parse(readFileSync(GRAPH_PATH, "utf8"));
+    for (const key of ["entryCount", "nodes", "edges", "recommendations", "recipes", "paths"]) {
+      if (data[key] === undefined) throw new Error(`缺少 "${key}" 段`);
+    }
+    graphCache = { data };
+  } catch (e) {
+    graphCache = {
+      error: `关系图数据不可读:${GRAPH_PATH}(${e.message})。请先 pnpm build 重新产出 dist/registry/graph.json,或用环境变量 ATLAS_GRAPH_JSON 指向有效的 graph.json。`,
+    };
+  }
+  return graphCache;
+}
+
+/** 三关系工具共用入口:graph.json 不可用时返回 isError 结果,可用时返回 null */
+function graphUnavailable() {
+  const g = loadGraph();
+  return g.error ? toolError(g.error) : null;
+}
+
+/** 校验 locale 参数(与 toolBuildPrompt 同口径);合法返回 { zh } 或 { error } */
+function checkLocale(locale) {
+  if (locale !== "zh" && locale !== "en") {
+    return { error: `locale must be "zh" or "en", got ${JSON.stringify(locale)}` };
+  }
+  return { zh: locale === "zh" };
+}
+
+/**
+ * 解析 graph.json 里的条目 id:recommendations 的键即条目全 id
+ * ("styles/glassmorphism");支持唯一 slug 短名("glassmorphism",与
+ * resolveEntry 同法:不带 / 时按 "<分类>/<slug>" 后缀唯一匹配)。
+ */
+function resolveGraphEntry(id) {
+  const g = loadGraph().data;
+  const keys = Object.keys(g.recommendations);
+  if (keys.includes(id)) return { id };
+  if (typeof id === "string" && !id.includes("/")) {
+    const matches = keys.filter((k) => k.endsWith(`/${id}`));
+    if (matches.length === 1) return { id: matches[0] };
+    if (matches.length > 1) {
+      return { error: `ambiguous slug "${id}" — matches ${matches.join(", ")}; pass the full id` };
+    }
+  }
+  return {
+    error: `entry not found in graph.json: ${JSON.stringify(id)} — graph.json 只收录已构建条目,请先 pnpm build;发现 id 可用 search_entries / list_categories`,
+  };
+}
+
+/**
+ * 面板推荐条(graph.json recommendations 值)→ 节点:nodes 与 recommendations
+ * 同一构建产出,直接按节点自身 href 对上(nodes 里 recipe:/path: 节点的
+ * hrefZh 形如 /uiux-atlas/recipes/<id>/,与推荐 href 同一 urls.ts 口径)。
+ */
+function nodeByHref(nodes, rec) {
+  return nodes.find((n) => n.hrefZh === rec.hrefZh || n.hrefEn === rec.hrefEn) ?? null;
+}
+
+/**
+ * graph 节点 → locale 视角的 { id, title, url };recipe:/path: 前缀归一为裸 id
+ * (与 get_recipe / get_path 的入参口径一致,agent 可拿 id 直接续调)。
+ */
+function graphRef(node, zh) {
+  const rawId = node.id;
+  const id = rawId.startsWith("recipe:") || rawId.startsWith("path:") ? rawId.slice(rawId.indexOf(":") + 1) : rawId;
+  return { id, title: zh ? node.titleZh : node.titleEn, url: siteUrl(zh ? node.hrefZh : node.hrefEn) };
+}
+
+/** href 兜底推导 id(nodes 缺失时):/uiux-atlas/recipes/x/ → "glass-card-pro" 等 */
+function idFromHref(href) {
+  let p = href.startsWith(SITE_BASE) ? href.slice(SITE_BASE.length) : href.replace(/^\/+/, "");
+  if (p.startsWith("en/")) p = p.slice(3);
+  if (p.startsWith("recipes/")) return p.slice("recipes/".length).replace(/\/+$/, "");
+  if (p.startsWith("paths/")) return p.slice("paths/".length).replace(/\/+$/, "");
+  return p.replace(/\/+$/, "");
+}
+
+/**
+ * 条目/配方/路径 id → locale 详情页地址:优先按 nodes 的 href(nodes 与
+ * src/lib/urls.ts 同一构建产出,天然带部署子路径);节点缺失时按 entryUrl /
+ * recipeUrl / pathUrl 同构兜底推导(正常构建下不会走到)。
+ */
+function pageUrl(nodesById, id, zh) {
+  const node = nodesById.get(id) ?? nodesById.get(`recipe:${id}`) ?? nodesById.get(`path:${id}`);
+  if (node) return siteUrl(zh ? node.hrefZh : node.hrefEn);
+  const seg = id.includes("/") ? id : id.startsWith("path-") ? `paths/${id}` : `recipes/${id}`;
+  return siteUrl(`${SITE_BASE}${zh ? "" : "en/"}${seg}/`);
+}
 
 // ---------------------------------------------------------------------------
 // 参数值序列化 —— 与 src/lib/store.ts 的 serializeParamValue 同源(same origin):
@@ -368,6 +489,176 @@ function toolListCategories() {
   return toolText(JSON.stringify({ categories, total: entries.length }, null, 2));
 }
 
+/**
+ * get_recommendations({id, locale?, include?}) — 条目关系推荐。
+ *  · include = "next"(默认):与条目页「下一步学什么」面板同源同序的 ≤3 条
+ *    (类型 type / id / 标题 title / 关系类型 relation / 理由 reason / 地址 url;
+ *    relation = 面板 li 的 data-next-source 同值:curated/path-next/reverse/path/recipe);
+ *  · include = "all":全部关系 —— 出向精选(curatedOutgoing)/ 入向反向
+ *    (incomingReverse)/ 路径下一站与归属(paths,含 whyNow 与下一站)/
+ *    配方归属(recipes)。
+ */
+function toolGetRecommendations(args) {
+  const unavailable = graphUnavailable();
+  if (unavailable) return unavailable;
+  const locale = checkLocale(args.locale ?? "zh");
+  if (locale.error) return toolError(locale.error);
+  const include = args.include ?? "next";
+  if (include !== "next" && include !== "all") {
+    return toolError(`include must be "next" or "all", got ${JSON.stringify(include)}`);
+  }
+  const found = resolveGraphEntry(args.id);
+  if (found.error) return toolError(found.error);
+  const g = loadGraph().data;
+  const { zh } = locale;
+
+  /* next:面板同序(graph.json 已按面板取数顺序存好),≤3 条 */
+  const panel = g.recommendations[found.id] ?? [];
+  const next = panel.map((rec) => {
+    const node = nodeByHref(g.nodes, rec);
+    const href = zh ? rec.hrefZh : rec.hrefEn;
+    const ref = node ? graphRef(node, zh) : { id: idFromHref(href), title: zh ? rec.titleZh : rec.titleEn, url: siteUrl(href) };
+    return {
+      type: rec.type,
+      id: ref.id,
+      title: ref.title,
+      relation: rec.source,
+      reason: zh ? rec.reasonZh : rec.reasonEn,
+      url: ref.url,
+    };
+  });
+  if (include === "next") {
+    return toolText(JSON.stringify({ id: found.id, include, count: next.length, recommendations: next }, null, 2));
+  }
+
+  /* all:出向精选 / 入向反向(edges 的条目间精选域)/ 路径下一站与归属 /
+     配方归属;全部经 nodes 映射成 { id, title, url } locale 视角 */
+  const nodesById = new Map(g.nodes.map((n) => [n.id, n]));
+  const ref = (nodeId) => {
+    const node = nodesById.get(nodeId);
+    return node
+      ? graphRef(node, zh)
+      : { id: nodeId, title: nodeId, url: pageUrl(nodesById, nodeId, zh) };
+  };
+  const edgeRef = (e, key) => {
+    const r = ref(e[key]);
+    return { id: r.id, relation: e.kind, title: r.title, url: r.url };
+  };
+  const curatedOutgoing = g.edges
+    .filter((e) => e.source === found.id && CURATED_EDGE_KINDS.includes(e.kind))
+    .map((e) => edgeRef(e, "target"));
+  const incomingReverse = g.edges
+    .filter((e) => e.target === found.id && CURATED_EDGE_KINDS.includes(e.kind))
+    .map((e) => edgeRef(e, "source"));
+  const paths = g.paths
+    .filter((p) => p.steps.some((s) => s.id === found.id))
+    .map((p) => {
+      const idx = p.steps.findIndex((s) => s.id === found.id);
+      const step = p.steps[idx];
+      const after = p.steps[idx + 1] ?? null;
+      return {
+        id: p.id,
+        name: zh ? p.nameZh : p.name,
+        stepIndex: idx + 1,
+        whyNow: zh ? step.whyNow.zh : step.whyNow.en,
+        nextStep: after
+          ? { id: after.id, kind: after.kind, title: zh ? after.titleZh : after.titleEn, url: siteUrl(zh ? after.hrefZh : after.hrefEn) }
+          : null,
+        url: pageUrl(nodesById, p.id, zh),
+      };
+    });
+  const recipes = g.recipes
+    .filter((r) => r.combines.some((c) => c.id === found.id))
+    .map((r) => ({ id: r.id, name: zh ? r.nameZh : r.name, tagline: zh ? r.tagline.zh : r.tagline.en, url: pageUrl(nodesById, r.id, zh) }));
+
+  return toolText(
+    JSON.stringify({ id: found.id, include, curatedOutgoing, incomingReverse, paths, recipes }, null, 2),
+  );
+}
+
+/** get_recipe({id, locale?}) — 配方详情:名 / tagline / 组合条目(带 url)/ rationale / 复刻 Prompt 全文 */
+function toolGetRecipe(args) {
+  const unavailable = graphUnavailable();
+  if (unavailable) return unavailable;
+  const locale = checkLocale(args.locale ?? "zh");
+  if (locale.error) return toolError(locale.error);
+  const g = loadGraph().data;
+  const requested = typeof args.id === "string" ? args.id : "";
+  const bare = requested.startsWith("recipe:") ? requested.slice("recipe:".length) : requested;
+  const found = g.recipes.find((r) => r.id === bare);
+  if (!found) {
+    return toolError(
+      `recipe not found: ${JSON.stringify(args.id)} — available recipe ids: ${g.recipes.map((r) => r.id).join(", ")}`,
+    );
+  }
+  const { zh } = locale;
+  const nodesById = new Map(g.nodes.map((n) => [n.id, n]));
+  return toolText(
+    JSON.stringify(
+      {
+        id: found.id,
+        name: zh ? found.nameZh : found.name,
+        nameZh: found.nameZh,
+        nameEn: found.name,
+        tagline: zh ? found.tagline.zh : found.tagline.en,
+        url: pageUrl(nodesById, found.id, zh),
+        combines: found.combines.map((c) => ({
+          id: c.id,
+          title: zh ? c.titleZh : c.titleEn,
+          url: pageUrl(nodesById, c.id, zh),
+        })),
+        rationale: zh ? found.rationale.zh : found.rationale.en,
+        prompt: zh ? found.prompt.zh : found.prompt.en,
+      },
+      null,
+      2,
+    ),
+  );
+}
+
+/** get_path({id, locale?}) — 路径详情:名 / 受众 / 学完能做什么 / 步骤(每步 whyNow + url)/ 自测清单 */
+function toolGetPath(args) {
+  const unavailable = graphUnavailable();
+  if (unavailable) return unavailable;
+  const locale = checkLocale(args.locale ?? "zh");
+  if (locale.error) return toolError(locale.error);
+  const g = loadGraph().data;
+  const requested = typeof args.id === "string" ? args.id : "";
+  const bare = requested.startsWith("path:") ? requested.slice("path:".length) : requested;
+  const found = g.paths.find((p) => p.id === bare);
+  if (!found) {
+    return toolError(
+      `path not found: ${JSON.stringify(args.id)} — available path ids: ${g.paths.map((p) => p.id).join(", ")}`,
+    );
+  }
+  const { zh } = locale;
+  const nodesById = new Map(g.nodes.map((n) => [n.id, n]));
+  return toolText(
+    JSON.stringify(
+      {
+        id: found.id,
+        name: zh ? found.nameZh : found.name,
+        nameZh: found.nameZh,
+        nameEn: found.name,
+        url: pageUrl(nodesById, found.id, zh),
+        audience: zh ? found.audience.zh : found.audience.en,
+        outcome: zh ? found.outcome.zh : found.outcome.en,
+        steps: found.steps.map((s, i) => ({
+          step: i + 1,
+          kind: s.kind,
+          id: s.id,
+          title: zh ? s.titleZh : s.titleEn,
+          whyNow: zh ? s.whyNow.zh : s.whyNow.en,
+          url: siteUrl(zh ? s.hrefZh : s.hrefEn),
+        })),
+        checklist: found.checklist.map((c) => (zh ? c.zh : c.en)),
+      },
+      null,
+      2,
+    ),
+  );
+}
+
 // ---------------------------------------------------------------------------
 // 工具注册表(tools/list 的 definitions)
 // ---------------------------------------------------------------------------
@@ -431,6 +722,52 @@ const TOOLS = [
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
     handler: () => toolListCategories(),
   },
+  {
+    name: "get_recommendations",
+    description:
+      '读取条目的关系推荐与全部关系(数据源 = 构建产出的 dist/registry/graph.json,与条目页「下一步学什么」面板 / 知识图谱页同源;文件缺失会返回 isError 提示「请先 pnpm build」)。id 支持全 id("styles/glassmorphism")或唯一 slug 短名。include="next"(默认)返回与站点面板同序的 ≤3 条(类型 type / id / 标题 title / 关系类型 relation / 理由 reason / 地址 url;relation = curated/path-next/reverse/path/recipe);include="all" 返回全部关系:出向精选 curatedOutgoing、入向反向 incomingReverse、路径下一站与归属 paths(含 whyNow 与下一站)、配方归属 recipes。',
+    inputSchema: {
+      type: "object",
+      properties: {
+        id: { type: "string", description: '条目 id,如 "styles/glassmorphism"(或唯一 slug "glassmorphism")' },
+        locale: { type: "string", enum: ["zh", "en"], description: "标题 / 理由 / 地址语言,默认 zh" },
+        include: { type: "string", enum: ["next", "all"], description: '"next"=面板同序 ≤3 条(默认);"all"=全部关系' },
+      },
+      required: ["id"],
+      additionalProperties: false,
+    },
+    handler: (args) => toolGetRecommendations(args ?? {}),
+  },
+  {
+    name: "get_recipe",
+    description:
+      "读取「设计配方」详情(数据源 = dist/registry/graph.json,与配方详情页同一形态;文件缺失返回 isError 提示「请先 pnpm build」)。返回配方名(双语)、tagline、组合条目 combines(每条带条目 id 与站内地址,带部署子路径)、rationale 组合理由、复刻 Prompt 双语全文(与配方页「复制复刻 Prompt」产物同源,按 locale 输出)。id 形如 \"glass-card-pro\"。",
+    inputSchema: {
+      type: "object",
+      properties: {
+        id: { type: "string", description: '配方 id,如 "glass-card-pro"' },
+        locale: { type: "string", enum: ["zh", "en"], description: "叙述与 Prompt 语言,默认 zh" },
+      },
+      required: ["id"],
+      additionalProperties: false,
+    },
+    handler: (args) => toolGetRecipe(args ?? {}),
+  },
+  {
+    name: "get_path",
+    description:
+      "读取「学习路径」详情(数据源 = dist/registry/graph.json,与路径详情页同一形态;文件缺失返回 isError 提示「请先 pnpm build」)。返回路径名(双语)、受众 audience、学完能做什么 outcome、有序步骤 steps(每步:序号 / 类型 entry·recipe / id / 标题 / whyNow 为什么是现在 / 站内地址)、自测清单 checklist。id 形如 \"path-zero-to-glass\"。",
+    inputSchema: {
+      type: "object",
+      properties: {
+        id: { type: "string", description: '路径 id,如 "path-zero-to-glass"' },
+        locale: { type: "string", enum: ["zh", "en"], description: "叙述语言,默认 zh" },
+      },
+      required: ["id"],
+      additionalProperties: false,
+    },
+    handler: (args) => toolGetPath(args ?? {}),
+  },
 ];
 
 // ---------------------------------------------------------------------------
@@ -474,7 +811,7 @@ function handleMessage(msg) {
         protocolVersion: negotiated,
         capabilities: { tools: { listChanged: false } }, // 仅 tools 能力;prompts/resources 不提供
         serverInfo: SERVER_INFO,
-        instructions: `uiux-atlas 设计图集:十分类 ${loadEntries().length} 条目(${CATEGORIES.map((c) => `${c.id} ${c.zh}`).join(" / ")})。list_categories 看分类计数 → search_entries 检索 → get_entry 看详情与参数 → build_prompt 生成一比一复刻 prompt。`,
+        instructions: `uiux-atlas 设计图集:十分类 ${loadEntries().length} 条目(${CATEGORIES.map((c) => `${c.id} ${c.zh}`).join(" / ")})。list_categories 看分类计数 → search_entries 检索 → get_entry 看详情与参数 → build_prompt 生成一比一复刻 prompt;关系层(需先 pnpm build 产出 dist/registry/graph.json):get_recommendations 看条目关系推荐(含全部关系)、get_recipe 看设计配方、get_path 看学习路径。`,
       },
     };
   }

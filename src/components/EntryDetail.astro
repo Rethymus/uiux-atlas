@@ -47,8 +47,10 @@ const { Content } = body ? await render(body) : { Content: null };
 const altUrl = entryUrl(locale === "en" ? "zh" : "en", entryId);
 
 // 「下一步学什么」推荐面板(src/data/relations.ts getRecommendations):
-// 人工精选 > 路径归属 > 配方归属 > 同分类相邻,去重后 ≤3 条(19 号调研 §4.2;
-// 纯构建期数据,无岛屿)。类型 Chip 文案随 locale 取 i18n entry.nextType*。
+// 本条目精选(≤2)> 路径下一站 > 反向推导 > 路径归属 > 配方归属,按目标去重后
+// ≤3 条(19 号调研 §4.2;纯构建期数据,无岛屿)。类型 Chip 文案随 locale 取
+// i18n entry.nextType*;每条 li 带 data-next-source(来源层,产物门禁
+// scripts/check-relations.mjs 的合法域)。
 const nextRecs = await getRecommendations(entryId, locale);
 const nextTypeLabel: Record<(typeof nextRecs)[number]["type"], string> = {
   path: dict.entry.nextTypePath,
@@ -224,10 +226,13 @@ const nextTypeLabel: Record<(typeof nextRecs)[number]["type"], string> = {
     }
 
     {/* ── 「下一步学什么」推荐面板(19 号调研 §4.2:关系词 + 目标条目 + 一句理由,
-         条数 ≤3):数据 = src/data/relations.ts getRecommendations(人工精选 >
-         路径归属 > 配方归属 > 同分类相邻,纯构建期数据,无岛屿)。
+         条数 ≤3):数据 = src/data/relations.ts getRecommendations(本条目精选 ≤2 >
+         路径下一站 > 反向推导 > 路径归属 > 配方归属,纯构建期数据,无岛屿;
+         「同分类相邻」填充层已删,1–3 条如实显示不凑数)。
          位置 = 同分类分页器之后、「继续深入」卡之前;data-next-panel 为产物
-         门禁标记(全站条目页静态产出该面板)。容器工艺同 .go-deeper
+         门禁标记,每条 li 的 data-next-source 标注来源层
+         (curated / path-next / reverse / path / recipe,scripts/check-relations.mjs
+         逐页核对)。容器工艺同 .go-deeper
          (surface+border+radius-l,卡不可点击 → 无 hover 态,spec §3)。 ── */}
     {
       nextRecs.length > 0 && (
@@ -236,7 +241,7 @@ const nextTypeLabel: Record<(typeof nextRecs)[number]["type"], string> = {
           <p class="next-panel-hint">{dict.entry.nextHint}</p>
           <ol class="next-panel-list">
             {nextRecs.map((rec) => (
-              <li class="next-panel-item">
+              <li class="next-panel-item" data-next-source={rec.source}>
                 <span class="chip next-panel-chip" data-next-type={rec.type}>
                   {nextTypeLabel[rec.type]}
                 </span>

@@ -191,7 +191,218 @@ async function main() {
     `text 前 400 字: ${JSON.stringify(promptText.slice(0, 400))}`,
   );
 
+  // ── 5) tools/list 三新工具(get_recommendations / get_recipe / get_path)──
+  for (const expected of ["get_recommendations", "get_recipe", "get_path"]) {
+    assert(
+      `断言 5 tools/list 含 ${expected}`,
+      names.includes(expected),
+      `tools = ${JSON.stringify(names)}`,
+    );
+  }
+
+  // ── 6) get_recommendations("glassmorphism", next 默认):含 backdrop-filter 且带关系类型 ──
+  const recs = await request(5, "tools/call", { name: "get_recommendations", arguments: { id: "glassmorphism" } });
+  if (recs.__timeout) {
+    failures.push("断言 6 get_recommendations:15s 内未收到响应");
+    return finish();
+  }
+  const recsText = (recs.result?.content ?? []).map((c) => c?.text ?? "").join("\n");
+  assert(
+    "断言 6 get_recommendations(glassmorphism) 未报错(isError 非 true)",
+    recs.result?.isError !== true,
+    `result = ${JSON.stringify(recs.result)?.slice(0, 300)}`,
+  );
+  let recsJson = null;
+  try {
+    recsJson = JSON.parse(recsText);
+  } catch {
+    /* 断言 6b 会报 */
+  }
+  const glassNext = recsJson?.recommendations ?? [];
+  const backdrop = glassNext.find((r) => r.id === "materials/backdrop-filter");
+  assert(
+    '断言 6b get_recommendations(glassmorphism) 含 materials/backdrop-filter 且关系类型为 "curated"',
+    Boolean(backdrop) && backdrop.relation === "curated",
+    `recommendations = ${JSON.stringify(glassNext).slice(0, 500)}`,
+  );
+  assert(
+    "断言 6c get_recommendations(glassmorphism) ≤3 条且字段齐全(type/id/title/relation/reason/url)",
+    glassNext.length > 0 &&
+      glassNext.length <= 3 &&
+      glassNext.every((r) => r.type && r.id && r.title && r.relation && r.reason && r.url),
+    `recommendations = ${JSON.stringify(glassNext).slice(0, 500)}`,
+  );
+
+  // ── 6b) locale=en:标题/地址切英文 ──
+  const recsEn = await request(6, "tools/call", {
+    name: "get_recommendations",
+    arguments: { id: "glassmorphism", locale: "en" },
+  });
+  if (recsEn.__timeout) {
+    failures.push("断言 6d get_recommendations(locale=en):15s 内未收到响应");
+    return finish();
+  }
+  const recsEnJson = JSON.parse((recsEn.result?.content ?? []).map((c) => c?.text ?? "").join("\n") || "{}");
+  assert(
+    '断言 6d get_recommendations(locale=en) 标题为英文("Backdrop Filter")且地址在 /en/ 下',
+    recsEnJson.recommendations?.some((r) => r.id === "materials/backdrop-filter" && r.title === "Backdrop Filter") &&
+      recsEnJson.recommendations.every((r) => r.url.includes("/en/")),
+    `recommendations = ${JSON.stringify(recsEnJson.recommendations)?.slice(0, 400)}`,
+  );
+
+  // ── 7) include="all":入向反向非空;路径归属与配方归属命中 ──
+  const recsAll = await request(7, "tools/call", {
+    name: "get_recommendations",
+    arguments: { id: "styles/glassmorphism", include: "all" },
+  });
+  if (recsAll.__timeout) {
+    failures.push("断言 7 get_recommendations(all):15s 内未收到响应");
+    return finish();
+  }
+  const allJson = JSON.parse((recsAll.result?.content ?? []).map((c) => c?.text ?? "").join("\n") || "{}");
+  assert(
+    "断言 7 get_recommendations(glassmorphism, all) 未报错(isError 非 true)",
+    recsAll.result?.isError !== true,
+    `result = ${JSON.stringify(recsAll.result)?.slice(0, 300)}`,
+  );
+  assert(
+    "断言 7b include=all 的入向反向(incomingReverse)非空",
+    Array.isArray(allJson.incomingReverse) && allJson.incomingReverse.length > 0,
+    `incomingReverse = ${JSON.stringify(allJson.incomingReverse)}`,
+  );
+  assert(
+    '断言 7c include=all 命中配方归属(glass-card-pro)与路径归属(path-zero-to-glass 第 1 步,下一站 backdrop-filter)',
+    allJson.recipes?.some((r) => r.id === "glass-card-pro") &&
+      allJson.paths?.some((p) => p.id === "path-zero-to-glass" && p.stepIndex === 1 && p.nextStep?.id === "materials/backdrop-filter"),
+    `recipes = ${JSON.stringify(allJson.recipes)}; paths = ${JSON.stringify(allJson.paths)}`,
+  );
+
+  // ── 8) get_recipe("glass-card-pro"):prompt 含关键参数;配方页地址带子路径 ──
+  const recipe = await request(8, "tools/call", { name: "get_recipe", arguments: { id: "glass-card-pro" } });
+  if (recipe.__timeout) {
+    failures.push("断言 8 get_recipe:15s 内未收到响应");
+    return finish();
+  }
+  const recipeText = (recipe.result?.content ?? []).map((c) => c?.text ?? "").join("\n");
+  assert(
+    "断言 8 get_recipe(glass-card-pro) 未报错(isError 非 true)",
+    recipe.result?.isError !== true,
+    `result = ${JSON.stringify(recipe.result)?.slice(0, 300)}`,
+  );
+  assert(
+    "断言 8b get_recipe(glass-card-pro) 复刻 Prompt 含关键参数(blur 20px)",
+    recipeText.includes("blur") && recipeText.includes("20px"),
+    `text 前 400 字: ${JSON.stringify(recipeText.slice(0, 400))}`,
+  );
+  const recipeBase = configBase.replace(/\/+$/, "");
+  assert(
+    `断言 8c get_recipe 配方页地址带部署子路径(${recipeBase}/recipes/glass-card-pro/)`,
+    recipeText.includes(`${recipeBase}/recipes/glass-card-pro/`),
+    `text 中未出现该地址: ${JSON.stringify(recipeText.slice(0, 400))}`,
+  );
+
+  // ── 9) get_path("path-zero-to-glass"):6 步、每步 whyNow、末步指向配方 ──
+  const pathRes = await request(9, "tools/call", { name: "get_path", arguments: { id: "path-zero-to-glass" } });
+  if (pathRes.__timeout) {
+    failures.push("断言 9 get_path:15s 内未收到响应");
+    return finish();
+  }
+  const pathJson = JSON.parse((pathRes.result?.content ?? []).map((c) => c?.text ?? "").join("\n") || "{}");
+  assert(
+    "断言 9 get_path(path-zero-to-glass) 未报错(isError 非 true)",
+    pathRes.result?.isError !== true,
+    `result = ${JSON.stringify(pathRes.result)?.slice(0, 300)}`,
+  );
+  assert(
+    "断言 9b get_path(path-zero-to-glass) 步骤数为 6",
+    Array.isArray(pathJson.steps) && pathJson.steps.length === 6,
+    `steps = ${JSON.stringify(pathJson.steps?.map((s) => s.id))}`,
+  );
+  assert(
+    "断言 9c get_path 每步带 whyNow 与地址,末步(第 6 步)指向配方 glass-card-pro",
+    Array.isArray(pathJson.steps) &&
+      pathJson.steps.every((s) => s.whyNow && s.url && s.id && s.title) &&
+      pathJson.steps[5]?.kind === "recipe" &&
+      pathJson.steps[5]?.id === "glass-card-pro",
+    `steps = ${JSON.stringify(pathJson.steps)?.slice(0, 500)}`,
+  );
+  assert(
+    "断言 9d get_path 自测清单非空且受众/学完能做什么字段齐备",
+    Array.isArray(pathJson.checklist) && pathJson.checklist.length > 0 && pathJson.audience && pathJson.outcome,
+    `checklist = ${JSON.stringify(pathJson.checklist)?.slice(0, 200)}`,
+  );
+
+  // ── 10) 未知 id:三个工具一律 isError ──
+  for (const [idx, call] of [
+    ["get_recommendations", { id: "no-such-entry" }],
+    ["get_recipe", { id: "no-such-recipe" }],
+    ["get_path", { id: "no-such-path" }],
+  ].entries()) {
+    const res = await request(10 + idx, "tools/call", { name: call[0], arguments: call[1] });
+    assert(
+      `断言 10${["a", "b", "c"][idx]} ${call[0]}(未知 id)返回 isError`,
+      res.result?.isError === true,
+      `result = ${JSON.stringify(res.result)?.slice(0, 300)}`,
+    );
+  }
+
+  // ── 11) graph.json 缺失提示(独立探针进程,ATLAS_GRAPH_JSON 指向不存在文件)──
+  await probeMissingGraph();
+
   finish();
+}
+
+/**
+ * 断言 11:graph.json 缺失的提示 —— 以 ATLAS_GRAPH_JSON 指向不存在文件拉起第二个
+ * server 进程,initialize 后调 get_recommendations,应返回 isError 且说明含
+ * 「请先 pnpm build」(数据源纪律:不静默降级)。独立探针,不影响主进程序列。
+ */
+async function probeMissingGraph() {
+  const missingPath = join(root, "dist", "registry", "graph-not-exist.json");
+  const child = spawn(process.execPath, [serverPath], {
+    stdio: ["pipe", "pipe", "pipe"],
+    env: { ...process.env, ATLAS_GRAPH_JSON: missingPath },
+  });
+  const lines = [];
+  const rl2 = createInterface({ input: child.stdout, terminal: false });
+  rl2.on("line", (line) => {
+    if (line.trim() !== "") lines.push(JSON.parse(line));
+  });
+  const done = new Promise((resolveProbe) => {
+    const timer = setTimeout(() => resolveProbe(false), REQUEST_TIMEOUT_MS);
+    const poll = setInterval(() => {
+      if (lines.length >= 2) {
+        clearTimeout(timer);
+        clearInterval(poll);
+        resolveProbe(true);
+      }
+    }, 20);
+  });
+  child.stdin.write(`${JSON.stringify({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-03-26", capabilities: {}, clientInfo: { name: "probe", version: "0.0.0" } } })}\n`);
+  child.stdin.write(`${JSON.stringify({ jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "get_recommendations", arguments: { id: "glassmorphism" } } })}\n`);
+  const ok = await done;
+  try {
+    child.stdin.end();
+    child.kill();
+  } catch {
+    /* 进程可能已退出 */
+  }
+  if (!ok) {
+    failures.push("断言 11 graph.json 缺失探针:15s 内未收到两次响应");
+    return;
+  }
+  const resp = lines.find((m) => m.id === 2);
+  const text = (resp?.result?.content ?? []).map((c) => c?.text ?? "").join("\n");
+  assert(
+    `断言 11 graph.json 缺失(ATLAS_GRAPH_JSON 指向不存在文件)→ get_recommendations 返回 isError`,
+    resp?.result?.isError === true,
+    `result = ${JSON.stringify(resp?.result)?.slice(0, 400)}`,
+  );
+  assert(
+    "断言 11b graph.json 缺失的错误说明含「请先 pnpm build」(不静默降级)",
+    text.includes("请先 pnpm build"),
+    `text = ${JSON.stringify(text.slice(0, 400))}`,
+  );
 }
 
 main().catch((e) => {
