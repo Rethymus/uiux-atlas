@@ -1,0 +1,93 @@
+## 结构与 DOM
+
+切换钮液态变形 = 一个真实 `<button>` 的本体动效,三招对照:goo 液滴分离与汇合、同构 SVG 路径插值、旋转缩放图标换位。交互契约与表演层解耦——按钮只负责翻转容器主题状态,表现层跟随状态跑动画:
+
+```html
+<button type="button" class="tt-toggle" aria-pressed="false" aria-label="切换深浅主题">
+  <!-- gooey 招:轨道 + goo 液体层(滤镜宿主,留出血) -->
+  <span class="tt-liquid"><!-- filter: url(#goo) -->
+    <span class="tt-dot tt-dot-sun"></span>
+    <span class="tt-dot tt-dot-moon"></span>
+    <span class="tt-blob"></span>
+  </span>
+</button>
+
+<!-- goo 滤镜定义(blur 10 + alpha 18/−7 + atop,调研 20§2.4/§6.4) -->
+<svg width="0" height="0" aria-hidden="true">
+  <filter id="goo">…</filter>
+</svg>
+```
+
+关键点:
+
+- **按钮是真按钮**:`type="button"` + 可读名称(aria-label)+ `aria-pressed` 表达当前主题;goo 滤镜层 `aria-hidden`,不承载任何状态语义;
+- **主题状态在容器上**(demo 为 `data-fx-theme="dark|light"`),主题变量只作用于容器内部,不写 `:root`、不动站点主题——与站点级换肤(改根元素)完全解耦;
+- **path 招是两条同构 path**:日相 = 整圆(M+4C+Z,4 段 90° 圆弧),月相 = 外弧 2 段 + 内弧 2 段(M+4C+Z)——指令数、点数完全相同才能逐坐标插值(MDN clip-path:仅 basic-shape 可插值;spike S7:子路径数不同的两条 path 在中点离散跳变)(调研 20§1.2、Spike S7);
+- 三招分工:**gooey** 管液体感(行进 blob 与两极液滴分离与汇合)、**path** 管轮廓形变(日盘被咬成月牙)、**rotateScale** 管图标换位(日/月双层旋转缩放交叉淡换)。
+
+## 样式与参数
+
+goo 滤镜配方逐字来自 Lucas Bebber《The Gooey Effect》(CSS-Tricks 2015,调研 20§2.4),按调研 20§6.4 的开关用法加在容器上并留出血:
+
+```svg
+<filter id="ttm-goo" x="-60%" y="-60%" width="220%" height="220%">
+  <feGaussianBlur in="SourceGraphic" stdDeviation="10" result="b"/>
+  <feColorMatrix in="b" type="matrix"
+    values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 18 -7" result="g"/>
+  <feComposite in="SourceGraphic" in2="g" operator="atop"/>
+</filter>
+```
+
+```css
+/* blob 是唯一动元素:translate 位移;时长/缓动经变量统一注入三招 */
+.tt-blob {
+  translate: 0 0;
+  transition: translate var(--ttm-duration) var(--ttm-ease),
+              background-color var(--ttm-duration) var(--ttm-ease);
+}
+[data-fx-theme="dark"] .tt-blob { translate: 32px 0; }
+
+/* rotateScale 招:双层图标 transform + opacity 交叉换位 */
+.tt-glyph-sun, .tt-glyph-moon {
+  transform-box: fill-box; transform-origin: center;
+  transition: transform var(--ttm-duration) var(--ttm-ease), opacity var(--ttm-duration) var(--ttm-ease);
+}
+[data-fx-theme="dark"] .tt-glyph-sun  { opacity: 0; transform: rotate(90deg) scale(0.4); }
+[data-fx-theme="dark"] .tt-glyph-moon { opacity: 1; transform: rotate(0deg) scale(1); }
+```
+
+三个参数全部为 **JS 型**(demo 订阅 store 后消费,无 cssVar):
+
+- `morph` 枚举:gooey / path / rotateScale——主按钮只渲染选中的招,对照条三招同 recipe 同步演示;
+- `duration`(ms):同时写入舞台 `data-fx-duration`、`--ttm-duration` 与 rAF 插值,三处一致。默认 300ms = 调研 20§6.4 goo 开关配方 + M3 Standard 300ms 档;M3 按面积定档:小区域 200ms、大区域 500ms(调研 20§5);
+- `bounce`(0–1):映射为 `cubic-bezier(0.34, 1+0.56×bounce, 0.64, 1)`。过冲幅度为 demo 本地数值求解(y 分量峰值−1):bounce=0 → 无过冲减速曲线;0.6 → ≈3.76%;1.0 → ≈9.78%,即社区常见 easeOutBack 近似 `cubic-bezier(0.34,1.56,0.64,1)`——非官方文献值。
+
+数值出处:
+
+- goo 阈值:`stdDeviation 10` + alpha 行 `18 −7` + `feComposite atop` 逐字取自调研 20§2.4(fancy-goo 版,atop 专治矩形尖角糊边);「滤镜加容器、留出血、大面积耗性能」三诫同文;
+- 融合临界间隙 ≈ 1σ–1.3σ(blur 的 stdDeviation)——spike S6 间隙扫描实测(blur 12:4/8/12px 融合、16px+ 分离);
+- 300ms 与 M3 Standard 档(调研 20§5、§6.4)。
+
+## 动效与交互
+
+- **点击即翻状态**:click → 容器 `data-fx-theme` 翻转(状态即时),变形随后跑满 `duration`;状态与表演解耦,任何一层失败界面都停在正确主题;
+- **可中断(重点)**:动画进行中再次点击不得卡死或停在半途——CSS transition 招(gooey translate / rotateScale transform)由浏览器原生重定目标:从当前插值状态起步、按新目标跑满整段时长;rAF path 招在每次启动前捕获当前进度,从该进度续跑到新目标(与 CSS 同语义)。spike S8 实测:过渡中二次点击旧过渡立即被跳到结尾,生产实现应防抖 ~200ms 或显式重定目标;
+- **reduced-motion**:`@media (prefers-reduced-motion: reduce)` 把 `--ttm-duration` 钉为 0ms、rAF 直接落终态、`data-fx-duration` 置 0——点击后瞬时完成(WCAG 2.3.3 充分技术 C39,调研 20§5);
+- **与站点级换肤的分工(互指)**:本条目只管按钮本体的变形表演。整页/大容器主题揭示见 `color/theme-transition`(Chrome 官方 500ms ease-in 圆形扩散配方)与 `motion/view-transitions`(VT 快照与伪元素动画);多页导航间的主题衔接见 `motion/page-transitions`。按钮级动效刻意压在 ≤300ms,不与页面级表演抢注意力(Apple HIG:高频交互避免加动效、Let people cancel motion,调研 20§5);
+- **对照读数**:demo 读数条实时显示 morph/duration/bounce/过冲百分比/当前 data-fx-theme,把「参数↔手感」钉在一起。
+
+## 真实产品案例
+
+- **gooey-react(React 组件库,676★)**:把 goo 滤镜组件化的现成参考,README 直抓自称「0.5 KB、改进锐度并补齐 Safari 支持」(GitHub API 核实,调研 20§4);
+- **KYGooeyMenu(1898★)/ GooeyTabbar(934★)(iOS 开源家族)**:UIBezierPath 画 metaball 膜的 gooey 按钮/标签栏家族,是「液滴分离与汇合」在导航控件上最常被引用的先例(GitHub API 核实,调研 20§4);
+- **未列**:网页端大厂产品的「日夜切换钮液态变形」公开实现未在调研中核实到(调研 20§4 明确记录「未找到可打开且确定的网页端液体主题切换公开实现」),按「不确定不写」原则不列。
+
+## 参数敏感度
+
+| 参数 | 调大 / 向后换档… | 调小 / 反向… |
+| --- | --- | --- |
+| `morph` | gooey→path:液体感让位给轮廓形变;path 招要维护同构 path(改形状=两条一起改)且子路径数恒定;path→rotateScale:实现最简(两组图标)但液态感全无,只剩图标换位 | rotateScale→path→gooey:液态感递增;gooey 招要为滤镜付出逐帧重绘成本并留出血,小轨道上参数敏感度最高 |
+| `duration` | >400ms 黏稠从容但连点「追不上手」;>500ms 已超出 M3 按钮级合理带(那是大区域档) | <200ms 液态感消失只剩硬切;100ms 时 goo 桥来不及成形,三招观感趋同 |
+| `bounce` | 过冲加大:0.8→≈6.5%、1.0→≈9.78%(本地数值求解);液滴冲过极点再回吸、月牙轮廓短暂翻过终态 | ≤0.2 过冲 <0.4% 肉眼不可辨;0 即无过冲减速曲线,适合工具类克制手感 |
+
+经验区间:duration 200–300ms(按钮级,M3 小区域/Standard 档)、bounce 0.4–0.6(过冲 ≈1.6%–3.8%,「弹而不闹」,与竹简槽条目「中·微弹」档同带)、morph 按品牌语言选——已有 goo 家族组件选 gooey,纯图标工具栏选 rotateScale,要独特轮廓记忆点选 path。

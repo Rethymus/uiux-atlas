@@ -1,0 +1,69 @@
+## Structure & DOM
+
+A quantity expressed as a liquid level: a liquid layer clipped by a ring vessel, its surface sampled from a two-sine superposition into one closed path with the phase continuously translating; level tiers (not a completion arc) carry theme depth / volume semantics (research 20 §2.6/§6.1):
+
+```html
+<div class="vessel">
+  <svg aria-hidden="true">
+    <defs>
+      <clipPath id="vessel-clip"><circle r="110"/></clipPath><!-- outer ring clip -->
+    </defs>
+    <path class="water" clip-path="url(#vessel-clip)"/><!-- per-frame surface path -->
+    <circle class="ring"/><!-- vessel stroke -->
+  </svg>
+</div>
+```
+
+Key points:
+
+- **The surface path is per-frame geometry**: η(x,t) = A1·sin(k1x−ω1t) + A2·sin(k2x−ω2t+φ) sampled along x into a polyline, closed with a bled bottom edge — the phase term −ωt is the "horizontal cyclic translation"; it is unaffected by the url() clip-path non-interpolability limit (§1.2) and needs neither startViewTransition nor filters;
+- **The two-sine superposition's physical source** (Wikipedia, Dispersion (water waves)): two sine waves of slightly different wavelength superpose into beats/wave groups; the demo takes the incommensurable frequency ratio **1:1.618**, so the composite never exactly repeats — the mechanical looping of a single sine is gone;
+- **Quantity semantics**: a liquid level is a spatial metaphor for volume (capacity, depth, remaining), not task completion — completion-arc semantics belong to motion/progress-motion;
+- The level value rides a text readout too; the waves are enhancement only (HIG: motion never the sole channel);
+- The pure-CSS precedents (fill-water-animation / Water-Wave-Text-Animation) translate two background wave layers instead of summing — a viable route, but the arithmetic two-sine superposition requires per-frame path rebuilds.
+
+## Styling & Parameters
+
+All five parameters are JS-type; the demo subscribes to the store and drives the frame loop and level transitions:
+
+```js
+// Surface sampling (the §6.1 recipe skeleton; A/λ tiers are research-recorded values)
+const surf = (x, t) =>
+  A1 * Math.sin(k1 * x - w1 * t) +            // primary, k1 = 2π/λ1
+  A2 * Math.sin(k2 * x - w2 * t + phi);       // secondary: A2=A1×3/8, λ2=λ1×2/3, ω2/ω1=1.618
+// Per frame: M origin → sampled polyline along x → bled bottom closure; mean level = cy+R − level%·2R
+```
+
+Where the numbers come from:
+
+- **A1=8px, A2=3px (3/8), λ≈width/2 and /3 (2:3), angular-speed ratio 1.618** = research §6.1 recorded values; wavenumber k=2π/λ;
+- ω1=2π (1s primary period) is a demo tuning choice — **research verified the ratios, not an absolute angular speed**;
+- The 500ms level transition = M3's duration-by-area large-container tier (§5); the easing is §6.3's liquid curve `cubic-bezier(0.3, 0, 0.2, 1)`;
+- deepLevel 75% / shallowLevel 35% are **demo design values** — "level as theme depth" comes from research §8's candidate list (a design inference), not a verified figure; the 'dark = deep = low' direction follows the Helmholtz analogy (bigger cavity → lower pitch, §3.2's physical analogy; the crossmodal perceptual mapping is unverified);
+- Amplitude discipline: keep A at 1/8–1/12 of the vessel diameter, or crests poke past the clip ring or expose the sub-surface bottom.
+
+## Motion & Interaction
+
+- **Click → pour/drain**: the level eases from the current tier toward the target tier (duration = duration, `data-fx-duration` matches), and the theme commits atomically the instant the level lands; **the wave phase is a continuous ambient animation and does not count into that duration** — rAF auto-pauses when the page is hidden;
+- **Re-click mid-transition**: the old run finishes atomically (the level lands on its previous target, theme commits) and the new one plays in full — never frozen or half-way;
+- **Reduced motion (the spec's stated degradation)**: under `prefers-reduced-motion: reduce` the phase freezes into a **static liquid level** (one motionless wave frame) and the level lands instantly (duration treated as 0, `data-fx-duration` synced to 0);
+- **Degradation**: without rAF/SVG, show a static flat-surface level; the level readout never depends on the animation, so information loses nothing;
+- **Text-fill variant**: swap the ring clip for a text clip (the Water-Wave-Text-Animation technique) so a headline "floods" as the level rises — the same surface formula, only the clipping layer changes.
+
+## Real-world examples
+
+- **coiger/fill-water-animation** (22★, "Fill wavy water in circle with pure css code"): a pure-CSS in-circle water fill — the translating-two-wave-layers technique precedent (verified via GitHub API; low-star, **noted as technique corroboration rather than authority**, research 20 §4);
+- **codeaashu/Water-Wave-Text-Animation** (20★, HTML/CSS water-wave text): corroboration for the text-clipped variant — evidence the text-clip route works and resonates (verified via GitHub API, same caveat);
+- A public product-grade web implementation of "level as theme depth" **was not found** (research 20 §4 unverified list) — the demo's deep/shallow tiers are a demonstration of the design inference, not a stand-in for a product precedent.
+
+## Parameter Sensitivity
+
+| Parameter | Turning it up… | Turning it down… |
+| --- | --- | --- |
+| `amplitude` | stormier surface; near the vessel radius crests poke past the clip ring | toward 2px it nears still water — legal, but the "living water" feel is gone |
+| `wavelength` | sparse crests, a tilting surface; near the vessel diameter only one crest remains | below 80px it turns choppy in small vessels; the required sample count grows |
+| `duration` | calmer pours with a full sense of process; past 800ms the wait grows | below 300ms the level change loses its process and nears a hard cut |
+| `deepLevel` | a fuller deep tier; at 95% crests graze the ring edge — mind the margin | a smaller deep/shallow gap weakens the "depth" story; below the shallow tier the story inverts |
+| `shallowLevel` | a fuller shallow tier, narrowing the gap | emptier; 5% nearly drains the vessel — good for a "to be filled" metaphor |
+
+Working ranges: A = 1/8–1/12 of the diameter, λ = 1/2–2/3 of the vessel width, duration 400–600ms, a deep/shallow gap ≥ 30%; keep the frequency ratio incommensurable like 1:1.618 — integer ratios make the waveform periodically repeat itself.

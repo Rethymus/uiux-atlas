@@ -1,0 +1,104 @@
+{
+  "name": "Theme Flip Stagger",
+  "nameZh": "元素级翻转换肤",
+  "aliases": ["卡片翻转换肤", "flip stagger", "元素级翻转", "逐卡翻转换肤"],
+  "category": "motion",
+  "system": "community",
+  "star": 2,
+  "tagline": {
+    "zh": "每张卡片绕纵轴(rotateY)翻到 90° 侧棱时换肤、再翻回平面,逐张错峰;总时长 = duration + (n − 1) × stagger。不做整屏快照表演,与 color/theme-transition(root 快照)和 motion/view-transitions(元素级 view-transition-name)互补。",
+    "en": "Each card flips around its vertical axis (rotateY) to the 90° edge, re-skins at the moment it is invisible, and flips back flat — card after card on a stagger; total = duration + (n − 1) × stagger. No full-page snapshot performance: complementary to color/theme-transition (root snapshot) and motion/view-transitions (element-level view-transition-name)."
+  },
+  "origin": {
+    "zh": "曲线与时序结构出自调研 20§6.5 元素级翻转配方:旧快照 flip-out 200ms + 新快照 flip-in 300ms、加速出(cubic-bezier(0.4, 0, 1, 1))/减速进(cubic-bezier(0, 0, 0.2, 1))——退出快进入慢 = M3 §5 原则,时间骨架同 Chrome 文档 shared-axis 示例(§1.1 同页);本条目把同一组曲线/不对称时序搬到单面元素的 0→90°→0 翻转(无 View Transitions API 版)。二次点击「旧过渡跳到结尾」的中断语义出自 Chrome 文档并由无头 Edge 实证(调研 20a§S8)。stagger 默认值为 demo 编排取值,无官方规定。",
+    "en": "Curves and timing from research 20 §6.5's element-flip recipe: old snapshot flip-out 200ms + new snapshot flip-in 300ms, accelerate out (cubic-bezier(0.4, 0, 1, 1)) / decelerate in (cubic-bezier(0, 0, 0.2, 1)) — exit-fast/enter-slow is M3's §5 principle, with the timing skeleton matching Chrome's shared-axis example on the same docs page (§1.1); this entry moves the same curves/asymmetry onto a single-faced element's 0→90°→0 flip (a no-View-Transitions-API variant). The interrupt semantics 'a new transition skips the old one to its end' come from the Chrome docs and are verified on headless Edge (research 20a §S8). The stagger default is a demo orchestration choice — no official figure exists."
+  },
+  "params": [
+    {
+      "type": "number",
+      "name": "stagger",
+      "unit": "ms",
+      "min": 0,
+      "max": 150,
+      "step": 5,
+      "default": 60,
+      "effect": {
+        "zh": "错峰间隔:第 i 张卡在 i × stagger 后起翻;总铺开 = stagger × (n − 1)。级联思路与揭示转场族(调研 §6.3 级联带 15–30ms)及 motion/stagger-orchestration(第 i 项在 i × delay 启动)同构;翻转每卡行程更大,demo 默认 60ms 取「看得清单卡节奏」的演示值——无官方规定。n=6 时总铺开 = 5 × stagger。",
+        "en": "Stagger interval: card i starts flipping at i × stagger; total spread = stagger × (n − 1). The cascade mirrors the reveal family (research §6.3's 15–30ms band) and motion/stagger-orchestration (item i starts at i × delay); a flip travels farther per card, so the demo default is 60ms — a demo orchestration choice for legible per-card rhythm, with no official figure. At n=6 the spread is 5 × stagger."
+      }
+    },
+    {
+      "type": "number",
+      "name": "duration",
+      "unit": "ms",
+      "min": 200,
+      "max": 800,
+      "step": 10,
+      "default": 500,
+      "effect": {
+        "zh": "单卡整翻时长(0→90°→0),拆两段:转出 40%(默认 200ms,accelerate cubic-bezier(0.4, 0, 1, 1))+ 转回 60%(默认 300ms,decelerate cubic-bezier(0, 0, 0.2, 1))——比例取自调研 §6.5 的 200/300 不对称结构(退出快进入慢,M3 §5 原则),随 duration 等比缩放。换面发生在转出段 animationend 帧(恰好 90° 侧棱、宽度为 0),不靠猜时长的 timeout。",
+        "en": "Per-card full-flip duration (0→90°→0), split in two: out-leg 40% (default 200ms, accelerate cubic-bezier(0.4, 0, 1, 1)) + back-leg 60% (default 300ms, decelerate cubic-bezier(0, 0, 0.2, 1)) — the ratio follows research §6.5's asymmetric 200/300 structure (exit fast, enter slow; M3 §5), scaled proportionally with duration. The face swap lands on the out-leg's animationend frame (exactly the 90° edge, zero width) — never on a guessed timeout."
+      }
+    },
+    {
+      "type": "enum",
+      "name": "direction",
+      "options": [
+        { "value": "right", "label": { "zh": "向右翻(+90°)", "en": "Right (+90°)" } },
+        { "value": "left", "label": { "zh": "向左翻(−90°)", "en": "Left (−90°)" } },
+        { "value": "alternate", "label": { "zh": "奇偶交替", "en": "Alternate" } }
+      ],
+      "default": "right",
+      "effect": {
+        "zh": "绕纵轴(rotateY)的翻向:right=0→+90°→0(右棱先离场,页流感);left=0→−90°→0(镜像);alternate=奇偶卡反翻,节奏最花样。纯演示编排自由度,无官方规定。",
+        "en": "Flip direction around the vertical axis (rotateY): right = 0→+90°→0 (right edge leaves first, page-turn feel); left = 0→−90°→0 (mirrored); alternate = odd/even cards flip opposite ways, the most playful rhythm. A pure demo orchestration choice — no official figure."
+      }
+    }
+  ],
+  "browserSupport": {
+    "note": {
+      "zh": "rotateY 3D 变换 + perspective 全引擎支持;不需要 View Transitions API 与 clip-path——纯 CSS 关键帧 + JS 编排,禁用 JS 时卡片保持当前面(切换按钮失效,属 demo 控件依赖);换面时机挂在 animationend 上,不受 setTimeout 节流影响。",
+      "en": "rotateY 3D transforms + perspective work in every engine; no View Transitions API and no clip-path needed — pure CSS keyframes + JS orchestration; with JS disabled the cards keep their current face (the toggle dies, a demo-control dependency). The face swap hangs on animationend, immune to setTimeout throttling."
+    }
+  },
+  "fallback": {
+    "zh": "prefers-reduced-motion: reduce → 时长视作 0,点击后所有卡瞬时换面、无旋转(WCAG 2.3.3/C39,调研 §5);不支持 CSS 动画的遗留环境 → 卡片直接换色;动画进行中再次点击 → 全部卡瞬时落平并归位到中断前主题(= 旧编排终态),再错峰翻向新目标,不停在半途;主题结论同时由颜色承载,动效被禁用时换肤结论不变。",
+    "en": "prefers-reduced-motion: reduce → duration treated as 0; a click flips every card's face instantly, no rotation (WCAG 2.3.3/C39, research §5); legacy environments without CSS animation → cards recolor directly; re-click mid-animation → every card lands flat instantly at the pre-click theme (= the old run's end state), then staggers toward the new target — never stuck halfway; the theme outcome is carried by color too, so it survives motion being disabled."
+  },
+  "scenarios": {
+    "use": [
+      { "zh": "仪表盘/组件展示页的低频换肤:卡片逐张「换装」让每个模块的变化可感知,总铺开 = stagger × (n − 1) 与 stagger-orchestration 同构", "en": "Low-frequency re-skins on dashboards / component showcases: card-by-card re-dressing makes each module's change legible; spread = stagger × (n − 1), same structure as stagger-orchestration" },
+      { "zh": "卡片数量适中(6–12)且每张内容简单(色块 + 短标签)——90° 侧棱一闪而过,复杂内容看不清", "en": "A moderate card count (6–12) with simple per-card content (swatch + short label) — the 90° edge flashes past, so dense content would be unreadable mid-flip" },
+      { "zh": "需要明确「逐模块换装」节奏的演示页、组件库文档、设计系统宣传页", "en": "Demo pages, component-library docs and design-system marketing pages that want the per-module re-dressing rhythm spelled out" }
+    ],
+    "avoid": [
+      { "zh": "高频主题切换(Apple HIG:高频交互避免加动效,调研 §5)——每次点击都是 n 段串联动画", "en": "High-frequency theme toggling (Apple HIG: avoid motion on frequent interactions, research §5) — every click is a chain of n animations" },
+      { "zh": "卡片内容复杂/含图片:翻转中途 90° 侧棱只余一条线,复杂内容可读性差", "en": "Complex cards or imagery: at the 90° edge only a line remains — dense content turns unreadable mid-flip" },
+      { "zh": "n 大而 stagger 不收敛:总时长 = duration + (n − 1) × stagger 随 n 线性膨胀,最后一张等待明显", "en": "Large n without a reduced stagger: total = duration + (n − 1) × stagger grows linearly and the last card visibly waits" },
+      { "zh": "几十张卡同时翻转:每张 3D 卡各自占合成层,层叠开销随 n 上升(demo n=6)", "en": "Dozens of cards flipping at once: each 3D card takes its own compositing layer and the cost climbs with n (demo uses n=6)" }
+    ]
+  },
+  "a11y": {
+    "zh": "翻转是交互触发的运动动画,受 WCAG 2.3.3 Animation from Interactions 约束、必须可禁用:demo 在 prefers-reduced-motion 下时长视作 0、点击瞬时换面(C39/SCR40 充分技术,调研 §5);主题状态同时由颜色承载(动效不是「已换肤」的唯一信息通道);卡片文字对比在两套配色下分别核对 4.5:1(WCAG 1.4.3);动画进行中再次点击不卡死不停半途(中断 = 旧编排跳到终态,语义同 Chrome 文档「新过渡开始时旧过渡跳到结尾」,调研 §1.1/20a§S8)。",
+    "en": "The flip is interaction-triggered motion under WCAG 2.3.3 Animation from Interactions and must be disableable: the demo treats duration as 0 under prefers-reduced-motion, flipping faces instantly on click (sufficient techniques C39/SCR40, research §5); the theme state is carried by color as well — motion is never the sole channel for 're-skinned'; card text contrast is checked at 4.5:1 under both palettes (WCAG 1.4.3); re-clicking mid-animation neither hangs nor halts halfway (interruption = the old run jumps to its end, matching Chrome's 'a new transition skips the old one to its end', research §1.1/20a§S8)."
+  },
+  "sources": [
+    "https://developer.chrome.com/docs/web-platform/view-transitions/same-document",
+    "https://m3.material.io/styles/motion/easing-and-duration/applying-easing-and-duration",
+    "https://developer.apple.com/design/human-interface-guidelines/motion",
+    "https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions.html"
+  ],
+  "promptTemplate": {
+    "goal": {
+      "zh": "复刻元素级翻转换肤:n 张卡片逐张错峰,每张绕纵轴翻到 90° 侧棱时换掉自己的配色(data-face 变量表)、再翻回平面;总时长 = duration + (n − 1) × stagger,转出 accelerate / 转回 decelerate 按 40/60 拆分。",
+      "en": "Replicate element-level flip re-skinning: n cards stagger one after another, each flipping around its vertical axis to the 90° edge where it swaps its palette (data-face variables) and flips back flat; total = duration + (n − 1) × stagger, with the out-leg accelerated and the back-leg decelerated at a 40/60 split."
+    },
+    "acceptance": [
+      { "zh": "卡片是单面元素,配色由 data-face 两套变量表驱动;换面发生在转出段 animationend(恰好 90°、宽度为 0),不得用猜时长的 setTimeout 换面", "en": "Cards are single-faced elements whose palette rides on data-face variable tables; the swap lands on the out-leg's animationend (exactly 90°, zero width) — never on a guessed setTimeout" },
+      { "zh": "转出 cubic-bezier(0.4, 0, 1, 1) / 转回 cubic-bezier(0, 0, 0.2, 1),时长按 40/60 拆(默认 200/300,出处调研 §6.5 的不对称结构)", "en": "Out-leg cubic-bezier(0.4, 0, 1, 1) / back-leg cubic-bezier(0, 0, 0.2, 1), split 40/60 (defaults 200/300, from research §6.5's asymmetric structure)" },
+      { "zh": "逐张错峰:第 i 张在 i × stagger 起翻,总时长 = duration + (n − 1) × stagger 并如实展示", "en": "Per-card stagger: card i starts at i × stagger; total = duration + (n − 1) × stagger, shown honestly" },
+      { "zh": "动画进行中再次点击 = 全部卡瞬时落平归位到中断前主题、重新错峰(旧编排跳到终态),不停在半途", "en": "Re-click mid-animation = every card lands flat at the pre-click theme and the stagger restarts (the old run jumps to its end) — never stuck halfway" },
+      { "zh": "prefers-reduced-motion 下时长视作 0:点击瞬时换面,无旋转", "en": "Under prefers-reduced-motion duration is treated as 0: faces swap instantly, no rotation" }
+    ]
+  }
+}

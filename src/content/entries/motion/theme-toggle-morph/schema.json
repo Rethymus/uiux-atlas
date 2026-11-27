@@ -1,0 +1,105 @@
+{
+  "name": "Theme Toggle Morph",
+  "nameZh": "切换钮液态变形",
+  "aliases": ["切换钮液态变形", "日夜切换钮", "day-night toggle", "sun moon morph", "theme switch icon", "gooey toggle"],
+  "category": "motion",
+  "system": "community",
+  "star": 2,
+  "tagline": {
+    "zh": "日↔月主题切换钮的本体动效:goo 液滴分离与汇合、同构 SVG 路径插值、旋转缩放三招共用同一 duration/bounce 配方对照;可中断、连点不卡半途、reduced-motion 瞬时完成。",
+    "en": "The day↔night toggle button's own motion: gooey droplet separation/merging, same-structure SVG path morphing and rotate-scale — three idioms on one shared duration/bounce recipe; interruptible, re-click-safe, instant under reduced motion."
+  },
+  "origin": {
+    "zh": "goo 液滴融合配方(blur 10 + alpha 18/−7 + feComposite atop)逐字来自 Lucas Bebber《The Gooey Effect》(CSS-Tricks 2015,调研 20§2.4),开关用法按调研 20§6.4(滤镜加容器、留出血、300ms);同构 path 逐坐标精确插值由技术 spike 实测成立、子路径数必须恒定(MDN clip-path:仅 basic-shape 可插值,调研 20§1.2 与 spike S1/S7);rotateScale 日夜图标换位是社区通用做法,未溯源到单一出处——未证实。",
+    "en": "The goo recipe (blur 10 + alpha 18/−7 + feComposite atop) is verbatim from Lucas Bebber's 'The Gooey Effect' (CSS-Tricks 2015, research 20 §2.4), applied to a toggle per research 20 §6.4 (filter on the container, bleed, 300ms); precise per-coordinate interpolation of same-structure paths is spike-verified with a constant sub-path count requirement (MDN clip-path: only basic-shape interpolates, research 20 §1.2 + spike S1/S7); the rotate-scale day/night glyph swap is common community practice with no single traceable origin — unverified."
+  },
+  "params": [
+    {
+      "type": "enum",
+      "name": "morph",
+      "options": [
+        { "value": "gooey", "label": { "zh": "液滴融合 gooey", "en": "Gooey droplets" } },
+        { "value": "path", "label": { "zh": "路径插值 path", "en": "Path morph" } },
+        { "value": "rotateScale", "label": { "zh": "旋转缩放", "en": "Rotate & scale" } }
+      ],
+      "default": "gooey",
+      "effect": {
+        "zh": "JS 型参数(demo 订阅后切换主按钮招法;对照条三招同 recipe 同步演示)。gooey=液滴融合:行进 blob 与两极液滴在 goo 滤镜下分离与汇合,滤镜失效时 blob 仍滑动(功能零损失,调研 20§6.4);path=路径插值:日/月两条同构 path(M+4C+Z、各 26 个数)rAF 逐帧插值——spike S1 实测逐坐标精确线性插值,S7 警告子路径数不同会中点跳变;rotateScale=旋转缩放:日/月双层图标旋转 ±90°+缩放交叉换位(社区通用做法,未证实)。",
+        "en": "JS param (demo subscribes and swaps the main button's technique; the comparison strip runs all three in sync). gooey = droplet separation/merging under the goo filter; if the filter fails the blob still slides (zero functional loss, research 20 §6.4). path = two same-structure paths (M+4C+Z, 26 numbers each) interpolated per frame via rAF — spike S1 measured exact per-coordinate linear interpolation, S7 warns mismatched sub-path counts jump mid-flight. rotateScale = sun/moon glyph layers swap with ±90° rotation + scale (common practice, unverified)."
+      }
+    },
+    {
+      "type": "number",
+      "name": "duration",
+      "unit": "ms",
+      "min": 100,
+      "max": 700,
+      "step": 25,
+      "default": 300,
+      "effect": {
+        "zh": "单次变形时长(毫秒),同时写入舞台 data-fx-duration、CSS 变量 --ttm-duration 与 rAF 路径插值,三处数值一致。默认 300ms = 调研 20§6.4 goo 开关配方(300ms)+ M3 Standard 300ms 档(§5);M3 按面积定档:小区域 200ms、大区域 500ms(§5)——按钮级动效建议 200–300ms。调大更黏稠从容,连点会「追不上手」;调小于 150ms 后液态感消失,只剩一次硬切。",
+        "en": "Duration of one morph (ms), written in three consistent places: the stage's data-fx-duration, the --ttm-duration CSS variable and the rAF path interpolation. Default 300ms = the goo toggle recipe in research 20 §6.4 + M3's Standard 300ms tier (§5); M3 scales by area: small 200ms, large 500ms (§5) — keep button-level motion at 200–300ms. Higher feels viscous but lags rapid clicking; under ~150ms the liquid feel collapses into a hard cut."
+      }
+    },
+    {
+      "type": "number",
+      "name": "bounce",
+      "min": 0,
+      "max": 1,
+      "step": 0.05,
+      "default": 0.6,
+      "effect": {
+        "zh": "过冲量 0–1,映射为 cubic-bezier(0.34, 1+0.56×bounce, 0.64, 1)。过冲幅度为 demo 本地数值求解(y 分量峰值−1):bounce=0 → 无过冲减速曲线;0.4 → ≈1.61%;0.6 → ≈3.76%(与竹简槽条目「中·微弹」档 3.8% 同带);1.0 → ≈9.78%,即社区常见 easeOutBack 近似 cubic-bezier(0.34,1.56,0.64,1)。调大液滴冲过极点再回吸、月牙轮廓短暂翻过终态;调小 ≤0.2 过冲 <0.4% 肉眼不可辨。",
+        "en": "Overshoot 0–1, mapped to cubic-bezier(0.34, 1+0.56×bounce, 0.64, 1). Overshoot magnitudes are solved locally by the demo (peak of the y-component − 1): bounce=0 → no-overshoot decelerate curve; 0.4 → ≈1.61%; 0.6 → ≈3.76% (same band as the slot-spring entry's 'medium-microbounce' 3.8%); 1.0 → ≈9.78%, i.e. the community easeOutBack approximation cubic-bezier(0.34,1.56,0.64,1). Higher: droplets overshoot the pole and get sucked back, the crescent briefly bulges past its final shape; ≤0.2 is visually indistinguishable (<0.4%)."
+      }
+    }
+  ],
+  "browserSupport": {
+    "note": {
+      "zh": "三招的支撑面:goo 招依赖 SVG filter url(#id) 作用于 HTML 元素(Chrome/Firefox/Safari 长期支持;Safari 对 DOM 套 SVG 滤镜的 2015 年代告诫已过时、未复测——调研 20§9 未证实清单)与 CSS translate 属性过渡;path 招走 rAF 逐帧改 d 属性(spike S3 实测成立),不依赖 CSS d/clip-path path() 插值,兼容面 = SVG 本身;rotateScale 招只需 CSS transform/opacity 过渡。禁用 JS 时整个演示岛屿不渲染;生产实现中按钮仍应翻转 aria-pressed 与主题,动画只是增强。",
+      "en": "Support per technique: gooey needs SVG filter url(#id) on HTML elements (long supported in Chrome/Firefox/Safari; the 2015-era Safari caveat is outdated and untested — research 20 §9 unverified list) plus CSS translate transitions; path drives the d attribute per frame via rAF (spike S3 verified), avoiding CSS d / clip-path path() interpolation — its floor is SVG itself; rotateScale needs only CSS transform/opacity transitions. With JS disabled the demo island does not render; in production the button must still flip aria-pressed and the theme — motion is enhancement only."
+    }
+  },
+  "fallback": {
+    "zh": "三层降级:① prefers-reduced-motion → 时长视作 0,点击瞬时完成(WCAG 2.3.3 充分技术 C39,调研 20§5);② SVG 滤镜失效 → goo 招的 blob 仍按 translate 滑动,功能零损失只是无融合(调研 20§6.4);③ 无 JS → 表现层静止,选中态由 aria-pressed 与图标形态承载(动效永远不是状态唯一载体)。",
+    "en": "Three-layer fallback: ① prefers-reduced-motion → duration treated as 0, clicks complete instantly (WCAG 2.3.3 sufficient technique C39, research 20 §5); ② SVG filter failure → the gooey blob still slides via translate, zero functional loss minus the merging (research 20 §6.4); ③ no JS → the motion layer stands still, state carried by aria-pressed and the glyph shapes (motion is never the sole state carrier)."
+  },
+  "scenarios": {
+    "use": [
+      { "zh": "设置页/工具栏的主题切换钮,想给「日↔月」一点物理感——200–300ms 档起步", "en": "Theme toggles in settings/toolbar that want physicality for day↔night — start in the 200–300ms tier" },
+      { "zh": "站点已有 goo 家族语言(菜单/标签指示器用 goo)时,切换钮同配方保持一致", "en": "Sites already speaking the goo dialect (goo menus/indicators) keep the toggle on the same recipe" },
+      { "zh": "教学/评审场景:同一 duration/bounce 下并排对照三种实现习语的观感差异(demo 对照条)", "en": "Teaching/review: compare the look of three implementation idioms under one shared recipe (the demo's comparison strip)" },
+      { "zh": "需要可中断动效的场合:CSS transition 原生重定目标、rAF 捕获当前进度续跑,连点不卡半途", "en": "Where interruptibility matters: CSS transitions retarget natively and the rAF path resumes from current progress — rapid re-clicks never stick" }
+    ],
+    "avoid": [
+      { "zh": "高频连点工具不加冗余动效——Apple HIG:高频交互避免动效;要加就压到 200ms 档以下(调研 20§5)", "en": "High-frequency controls should skip extra motion — Apple HIG avoids motion on frequent interactions; if you must, stay under the 200ms tier (research 20 §5)" },
+      { "zh": "把变形当作「主题已切换」的唯一指示——状态必须同时由 aria-pressed 与可读视觉状态承载(WCAG 2.3.3 精神)", "en": "Letting the morph be the only signal that the theme changed — state must also ride aria-pressed and a readable visual state (WCAG 2.3.3 spirit)" },
+      { "zh": "整页/大容器主题揭示想用本条目解决——那是 color/theme-transition(圆形扩散)与 motion/view-transitions(VT 快照)的领地", "en": "Using this entry for page-level theme reveals — that belongs to color/theme-transition (circular reveal) and motion/view-transitions (VT snapshots)" },
+      { "zh": "给 path 招喂两条不同构 path——MDN:仅 basic-shape 可插值;spike S7:子路径数不同在中点跳变", "en": "Feeding the path technique mismatched paths — MDN: only basic-shape interpolates; spike S7: differing sub-path counts jump mid-flight" }
+    ]
+  },
+  "a11y": {
+    "zh": "按钮必须 type=\"button\" + 可读名称(aria-label)+ aria-pressed 表达当前主题;goo 滤镜层与对照条 aria-hidden/role=img,不进入可聚焦树;动效不是选中态唯一载体(aria-pressed + 图标形态 + 文字标签三重承载);prefers-reduced-motion 时瞬时完成(时长视作 0);高频操作宁可不加动效(Apple HIG:Make motion optional / 高频交互避免动效);goo 滤镜层每帧重绘只限小面积容器,勿铺满工具栏。",
+    "en": "The control must be type=\"button\" with a readable name (aria-label) and aria-pressed carrying the theme; the goo filter layer and comparison strip are aria-hidden/role=img, outside the focus tree; motion never solely carries the state (aria-pressed + glyph shape + text label); under prefers-reduced-motion clicks complete instantly (duration treated as 0); prefer skipping motion on high-frequency controls (Apple HIG: make motion optional); keep the per-frame-repainted goo layer small — never wallpaper a toolbar with it."
+  },
+  "sources": [
+    "https://css-tricks.com/gooey-effect/",
+    "https://m3.material.io/styles/motion/easing-and-duration/applying-easing-and-duration",
+    "https://developer.mozilla.org/en-US/docs/Web/CSS/clip-path",
+    "https://developer.apple.com/design/human-interface-guidelines/motion",
+    "https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions.html"
+  ],
+  "promptTemplate": {
+    "goal": {
+      "zh": "复刻一个「日↔月」主题切换钮:点击翻转容器 data-fx-theme,按钮本体以三招之一变形——goo 液滴分离与汇合 / 同构 SVG 路径插值 / 旋转缩放图标换位——统一 duration 300ms + bounce 过冲曲线,动画中连点不卡半途,reduced-motion 瞬时完成。",
+      "en": "Replicate a day↔night theme toggle: clicking flips the container's data-fx-theme while the button morphs via one of three idioms — gooey droplet separation/merging, same-structure SVG path interpolation, or rotate-scale glyph swap — sharing duration 300ms + a bounce overshoot curve; rapid re-clicks never stick, reduced-motion completes instantly."
+    },
+    "acceptance": [
+      { "zh": "<button type=\"button\"> 带 aria-label 可读名称与 aria-pressed;动效层 aria-hidden,不是状态唯一载体", "en": "<button type=\"button\"> with a readable aria-label and aria-pressed; the motion layer is aria-hidden and never the sole state carrier" },
+      { "zh": "goo 招:滤镜 blur 10 + alpha 行 18/−7 + feComposite atop 加在容器上并留出血;滤镜失效时 blob 仍滑动", "en": "Gooey: filter blur 10 + alpha row 18/−7 + feComposite atop on the container with bleed; if the filter fails the blob still slides" },
+      { "zh": "path 招:两条 path 指令结构逐项相同(M+4C+Z、点数相同),逐坐标线性插值,子路径数恒定", "en": "Path: both paths share an identical command structure (M+4C+Z, same point count), interpolated per coordinate, constant sub-path count" },
+      { "zh": "动画进行中再次点击:从当前状态重定目标跑满时长,不停在半途;prefers-reduced-motion 下时长视作 0", "en": "Re-click mid-animation: retarget from the current state and run the full duration — never stuck halfway; under prefers-reduced-motion the duration is treated as 0" },
+      { "zh": "时长对齐 M3 档位:按钮级 200–300ms(Standard 300ms/小区域 200ms),勿挪用大区域 500ms 档", "en": "Durations align with M3 tiers: button-level 200–300ms (Standard 300ms / small area 200ms), not the 500ms large-area tier" }
+    ]
+  }
+}

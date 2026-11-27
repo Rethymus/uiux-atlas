@@ -1,0 +1,94 @@
+## Structure & DOM
+
+The theme-toggle morph = motion on the toggle button itself, in three comparable idioms: gooey droplet separation/merging, same-structure SVG path interpolation, and a rotate-scale glyph swap. Interaction contract and performance layer are decoupled — the button only flips the container's theme state, and the visuals follow:
+
+```html
+<button type="button" class="tt-toggle" aria-pressed="false" aria-label="Toggle dark / light theme">
+  <!-- gooey technique: track + goo liquid layer (filter host, with bleed) -->
+  <span class="tt-liquid"><!-- filter: url(#goo) -->
+    <span class="tt-dot tt-dot-sun"></span>
+    <span class="tt-dot tt-dot-moon"></span>
+    <span class="tt-blob"></span>
+  </span>
+</button>
+
+<!-- goo filter definition (blur 10 + alpha 18/−7 + atop, research 20 §2.4/§6.4) -->
+<svg width="0" height="0" aria-hidden="true">
+  <filter id="goo">…</filter>
+</svg>
+```
+
+Key points:
+
+- **A real button**: `type="button"` + a readable name (aria-label) + `aria-pressed` carrying the theme; the goo filter layer is `aria-hidden` and carries no state semantics;
+- **Theme state lives on the container** (`data-fx-theme="dark|light"` in the demo); theme variables are scoped inside the container only — never written to `:root`, never touching the site theme — fully decoupled from site-level reskinning (which mutates the root element);
+- **The path technique is two same-structure paths**: sun = full circle (M+4C+Z, four 90° arc segments), moon = outer arc ×2 + inner arc ×2 (M+4C+Z) — identical command and point counts are what allows per-coordinate interpolation (MDN clip-path: only basic-shape interpolates; spike S7: paths with different sub-path counts jump discretely mid-flight) (research 20 §1.2, spike S7);
+- Division of labor: **gooey** owns the liquid feel (the traveling blob separates from and merges with the pole droplets), **path** owns silhouette morphing (the sun disc bitten into a crescent), **rotateScale** owns the glyph swap (sun/moon layers cross-fade with rotation + scale).
+
+## Styling & Parameters
+
+The goo filter recipe is verbatim from Lucas Bebber's "The Gooey Effect" (CSS-Tricks 2015, research 20 §2.4), applied to the container with bleed per the toggle usage in research 20 §6.4:
+
+```svg
+<filter id="ttm-goo" x="-60%" y="-60%" width="220%" height="220%">
+  <feGaussianBlur in="SourceGraphic" stdDeviation="10" result="b"/>
+  <feColorMatrix in="b" type="matrix"
+    values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 18 -7" result="g"/>
+  <feComposite in="SourceGraphic" in2="g" operator="atop"/>
+</filter>
+```
+
+```css
+/* The blob is the only moving element: translate travel; duration/easing injected
+   through variables shared by all three techniques */
+.tt-blob {
+  translate: 0 0;
+  transition: translate var(--ttm-duration) var(--ttm-ease),
+              background-color var(--ttm-duration) var(--ttm-ease);
+}
+[data-fx-theme="dark"] .tt-blob { translate: 32px 0; }
+
+/* rotateScale: two glyph layers swapping via transform + opacity */
+.tt-glyph-sun, .tt-glyph-moon {
+  transform-box: fill-box; transform-origin: center;
+  transition: transform var(--ttm-duration) var(--ttm-ease), opacity var(--ttm-duration) var(--ttm-ease);
+}
+[data-fx-theme="dark"] .tt-glyph-sun  { opacity: 0; transform: rotate(90deg) scale(0.4); }
+[data-fx-theme="dark"] .tt-glyph-moon { opacity: 1; transform: rotate(0deg) scale(1); }
+```
+
+All three parameters are **JS-type** (consumed by the demo via the store, no cssVar):
+
+- `morph` enum: gooey / path / rotateScale — the main button renders only the selected technique while the comparison strip runs all three on the same recipe;
+- `duration` (ms): written in three consistent places — the stage's `data-fx-duration`, `--ttm-duration`, and the rAF interpolation. Default 300ms = the goo toggle recipe of research 20 §6.4 + M3's Standard 300ms tier; M3 scales by area: small 200ms, large 500ms (research 20 §5);
+- `bounce` (0–1): mapped to `cubic-bezier(0.34, 1+0.56×bounce, 0.64, 1)`. Overshoot magnitudes are solved locally by the demo (peak of the y-component − 1): bounce=0 → no-overshoot decelerate curve; 0.6 → ≈3.76%; 1.0 → ≈9.78%, i.e. the community easeOutBack approximation `cubic-bezier(0.34,1.56,0.64,1)` — not an official-documentation value.
+
+Where the numbers come from:
+
+- Goo threshold: `stdDeviation 10` + alpha row `18 −7` + `feComposite atop`, verbatim from research 20 §2.4 (the fancy-goo variant; atop exists to keep sharp-corner content crisp); the three commandments — filter on the container, leave bleed, expensive at large areas — come from the same article;
+- Critical merging gap ≈ 1σ–1.3σ (the blur's stdDeviation) — spike S6 gap sweep (blur 12: 4/8/12px merge, 16px+ separate);
+- 300ms and the M3 Standard tier (research 20 §5, §6.4).
+
+## Motion & Interaction
+
+- **State flips on click**: click → the container's `data-fx-theme` flips (state is instant), then the morph runs for the full `duration`; state and performance are decoupled, so any failing layer still lands on the correct theme;
+- **Interruptible (the point)**: re-clicking mid-animation must never freeze or stop halfway — the CSS-transition techniques (gooey translate / rotateScale transform) retarget natively in the browser: they start from the current interpolated value and run the new full duration toward the new target; the rAF path technique captures the current progress before every launch and continues from it (same semantics as CSS). Spike S8 measured that a second click during a transition skips the old one to its end; production code should debounce ~200ms or retarget explicitly;
+- **Reduced motion**: `@media (prefers-reduced-motion: reduce)` pins `--ttm-duration` to 0ms, the rAF lands on the end state directly, and `data-fx-duration` reads 0 — clicks complete instantly (WCAG 2.3.3 sufficient technique C39, research 20 §5);
+- **Division of labor vs site-level reskinning (cross-references)**: this entry covers the button's own morph only. Page/container-level theme reveals live in `color/theme-transition` (Chrome's official 500ms ease-in circular reveal) and `motion/view-transitions` (VT snapshots and pseudo-element animation); theme hand-off across page navigations lives in `motion/page-transitions`. Button-level motion is deliberately kept ≤300ms so it never competes with page-level performances (Apple HIG: avoid motion on frequent interactions, let people cancel motion, research 20 §5);
+- **Live readouts**: the demo's readout row shows morph/duration/bounce/overshoot %/current data-fx-theme in real time, pinning parameters to feel.
+
+## Real-world examples
+
+- **gooey-react (React library, 676★)**: the go-to componentization of the goo filter; its README (fetched directly) claims "0.5 KB, sharper edges and Safari support fixed" (verified via GitHub API, research 20 §4);
+- **KYGooeyMenu (1898★) / GooeyTabbar (934★) (iOS open-source family)**: UIBezierPath metaball-membrane gooey buttons/tab bars — the most-cited precedents for droplet separation/merging in navigation controls (verified via GitHub API, research 20 §4);
+- **Not listed**: no verifiable public implementation of a day/night liquid toggle from a major web product was found during research (research 20 §4 explicitly records none found), so none is listed — uncertain means unlisted.
+
+## Parameter Sensitivity
+
+| Parameter | Turning it up / next tier… | Turning it down / reverse… |
+| --- | --- | --- |
+| `morph` | gooey→path: liquid feel yields to silhouette morphing; the path technique requires maintaining same-structure paths (a shape edit means editing both) with a constant sub-path count; path→rotateScale: simplest to build (two glyph sets) but zero liquid feel — just a glyph swap | rotateScale→path→gooey: liquid feel increases; gooey pays a per-frame repaint cost for the filter, needs bleed, and is the most parameter-sensitive on small tracks |
+| `duration` | past 400ms it turns viscous and lags rapid clicking; past 500ms you've left M3's button-level band (that's the large-area tier) | under 200ms the liquid feel collapses into a hard cut; at 100ms the goo bridge never forms and the three idioms converge |
+| `bounce` | bigger overshoot: 0.8→≈6.5%, 1.0→≈9.78% (solved locally); droplets overshoot the pole and get sucked back, the crescent briefly bulges past its final shape | ≤0.2 is visually indistinguishable (<0.4%); 0 is the no-overshoot decelerate curve, right for restrained utility feels |
+
+Working ranges: duration 200–300ms (button level, M3 small-area/Standard tiers), bounce 0.4–0.6 (overshoot ≈1.6%–3.8%, "bouncy but quiet" — the same band as the slot-spring entry's medium-microbounce tier), and morph chosen by brand language — gooey where goo components already exist, rotateScale for plain icon toolbars, path when the silhouette itself is the brand memory.

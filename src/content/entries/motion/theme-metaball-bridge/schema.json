@@ -1,0 +1,112 @@
+{
+  "name": "Theme Metaball Bridge",
+  "nameZh": "液滴连接桥(metaball 单 path 融合)",
+  "aliases": ["metaball bridge", "连接膜", "液滴膜颈", "metaball membrane", "拖拽粘连"],
+  "category": "motion",
+  "system": "community",
+  "star": 3,
+  "tagline": {
+    "zh": "两颗液滴用一条贝塞尔「连接膜」焊成单 path:靠近时膜颈收缩融合、拉远超过 maxDist 即断裂。SATO Hiroyuki 公式纯 JS 采样,不依赖滤镜。",
+    "en": "Two droplets welded into a single SVG path by one Bézier 'membrane': the neck fuses as they approach and snaps once they pass maxDist. SATO Hiroyuki's formula, sampled purely in JS — no filters involved."
+  },
+  "origin": {
+    "zh": "公式原始出处是 SATO Hiroyuki 的 Illustrator 脚本,Web 移植与通行代码出自 Varun Vachhar《Metaballs》(2017-10-16)。逐字核验值:metaball(radius1, radius2, center1, center2, handleLenRate = 2.4, v = 0.5)、maxDist = radius1 + radius2×2.5(超过即脱膜返回空 path)、余弦定理求切点角 u1 = acos((r1²+d²−r2²)/(2·r1·d))、切点由 v 在切点角区间内插值、控制柄长 d2 = min(v·handleLenRate, dist(p1a,p2a)/(r1+r2))·min(1, d·2/(r1+r2))、path 按 M p1a C h1 h2 p2a A r2 r2 (escaped?1:0) 0 p2b C h3 h4 p1b(escaped = d > radius1)(调研 20§2.1;2026-11-28 重抓原文复核一致)。",
+    "en": "The formula originates from SATO Hiroyuki's Illustrator script; the web port and the canonical code come from Varun Vachhar's 'Metaballs' (2017-10-16). Verified verbatim: metaball(radius1, radius2, center1, center2, handleLenRate = 2.4, v = 0.5), maxDist = radius1 + radius2×2.5 (past it the membrane detaches and the path is empty), the cosine-rule tangent angles u1 = acos((r1²+d²−r2²)/(2·r1·d)), tangent points interpolated by v within the tangent-angle interval, handle length d2 = min(v·handleLenRate, dist(p1a,p2a)/(r1+r2))·min(1, d·2/(r1+r2)), and the path M p1a C h1 h2 p2a A r2 r2 (escaped?1:0) 0 p2b C h3 h4 p1b with escaped = d > radius1 (research 20 §2.1; re-fetched the original article on 2026-11-28 and it matches)."
+  },
+  "params": [
+    {
+      "type": "number",
+      "name": "handleLenRate",
+      "min": 0.5,
+      "max": 4,
+      "step": 0.1,
+      "default": 2.4,
+      "effect": {
+        "zh": "控制柄长度系数(公式默认 2.4,varun 移植版逐字)。柄长 = 圆半径 × d2,d2 随 v·handleLenRate 增大:调大膜缘更外凸、颈部曲线更『鼓』;调小柄更短,膜缘更直、连接更『紧』。超过 3 后小液滴上容易出现过冲鼓包。",
+        "en": "Handle-length rate (formula default 2.4, verbatim in varun's port). Handle length = circle radius × d2, which grows with v·handleLenRate: higher bulges the membrane outward; lower shortens the handles and keeps the bridge tight. Past 3, small droplets can show overshoot bulges."
+      }
+    },
+    {
+      "type": "number",
+      "name": "v",
+      "min": 0.05,
+      "max": 1,
+      "step": 0.05,
+      "default": 0.5,
+      "effect": {
+        "zh": "切点角插值系数(公式默认 0.5,逐字)。angle1a = angle1 + u1 + (angle2−u1)·v:v=0 时切点收在两圆交点角(u)——颈部最细、膜最『瘦』;v=1 时切点张到公切角(angle2 = acos((r1−r2)/d))——颈部最宽、膜面最饱满。demo 默认 0.5 即原方折中。",
+        "en": "Tangent-angle interpolation factor (formula default 0.5, verbatim). angle1a = angle1 + u1 + (angle2−u1)·v: at v=0 the tangent points collapse toward the circle-intersection angle (u) — the thinnest neck; at v=1 they spread to the common-tangent angle (angle2 = acos((r1−r2)/d)) — the fullest membrane. The demo default 0.5 is the original's midpoint."
+      }
+    },
+    {
+      "type": "number",
+      "name": "maxDistFactor",
+      "min": 1,
+      "max": 3,
+      "step": 0.25,
+      "default": 2.5,
+      "effect": {
+        "zh": "断膜距离系数:maxDist = r1 + r2×该系数。原式固定 2.5(逐字),demo 参数化便于观察断裂点——默认 2.5 时两颗 demo 液滴(r1=64/r2=34)在圆心距 149px 处断膜。调大膜更『恋』,拉更远才断;调小更脆,轻拉即断(低于 1.7 时 demo 停靠位本身已断膜)。",
+        "en": "Break-distance factor: maxDist = r1 + r2×factor. The original hardcodes 2.5 (verbatim); the demo parameterizes it so the break point is observable — at 2.5 the demo droplets (r1=64/r2=34) snap at a center distance of 149px. Higher = clingier membrane; lower = snappier (below 1.7 the demo's resting dock is already disconnected)."
+      }
+    },
+    {
+      "type": "number",
+      "name": "duration",
+      "unit": "ms",
+      "min": 200,
+      "max": 1500,
+      "step": 50,
+      "default": 700,
+      "effect": {
+        "zh": "切换钮驱动的整段飞行周期(出航→悬停→归位),即 demo 舞台 data-fx-duration 的实际值。默认 700ms 取调研 20§6.6 四阶段配方的总时长档——超出 M3 500ms 整屏档的部分由多段编排承担(§5:M3 允许进入段更长以聚焦新内容)。调大更从容;低于 400ms 时断膜瞬间一闪而过、读不出『液滴脱离』叙事。",
+        "en": "The full flight cycle driven by the toggle (launch → hover → return) — the demo stage's actual data-fx-duration. Default 700ms matches the four-phase recipe's total in research 20 §6.6 — the part beyond M3's 500ms full-screen tier is multi-phase orchestration (§5: M3 allows a longer entry to focus the new content). Higher reads calmer; below 400ms the break flashes by and the 'droplet detaches' story is unreadable."
+      }
+    }
+  ],
+  "browserSupport": {
+    "note": {
+      "zh": "纯 JS 采样(rAF + SVG path d),无滤镜依赖——天然规避「VT 伪元素上引用 SVG 滤镜未证实」的问题(spike 20a S5 反证滤镜挂过渡伪元素被忽略;本条目根本不碰过渡伪元素)。rAF 与 SVG <path> 全浏览器可用;拖拽用 Pointer Events(Baseline)。膜是逐帧重算的几何 path,不需要 CSS 插值能力,也不受 clip-path url() 不可插值限制(调研 20§1.2)。",
+      "en": "Pure JS sampling (rAF + SVG path d) with zero filter dependency — sidesteps the unverified 'SVG filter referenced from VT pseudo-elements' question entirely (spike 20a S5 disproved filters on transition pseudo-elements; this effect never touches them). rAF and SVG <path> work in every browser; dragging uses Pointer Events (Baseline). The membrane is a per-frame geometric path — it needs no CSS interpolation and is unaffected by the url() clip-path non-interpolability limit (research 20 §1.2)."
+    }
+  },
+  "fallback": {
+    "zh": "膜断裂本身就是天然降级:拉远即断、功能零损失(液滴仍是完整圆)。无 SVG/rAF 的环境隐藏连接膜,只画两颗静态圆;prefers-reduced-motion: reduce 时点击瞬时落位(时长视作 0,data-fx-duration 同步为 0),拖拽仍可用(直接操纵),松手回巢改为瞬时跳回。要点:断裂瞬间膜 path 直接置空,绝不做两段 path 之间的补间(spike 20a S7:环数不同的 path() 插值会离散跳变)。",
+    "en": "Membrane breakage is the natural degradation: pull apart and it snaps with zero functional loss (the droplet stays a full circle). Environments without SVG/rAF hide the membrane and keep two static circles; under prefers-reduced-motion: reduce a click lands instantly (duration treated as 0, data-fx-duration synced to 0), dragging still works (direct manipulation) and release snaps home without animation. Key rule: on break the membrane path is emptied immediately — never tween between the two path topologies (spike 20a S7: interpolating paths with different ring counts jumps discretely)."
+  },
+  "scenarios": {
+    "use": [
+      { "zh": "导航/标签指示器的液态桥接:滑块在项间移动时与相邻项短暂融合(先例 iOS 系 GooeyTabbar/KYGooeyMenu 家族,调研 20§4)", "en": "Liquid bridging for nav/tab indicators: the slider briefly fuses with neighboring items as it travels (iOS-family precedents GooeyTabbar/KYGooeyMenu, research 20 §4)" },
+      { "zh": "按钮组粘连:间距很近的关联动作(工具条、分屏把手)在 hover/激活时膜颈相连", "en": "Clinging button groups: tightly spaced related actions (toolbars, split handles) grow a neck on hover/activation" },
+      { "zh": "拖拽吸附:拖起元素与原位之间拉出膜颈,超过 maxDist 断裂、松手回巢重接(先例 KYCuteView 拖拽粘连气泡,984★,§4)", "en": "Drag-to-detach: a neck stretches between the dragged element and its home, snaps past maxDist, re-fuses on release (precedent KYCuteView's sticky drag bubbles, 984★, §4)" },
+      { "zh": "主题/液态叙事里的『液滴溅起—落回』:一次采样同时描述流出与飞溅(调研 20 巧思 5,§6.6 四阶段骨架)", "en": "The 'splash up — fall back' beat of liquid theme stories: one sampling describes both departure and reunion (research 20 craft #5, §6.6 skeleton)" }
+    ],
+    "avoid": [
+      { "zh": "小圆在前调用公式——varun 移植版按 radius1 为大圆设计(原文不做半径交换);传入前先保证 r1 ≥ r2", "en": "Calling the formula with the smaller circle first — varun's port assumes radius1 is the larger (the original never swaps); sort before calling" },
+      { "zh": "对断裂瞬间做 path 补间——环数不同的 path() 不能连续插值,会离散跳变(spike 20a S7);断裂必须直接置空", "en": "Tweening across the break — paths with different ring counts cannot interpolate continuously and jump discretely (spike 20a S7); clear the path at the break instead" },
+      { "zh": "把膜颈当唯一的选中/连接指示——膜是装饰层(aria-hidden),状态必须另有颜色/文字承载(HIG:动效不得是重要信息的唯一通道)", "en": "Letting the neck be the only selected/connected indicator — the membrane is decorative (aria-hidden); state needs its own color/text carrier (HIG: motion never the sole channel)" },
+      { "zh": "低对比液体色——膜与圆同色才能读作一体;深浅主题都要保证液体色对舞台底色高对比(对照 theme-css-blobbing 的高对比前提)", "en": "Low-contrast liquid color — the membrane only reads as one body when it shares the circles' color; keep the liquid high-contrast against the stage in both themes (cf. theme-css-blobbing's high-contrast premise)" }
+    ]
+  },
+  "a11y": {
+    "zh": "整个液滴场景是 aria-hidden 的装饰层;主题状态由 data-fx-theme、文字读数(圆心距 d、连接状态)与颜色共同承载,不依赖动画。切换钮是真按钮(keyboard 可达);拖拽是增强交互——键盘/触屏用户用切换钮看同一叙事。prefers-reduced-motion: reduce 时点击瞬时落位(WCAG 2.3.3/C39:交互触发的运动动画可禁用);高频切换遵守 HIG『高频交互避免加动效』,连按时长按 700ms 档可中断不排队(动画进行中再次点击 = 旧过渡立即收尾、新过渡完整播放)。",
+    "en": "The whole droplet scene is an aria-hidden decorative layer; theme state rides data-fx-theme, text readouts (center distance d, bridge state) and color — never motion alone. The toggle is a real button (keyboard reachable); dragging is an enhancement — keyboard/touch users get the same story from the toggle. Under prefers-reduced-motion: reduce a click lands instantly (WCAG 2.3.3/C39: interaction-triggered motion must be disableable); for rapid toggling honor HIG's 'avoid motion on frequent interactions' — re-click mid-run finishes the old run immediately and plays the new one, never queueing."
+  },
+  "sources": [
+    "https://varun.ca/metaballs",
+    "https://en.wikipedia.org/wiki/Metaballs"
+  ],
+  "promptTemplate": {
+    "goal": {
+      "zh": "实现「液滴连接桥」:一颗大圆(主液滴)与一颗小圆(子液滴)之间用 SATO/varun metaball 公式逐帧生成单条贝塞尔连接膜——靠近时膜颈融合、圆心距超过 maxDist = r1 + r2×2.5 即断裂置空;液滴可拖拽,松手回巢重接;默认 handleLenRate 2.4、v 0.5。",
+      "en": "Build the 'metaball bridge': between a large circle (parent droplet) and a small one (child droplet), generate a single Bézier membrane per frame with the SATO/varun metaball formula — the neck fuses on approach and the path empties once the center distance passes maxDist = r1 + r2×2.5; the droplet is draggable and snaps home to re-fuse; defaults handleLenRate 2.4, v 0.5."
+    },
+    "acceptance": [
+      { "zh": "公式逐字实现:maxDist = r1 + r2×2.5、余弦定理 u1/u2、切点按 v 插值、柄长 d2 = min(v·handleLenRate, dist(p1a,p2a)/(r1+r2))·min(1, d·2/(r1+r2))、path 为 M p1a C h1 h2 p2a A r2 r2 (escaped?1:0) 0 p2b C h3 h4 p1b(escaped = d > radius1),不引入滤镜", "en": "Verbatim formula: maxDist = r1 + r2×2.5, cosine-rule u1/u2, tangent points interpolated by v, handle length d2 = min(v·handleLenRate, dist(p1a,p2a)/(r1+r2))·min(1, d·2/(r1+r2)), path M p1a C h1 h2 p2a A r2 r2 (escaped?1:0) 0 p2b C h3 h4 p1b with escaped = d > radius1 — no filters involved" },
+      { "zh": "大圆作为 radius1 传入(公式假定 r1 ≥ r2);圆、膜三元素同色填充,读作一体", "en": "The larger circle is passed as radius1 (the formula assumes r1 ≥ r2); circles and membrane share one fill so they read as one body" },
+      { "zh": "膜颈随距离连续变化:靠近收缩、拉远拉细、超过 maxDist 置空断裂;断裂瞬间不做 path 补间(S7)", "en": "The neck evolves continuously with distance: tightens on approach, thins as it stretches, empties past maxDist; no path tweening across the break (S7)" },
+      { "zh": "液滴可拖拽(Pointer Events),松手超出 maxDist 回巢重接;reduced-motion 下瞬时落位,data-fx-duration 与实际周期一致(reduce 时为 0)", "en": "The droplet is draggable (Pointer Events) and snaps home to re-fuse when released past maxDist; under reduced-motion everything lands instantly, and data-fx-duration matches the real cycle (0 under reduce)" },
+      { "zh": "动画进行中再次点击:旧过渡立即收尾(液滴落位、主题提交),新过渡完整播放,不卡死不停半途", "en": "Re-click mid-animation: the old run finishes immediately (droplet docked, theme committed) and the new one plays in full — never frozen or half-way" }
+    ]
+  }
+}

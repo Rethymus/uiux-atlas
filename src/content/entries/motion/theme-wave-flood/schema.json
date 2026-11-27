@@ -1,0 +1,120 @@
+{
+  "name": "Theme Wave Flood",
+  "nameZh": "波浪涌入",
+  "aliases": ["wave surge", "liquid theme flood", "波浪液面切换", "液面上涨"],
+  "category": "motion",
+  "system": "web-std",
+  "star": 3,
+  "tagline": {
+    "zh": "新主题以双正弦叠加的起伏波浪液面整体涌入、覆盖旧主题:rAF 逐帧重写液面 path,波数 k=2π/λ 决定波峰密度,覆盖完成瞬间翻转 data-theme,500ms 整屏档完成。",
+    "en": "The new theme floods in as one undulating liquid surface built from two superposed sine waves: rAF rewrites the surface path per frame, wavenumber k=2π/λ sets crest density, the theme attribute flips the instant coverage completes, and the 500ms full-screen tier bounds the whole run."
+  },
+  "origin": {
+    "zh": "配方出自调研 20§6.1「波浪涌入」:双正弦叠加液面(主波 A1=8px、次波 A2=3px、角速比 1:1.618 的拍效应防机械循环感)、k=2π/λ(λ≈屏宽/2 与 /3)、500ms 取 M3「按过渡面积定时长」整屏档(§5);波数/波群/拍的波数学核验自 Wikipedia Dispersion (water waves)(§2.6)。机制经技术 spike 20a 实测成立:过渡伪元素引用文档内 SVG clipPath 并 rAF 逐帧改 d(S3,站点端关键路径)、CSS 变量 path() 逐帧驱动对普通元素同构成立(S4);同一 spike 反证 VT 伪元素上的 SVG 滤镜会被忽略(S5),故液缘毛边只能烘进 path 或走独立层(见 motion/theme-turbulence-edge)。",
+    "en": "The recipe comes from research 20 §6.1 'wave surge': a two-sine liquid surface (primary A1=8px, secondary A2=3px, angular-speed ratio 1:1.618 for the beat effect), k=2π/λ (λ≈viewport/2 and /3), and the 500ms full-screen tier of M3's duration-by-area table (§5); the wave math (wavenumber, wave groups, beats) is verified against Wikipedia Dispersion (water waves) (§2.6). The mechanism was proven in tech-spike 20a: a transition pseudo-element referencing an in-document SVG clipPath whose d is rewritten per frame via rAF (S3 — the site-side key path), and the equivalent CSS-variable path() drive works on ordinary elements (S4); the same spike disproved SVG filters on VT pseudo-elements (S5), so turbulent fringes must be baked into the path or live on a separate layer (see motion/theme-turbulence-edge)."
+  },
+  "params": [
+    {
+      "type": "dimension",
+      "name": "amplitude",
+      "unit": "px",
+      "min": 0,
+      "max": 24,
+      "step": 1,
+      "default": 8,
+      "effect": {
+        "zh": "主波振幅 A1。默认 8px 取调研 20§6.1 记录值(A1=8/A2=3);demo 以固定比例 A2=A1×3/8 叠加次波,合成波峰 = 两波同相叠加。调大波峰更高、「浪」感更强,超过 24px 后在小舞台/窄视口上显得夸张、逐帧 path 采样跨度也变大;调小趋近 0 时液面退化为直线边缘整体上移——失去液感,但仍是合法的降级形态。",
+        "en": "Primary wave amplitude A1. Default 8px is the value recorded in research 20 §6.1 (A1=8/A2=3); the demo layers the secondary wave at the fixed ratio A2=A1×3/8, so the crest is the in-phase sum of both. Higher crests read wavier — past 24px the surface looks exaggerated on small stages and the per-frame path spans grow; toward 0 the surface degenerates into a straight edge sweeping across (loses the liquid feel but remains a legitimate degradation form)."
+      }
+    },
+    {
+      "type": "dimension",
+      "name": "wavelength",
+      "unit": "px",
+      "min": 80,
+      "max": 600,
+      "step": 10,
+      "default": 240,
+      "effect": {
+        "zh": "主波波长 λ,波数 k=2π/λ(rad/px),宽度 W 内可见完整波峰数 = W/λ。默认 240px 对应 demo 舞台(约 600–720px 宽)的「λ≈宽度/3」档;站点级 1440px 视口按调研 §6.1 取 720(屏宽/2)或 480(屏宽/3)。demo 以固定比例 λ2=λ1×2/3 叠加次波(§6.1 的 /2 与 /3 两档)。调大波峰稀疏、边缘趋近整体倾斜的「涌潮」,接近视口宽时只剩一个波峰;调小低于 120px 后毛刺感上升,采样点数需求随之增大。",
+        "en": "Primary wavelength λ; wavenumber k=2π/λ (rad/px), and a viewport of width W shows W/λ full crests. Default 240px matches the demo stage (≈600–720px wide) at the 'λ≈width/3' tier; on a 1440px site viewport take 720 (width/2) or 480 (width/3) per research §6.1. The demo layers the secondary wave at the fixed ratio λ2=λ1×2/3 (the /2 and /3 tiers of §6.1). Higher = sparse crests, the edge reads as one tilting surge — near viewport width only one crest remains; below 120px chop sets in and the required sample count grows."
+      }
+    },
+    {
+      "type": "number",
+      "name": "duration",
+      "unit": "ms",
+      "min": 150,
+      "max": 1500,
+      "step": 50,
+      "default": 500,
+      "effect": {
+        "zh": "液面从起涨到完全覆盖的时长,即 demo 舞台 data-fx-duration 的实际值。默认 500ms = M3「按过渡面积定时长」的整屏/大容器档(调研 20§5);更长的总时长属多段编排范畴(M3 允许进入段更长以聚焦新内容,§6.6 四阶段即 700ms)。调大更从容但等待感上升,超过 800ms 与 HIG「高频交互不加动效」相抵触;调小低于 300ms 时波浪形几乎读不出,接近直切。",
+        "en": "Time from first rise to full coverage — the demo stage's actual data-fx-duration. Default 500ms is the full-screen/large-area tier of M3's duration-by-area table (research 20 §5); longer totals belong to multi-phase orchestration (M3 allows longer entry to focus the new content — §6.6's four phases total 700ms). Higher reads calmer but adds wait; past 800ms it clashes with HIG's 'avoid motion on frequent interactions'; below 300ms the wave shape barely reads and it approaches a hard cut."
+      }
+    },
+    {
+      "type": "enum",
+      "name": "direction",
+      "options": [
+        { "value": "up", "label": { "zh": "自下向上(涨)", "en": "Up (rising)" } },
+        { "value": "down", "label": { "zh": "自上向下(灌)", "en": "Down (pouring)" } },
+        { "value": "left", "label": { "zh": "自左向右(漫)", "en": "Left (spreading)" } },
+        { "value": "right", "label": { "zh": "自右向左(漫)", "en": "Right (spreading)" } }
+      ],
+      "default": "up",
+      "effect": {
+        "zh": "JS 型参数(demo 订阅后切换采样轴)。up/down 为纵向涌入——液缘是横向波,与「注水」心智一致,是默认方向;left/right 为横向涌入——液缘是纵向波,适合侧栏/抽屉式换肤。四个方向共用同一条 η(x,t) 采样公式,只换采样轴与均值边缘的推进方向,时长同取 500ms 档。",
+        "en": "JS-type param (the demo subscribes and switches the sampling axis). up/down flood vertically — the edge is a horizontal wave, matching the 'filling with water' mental model (the default); left/right flood horizontally — the edge is a vertical wave, suited to sidebar/drawer re-skins. All four directions share the same η(x,t) sampling formula with only the sampling axis and the mean-edge travel direction swapped, all on the same 500ms tier."
+      }
+    }
+  ],
+  "browserSupport": {
+    "note": {
+      "zh": "站点主通路依赖 document.startViewTransition(同文档):Chrome/Edge 111(2023-03)、Safari 18(2024-09-16)、Firefox 144(2025-10-14;MDN BCD JSON 实抓,数据版本 8.1.11,调研 20§1.4)。demo 通路(rAF + SVG path + 常驻 overlay)不依赖该 API,全浏览器可用。clip-path 本身 Baseline Widely available 自 2020-01(§1.4),但 url() 引用的 clip-path 不可 CSS 插值(§1.2)——液面必须逐帧 JS 重写 d,不能靠 CSS transition。",
+      "en": "The site-level path needs document.startViewTransition (same-document): Chrome/Edge 111 (2023-03), Safari 18 (2024-09-16), Firefox 144 (2025-10-14; MDN BCD JSON fetched live, data 8.1.11, research 20 §1.4). The demo path (rAF + SVG path + persistent overlay) does not depend on that API and works everywhere. clip-path itself is Baseline Widely available since 2020-01 (§1.4), but a url() clip-path reference cannot be CSS-interpolated (§1.2) — the surface must be rewritten per frame in JS, never CSS-transitioned."
+    }
+  },
+  "fallback": {
+    "zh": "三层降级(调研 20§6 共同骨架 + 20a 推荐架构):① 无 document.startViewTransition(如旧 Firefox)→ 直切主题——表演层是常驻 overlay,本就不依赖 API;② prefers-reduced-motion: reduce → 波浪取消、瞬时直切或纯 crossfade(整屏液面属「缩放/平移大物体」的前庭触发源,必须降级,C39);③ transition.ready reject 或过渡中 resize → catch 落直切,界面停在换肤后的正确状态(spike S8:resize 会跳过过渡,等价直切)。demo 通路再兜一层:无 rAF/SVG 的环境直接落 commit。",
+    "en": "Three-tier degradation (research 20 §6 shared skeleton + 20a recommended architecture): (1) no document.startViewTransition (e.g. older Firefox) → switch the theme directly — the performance layer is a persistent overlay that never needed the API; (2) prefers-reduced-motion: reduce → cancel the wave, switch instantly or cross-fade only (a full-screen liquid surface is a vestibular 'scaling/panning large objects' trigger and must degrade, C39); (3) transition.ready rejection or a resize mid-transition → catch and fall back to the direct switch, leaving the UI in the correct post-switch state (spike S8: resize skips the transition, i.e. a hard cut). The demo path adds one more net: environments without rAF/SVG commit directly."
+  },
+  "scenarios": {
+    "use": [
+      { "zh": "深浅主题切换的整屏液态揭示(主题按钮、设置页的主题卡)——默认 up 方向即「注水」心智", "en": "Full-screen liquid reveal on dark/light switches (theme button, theme cards in settings) — the default up direction matches the 'filling' mental model" },
+      { "zh": "品牌性、低频的主题时刻:首次引导、节日主题、档位化主题的隆重切换", "en": "Branded, infrequent theme moments: onboarding, seasonal themes, ceremonial switching between theme tiers" },
+      { "zh": "内容可滚动的长页面换肤:揭示边缘固定于视口、内容在液面下正常滚动(spike S8 实证的理想行为)", "en": "Re-skinning scrollable long pages: the reveal edge stays viewport-fixed while content scrolls normally beneath (ideal behavior proven in spike S8)" },
+      { "zh": "与 motion/theme-turbulence-edge 组合:平滑波缘烘进 path,湍流毛边走独立滤镜层", "en": "Combined with motion/theme-turbulence-edge: bake the smooth wave into the path, put the turbulent fringe on a separate filter layer" }
+    ],
+    "avoid": [
+      { "zh": "高频切换入口连播整屏波浪——HIG「高频交互避免加动效」,500ms 每按必播会拖慢连按(调研 20§5)", "en": "Playing a full-screen wave on every press of a high-frequency toggle — HIG's 'avoid motion on frequent interactions'; a 500ms run per press slows rapid toggling (research 20 §5)" },
+      { "zh": "prefers-reduced-motion 用户仍看波浪——WCAG 2.3.3 要求交互触发的运动动画可禁用(C39),reduce 档必须直切或 crossfade", "en": "Showing the wave to prefers-reduced-motion users — WCAG 2.3.3 requires interaction-triggered motion to be disableable (C39); the reduce tier must hard-cut or cross-fade" },
+      { "zh": "在 ::view-transition-* 伪元素上挂 SVG 滤镜求液缘——spike S5 反证滤镜被忽略;液缘要么烘进 path,要么走独立层", "en": "Hanging an SVG filter on ::view-transition-* pseudo-elements for a fringe — spike S5 disproved it (filters are ignored); bake the fringe into the path or use a separate layer" },
+      { "zh": "把关键信息只交给波浪动画传达——HIG「动效不能是重要信息的唯一通道」,主题状态必须有颜色/文字承载", "en": "Letting the wave be the sole carrier of key information — HIG: motion must never be the only channel; the theme state needs color/text of its own" }
+    ]
+  },
+  "a11y": {
+    "zh": "WCAG 2.3.3「Animation from Interactions」:交互触发的运动动画必须可禁用,技术路径 C39(CSS prefers-reduced-motion 阻止运动)或 SCR40(JS 判定);reduce 档瞬时直切,不做半程液面。HIG Motion:「动效可取消」——过渡中再次点击应立即完成旧过渡并完整播放新过渡,不得卡在半途;反馈动效短促精准,整屏波浪守住 500ms 档。主题信息由颜色与 data-theme 属性承载,波浪只是增强;demo 用 data-fx-theme 局部作用于舞台,不污染站点主题。",
+    "en": "WCAG 2.3.3 'Animation from Interactions': interaction-triggered motion must be disableable — via C39 (CSS prefers-reduced-motion blocking motion) or SCR40 (JS check); the reduce tier switches instantly with no half-played surface. HIG Motion: 'let people cancel motion' — a re-click mid-transition must complete the old transition immediately and play the new one in full, never freezing halfway; keep feedback brief, and hold the full-screen wave to the 500ms tier. The theme itself rides color and the data-theme attribute; the wave is enhancement only; the demo scopes data-fx-theme to the stage and never touches the site theme."
+  },
+  "sources": [
+    "https://developer.chrome.com/docs/web-platform/view-transitions/same-document",
+    "https://m3.material.io/styles/motion/easing-and-duration/applying-easing-and-duration",
+    "https://en.wikipedia.org/wiki/Dispersion_(water_waves)",
+    "https://developer.apple.com/design/human-interface-guidelines/motion",
+    "https://developer.mozilla.org/en-US/docs/Web/CSS/::view-transition-old"
+  ],
+  "promptTemplate": {
+    "goal": {
+      "zh": "实现一个「波浪涌入」主题切换:点击后新主题色以双正弦波浪液面(默认 A=8px、λ=240px、500ms、自下向上)上涨覆盖全屏,覆盖完成瞬间翻转 data-theme;站点级走 startViewTransition + 文档内 SVG clipPath 逐帧改 d,demo 级走常驻 overlay path,三层降级齐全。",
+      "en": "Build a 'theme wave flood' switch: on click the new theme color rises as a two-sine liquid surface (defaults A=8px, λ=240px, 500ms, from the bottom), covers the screen, and data-theme flips the instant coverage completes; site-level uses startViewTransition + an in-document SVG clipPath rewritten per frame, demo-level uses a persistent overlay path, with all three degradation tiers in place."
+    },
+    "acceptance": [
+      { "zh": "rAF 逐帧重写液面 path d:波数 k=2π/λ,主次波角速比 1:1.618(拍效应),采样连折线闭合;绝不用 CSS transition 插值 url() clip-path", "en": "rAF rewrites the surface path d every frame: wavenumber k=2π/λ, primary/secondary angular-speed ratio 1:1.618 (beat effect), sampled polyline closed at the corners; never CSS-interpolate a url() clip-path" },
+      { "zh": "振幅/波长/时长/方向严格取参数快照值;data-fx-duration 与实际动画时长一致,reduced-motion 下为 0", "en": "Amplitude/wavelength/duration/direction come strictly from the parameter snapshot; data-fx-duration matches the real animation duration and is 0 under reduced motion" },
+      { "zh": "三层降级:无 startViewTransition → 直切;prefers-reduced-motion → 瞬时完成(时长视作 0);ready reject / resize → catch 落直切", "en": "Three degradation tiers: no startViewTransition → direct switch; prefers-reduced-motion → instant completion (duration treated as 0); ready rejection / resize → caught, falls back to the direct switch" },
+      { "zh": "过渡中再次点击:旧过渡立即收尾(主题落定、液层隐藏)、新过渡完整播放,不得卡死或停在半途", "en": "Re-click mid-transition: the old transition finishes immediately (theme committed, liquid hidden) and the new one plays in full — never frozen or left half-way" },
+      { "zh": "主题切换与表演层解耦:换肤逻辑只翻 data-theme,液面是 aria-hidden 的常驻 overlay;液缘毛边若需要,烘进 path 或独立层,不挂 VT 伪元素滤镜(S5 反证)", "en": "Skin logic decoupled from the performance layer: the switch only flips data-theme while the surface is an aria-hidden persistent overlay; any turbulent fringe is baked into the path or on a separate layer — never an SVG filter on VT pseudo-elements (disproved by S5)" }
+    ]
+  }
+}

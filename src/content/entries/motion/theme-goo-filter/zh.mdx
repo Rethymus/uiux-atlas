@@ -1,0 +1,78 @@
+## 结构与 DOM
+
+goo 是**加在容器上的一个 SVG 滤镜**:容器内的液态元素(滑块、锚球、跟随液滴)被统一模糊再二值化,靠近时互相抬升 alpha 即融合(调研 20§2.4):
+
+```html
+<svg width="0" height="0"><!-- 滤镜定义,文档内引用 -->
+  <filter id="goo">
+    <feGaussianBlur in="SourceGraphic" stdDeviation="10" result="blur"/>
+    <feColorMatrix in="blur" type="matrix"
+      values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 18 -7" result="goo"/>
+    <feBlend in="SourceGraphic" in2="goo"/>
+  </filter>
+</svg>
+<div class="track"><!-- 滤镜加容器,不加速度元素本身 -->
+  <div class="liquid" style="filter: url('#goo')">
+    <span class="anchor"/><span class="anchor"/><span class="knob"/>
+  </div>
+</div>
+```
+
+关键点:
+
+- **滤镜加在容器上**,不是会动的元素上;容器要留「出血区」(比内容大一点,demo 用 `inset:-24px` 的出血层 + 滤镜 region 外扩),否则边缘出 artifacts——原文三诫的前两条;
+- **alpha 行 `… 18 -7` = alpha ×18 再减 7×255**:只提高透明度的对比、**RGB 三行保持恒等**(`1 0 0 0` 等),颜色不被搅乱;阈值点即 `α×18 − 7 ≥ 1` → α≈0.44,高于它的模糊区被判为体内;
+- **blur + 阈值 = 融合判据**:模糊把 alpha 抹开,两团靠近时模糊区互相抬升 alpha、越过阈值即粘连——spike 20a S6 间隙扫描实测**融合临界间隙 ≈ 1σ~1.3σ(stdDeviation)**;
+- 带内容/尖角(矩形轨道、图标)用 **fancy-goo**:alpha 行改 `… 19 -9`,最后一级 `<feComposite in="SourceGraphic" in2="goo" operator="atop"/>` 把原图盖回 goo 形状内,尖角不糊、内容可读。
+
+## 样式与参数
+
+五个参数全部为 JS 型,demo 订阅 store 后直接驱动滤镜属性与 CSS 过渡:
+
+```tsx
+<feGaussianBlur in="SourceGraphic" stdDeviation={stdDeviation} result="blur" />
+<feColorMatrix in="blur" type="matrix"
+  values={`1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 ${alphaSlope} ${alphaIntercept}`}
+  result="goo" />
+{composite === "atop"
+  ? <feComposite in="SourceGraphic" in2="goo" operator="atop" />
+  : <feBlend in="SourceGraphic" in2="goo" />}
+
+/* 滑块滑移:M3 Standard 300ms 档 + §6.4 逐字曲线 */
+.knob { transition: translate 300ms cubic-bezier(0.4, 0, 0.2, 1); }
+[data-side="right"] .knob { translate: 169px 0; }
+```
+
+数值出处:
+
+- `stdDeviation 10`、alpha 行 `18 -7`、`feBlend` = **Bebber 基础 goo 原方逐字**(CSS-Tricks《The Gooey Effect》全文);
+- 尖角版 fancy-goo = alpha `19 -9` + `feComposite atop`(同文逐字);
+- 300ms + `cubic-bezier(0.4, 0, 0.2, 1)` = 调研 §6.4「切换钮液态变形」的滑移配方,时长对齐 M3 Standard 300ms 档(§5);
+- 融合临界间隙 ≈ 1σ~1.3σ 来自 spike 20a S6 实测(间隙 4/8/12px 全融合、16px 起分离;σ 越大临界间隙越大);
+- 应用语法:`filter: url('#goo')` 或外链 `filter: url('filters.svg#goo')`(原文给出)。
+
+## 动效与交互
+
+- **切换钮 → 液态滑移**:滑块立即向目标端滑出(translate 过渡),途中与跟随液滴拉出膜颈、到位与端点锚球重合融合;**主题在滑到位瞬间原子提交**,`data-fx-duration` 与实际滑移时长一致;
+- **进行中再次点击**:取消上一段提交计时器,滑块从当前位姿平滑重定向(CSS transition 天然可中断,不停在半途),新目标重新计时;
+- **reduced-motion**:`prefers-reduced-motion: reduce` 时过渡时长视作 0(滑块直落目标端),`data-fx-duration` 同步为 0;goo 滤镜本身是静态图形处理(非运动),融合外观可保留;
+- **降级**:滤镜不可用时液态元素退化为普通渲染——滑块照常滑动,功能零损失,只是无融合(调研 §6.4 降级写法);2015 年 Safari 对 DOM 元素套 SVG 滤镜支持差(Bebber 告诫,年代久远未复测,调研 20§9),真机需验证;
+- **绝对不要**把 goo 挂到 `::view-transition-*` 伪元素上——spike 20a S5 实证滤镜在过渡伪元素上被忽略(冻结 seed 帧间 diff=0);液态揭示层要么烘进 path(metaball 族),要么走这样的独立常驻层。
+
+## 真实产品案例
+
+- **Lucas Bebber 的 Gooey 菜单 / Gooey Pagination**:本滤镜的原始出处(2015 CSS-Tricks 全文与内嵌 demo;Coyier 2014《Shape Blobbing in CSS》文中注明最早所见 demo 即 Bebber 的 Gooey Pagination);
+- **luukdv/gooey-react**(676★,README 直抓:「The gooey effect for React… 0.5 KB」):把本滤镜组件化的现成参考,自称改进锐度并补齐 Safari 支持,文档站 gooey-react.netlify.app 实测 200(GitHub API/README 核实,调研 20§4);
+- **KittenYang/KYGooeyMenu**(iOS,1898★)/ **GooeyTabbar**(934★):iOS 端同族效果的 UI 绘制实现(贝塞尔膜),佐证「菜单项融合」的产品级需求(§4)。
+
+## 参数敏感度
+
+| 参数 | 调大会… | 调小会… |
+| --- | --- | --- |
+| `stdDeviation` | alpha 抹得更开,融合更「恋」、膜更肥厚;超过 16 后小元素先被自身模糊吞掉 | 融合临界间隙缩到 ~4–6px,元素几乎要重叠才粘连;低于 4 失去液感 |
+| `alphaSlope` | 阈值窗口变窄、边缘更锐(60px 圆上未见明显锯齿,S6);小形状+极端参数需防锯齿 | 边缘发虚、融合判据变松,孤点边缘发灰 |
+| `alphaIntercept` | 截距更负(-9/-12)阈值抬高、膜收窄、更难融合 | 截距抬高(-4)阈值降低、膜变肥,孤点膨胀、噪声放大 |
+| `composite` | atop 把原图盖回 goo 形状——带内容/尖角唯一正解(fancy-goo) | blend 是基础方;带内容时内容被模糊搅糊 |
+| `duration` | 拖尾液滴与膜颈拉伸更明显;超过 600ms 与高频切换相抵触(HIG) | 低于 200ms 膜颈一闪而过,液感读不出 |
+
+经验区间:小容器局部 goo 用原方 10/18/-7 起步;元素越小 σ 越小(3–6px);阈值 18/-7 与 19/-9 之间二选一,不要再往下压;**大面积(全屏、长列表)不用 goo**——原文性能告诫。

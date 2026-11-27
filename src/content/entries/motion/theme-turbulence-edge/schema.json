@@ -1,0 +1,102 @@
+{
+  "name": "Turbulence Edge",
+  "nameZh": "湍流液缘",
+  "aliases": ["boiling edge", "feTurbulence liquid edge", "沸腾边缘", "湍流边缘"],
+  "category": "motion",
+  "system": "web-std",
+  "star": 2,
+  "tagline": {
+    "zh": "feTurbulence + feDisplacementMap 把纯色遮罩的硬边扭成有机液缘,逐帧步进 seed 得到持续「沸腾」的边缘;每像素位移 = scale×(噪声−0.5);滤镜只能挂普通元素层,不能上过渡伪元素(spike S5 反证)。",
+    "en": "feTurbulence + feDisplacementMap warp the hard edge of a solid mask into an organic liquid fringe; stepping the seed per frame keeps the edge 'boiling'. Per-pixel displacement = scale×(noise−0.5); the filter may only ride ordinary element layers — never transition pseudo-elements (disproved by spike S5)."
+  },
+  "origin": {
+    "zh": "基元与公式核验自 MDN(调研 20§2.5):feTurbulence 用 Perlin 湍流函数生成噪声(type/baseFrequency/numOctaves/seed),feDisplacementMap 位移公式 P′(x,y) ← P(x + scale·(XC−0.5), y + scale·(YC−0.5)) 为 MDN 逐字,scale 即最大位移像素数;MDN 官方示例 type=turbulence / baseFrequency 0.05 / numOctaves 2 / scale 50 / RG 通道套在 circle 上。液缘场景参数(水平频率 0.01 量级、scale 10–20、seed 每 3–4 帧步进)出自调研 20§6.2。技术 spike 20a S5 实测:fractalNoise + baseFrequency 0.012/0.02 + numOctaves 2 + scale 60 作用于纯色遮罩得到有机液缘,90ms 步进 seed 得到沸腾(帧间 diff ≈1.9–2.2 万像素);同一滤镜挂 ::view-transition-new(root) 被忽略且不随 seed 重渲染——故架构定为双层渲染的普通元素层。",
+    "en": "Primitives and the formula are verified against MDN (research 20 §2.5): feTurbulence generates Perlin noise (type/baseFrequency/numOctaves/seed), and the feDisplacementMap formula P′(x,y) ← P(x + scale·(XC−0.5), y + scale·(YC−0.5)) is verbatim MDN, with scale as the maximum displacement in px; the MDN official example runs type=turbulence / baseFrequency 0.05 / numOctaves 2 / scale 50 / RG channels on a circle. The liquid-edge scene parameters (horizontal frequency ~0.01, scale 10–20, seed stepping every 3–4 frames) come from research 20 §6.2. Tech-spike 20a S5 measured: fractalNoise + baseFrequency 0.012/0.02 + numOctaves 2 + scale 60 on a solid mask yields an organic liquid fringe, and stepping the seed every 90ms boils it (frame diffs ≈19–22k px); the same filter on ::view-transition-new(root) is ignored and does not re-render with the seed — hence the dual-layer, ordinary-element architecture."
+  },
+  "params": [
+    {
+      "type": "number",
+      "name": "baseFrequency",
+      "min": 0.005,
+      "max": 0.08,
+      "step": 0.001,
+      "default": 0.012,
+      "effect": {
+        "zh": "噪声基础频率(每 px 的周期数)。默认 0.012 为 spike 在纯色遮罩上的实证档(0.012/0.02);MDN 官方示例为 0.05。调大边缘越碎、高频毛刺越密集,0.05 量级已是「碎浪」;调小趋近 0.005 时边缘呈大起伏长波,毛边感减弱。demo 把单一值同置 x/y 两轴;站点液缘配方可用双值「0.012 0.05」把横向拉长呈丝状(调研 20§6.2)。",
+        "en": "Noise base frequency (cycles per px). Default 0.012 is the spike-verified tier on a solid mask (0.012/0.02); the MDN official example uses 0.05. Higher = choppier edges with denser high-frequency fringing — 0.05 already reads as broken surf; toward 0.005 the edge becomes long, broad undulations and the fringe fades. The demo sets one value on both axes; the site recipe may use the two-value '0.012 0.05' to stretch the fringe horizontally into strands (research 20 §6.2)."
+      }
+    },
+    {
+      "type": "dimension",
+      "name": "scale",
+      "unit": "px",
+      "min": 0,
+      "max": 120,
+      "step": 1,
+      "default": 60,
+      "effect": {
+        "zh": "feDisplacementMap 的最大位移(px)。每像素实际位移 = scale × (噪声通道值 − 0.5),落在 [−scale/2, +scale/2]。默认 60 为 spike 在纯色遮罩上的实证值(有机液缘清晰);调研 §6.2 的液缘描边场景建议 10–20(细毛边)。调大扭曲越强,超过 100 后边缘可能撕裂出孤岛像素;调小趋近 0 退回光滑硬边(滤镜等于没开)。",
+        "en": "Maximum displacement of feDisplacementMap (px). The actual per-pixel displacement is scale × (noise channel − 0.5), within [−scale/2, +scale/2]. Default 60 is the spike-verified value on a solid mask (a clear organic fringe); the edge-stroke scene of research §6.2 suggests 10–20 (fine fuzz). Higher warps harder — past 100 the edge can tear into orphaned islands; toward 0 it returns to the smooth hard edge (as if the filter were off)."
+      }
+    },
+    {
+      "type": "number",
+      "name": "boil",
+      "min": 0,
+      "max": 30,
+      "step": 1,
+      "default": 11,
+      "effect": {
+        "zh": "seed 步进频率(步/秒),0 = 冻结种子(静态液缘)。spike 以 90ms 间隔步进 seed 实证沸腾成立(≈11 步/秒,帧间 diff ≈2 万像素);调研 §6.2 建议「每 3–4 帧步进」(60fps 下 ≈15–20 步/秒)。调大沸腾更急促、滤镜重渲染更频繁(开销随频率线性上升);调小趋近 0 液缘静默。seed 只换噪声场、不改变计算量,所以「步进 seed」比「步进 baseFrequency」便宜。",
+        "en": "Seed stepping rate (steps/second); 0 freezes the seed (static fringe). Spike verified boiling at a 90ms interval (≈11 steps/s, frame diffs ≈20k px); research §6.2 suggests stepping every 3–4 frames (≈15–20 steps/s at 60fps). Higher = more frantic boiling and more frequent filter re-renders (cost grows linearly with the rate); toward 0 the fringe goes still. Changing the seed swaps the noise field without changing the computation, so stepping the seed is cheaper than stepping baseFrequency."
+      }
+    }
+  ],
+  "browserSupport": {
+    "note": {
+      "zh": "feTurbulence / feDisplacementMap 属 SVG 1.1 滤镜基元,Baseline Widely available 自 2015-07(MDN,调研 20§1.4);CSS filter:url(#id) 引用文档内 SVG 滤镜是标准语法(CSS-Tricks goo 全文示例,§2.4)。历史告诫:2015 年 Safari 对 DOM 元素套 SVG 滤镜支持差(Bebber 原文),2026 年现状未复测——未证实(§9 未证实清单 2),上线前需真机验证。",
+      "en": "feTurbulence / feDisplacementMap are SVG 1.1 filter primitives, Baseline Widely available since 2015-07 (MDN, research 20 §1.4); CSS filter:url(#id) referencing an in-document SVG filter is standard syntax (full example in the CSS-Tricks goo article, §2.4). Historical caveat: in 2015 Safari handled SVG filters on DOM elements poorly (Bebber's own warning); the 2026 status has not been re-tested — unverified (§9 unverified list item 2); validate on real devices before shipping."
+    }
+  },
+  "fallback": {
+    "zh": "SVG 滤镜不可用或引用失效 → 撤掉 filter,纯色遮罩回退为光滑硬边——平滑边缘本身就是可独立成立的底型(调研 §6.2 降级路径);prefers-reduced-motion: reduce → 停止 seed 步进(沸腾是持续环境动画)且切换瞬时完成(时长视作 0);滤镜渲染失败不阻塞主题切换本身——换肤只翻 data-theme,液缘只是表演层。",
+    "en": "If the SVG filter is unavailable or its reference breaks → drop the filter and the solid mask reverts to a smooth hard edge — the smooth edge is independently a valid base form (research §6.2 degradation path); prefers-reduced-motion: reduce → stop seed stepping (boiling is sustained ambient motion) and complete switches instantly (duration treated as 0); filter rendering failures never block the theme switch itself — re-skinning only flips data-theme, the fringe is just the performance layer."
+  },
+  "scenarios": {
+    "use": [
+      { "zh": "主题切换揭示层的边缘处理:双层渲染——滤镜层是独立普通元素,叠在揭示层之外(spike S5 反证滤镜不能上过渡伪元素)", "en": "Fringing the edges of a theme-switch reveal: dual-layer rendering — the filter layer is an independent ordinary element stacked outside the reveal (spike S5 disproved filters on transition pseudo-elements)" },
+      { "zh": "液体/水体 UI 的常驻环境动效:水位面板、注水卡、液态分隔带的「沸腾」边缘", "en": "Sustained ambient motion for liquid/water UI: boiling edges on water-level panels, fill cards, liquid dividers" },
+      { "zh": "插画感章节过渡与装饰条带:纯色块 + 有机硬边,不需要逐帧 path 数学", "en": "Illustrated section transitions and decorative bands: solid blocks with organic hard edges, no per-frame path math needed" },
+      { "zh": "与 motion/theme-wave-flood 组合:平滑波缘烘进 path,湍流毛边走本条目的独立滤镜层(spike 推荐架构 2)", "en": "Combined with motion/theme-wave-flood: bake the smooth wave into the path, put the turbulent fringe on this entry's separate filter layer (spike recommended architecture #2)" }
+    ],
+    "avoid": [
+      { "zh": "把滤镜写进 ::view-transition-* 伪元素求液缘——spike S5 反证:滤镜被忽略、冻结裁剪态下 seed 变化帧间 diff=0", "en": "Putting the filter on ::view-transition-* pseudo-elements for a fringe — disproved by spike S5: the filter is ignored and frozen-clip seed changes yield a 0px frame diff" },
+      { "zh": "大面积长时间沸腾不做节流——滤镜逐帧重渲染开销随面积线性涨(Bebber「大面积耗性能」告诫同族,§2.4)", "en": "Large-area long-running boiling without throttling — filter re-render cost grows linearly with area (same family as Bebber's 'expensive on large areas' warning, §2.4)" },
+      { "zh": "prefers-reduced-motion 用户仍看持续沸腾——持续环境动画必须可停(HIG Motion / WCAG 2.3.3 精神)", "en": "Leaving the boil running for prefers-reduced-motion users — sustained ambient motion must be stoppable (HIG Motion / the spirit of WCAG 2.3.3)" },
+      { "zh": "用湍流滤镜扭曲小号正文文字——位移作用于整个 SourceGraphic,文字随边缘一起被揉皱,可读性直接受损", "en": "Distorting small body text with the turbulence filter — displacement applies to the whole SourceGraphic, so text crumples along with the edge and readability collapses" }
+    ]
+  },
+  "a11y": {
+    "zh": "沸腾是持续环境动画:prefers-reduced-motion 下必须停止 seed 步进、切换瞬时完成;HIG(visionOS)告诫避开约 0.2Hz 的持续振荡(人对该频率极敏感)——seed 步进属空间噪声变化而非周期性振荡,但常驻动效仍应可关且默认克制(boil 11 步/秒、面积收敛)。主题信息由颜色与 data-theme 属性承载,液缘只是边缘装饰,不得作为传达状态变化的唯一手段(WCAG 2.3.3 精神);滤镜层 aria-hidden 且 pointer-events:none。",
+    "en": "Boiling is sustained ambient motion: under prefers-reduced-motion, seed stepping must stop and switches complete instantly; HIG (visionOS) warns against sustained oscillation around 0.2Hz (people are extremely sensitive to it) — seed stepping is spatial noise change rather than periodic oscillation, but ambient motion should still be switchable and restrained by default (11 steps/s, contained area). The theme state rides color and the data-theme attribute; the fringe is edge decoration only and must never be the sole carrier of a state change (the spirit of WCAG 2.3.3); the filter layer is aria-hidden with pointer-events:none."
+  },
+  "sources": [
+    "https://developer.mozilla.org/en-US/docs/Web/SVG/Reference/Element/feTurbulence",
+    "https://developer.mozilla.org/en-US/docs/Web/SVG/Reference/Element/feDisplacementMap",
+    "https://css-tricks.com/gooey-effect/",
+    "https://developer.apple.com/design/human-interface-guidelines/motion"
+  ],
+  "promptTemplate": {
+    "goal": {
+      "zh": "给纯色主题遮罩加「湍流液缘」:feTurbulence(fractalNoise, baseFrequency 0.012, numOctaves 2)+ feDisplacementMap(scale 60)作用于遮罩硬边,seed 以 11 步/秒步进形成沸腾边缘;滤镜挂在普通元素层(双层渲染),主题切换带三层降级,reduce 下沸腾停止、切换瞬时。",
+      "en": "Give a solid theme mask a 'turbulence edge': feTurbulence (fractalNoise, baseFrequency 0.012, numOctaves 2) + feDisplacementMap (scale 60) warp the mask's hard edge, and the seed steps at 11 steps/s to boil it; the filter rides an ordinary element layer (dual-layer rendering), the theme switch keeps all three degradation tiers, and under reduce the boil stops and switching is instant."
+    },
+    "acceptance": [
+      { "zh": "位移公式按 MDN 逐字:P′(x,y) ← P(x + scale·(XC−0.5), y + scale·(YC−0.5)),scale 即最大位移像素数,x/y 通道取噪声的 R/G", "en": "The displacement formula verbatim MDN: P′(x,y) ← P(x + scale·(XC−0.5), y + scale·(YC−0.5)), scale as the maximum displacement in px, x/y channels from the noise's R/G" },
+      { "zh": "滤镜只挂普通元素层,绝不写进 ::view-transition-* 伪元素(S5 反证:滤镜被忽略且不随 seed 重渲染)", "en": "The filter rides ordinary element layers only — never ::view-transition-* pseudo-elements (S5 disproved: ignored and does not re-render with the seed)" },
+      { "zh": "seed 步进频率可调(boil 步/秒),0 = 冻结;prefers-reduced-motion 下沸腾停止、切换瞬时完成(时长视作 0)", "en": "The seed stepping rate is adjustable (boil steps/s), 0 = frozen; under prefers-reduced-motion the boil stops and switches complete instantly (duration treated as 0)" },
+      { "zh": "baseFrequency / scale 严格取参数快照值并即时生效;numOctaves 固定 2(MDN 示例与 spike 一致)", "en": "baseFrequency / scale come strictly from the parameter snapshot and apply live; numOctaves stays fixed at 2 (MDN example and spike agree)" },
+      { "zh": "滤镜不可用时撤 filter 回退光滑硬边,主题切换不受阻;过滤渡中再次点击旧过渡立即收尾", "en": "If the filter is unavailable, drop it and fall back to the smooth hard edge without blocking the theme switch; a re-click mid-transition finishes the old one immediately" }
+    ]
+  }
+}

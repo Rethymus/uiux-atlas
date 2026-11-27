@@ -1,0 +1,64 @@
+## 结构与 DOM
+
+换肤逻辑与表演层**完全解耦**:主题状态只由 `data-theme` 承载,波浪是 `aria-hidden` 的常驻 overlay(fixed、`pointer-events:none`),覆盖在内容层之上(调研 20§6 共同骨架):
+
+```html
+<div class="liquid-overlay" aria-hidden="true">
+  <svg class="liquid"><path class="liquid-body" fill="var(--liquid-fill)"/></svg>
+</div>
+```
+
+关键点:
+
+- `--liquid-fill` 取**目标主题**的 surface 色;液面之下是旧主题,之上(涌入后)是新主题;
+- **站点主通路**(spike 20a S3,关键路径):`document.startViewTransition(翻主题)` + `::view-transition-new(root){ clip-path: url(#liquid) }` 引用文档内 SVG `<clipPath>`,`vt.ready` 后 rAF 每帧 `clipP.setAttribute('d', waveD(y))`——过渡进行中每帧只改一个 SVG 属性即可让裁剪逐帧跟随;
+- **demo 通路**(spike S4 已证普通元素同构成立):常驻 overlay 直接画液面 path,逐帧改 `d`,不依赖 startViewTransition,任何浏览器可跑;
+- `url()` 引用的 clip-path **不可 CSS 插值**(MDN clip-path Formal definition,调研 20§1.2),所以液面只能逐帧 JS 重写,不能靠 CSS transition;
+- 与站内条目的关系:`color/theme-transition` 收录的是 Chrome 官方**圆形扩散**配方(调研 20§1.1 逐字复核),本条目是其液态族补强——共享同一 VT 骨架,只把 clip 形状从圆换成逐帧波浪 path;`motion/view-transitions` 立了发射前赋名/结束摘名等守则,S3 机制即「过渡伪元素引用文档内 SVG 资源」的实证版;`motion/page-transitions` 的页面级液态揭示与本配方同构(液面 path 换成页面遮罩)。
+
+## 样式与参数
+
+四个参数(振幅/波长/时长/方向)全部为 JS 型,由 demo 订阅 store 后驱动 rAF 循环:
+
+```js
+const surf = (x, t) =>
+  A1 * Math.sin(k1 * x - w1 * t) +            // 主波
+  A2 * Math.sin(k2 * x - w2 * t + phi);       // 次波(频率比取 1:1.618,拍效应防机械感)
+// 每帧:M 底角 → 沿 x 采样 η(x,t) 连折线 → 闭合到顶角;t += dt 液面整体上移(level 0→100%)
+```
+
+(配方逐字出自调研 20§6.1)
+
+**波数与边缘位置随时间的关系**:
+
+- 波数 **k = 2π/λ**(rad/px):λ=240px 时 k≈0.0262 rad/px;宽度 W 内可见完整波峰数 **N = W/λ**——这是波长参数的直观读法;
+- 边缘位置 = **均值液位 + 波形**:均值液位 meanY(t) 由缓动进度 p 决定,从 `H + A`(起涨前藏一个振幅防露边)推进到 `−A`(完全覆盖时再沉一个振幅防露底);瞬时边缘 `y(x,t) = meanY(t) + A1·sin(k1·x − ω1·t) + A2·sin(k2·x − ω2·t + φ)`;
+- 波形随时间沿 x 以相速 c = ω/k 推进(demo 取主波周期 1s,即波峰每秒走一个 λ;**绝对角速度是 demo 调参值,调研只核验了 1:1.618 的比值**);
+- 主/次波比例全部取调研 20§6.1 记录值:A1=8px、A2=3px、λ≈屏宽/2 与 /3(比例 2:3)、角速比 1.618——双正弦叠加产生**拍/波群**,液面永不重复自己(Wikipedia Dispersion (water waves),§2.6);
+- 500ms = M3「按过渡面积定时长」整屏/大容器档(§5);缓动取调研 §6.3 记录的液块曲线 `cubic-bezier(0.3, 0, 0.2, 1)`。
+
+## 动效与交互
+
+- **点击 → 涌入**:rAF 每帧重写 path `d`,均值液位按缓动推进、波形按相位推进;`data-fx-duration` 与实际时长一致;**覆盖完成瞬间翻转 `data-theme`**——液面恰已盖满、换肤无可见缝(站点四阶段配方「过中点翻转」的做法见 §6.6,demo 化简为完成瞬间一次性提交,翻转时刻与 `data-fx-duration` 严格对齐);
+- **过渡中再次点击**:旧过渡立即收尾(主题落定、液层隐藏),新过渡完整播放——永不卡死或停在半途(spike S8 实证:二次点击时旧过渡立即被跳过;站点实现再加约 200ms 防抖或「活跃则先 skip 再启动」守卫);
+- **三层降级**(§6 共同骨架 + S8):无 `startViewTransition` → 直切;`prefers-reduced-motion: reduce` → 瞬时完成(时长视作 0);`ready` reject / 过渡中 resize → catch 落直切(S8:resize 会跳过过渡,等价直切);
+- **滚动不被阻塞**:揭示边缘固定于视口、内容在液面下正常滚动、快照内容跟随滚动重新锚定(spike S8 逐帧验证);
+- **变体**:排空式退场(液面从 100% 下沉)= 反向播放(§6.1)。
+
+## 真实产品案例
+
+- **Cuberto/liquid-swipe**(iOS,Swift 4.2,MIT,2984★):以波浪形 path 作页面遮罩的液态滑动,「旧页被水卷走」——液态页面揭示最常被引用的开源先例(GitHub API/README 核实,调研 20§4);
+- **iamSahdeep/liquid_swipe_flutter**(Flutter,1266★):同族波浪掩模滑动,波峰跟随手势推进(§4);
+- **Chrome for Developers 主题切换官方配方**(圆形扩散,500ms ease-in):网页端唯一成文的「主题切换 + 快照揭示」官方配方,站内 `color/theme-transition` 已逐字收录;波浪涌入与其共享同一 VT 骨架,只是把揭示形状换成逐帧波浪(§1.1)。
+- 网页端大厂产品的「液体主题切换」公开实现**未找到可打开且确定的先例**(§4)——不虚构;此结论同时意味着:本条目是当前网页端该效果的成文配方来源。
+
+## 参数敏感度
+
+| 参数 | 调大会… | 调小会… |
+| --- | --- | --- |
+| `amplitude` | 波峰更高、「浪」感更强;超过 24px 在小舞台夸张,逐帧 path 采样跨度变大 | 趋近 0 退化为直线边缘整体上移——液感消失,但仍是合法降级形态 |
+| `wavelength` | 波峰稀疏,边缘趋近整体倾斜的「涌潮」;接近视口宽时只剩一个波峰 | 波峰密集;低于 120px 毛刺感上升、采样点数需求增大 |
+| `duration` | 更从容但等待感上升;超过 800ms 与 HIG「高频交互不加动效」相抵触 | 低于 300ms 波形几乎读不出,接近直切 |
+| `direction` | up/down 纵向涌入:液缘横波,「注水」心智,长页面换肤首选 | left/right 横向涌入:液缘纵波,适合侧栏/抽屉式换肤;边缘在宽屏上行程更长 |
+
+经验区间:振幅 4–12px、波长取视口宽的 1/2–1/3、时长守住 500ms 整屏档;起止各预留一个振幅的行程防露边/露底(起涨前边缘藏底、收尾时边缘沉顶)。

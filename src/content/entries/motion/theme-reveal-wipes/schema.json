@@ -1,0 +1,104 @@
+{
+  "name": "Theme Reveal Wipes",
+  "nameZh": "揭示转场族",
+  "aliases": ["百叶窗转场", "棋盘格转场", "对角擦除", "多边形揭示", "reveal wipes", "几何揭示"],
+  "category": "motion",
+  "system": "community",
+  "star": 2,
+  "tagline": {
+    "zh": "百叶窗、棋盘格、对角擦除、多边形揭示四种 clip-path 关键帧几何揭示:单个常驻 overlay 拆成 N 块同构 basic-shape,逐块级联把旧主题擦掉露出新主题——与圆形扩散(color/theme-transition)互补:该条目讲官方圆形配方,本条目讲其余几何揭示。",
+    "en": "Four clip-path keyframe geometric reveals — blinds, checkerboard, diagonal wipe, polygon fan: one persistent overlay split into N same-structure basic shapes that cascade the old theme away, complementing color/theme-transition's circular spread — that entry covers the official circle recipe, this one covers every other geometry."
+  },
+  "origin": {
+    "zh": "配方出自调研 20§6.3:单个 overlay + N 个液块子元素,全部块共用同一条 CSS 动画、仅 animation-delay 逐块递增(级联编排与站内 stagger-orchestration 条目同构);整族总时长对齐 M3 整屏 500ms 档、单块 300–400ms + 15–30ms 级联(调研 20§5/§6.3);块形用 clip-path basic-shape,因为同构 polygon()/inset() 才可逐坐标插值、url() 引用不可插值(MDN clip-path 页 Formal definition,调研 20§1.2);同构插值已在本机无头 Edge spike 实证——两条同构 path() 在 ::view-transition-new(root) 上逐坐标线性插值、三帧 computed 值与理论值逐点吻合(调研 20a§S1);CSS 变量逐帧驱动 clip-path 在普通元素上同样成立(调研 20a§S4)。",
+    "en": "Recipe from research 20 §6.3: one overlay + N cell children sharing a single CSS animation with per-cell animation-delay increments (same cascade structure as the site's stagger-orchestration entry); the family total aligns to M3's full-screen 500ms tier, single cell 300–400ms + 15–30ms cascade (research 20 §5/§6.3); cell shapes use clip-path basic shapes because only same-structure polygon()/inset() interpolate per-coordinate — url() references do not (MDN clip-path Formal definition, research 20 §1.2); same-structure interpolation is verified by a local headless-Edge spike — two same-structure path() values on ::view-transition-new(root) interpolated per-coordinate with three computed frames matching theory point for point (research 20a §S1); CSS-variable-driven clip-path likewise verified on plain elements (research 20a §S4)."
+  },
+  "params": [
+    {
+      "type": "enum",
+      "name": "pattern",
+      "options": [
+        { "value": "blinds", "label": { "zh": "百叶窗", "en": "Blinds" } },
+        { "value": "checkerboard", "label": { "zh": "棋盘格", "en": "Checkerboard" } },
+        { "value": "diagonal", "label": { "zh": "对角擦除", "en": "Diagonal wipe" } },
+        { "value": "polygon", "label": { "zh": "多边形揭示", "en": "Polygon fan" } }
+      ],
+      "default": "blinds",
+      "effect": {
+        "zh": "JS 型参数(demo 订阅后重建液块)。blinds=横条逐条上下交替收条(调研 §6.3:8–12 条);checkerboard=格子向自身中心收点、按 (行+列) 对角波级联(调研 §6.3 先例 6×4,demo 列数=stripes、行数=⌈stripes/2⌉);diagonal=45° 斜带沿对角方向平移出框;polygon=自中心扇形展开的大三角互相咬合、收拢回圆心(调研 §6.3:大三角 2–4 块,『块形用 clip-path polygon() 而非背景块』正是同构 basic-shape 可插值)。四种模式各自 from/to 同构,不跨型混用。",
+        "en": "JS param (demo rebuilds cells on change). blinds = horizontal slats collapsing alternately up/down (research §6.3: 8–12 slats); checkerboard = cells collapsing to their own center, cascading as a (row+col) diagonal wave (research §6.3 precedent 6×4; demo cols=stripes, rows=⌈stripes/2⌉); diagonal = 45° bands translating off along the diagonal; polygon = large triangles fanning from center, interlocking, collapsing back to the apex (research §6.3: 2–4 large triangles; 'clip-path polygon() instead of background blocks' is exactly same-structure basic-shape interpolation). Each pattern keeps from/to same-structure; no cross-type mixing."
+      }
+    },
+    {
+      "type": "number",
+      "name": "duration",
+      "unit": "ms",
+      "min": 200,
+      "max": 900,
+      "step": 10,
+      "default": 500,
+      "effect": {
+        "zh": "目标总时长。默认 500 = M3 整屏/大区域档(调研 §5『按过渡面积定时长:小区域 200ms、大区域 500ms』;§6.3 整族对齐 500)。派生:单块时长 = duration − 级联 × 最大延迟档数,级联默认 20ms(调研 §6.3 级联带 15–30ms 取中值);单块被压穿 150ms 下限时级联先压缩、仍不足则总时长向上修正——data-fx-duration 始终写实际总时长。缓动用无过冲减速曲线 cubic-bezier(0.3, 0, 0.2, 1)(调研 §6.3 原文;揭示类禁过冲,与 color/theme-transition 同结论)。",
+        "en": "Target total duration. Default 500 = M3 full-screen/large-area tier (research §5 'duration by transition area: small 200ms, large 500ms'; §6.3 aligns the family to 500). Derived: cell duration = duration − cascade × max delay index, cascade default 20ms (midpoint of research §6.3's 15–30ms band); when cells are squeezed below the 150ms demo floor the cascade compresses first, and if that is not enough the total moves up — data-fx-duration always carries the actual total. Easing is the overshoot-free decelerate cubic-bezier(0.3, 0, 0.2, 1) (research §6.3 verbatim; overshoot is forbidden on reveals — same conclusion as color/theme-transition)."
+      }
+    },
+    {
+      "type": "number",
+      "name": "stripes",
+      "unit": "块",
+      "min": 3,
+      "max": 12,
+      "step": 1,
+      "default": 8,
+      "effect": {
+        "zh": "块数(单滑杆按模式映射):blinds/diagonal/polygon 直接取 stripes,checkerboard 取列数(行数=⌈stripes/2⌉)。调研 §6.3 量级:百叶窗 8–12、棋盘 6×4、多边形大三角 2–4;生产建议块数自适应 min(12, 屏宽/120)、窄屏减块(§6.3)——demo 滑杆上限 12 与该上限一致,棋盘 12 块时为 12×6=72 格。",
+        "en": "Cell count (one slider mapped per pattern): blinds/diagonal/polygon take stripes directly; checkerboard takes it as columns (rows=⌈stripes/2⌉). Research §6.3 magnitudes: blinds 8–12, checkerboard 6×4, polygon 2–4 large triangles; production advice is adaptive count min(12, viewport width/120) with fewer cells on narrow screens (§6.3) — the demo slider caps at 12 to match, giving 12×6=72 cells at most for checkerboard."
+      }
+    }
+  ],
+  "browserSupport": {
+    "note": {
+      "zh": "clip-path Baseline Widely available(2020-01 起,MDN,调研 §1.4);同构 basic-shape 关键帧插值属 CSS clip-path 动画,各主流引擎均支持。demo 不依赖 document.startViewTransition——overlay 独立于 VT 播放(调研 §6.6『纯 overlay 方案天然不依赖 API』),无 VT 的引擎行为一致;注意不要把 SVG 滤镜挂在过渡伪元素上加液缘——实测被忽略(调研 20a§S5 反证),液缘要烘进 path 本身或走普通元素双层。",
+      "en": "clip-path is Baseline Widely available (since 2020-01, MDN, research §1.4); same-structure basic-shape keyframe interpolation is CSS clip-path animation, supported by all major engines. The demo does not need document.startViewTransition — the overlay plays independently of VT (research §6.6: 'the pure-overlay approach has no API dependency'), so engines without VT behave identically; do not hang SVG filters on transition pseudo-elements for liquid edges — measured to be ignored (counter-proof in research 20a §S5); bake edges into the path itself or use a separate plain-element layer."
+    }
+  },
+  "fallback": {
+    "zh": "prefers-reduced-motion: reduce → 时长视作 0,点击直切、不挂擦除层(WCAG 2.3.3/C39,调研 §5);无 View Transitions API 的引擎 → 无需处理,overlay 方案天然不依赖 API;clip-path 不可用的遗留环境 → 整层 opacity 退场替代;动画进行中再次点击 → 清计时器、以新 key 重建 overlay 从头播,不停在半途。",
+    "en": "prefers-reduced-motion: reduce → duration treated as 0, click switches instantly with no wipe layer (WCAG 2.3.3/C39, research §5); engines without the View Transitions API → nothing to do, the overlay approach has no API dependency; legacy environments without clip-path → fall back to a whole-layer opacity exit; re-click mid-animation → clear timers and rebuild the overlay from the start under a new key, never stuck halfway."
+  },
+  "scenarios": {
+    "use": [
+      { "zh": "低频换肤的仪式感场景:设置页、个人主页、活动/发布会皮肤——500ms 几何揭示让『换了主题』可感知(调研 §5 高频交互不加动效的反用:仅低频使用)", "en": "Ceremonial low-frequency re-skins: settings pages, profile pages, campaign skins — the 500ms geometric reveal makes the theme change perceptible (the inverse of research §5's 'no motion on frequent interactions': use only when infrequent)" },
+      { "zh": "与圆形扩散混用编排:全局默认圆形扩散(color/theme-transition),营销/节日皮肤切换到几何揭示族", "en": "Mixing with the circular spread: keep the circle (color/theme-transition) as the global default and switch to the geometric family for campaign skins" },
+      { "zh": "内容分区明显的界面用棋盘格(逐区换装可读),阅读型页面用百叶窗/对角(方向感最强)", "en": "Checkerboard for dashboards with clear zones (per-zone re-skin stays legible); blinds/diagonal for reading pages (strongest directionality)" }
+    ],
+    "avoid": [
+      { "zh": "高频主题切换——每次点击都是一次全屏运动动画(Apple HIG:高频交互避免加动效,调研 §5)", "en": "High-frequency theme toggling — every click is a full-screen motion animation (Apple HIG: avoid motion on frequent interactions, research §5)" },
+      { "zh": "过冲曲线(ease-out-back 一类)——揭示类回缩露馅,禁用(调研 §6.3;与 color/theme-transition 条目同结论)", "en": "Overshoot curves (the ease-out-back family) — reveals show the snap-back and break the illusion; forbidden (research §6.3; same conclusion as color/theme-transition)" },
+      { "zh": "块数多且单块被压到极短——节奏发碎;按 min(12, 屏宽/120) 自适应减块(调研 §6.3)", "en": "Too many cells squeezed too short — the rhythm shatters; adapt with min(12, viewport/120) (research §6.3)" },
+      { "zh": "reduced-motion 用户只给『没有动画』不给『换肤完成』——直切后界面必须立即停在新主题的正确状态", "en": "Giving reduced-motion users 'no animation' without 're-skin done' — after the instant switch the UI must sit in the correct new-theme state" }
+    ]
+  },
+  "a11y": {
+    "zh": "主题换色本身是瞬时变化,不属于 motion animation(WCAG 2.3.3 边界,调研 §5);但几何擦除是交互触发的运动动画,必须可禁用——demo 在 prefers-reduced-motion 下时长视作 0、点击直切(C39/SCR40 充分技术,调研 §5)。擦除层 aria-hidden 且 pointer-events:none,不承载信息不挡交互;『主题已切换』的结论由换肤后的颜色与文字对比承载,两套主题变量分别按 4.5:1 核对(WCAG 1.4.3);动效不是传达切换的唯一通道。",
+    "en": "The color swap itself is an instantaneous change, not a motion animation (WCAG 2.3.3 boundary, research §5); but the geometric wipe is interaction-triggered motion and must be disableable — the demo treats duration as 0 under prefers-reduced-motion, switching instantly (sufficient techniques C39/SCR40, research §5). The wipe layer is aria-hidden and pointer-events:none — it carries no information and blocks no interaction; the conclusion 'theme changed' is carried by the new colors and text contrast — check both theme palettes at 4.5:1 (WCAG 1.4.3); motion is never the sole channel for the change."
+  },
+  "sources": [
+    "https://m3.material.io/styles/motion/easing-and-duration/applying-easing-and-duration",
+    "https://developer.chrome.com/docs/web-platform/view-transitions/same-document",
+    "https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions.html"
+  ],
+  "promptTemplate": {
+    "goal": {
+      "zh": "复刻主题切换的几何揭示转场:点击切换按钮时,旧主题被 N 块 clip-path 同构 basic-shape 逐块级联擦除,露出已切换的新主题;四种模式(百叶窗/棋盘格/对角/多边形扇)可选,总时长对齐 M3 整屏 500ms 档。",
+      "en": "Replicate a geometric reveal transition for theme switching: on toggle, the old theme is wiped away cell by cell by N clip-path same-structure basic shapes, revealing the already-switched new theme; four patterns (blinds / checkerboard / diagonal / polygon fan), total aligned to M3's full-screen 500ms tier."
+    },
+    "acceptance": [
+      { "zh": "每块 from/to 为同构 basic-shape(inset()/polygon() 顶点数一致),保证逐坐标插值;url() 引用不可插值,禁用", "en": "Every cell's from/to are same-structure basic shapes (matching component/vertex counts for inset()/polygon()) for per-coordinate interpolation; url() references do not interpolate and are forbidden" },
+      { "zh": "所有块共用同一条 CSS 动画,只逐块递增 animation-delay(级联 15–30ms 带,默认 20ms);缓动 cubic-bezier(0.3, 0, 0.2, 1) 无过冲", "en": "All cells share one CSS animation with only per-cell animation-delay increments (cascade in the 15–30ms band, default 20ms); easing cubic-bezier(0.3, 0, 0.2, 1), overshoot-free" },
+      { "zh": "换肤(data-theme/变量翻转)与表演层解耦:t=0 时液块已整层覆盖(旧主题色),底层已切到新主题;中途再次点击 = 重建 overlay 从头播,不停在半途", "en": "Re-skin (data-theme/variable flip) decoupled from the performance: cells fully cover at t=0 in the old theme while the base is already the new theme; mid-run re-click rebuilds the overlay from the start, never stuck halfway" },
+      { "zh": "prefers-reduced-motion 下时长视作 0:点击直切,无擦除层", "en": "Under prefers-reduced-motion duration is treated as 0: click switches instantly, no wipe layer" },
+      { "zh": "块数按 min(12, 屏宽/120) 自适应、窄屏减块;擦除层 aria-hidden 且 pointer-events:none", "en": "Cell count adapts with min(12, viewport/120), fewer cells on narrow screens; the wipe layer is aria-hidden and pointer-events:none" }
+    ]
+  }
+}

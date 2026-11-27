@@ -1,0 +1,68 @@
+## Structure & DOM
+
+This is the **no-SVG goo path**: the stage container runs `contrast()`, the children run `blur()`, and approaching blurred regions raise each other's contrast into a stick (research 20 §2.7, Coyier's recipe):
+
+```html
+<div class="stage"><!-- the only contrast()-ed layer: explicit solid bg + bleed -->
+  <span class="dot"/><!-- blurred high-contrast dots — the only content allowed -->
+  <span class="dot"/>
+  <span class="dot"/>
+</div>
+<div class="page"><!-- text/controls live outside the filtered layer -->
+```
+
+Key points:
+
+- **The stage must have an explicit background** (the original: white with black dots) — contrast operates on the whole rendered layer; without a solid background there are no mid-grays to pull apart and the effect silently fails;
+- **Colors must be high-contrast** (light gray on white fails): with insufficient contrast the fusion test breaks down and only gray halos remain;
+- **The stage keeps padding bleed**: every dot pose stays ≥ blur radius from the layer edge, or edges artifact;
+- The sticking principle (the article): "when the elements get close enough, their blurred regions create enough contrast inside each other's area and the shapes stick together" — a single-layer contrast test, which is why this is **limited to a single-color liquid layer**; multi-color palettes contaminate each other at the threshold;
+- Text/icons/mid-tone content must **never enter the filtered layer** (contrast(20) shreds them into hard-edged ghosts) — the demo keeps title/readouts/button in sibling layers outside `.cb-liquid`.
+
+## Styling & Parameters
+
+Two CSS-variable params (contrast/blur, injected by DemoStage) plus two JS-type params (duration/count, store-subscribed):
+
+```css
+.stage {
+  background: var(--cb-bg);            /* explicit solid background (rule 1) */
+  filter: contrast(var(--cb-contrast)); /* the original 20 */
+}
+.dot {
+  background: var(--cb-ink);            /* high-contrast ink (rule 2) */
+  filter: blur(var(--cb-blur));         /* the original 15px */
+  transition: transform 500ms cubic-bezier(0.3, 0, 0.2, 1);
+}
+```
+
+Where the numbers come from:
+
+- `contrast(20)` + `blur(15px)` + explicit background + high contrast + bleed = **Coyier's "Shape Blobbing in CSS" verbatim** (2014-10-28);
+- 500ms = M3's duration-by-area large-container tier (§5); the curve is the §6.3 liquid-cell curve, consistent with sibling entries;
+- The critical fusion gap mirrors the goo filter: ≈ 1σ–1.3σ (spike 20a S6 measured the same blur→threshold physics);
+- Performance: the contrast layer plus N blurred children repaint per frame during transitions — **the author's CPU caveat** — with cost climbing near-linearly in element count; the demo's blob-count param doubles as the performance demo.
+
+## Motion & Interaction
+
+- **Toggle → scatter↔congeal**: the dots transition between two pose sets — the merged pose pulls center distances inside the dot diameter so halos overlap and stick into one drop at the threshold; **the theme commits atomically the instant the transition completes**, and `data-fx-duration` matches the real duration;
+- **Re-click mid-flight**: the commit timer is cancelled and the dots retarget smoothly from their current pose (transform transitions interrupt by nature — never stuck half-way), re-timing for the new target;
+- **Reduced motion**: under `prefers-reduced-motion: reduce` the position transition lands directly (duration treated as 0) and `data-fx-duration` syncs to 0; the static "congealed into one body" composition remains (not motion);
+- **Degradation**: without filter support the dots degrade to plain solid circles (position transitions still run, just no sticking) — layout and state lose nothing; the two premises (explicit background / high contrast) are non-negotiable or the whole effect silently fails;
+- **Performance discipline**: keep the liquid layer ≤3–4 blobs in a controlled area; no full-screen/long-list usage — the author's CPU caveat (§2.7). For production multi-color/content liquid, move to the metaball single path (motion/theme-metaball-bridge) or layered goo filter (motion/theme-goo-filter).
+
+## Real-world examples
+
+- **Lucas Bebber's Gooey Pagination**: named in the original article as "the earliest demo I've seen" — the productized source of the blur+contrast technique (sticking pagination dots), same lineage as the goo filter (research 20 §2.7);
+- **Chris Gannon's Bubble Slider**: a runnable blur+contrast example called out by varun.ca/metaballs (re-fetched this session, cited there as the "replicate metaballs with CSS & SVG" instance); the slider's liquid sticking is exactly this recipe;
+- A standalone "pure CSS blobbing" implementation in a major public product **was not found** (research 20 §4 unverified list) — this entry's position is the fast prototyping path; no product cases are invented.
+
+## Parameter Sensitivity
+
+| Parameter | Turning it up… | Turning it down… |
+| --- | --- | --- |
+| `contrast` | crisper fused edges, a "snappier" fusion test; past 30 edges harden into a papercut look | the mid-grays never separate — sticking vanishes into two halos; ≤5 is effectively dead |
+| `blur` | earlier fusion, rounder single bodies; halo-near-edge risk rises (keep the bleed generous) | the critical gap shrinks to ~4–6px — shapes must nearly overlap to stick; ≤4px loses the liquid feel |
+| `duration` | the congeal–stick–scatter beats all read; past 800ms the wait grows | below 300ms the sticking moment flashes by |
+| `blobs` | demonstrates the near-linear cost climb (the author's CPU caveat) — at 5 the transition repaint pressure is noticeable | ≤3 blobs are the most stable but the composition is thinner; 2 blobs only show "drops merging" |
+
+Working ranges: contrast 15–25, blur 10–20px, 2–4 blobs, duration 400–600ms; **the two premises — explicit solid background and high contrast — always come first**: when they fail, no parameter tuning helps.

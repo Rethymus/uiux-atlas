@@ -1,0 +1,78 @@
+## Structure & DOM
+
+goo is **one SVG filter applied to a container**: the liquid elements inside it (knob, anchors, follower droplets) are blurred and re-binarized together, and nearby shapes lift each other's alpha into a fusion (research 20 §2.4):
+
+```html
+<svg width="0" height="0"><!-- filter definition, referenced from the document -->
+  <filter id="goo">
+    <feGaussianBlur in="SourceGraphic" stdDeviation="10" result="blur"/>
+    <feColorMatrix in="blur" type="matrix"
+      values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 18 -7" result="goo"/>
+    <feBlend in="SourceGraphic" in2="goo"/>
+  </filter>
+</svg>
+<div class="track"><!-- the filter rides the container, not the moving shapes -->
+  <div class="liquid" style="filter: url('#goo')">
+    <span class="anchor"/><span class="anchor"/><span class="knob"/>
+  </div>
+</div>
+```
+
+Key points:
+
+- **The filter goes on the container**, never on the moving elements themselves; the container keeps a "bleed area" (slightly larger than its content — the demo uses an `inset:-24px` bleed layer plus an expanded filter region), or edges artifact — the first two of the article's three rules;
+- **The alpha row `… 18 -7` means alpha ×18, minus 7×255**: only alpha contrast changes — the **RGB rows stay identity** (`1 0 0 0` …), so color survives untouched; the threshold sits at `α×18 − 7 ≥ 1` → α≈0.44, blurred regions above it count as inside the body;
+- **blur + threshold = the fusion test**: blur smears alpha; two approaching shapes raise each other's alpha past the threshold and stick — spike 20a S6's gap sweep measured the **critical fusion gap at ≈ 1σ–1.3σ of stdDeviation**;
+- Sharp corners / content (rect tracks, icons) need **fancy-goo**: alpha row `… 19 -9` with a final `<feComposite in="SourceGraphic" in2="goo" operator="atop"/>` covering the original graphic back inside the goo shape — corners stay sharp and content stays readable.
+
+## Styling & Parameters
+
+All five parameters are JS-type; the demo subscribes to the store and drives the filter attributes and the CSS transition directly:
+
+```tsx
+<feGaussianBlur in="SourceGraphic" stdDeviation={stdDeviation} result="blur" />
+<feColorMatrix in="blur" type="matrix"
+  values={`1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 ${alphaSlope} ${alphaIntercept}`}
+  result="goo" />
+{composite === "atop"
+  ? <feComposite in="SourceGraphic" in2="goo" operator="atop" />
+  : <feBlend in="SourceGraphic" in2="goo" />}
+
+/* Knob slide: M3's Standard 300ms tier + the verbatim §6.4 curve */
+.knob { transition: translate 300ms cubic-bezier(0.4, 0, 0.2, 1); }
+[data-side="right"] .knob { translate: 169px 0; }
+```
+
+Where the numbers come from:
+
+- `stdDeviation 10`, alpha row `18 -7`, `feBlend` = **Bebber's base goo verbatim** (the full text of CSS-Tricks' "The Gooey Effect");
+- The fancy-goo variant = alpha `19 -9` + `feComposite atop` (same article, verbatim);
+- 300ms + `cubic-bezier(0.4, 0, 0.2, 1)` = the slide recipe of research §6.4 "toggle liquid morph", on M3's Standard 300ms tier (§5);
+- The critical fusion gap ≈ 1σ–1.3σ comes from spike 20a S6's measurements (gaps of 4/8/12px all fused, separation from 16px; larger σ raises the threshold);
+- Usage syntax: `filter: url('#goo')` or external `filter: url('filters.svg#goo')` (both given in the article).
+
+## Motion & Interaction
+
+- **Toggle → liquid slide**: the knob immediately slides toward the target end (a translate transition), stretching a neck with the follower droplets en route and fusing with the end anchor on arrival; **the theme commits atomically the instant the knob lands**, and `data-fx-duration` matches the real slide duration;
+- **Re-click mid-slide**: the previous commit timer is cancelled and the knob retargets smoothly from its current pose (CSS transitions interrupt by nature — never stuck half-way), re-timing for the new target;
+- **Reduced motion**: under `prefers-reduced-motion: reduce` the transition duration is treated as 0 (the knob lands directly) and `data-fx-duration` syncs to 0; the goo filter itself is static image processing (not motion), so the fused look may stay;
+- **Degradation**: when the filter is unavailable the liquid elements degrade to plain rendering — the knob still slides with zero functional loss, just no fusion (research §6.4's degradation note); Safari in 2015 handled SVG filters on DOM elements poorly (Bebber's caveat, dated and listed as "not retested" in research 20 §9) — verify on real devices;
+- **Never** hang goo on `::view-transition-*` pseudo-elements — spike 20a S5 proved filters are ignored there (frozen-seed frames diff = 0); liquid reveal layers either bake the fringe into a path (the metaball family) or live as such a persistent separate layer.
+
+## Real-world examples
+
+- **Lucas Bebber's Gooey menu / Gooey Pagination**: the origin of this filter (2015 CSS-Tricks article and embedded demos; Coyier's 2014 "Shape Blobbing in CSS" notes the earliest demo he saw was Bebber's Gooey Pagination);
+- **luukdv/gooey-react** (676★, README fetched: "The gooey effect for React… 0.5 KB"): a ready componentization of this filter, claiming improved sharpness and Safari support; its docs site gooey-react.netlify.app returned 200 (verified via GitHub API/README, research 20 §4);
+- **KittenYang/KYGooeyMenu** (iOS, 1898★) / **GooeyTabbar** (934★): the iOS-side UI-drawing implementations of the same family (Bézier membranes), evidencing the product-level demand for menu-item fusion (§4).
+
+## Parameter Sensitivity
+
+| Parameter | Turning it up… | Turning it down… |
+| --- | --- | --- |
+| `stdDeviation` | smears alpha further — clingier fusion, fatter bridges; past 16 small elements get swallowed by their own blur | the critical gap shrinks to ~4–6px — shapes must nearly overlap to stick; below 4 the liquid feel is gone |
+| `alphaSlope` | narrows the threshold window and sharpens edges (no visible aliasing on 60px circles, S6); small shapes at extreme values need anti-aliasing care | edges go soft and the fusion test loosens; lone dots grow gray rims |
+| `alphaIntercept` | more negative (-9/-12) raises the bar — narrower bridges, harder fusion | higher (-4) lowers the bar — fatter bodies, swelling lone dots, amplified noise |
+| `composite` | atop covers the original back inside the goo shape — the only correct choice for content/sharp corners (fancy-goo) | blend is the base recipe; content gets mushed under it |
+| `duration` | follower droplets and neck stretches read more clearly; past 600ms it fights rapid toggling (HIG) | below 200ms the neck flashes by unread |
+
+Working ranges: start small-container goo at the original 10/18/-7; smaller elements take smaller σ (3–6px); pick between the 18/-7 and 19/-9 thresholds rather than pushing further; **no goo on large areas** (full-screen, long lists) — the article's performance caveat.

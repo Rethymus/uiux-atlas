@@ -1,0 +1,64 @@
+## Structure & DOM
+
+Skin logic and the performance layer are **fully decoupled**: the theme state lives only in `data-theme`, while the wave is an `aria-hidden` persistent overlay (fixed, `pointer-events:none`) stacked above the content layer (research 20 §6 shared skeleton):
+
+```html
+<div class="liquid-overlay" aria-hidden="true">
+  <svg class="liquid"><path class="liquid-body" fill="var(--liquid-fill)"/></svg>
+</div>
+```
+
+Key points:
+
+- `--liquid-fill` takes the **target theme's** surface color; below the surface is the old theme, above it (once flooded) the new one;
+- **Site-level path** (spike 20a S3, the key route): `document.startViewTransition(flip theme)` + `::view-transition-new(root){ clip-path: url(#liquid) }` referencing an in-document SVG `<clipPath>`, then after `vt.ready` an rAF loop calls `clipP.setAttribute('d', waveD(y))` every frame — during the transition, changing one SVG attribute per frame is enough to keep the clip following;
+- **Demo path** (spike S4 proved the ordinary-element equivalent): the persistent overlay draws the surface path directly and rewrites `d` per frame — no startViewTransition needed, runs in any browser;
+- A `url()` clip-path reference **cannot be CSS-interpolated** (MDN clip-path Formal definition, research 20 §1.2), so the surface must be rewritten per frame in JS — never CSS-transitioned;
+- Relations to existing entries: `color/theme-transition` documents Chrome's official **circular reveal** recipe (verbatim-checked in research 20 §1.1); this entry is its liquid-family reinforcement — same VT skeleton, with the reveal shape swapped from a circle to a per-frame wave path; `motion/view-transitions` set the name-before/unnam-after rules, and S3 is the proven version of "a transition pseudo-element referencing an in-document SVG resource"; `motion/page-transitions` page-level liquid reveals share this recipe's structure (the wave path becomes the page mask).
+
+## Styling & Parameters
+
+All four parameters (amplitude / wavelength / duration / direction) are JS-type; the demo subscribes to the store and drives the rAF loop:
+
+```js
+const surf = (x, t) =>
+  A1 * Math.sin(k1 * x - w1 * t) +            // primary wave
+  A2 * Math.sin(k2 * x - w2 * t + phi);       // secondary wave (1:1.618 frequency ratio, beat effect)
+// Per frame: M bottom corner → sample η(x,t) along x as a polyline → close at the top corners; t += dt lifts the level (0→100%)
+```
+
+(recipe verbatim from research 20 §6.1)
+
+**Wavenumber and edge position over time**:
+
+- Wavenumber **k = 2π/λ** (rad/px): at λ=240px, k≈0.0262 rad/px; a viewport of width W shows **N = W/λ** full crests — the intuitive reading of the wavelength parameter;
+- Edge position = **mean level + waveform**: the mean level meanY(t) follows the eased progress p, traveling from `H + A` (hide one amplitude before the rise so no sliver shows) to `−A` (sink one amplitude at the end so no gap shows); the instantaneous edge is `y(x,t) = meanY(t) + A1·sin(k1·x − ω1·t) + A2·sin(k2·x − ω2·t + φ)`;
+- The waveform itself travels along x at phase speed c = ω/k (the demo uses a 1s primary period, i.e. crests advance one λ per second; **the absolute angular speed is a demo-tuned value — only the 1:1.618 ratio is research-verified**);
+- Primary/secondary ratios all come from research 20 §6.1: A1=8px, A2=3px, λ≈viewport/2 and /3 (a 2:3 ratio), angular-speed ratio 1.618 — two superposed sines create **beats / wave groups**, so the surface never repeats itself (Wikipedia Dispersion (water waves), §2.6);
+- 500ms = the full-screen/large-area tier of M3's duration-by-area table (§5); the easing is the liquid-cell curve recorded in §6.3, `cubic-bezier(0.3, 0, 0.2, 1)`.
+
+## Motion & Interaction
+
+- **Click → flood**: rAF rewrites the path `d` every frame — the mean level advances with the easing while the waveform advances with phase; `data-fx-duration` matches the real duration; **data-theme flips the instant coverage completes** — the surface just filled the stage, so the re-skin has no visible seam (the site-level four-phase recipe flips past the midpoint, §6.6; the demo simplifies to a single commit at completion, keeping the flip aligned with `data-fx-duration`);
+- **Re-click mid-transition**: the old transition finishes immediately (theme committed, liquid hidden) and the new one plays in full — never frozen or left half-way (proven in spike S8: a second click skips the running transition instantly; site implementations add a ~200ms debounce or an "if active, skip first" guard);
+- **Three degradation tiers** (§6 skeleton + S8): no `startViewTransition` → direct switch; `prefers-reduced-motion: reduce` → instant completion (duration treated as 0); `ready` rejection / resize mid-transition → caught, falls back to the direct switch (S8: resize skips the transition, i.e. a hard cut);
+- **Scrolling is never blocked**: the reveal edge stays viewport-fixed, content scrolls normally beneath the liquid, and snapshot content re-anchors with the scroll (verified frame-by-frame in spike S8);
+- **Variant**: the drain-out exit (surface sinking from 100%) is simply the reverse playback (§6.1).
+
+## Real-world examples
+
+- **Cuberto/liquid-swipe** (iOS, Swift 4.2, MIT, 2984★): liquid swiping with a wave-shaped path as the page mask — "the old page is swept away by water"; the most-cited open-source precedent for liquid page reveals (GitHub API/README verified, research 20 §4);
+- **iamSahdeep/liquid_swipe_flutter** (Flutter, 1266★): same family — wave-masked sliding with the crest following the gesture (§4);
+- **Chrome for Developers' official theme-switch recipe** (circular reveal, 500ms ease-in): the only documented "theme switch + snapshot reveal" official recipe on the web, already captured verbatim by `color/theme-transition`; the wave flood shares its VT skeleton with the reveal shape replaced by a per-frame wave (§1.1).
+- No open, confirmable large-vendor web implementation of "liquid theme switching" was found (§4) — none is invented; which also means this entry is currently the documented recipe source for the effect on the web.
+
+## Parameter Sensitivity
+
+| Parameter | Turning it up… | Turning it down… |
+| --- | --- | --- |
+| `amplitude` | higher crests, a wavier read; past 24px it looks exaggerated on small stages and the per-frame path spans grow | toward 0 it degenerates into a straight edge sweeping across — the liquid feel is gone, but it stays a legitimate degradation form |
+| `wavelength` | sparse crests, the edge reads as one tilting surge; near viewport width only one crest remains | dense crests; below 120px chop sets in and the required sample count grows |
+| `duration` | calmer but more waiting; past 800ms it clashes with HIG's "avoid motion on frequent interactions" | below 300ms the wave shape barely reads and it approaches a hard cut |
+| `direction` | up/down flood vertically — a horizontal edge, the "filling" mental model, first choice for long-page re-skins | left/right flood horizontally — a vertical edge, suited to sidebar/drawer re-skins; the edge travels farther on wide screens |
+
+Working ranges: amplitude 4–12px, wavelength at 1/2–1/3 of the viewport width, duration held to the 500ms full-screen tier; reserve one amplitude of travel at each end so the edge hides below the bottom before rising and sinks past the top when finishing.

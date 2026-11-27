@@ -1,0 +1,78 @@
+## 结构与 DOM
+
+揭示转场族是「一张 overlay + N 块液块」的结构:换肤(`data-fx-theme` 翻转)发生在底层,表演层是一层**常驻 overlay**,内部 N 个绝对定位的液块把舞台铺满——动画开始时液块以旧主题底色**整层覆盖**(t=0 无闪变),随后逐块按 `clip-path` 关键帧擦除,露出底下已经切成新主题的界面。
+
+```html
+<div class="stage" data-fx-theme="dark" data-fx-duration="500">
+  <div class="content">…正常内容,颜色随 data-fx-theme 即时翻转…</div>
+  <button data-fx-toggle>切换主题</button>
+  <div class="overlay" data-from="light" aria-hidden="true">
+    <span class="cell" style="--rw-in: inset(0 0 0 0); --rw-out: inset(0 0 100% 0)"></span>
+    <!-- ×N:百叶窗横条 8–12 / 棋盘格 6×4 / 对角斜带 / 多边形 2–4 块大三角(调研 §6.3) -->
+  </div>
+</div>
+```
+
+关键点:
+
+- 换肤与表演**完全解耦**:点击即翻转主题变量,overlay 在 t=0 已整层盖住换肤瞬间,观众只见「旧主题被擦走」;
+- 四种模式的块形全部是**同构 basic-shape**(`inset()` 四分量一致 / `polygon()` 顶点数一致)——MDN clip-path 页 Formal definition 写明:只有 `<basic-shape>` 可动画插值,`url()` 引用不可(调研 20§1.2);同构插值已在本机无头 Edge 实证:两条同构 path() 在过渡伪元素上逐坐标线性插值、三帧 computed 值与理论值逐点吻合(调研 20a§S1),CSS 变量逐帧驱动 clip-path 在普通元素上同样成立(20a§S4);
+- 与 **color/theme-transition 的圆形扩散互补**:该条目讲官方圆形配方(`::view-transition-new(root)` 上的 `circle()` 扩散),本条目讲其余几何揭示;两者共用「换肤解耦 + 禁过冲 + reduced-motion 直切」的骨架;
+- overlay `pointer-events: none` 且 `aria-hidden`——擦除不挡点击、不承载信息,切换按钮始终可点。
+
+## 样式与参数
+
+全部液块共用**同一条 CSS 动画**,差异只在三个变量:入态 `--rw-in`、出态 `--rw-out`、逐块递增的 `--rw-delay`:
+
+```css
+.cell {
+  position: absolute;
+  clip-path: var(--rw-in);
+  animation: wipe var(--rw-cell-dur) cubic-bezier(0.3, 0, 0.2, 1) var(--rw-delay) forwards;
+}
+@keyframes wipe { to { clip-path: var(--rw-out); } }
+
+/* 百叶窗:相邻条上下交替收条(inset 同构) · 棋盘:格子收向自身中心
+   对角:斜带 polygon 整块平移出框 · 多边形:扇形三角收拢回圆心(polygon 同构) */
+.overlay[data-from="light"] .cell { background: #f2efe8; } /* 旧主题底色 */
+.overlay[data-from="dark"]  .cell { background: #14161b; }
+```
+
+时间结构(demo 逐次实算,`data-fx-duration` 始终写实际值):
+
+```text
+单块时长 = duration − 级联 × 最大延迟档数
+实际总时长 = 单块时长 + 级联 × 最大延迟档数
+默认:duration 500、级联 20ms、百叶窗 8 条 → 单块 500 − 20×7 = 360ms(单块带 300–400ms ✓)
+```
+
+数值出处(调研 20):
+
+- **500ms 总时长**:M3「按过渡面积定时长:小区域 200ms、大区域 500ms」整屏档(§5),§6.3 整族对齐 500;
+- **cubic-bezier(0.3, 0, 0.2, 1)**:调研 §6.3 关键帧原文,无过冲减速曲线;揭示类禁过冲(回缩露馅),与 color/theme-transition 条目同结论;
+- **块量级**:百叶窗横条 8–12、棋盘 6×4、多边形大三角 2–4;块数自适应 `min(12, 屏宽/120)`(§6.3);
+- **clip-path** Baseline Widely available(2020-01 起,MDN,§1.4)。
+
+## 动效与交互
+
+- **一次点击三拍**:①翻转舞台 `data-fx-theme`(界面即刻进入新主题变量);②挂载 overlay——N 块旧主题色液块整层覆盖;③逐块按级联延迟擦除,露出新主题;
+- **中断(动画进行中再次点击)**:清计时器、以新 key 重建 overlay 从头播——液块重新整层覆盖(此时盖的是当前主题色),不停在半途。语义对应视图过渡的「一次只能运行一个,新过渡开始时旧过渡跳到结尾」(Chrome 文档,调研 §1.1;二次点击/skip 行为已在无头 Edge 实证,调研 20a§S8);
+- **reduced-motion**:时长视作 0——点击直切、不挂 overlay(C39,调研 §5);`matchMedia` 变化动态生效;
+- **不依赖 View Transitions API**:overlay 方案天然独立于 `document.startViewTransition` 播放(调研 §6.6「纯 overlay 方案天然不依赖 API」)——API 机制本身见站内 **motion/view-transitions** 条目;要搬进 VT 有两条已实证的路——`::view-transition-new(root)` 上 WAAPI 双同构 path 插值(20a§S1)或 CSS 变量逐帧驱动 clip-path(20a§S4);**不要**把 SVG 滤镜挂到过渡伪元素上加液缘,实测被忽略(20a§S5 反证);
+- 级联编排与站内 **motion/stagger-orchestration** 条目同构:第 i 块在 i × 级联后启动,铺开 = 级联 × 最大延迟档数。
+
+## 真实产品案例
+
+- **Chrome 官方开发者文档(View Transitions same-document 页)**:同族「root 快照 + clip-path 揭示」的官方配方出处——圆形扩散即该页「Animating with JavaScript」小节示例(`circle()` 从点击点扩散,500ms ease-in);本条目是同一骨架下的其余几何形状(调研 §1.1 逐字复核);
+- **Cuberto/liquid-swipe(iOS,MIT,2984★)及同族开源**:liquid_swipe_flutter(1266★)、Chrisvin/LiquidSwipe(Android,848★)——「波浪形 path 作页面遮罩、旧页被卷走」的液态揭示家族,GitHub API 逐仓核实(调研 §4);属**页面级**液态揭示而非主题切换,是揭示转场族的近亲先例。网页端大厂产品的「几何揭示换肤」公开实现,调研未找到可打开且确定的先例(§4),不作罗列。
+
+## 参数敏感度
+
+| 参数 | 调大会… | 调小会… |
+| --- | --- | --- |
+| `pattern` | 枚举无大小序;按档看:diagonal/polygon 方向感强、对宽高比不敏感,checkerboard 最「分区」,blinds 介于两者 | 四档共用同一时间结构;inset 系(百叶窗/棋盘)块随屏幕比例伸缩,斜带/扇形的块形恒定 |
+| `duration` | 擦除更从容;>500ms 开始拖沓(M3 整屏档即 500,§5) | 趋近直切;200ms 档单块被压到 150ms 下限、级联自动压缩,实际总时长可能略超设定值(data-fx-duration 写实际值) |
+| `stripes` | 块多节奏密、单块变短;12 块百叶窗单块 280ms(级联 20ms×11 档) | 块少揭示粗犷、方向感更强;≤3 块时接近「分块淡出」而非擦除 |
+| 级联(派生) | 调研 §6.3 给 15–30ms 带:>30ms 块间脱节、逐块「点名」感明显 | <15ms 趋近整层一起动,级联叙事消失 |
+
+经验区间:总时长 400–500ms、级联 15–30ms、单块 300–400ms、块数 8–12(全出自调研 §5/§6.3);窄屏减块。

@@ -1,0 +1,129 @@
+{
+  "name": "Theme Water Fill",
+  "nameZh": "注水指示(液面高度表进度/深度)",
+  "aliases": ["water fill", "liquid fill", "注水进度", "液面指示", "wave fill", "水位指示"],
+  "category": "motion",
+  "system": "web-std",
+  "star": 3,
+  "tagline": {
+    "zh": "以液面上升/下降表达进度或主题深浅:双正弦叠加液面(频率比 1:1.618 的拍效应防机械循环)+ SVG 波形 path 相位平移,外层以圆环裁剪;reduced-motion 降级为静态液面高度。",
+    "en": "Progress or theme depth told as a rising/falling liquid level: a two-sine surface (1:1.618 frequency ratio for the beat effect) swept through an SVG wave path, clipped by a vessel ring; reduced-motion degrades to a static level."
+  },
+  "origin": {
+    "zh": "波数学核验自 Wikipedia《Dispersion (water waves)》:两列波长略异的正弦波叠加产生拍/波群——「主波+次波双正弦叠加、各自不同速度推进」的物理出处;设计上双波取不可通约的频率比 1:1.618 即近似真实水面(调研 20§2.6)。配方骨架同调研 §6.1:η(x,t) = A1·sin(k1x−ω1t) + A2·sin(k2x−ω2t+φ) 采样后连折线闭合,A1=8px、A2=3px(3/8 比例)、λ≈宽度/2 与 /3(2:3 比例)、角速比 1.618;以「液面高度」而非完成弧表达量值,与 motion/progress-motion 条目互补。纯 CSS 先例:coiger/fill-water-animation(22★)、codeaashu/Water-Wave-Text-Animation(20★,GitHub API 核实,星数低,标注为技法旁证)。",
+    "en": "The wave math is verified against Wikipedia's 'Dispersion (water waves)': two sine waves of slightly different wavelength superpose into beats/wave groups — the physics behind a 'primary + secondary sine, each advancing at its own speed' surface; design-wise, taking an incommensurable 1:1.618 frequency ratio approximates real water (research 20 §2.6). The recipe skeleton follows §6.1: η(x,t) = A1·sin(k1x−ω1t) + A2·sin(k2x−ω2t+φ) sampled into a closed polyline, with A1=8px, A2=3px (3/8 ratio), λ≈width/2 and /3 (2:3 ratio), angular-speed ratio 1.618; the value is expressed as a 'liquid level' rather than a completion arc, complementing motion/progress-motion. Pure-CSS precedents: coiger/fill-water-animation (22★) and codeaashu/Water-Wave-Text-Animation (20★, verified via GitHub API; low-star, noted as technique corroboration)."
+  },
+  "params": [
+    {
+      "type": "dimension",
+      "name": "amplitude",
+      "unit": "px",
+      "min": 2,
+      "max": 16,
+      "step": 1,
+      "default": 8,
+      "effect": {
+        "zh": "主波振幅 A1,默认 8px 取调研 §6.1 记录值(A1=8/A2=3);demo 以固定比例 A2=A1×3/8 叠加次波。调大液面更汹涌,但容器小(A≈容器直径 1/6)时波峰会顶出裁剪圈;调小趋近 2px 时液面接近静水——合法但失去『活水』感。",
+        "en": "Primary wave amplitude A1, default 8px from research §6.1 (A1=8/A2=3); the demo layers the secondary at the fixed ratio A2=A1×3/8. Higher reads stormier, but in small vessels (A ≈ 1/6 of the diameter) crests can poke past the clip ring; toward 2px the surface nears still water — legal, but the 'living water' feel is gone."
+      }
+    },
+    {
+      "type": "dimension",
+      "name": "wavelength",
+      "unit": "px",
+      "min": 60,
+      "max": 300,
+      "step": 5,
+      "default": 120,
+      "effect": {
+        "zh": "主波波长 λ1(波数 k1=2π/λ1)。默认 120px = demo 容器(直径约 240px)的「λ≈宽度/2」档(§6.1 的 /2 与 /3 两档按容器宽度折算);demo 以固定比例 λ2=λ1×2/3 叠加次波。调大波峰稀疏、液面像整体倾斜;调小低于 80px 时小容器里显得毛躁。",
+        "en": "Primary wavelength λ1 (wavenumber k1=2π/λ1). Default 120px = the 'λ≈width/2' tier of §6.1 for the demo vessel (~240px diameter; the /2 and /3 tiers scale with vessel width); the demo layers the secondary at λ2=λ1×2/3. Higher makes sparse crests and a tilting surface; below 80px it turns choppy in a small vessel."
+      }
+    },
+    {
+      "type": "number",
+      "name": "duration",
+      "unit": "ms",
+      "min": 200,
+      "max": 1500,
+      "step": 50,
+      "default": 500,
+      "effect": {
+        "zh": "液位在两档之间的过渡时长,即 demo 舞台 data-fx-duration 的实际值。默认 500ms 对齐 M3「按过渡面积定时长」大容器档(调研 20§5);波形相位本身持续平移(环境动画),与该过渡时长无关。调长注水更从容;调短低于 300ms 时「液位变化」读不出过程感。",
+        "en": "The level transition between the two depth tiers — the demo stage's actual data-fx-duration. Default 500ms aligns with M3's duration-by-area large-container tier (research 20 §5); the wave phase itself keeps translating (ambient), independent of this transition. Higher pours more calmly; below 300ms the level change loses its sense of process."
+      }
+    },
+    {
+      "type": "number",
+      "name": "deepLevel",
+      "unit": "%",
+      "min": 40,
+      "max": 95,
+      "step": 5,
+      "default": 75,
+      "effect": {
+        "zh": "深色主题对应的液位(demo 设计值,非调研核验值——『液面高度即主题深度』是调研 §8 候扩 5 的设计推断)。切到深色主题时液面从当前液位向该档过渡;调大『深水』更满,95% 时波峰贴圈沿,注意与裁剪圈的余量。",
+        "en": "The level mapped to the dark theme (a demo design value, not a research-verified one — 'level as theme depth' is the design inference from research §8 candidate 5). Switching to dark pours toward this tier; higher fills the 'deep water' further — at 95% crests graze the ring edge, mind the margin."
+      }
+    },
+    {
+      "type": "number",
+      "name": "shallowLevel",
+      "unit": "%",
+      "min": 5,
+      "max": 60,
+      "step": 5,
+      "default": 35,
+      "effect": {
+        "zh": "浅色主题对应的液位(demo 设计值,同上)。切到浅色主题时液面下降到该档——『浅水=浅色』沿用 Helmholtz 类比的同一映射方向(腔大→低→深色,腔小→高→浅色,调研 20§3.2 的物理类比;感知层面对应未核验)。应保持低于 deepLevel,否则深浅两档叙事颠倒。",
+        "en": "The level mapped to the light theme (demo design value, same caveat). Switching to light drains toward this tier — 'shallow water = light theme' follows the same direction as the Helmholtz analogy (big cavity → low → dark, small cavity → high → light, research 20 §3.2's physical analogy; the perceptual mapping is unverified). Keep it below deepLevel or the deep/shallow story inverts."
+      }
+    }
+  ],
+  "browserSupport": {
+    "note": {
+      "zh": "rAF + SVG path d 逐帧重算 + clipPath 裁剪,全浏览器可用,不依赖 startViewTransition、不依赖滤镜(S5 反证滤镜不能挂过渡伪元素,本条目不碰)。液面 path 是逐帧几何,不受 clip-path url() 不可插值限制(调研 20§1.2)。纯 CSS 通路(两条背景波形平移)也可行(先例仓库即此做法),但算术叠加双正弦(本条目)只能逐帧重算 path;波形相位是持续环境动画,rAF 在页面隐藏时自动暂停。",
+      "en": "rAF + per-frame SVG path d + clipPath clipping work in every browser — no startViewTransition, no filters (S5 disproved filters on transition pseudo-elements; this entry never touches them). The surface path is per-frame geometry, unaffected by the url() clip-path non-interpolability limit (research 20 §1.2). A pure-CSS route (two translating background waves) is also viable (the precedent repos do exactly that), but the arithmetic two-sine superposition (this entry) requires per-frame path rebuilds; the wave phase is a continuous ambient animation and rAF auto-pauses when the page is hidden."
+    }
+  },
+  "fallback": {
+    "zh": "prefers-reduced-motion: reduce → 波形相位冻结,降级为静态液面高度(渲染一帧不动的波形,液位瞬时落到目标档,时长视作 0,data-fx-duration 同步为 0)——规格原文的降级路径。无 rAF/SVG 环境 → 显示静态水平线液面;液位数值同时由文字读数承载,信息不依赖动画(HIG:动效不得是重要信息的唯一通道)。与 progress-motion 条目的区别:液面高度是「量」的空间隐喻,完成弧是「进度」——量值类指示优先本条目,任务完成度优先完成弧。",
+    "en": "prefers-reduced-motion: reduce → freeze the wave phase and degrade to a static level (render one motionless wave frame, drop the level instantly to the target tier, duration treated as 0, data-fx-duration synced to 0) — the spec's stated degradation. Without rAF/SVG → a static flat-surface level; the numeric level rides a text readout, so information never depends on the animation (HIG: motion never the sole channel). Versus the progress-motion entry: a liquid level is a spatial metaphor for 'quantity', a completion arc is for 'progress' — prefer this entry for volume-like indicators and arcs for task completion."
+  },
+  "scenarios": {
+    "use": [
+      { "zh": "主题档位指示:液面高度表达当前主题「深浅」(深色=深水、浅色=浅水),切换时注水/排水(调研 §8 候扩 5)", "en": "Theme tier indicator: the level expresses the current theme's 'depth' (dark = deep water, light = shallow), pouring/draining on switch (research §8 candidate 5)" },
+      { "zh": "容量/余量类量值指示:水箱、储能、内存、配额——量是空间隐喻,不是任务完成度(与 progress-motion 互补)", "en": "Volume/remaining indicators: tanks, battery, memory, quota — quantity as a spatial metaphor, not task completion (complements progress-motion)" },
+      { "zh": "品牌性加载/注水瞬间:上传、导入、冲泡类叙事的进度表达", "en": "Branded loading/pouring moments: upload, import, brewing narratives" },
+      { "zh": "文字注水变体:以文本裁剪替代圆环(先例 Water-Wave-Text-Animation 技法),标题随液位上升被『灌满』", "en": "Text-fill variant: clip by text instead of a ring (Water-Wave-Text-Animation technique), headlines 'flooded' as the level rises" }
+    ],
+    "avoid": [
+      { "zh": "任务完成度指示用液面——完成弧/百分比才是任务语义;液面表达的是『量』,两者混用会让用户把余量读成进度(motion/progress-motion 条目同族告诫)", "en": "Liquid levels for task completion — arcs/percentages carry task semantics; a level expresses 'quantity', and mixing them makes users read remaining volume as progress (same-family caveat as motion/progress-motion)" },
+      { "zh": "reduced-motion 用户仍看波动液面——规格明确降级为静态液面高度;整屏/大件波动属前庭触发源(WCAG 2.3.3/C39)", "en": "Showing undulating liquid to reduced-motion users — the spec degrades to a static level; large moving surfaces are vestibular triggers (WCAG 2.3.3/C39)" },
+      { "zh": "振幅接近容器半径仍不收——波峰会顶出裁剪圈或露出液面下的底;A 守在容器直径 1/8–1/12", "en": "Keeping amplitude near the vessel radius — crests poke past the clip ring or expose the bottom; hold A at 1/8–1/12 of the diameter" },
+      { "zh": "频率比取整数比(如 1:2)——叠加会周期性自我重复(拍效应消失);守 1:1.618 这类不可通约比(§2.6)", "en": "Integer frequency ratios (e.g. 1:2) — the superposition periodically repeats itself (the beat effect dies); keep incommensurable ratios like 1:1.618 (§2.6)" }
+    ]
+  },
+  "a11y": {
+    "zh": "液位数值由文字读数同步承载(本 demo 用 chip 实时显示当前液位),波形只是增强——液面高度不得是量值的唯一通道(HIG:Make motion optional)。主题状态由 data-fx-theme 与颜色承载。prefers-reduced-motion: reduce → 相位冻结、静态液面高度、液位瞬时落档(规格原文降级);波形是持续环境动画,页面隐藏时 rAF 自动暂停,不按帧率空转。高频切换遵守 HIG『高频交互避免加动效』:液位过渡可被再次点击中断并原子收尾,不排队。",
+    "en": "The level value rides a synchronous text readout (this demo shows the live level in a chip); the waves are enhancement only — a liquid level must never be the sole carrier of a quantity (HIG: Make motion optional). Theme state rides data-fx-theme and color. Under prefers-reduced-motion: reduce → phase frozen, static level, the level lands instantly (the spec's stated degradation); the waves are continuous ambient animation and rAF auto-pauses when the page is hidden, so nothing spins idle per frame. For rapid toggling honor HIG's 'avoid motion on frequent interactions': the level transition is interruptible and finishes atomically under re-click, never queueing."
+  },
+  "sources": [
+    "https://en.wikipedia.org/wiki/Dispersion_(water_waves)",
+    "https://github.com/coiger/fill-water-animation",
+    "https://github.com/codeaashu/Water-Wave-Text-Animation"
+  ],
+  "promptTemplate": {
+    "goal": {
+      "zh": "实现「注水指示」:一个圆环容器内,双正弦叠加液面 η(x,t)=A1·sin(k1x−ω1t)+A2·sin(k2x−ω2t+φ)(A2=A1×3/8、λ2=λ1×2/3、角速比 1:1.618)逐帧重算 SVG path,相位持续平移;液面高度表达主题深浅(深色=75%、浅色=35%),切换时液位按 500ms 过渡,clipPath 圆环裁剪,reduced-motion 冻结为静态液面。",
+      "en": "Build 'water fill': inside a ring vessel, a two-sine surface η(x,t)=A1·sin(k1x−ω1t)+A2·sin(k2x−ω2t+φ) (A2=A1×3/8, λ2=λ1×2/3, angular-speed ratio 1:1.618) is rebuilt per frame as an SVG path with the phase continuously translating; the level expresses theme depth (dark=75%, light=35%), transitioning over 500ms on switch, clipped by a ring, frozen to a static level under reduced-motion."
+    },
+    "acceptance": [
+      { "zh": "液面由双正弦算术叠加采样成闭合 path:A1=8px、A2=A1×3/8、k=2π/λ、λ2=λ1×2/3、角速比 1:1.618(不可通约,拍效应防机械循环)", "en": "The surface samples an arithmetic two-sine superposition into a closed path: A1=8px, A2=A1×3/8, k=2π/λ, λ2=λ1×2/3, angular-speed ratio 1:1.618 (incommensurable — the beat effect kills mechanical looping)" },
+      { "zh": "波形相位水平循环平移(−ωt 项),液位独立于波形按缓动过渡;data-fx-duration 与液位过渡时长一致,环境波形不计入", "en": "The wave phase translates horizontally in a loop (the −ωt term) while the level transitions independently on an easing curve; data-fx-duration matches the level transition, not the ambient waves" },
+      { "zh": "外层以圆环(clipPath circle)裁剪;振幅守在容器直径 1/8–1/12,波峰不顶出裁剪圈", "en": "The outer layer clips with a ring (clipPath circle); amplitude stays at 1/8–1/12 of the diameter so crests never poke past the clip" },
+      { "zh": "液位数值有文字读数同步承载;reduced-motion 下相位冻结、静态液面高度、液位瞬时落档(时长视作 0,data-fx-duration=0)", "en": "The level value rides a live text readout; under reduced-motion the phase freezes to a static level and the level lands instantly (duration treated as 0, data-fx-duration=0)" },
+      { "zh": "动画进行中再次点击:旧过渡原子收尾(液位直落目标档、主题提交),新过渡完整播放,不卡死不停半途", "en": "Re-click mid-transition: the old run finishes atomically (level lands on target, theme commits) and the new one plays in full — never frozen or half-way" }
+    ]
+  }
+}

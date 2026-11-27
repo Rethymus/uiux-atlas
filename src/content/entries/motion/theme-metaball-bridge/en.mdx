@@ -1,0 +1,72 @@
+## Structure & DOM
+
+No pixel blurring — **two circles are welded into a single path by one Bézier "membrane"**: the neck contracts as the droplet approaches the main body and snaps once they pass `maxDist` — the canonical way to describe a joint "column–droplet–splash" outline (research 20 §2.1):
+
+```html
+<svg class="scene" aria-hidden="true">
+  <path class="membrane" /><!-- the membrane: d recomputed per frame, emptied on break -->
+  <circle class="drop-parent" r="64" /><!-- large circle (parent droplet) -->
+  <circle class="drop-child"  r="34" /><!-- small circle (child droplet, draggable) -->
+</svg>
+```
+
+Key points:
+
+- **All three elements share one fill** (circles + membrane): the path ends at `C … p1b` with no `Z`, so filling closes the chord straight through the parent circle — only the union reads as one liquid body;
+- **The larger circle must be passed as `radius1`**: varun's port is designed with `radius1` as the bigger circle and never swaps; at `d ≤ |r1−r2|` (child fully inside) the formula already returns an empty string — no membrane there either;
+- **Pure JS sampling, zero filter dependency**: each frame recomputes one path's `d`, sidestepping the unverified "SVG filter referenced from VT pseudo-elements" question entirely (spike 20a S5 disproved filters on transition pseudo-elements — this effect never touches them, and needs no `startViewTransition`);
+- The membrane is a per-frame geometric path: it needs no CSS interpolation and is unaffected by the "url() clip-path references cannot interpolate" limit (research 20 §1.2).
+
+## Styling & Parameters
+
+The formula (SATO Hiroyuki's script, verbatim from varun.ca/metaballs; `handleLenRate = 2.4` and `v = 0.5` are its defaults):
+
+```js
+function metaball(radius1, radius2, center1, center2, handleLenRate = 2.4, v = 0.5) {
+  const d = dist(center1, center2);
+  const maxDist = radius1 + radius2 * 2.5;          // break distance (verbatim); past it, empty path
+  if (radius1 === 0 || radius2 === 0) return "";
+  if (d > maxDist || d <= Math.abs(radius1 - radius2)) return "";
+  // Cosine rule for the tangent angles (while overlapping; u1 = u2 = 0 when separate)
+  const u1 = Math.acos((r1² + d² - r2²) / (2·r1·d));
+  const u2 = Math.acos((r2² + d² - r1²) / (2·r2·d));
+  // Tangent points p1a/p1b/p2a/p2b: interpolated by v within [tangent angle, common-tangent angle]
+  // Handle length d2 = min(v·handleLenRate, dist(p1a,p2a)/(r1+r2)) · min(1, d·2/(r1+r2))
+  // Path: M p1a C h1 h2 p2a A r2 r2 (escaped?1:0) 0 p2b C h3 h4 p1b  — escaped = d > radius1
+}
+```
+
+Where the numbers come from (research 20 §2.1; re-fetched the original article this session and it matches):
+
+- `maxDist = r1 + r2×2.5` is the break threshold — 149px for r1=64/r2=34; the only dial between "clingy" and "snappy";
+- Cosine-rule tangent angles `u1 = acos((r1²+d²−r2²)/(2·r1·d))`, `u2` symmetric; `v` (0.5) places the tangent points between the circle-intersection angle and the common-tangent angle `acos((r1−r2)/d)` — v=0 is the thinnest neck, v=1 the widest;
+- Handles shrink while overlapping: `d2 = min(v·handleLenRate, dist(p1a,p2a)/(r1+r2)) · min(1, d·2/(r1+r2))`;
+- **The large-arc flag is `escaped ? 1 : 0` with `escaped = d > radius1`** (verbatim): past radius1 the arc on circle 2 crosses its long/short-arc threshold exactly (the leave-angle passes π/2) — a self-consistency detail of the original formula; do not "fix" it to `d > r1 + r2`;
+- The demo's `maxDistFactor` parameterizes the original's hardcoded 2.5 (default unchanged) so the break point is observable.
+
+## Motion & Interaction
+
+- **Toggle → launch / hover / return**: the child droplet flies from its dock toward a far point (the membrane thins and snaps past the break distance) → hovers (the broken state is visible) → returns and re-fuses; the theme commits atomically the instant the cycle completes, and `data-fx-duration` matches the real cycle; the default 700ms follows the four-phase total of research §6.6 (M3 allows a longer entry, §5);
+- **Drag-to-detach**: Pointer Events drag the child droplet with the membrane following per frame; on release past `maxDist` it flies home and re-fuses, otherwise it stays put with the membrane intact — "stretch a neck between the dragged element and its home, snap, re-fuse" all live in this one formula (research 20 craft #5);
+- **Re-click mid-animation**: the old run finishes immediately (droplet docked, theme committed) and the new one plays in full — never frozen or half-way (spike S8: a re-click skips the old transition instantly; site builds add a ~200ms debounce or an "active → skip first" guard);
+- **At the break the membrane path is emptied immediately** — never tweened: spike 20a S7 proved paths with different ring counts cannot interpolate continuously and jump discretely around τ≈0.5;
+- **Three degradation tiers**: no SVG/rAF → hide the membrane, keep two static circles; `prefers-reduced-motion: reduce` → a click lands instantly (duration treated as 0, `data-fx-duration` synced to 0) and drag release snaps home without animation; the break itself is the natural degradation — zero functional loss.
+
+## Real-world examples
+
+- **KittenYang/KYGooeyMenu** (iOS, Objective-C, 1898★): the representative of the UIBezierPath membrane-menu family — menu items grow necks as they expand (verified via GitHub API, research 20 §4);
+- **KittenYang/KYCuteView** (iOS, 984★): sticky drag bubbles — a neck stretches between the dragged element and its home, snaps past a distance and re-fuses on release: the native precedent for drag-to-detach (§4);
+- **The Amoeba demo on varun.ca/metaballs** (web): the runnable reference implementation of this very formula — a large amoeba and a small cell separating/re-fusing under drag with the membrane path recomputed per frame (the embedded code on the page re-fetched this session is this implementation).
+
+A public web implementation by a major product **was not found** (research 20 §4 unverified list) — none is invented here.
+
+## Parameter Sensitivity
+
+| Parameter | Turning it up… | Turning it down… |
+| --- | --- | --- |
+| `handleLenRate` | longer handles, fuller outward-bulging membrane; past 3, small droplets show overshoot bulges | shorter handles, straighter tighter bridges; at 0.5 the membrane degenerates toward two straight edges |
+| `v` | tangent points spread toward the common-tangent angle — wider neck, fuller "wetter" membrane | tangent points collapse toward the circle-intersection angle — thinner, leaner neck; 0.05 approaches a line bridge |
+| `maxDistFactor` | clingier membrane, snapping later; at 3 the break distance is 166px | snappier membrane; below 1.7 the demo's dock is already disconnected at rest |
+| `duration` | calmer flight where break–hover–reunion all read clearly; past 1200ms the wait grows | below 400ms the break flashes by and the "droplet detaches" story is unreadable |
+
+Working ranges: `handleLenRate` 2–3, `v` 0.35–0.7, keep the break factor at the original 2.5, cycle 600–800ms; the membrane must share the circles' color and stay high-contrast against the stage, or the fused boundary is unreadable.

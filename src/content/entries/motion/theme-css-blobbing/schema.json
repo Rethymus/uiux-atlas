@@ -1,0 +1,117 @@
+{
+  "name": "Theme CSS Blobbing",
+  "nameZh": "纯 CSS 形状融合",
+  "aliases": ["shape blobbing", "blur+contrast", "CSS goo", "纯 CSS 粘液", "contrast blobbing"],
+  "category": "motion",
+  "system": "community",
+  "star": 3,
+  "tagline": {
+    "zh": "stage 容器 filter:contrast(20) + 显式实底,子元素 blur(15px) 高对比色:靠近的模糊区互相抬升对比即粘连。无 SVG 的 goo 快速通路,限单色液体层。",
+    "en": "A stage container with filter:contrast(20) over an explicit solid background, children at blur(15px) in a high-contrast color: approaching blurred regions raise each other's contrast and stick. The no-SVG fast path to goo — limited to a single-color liquid layer."
+  },
+  "origin": {
+    "zh": "Chris Coyier《Shape Blobbing in CSS》(CSS-Tricks,2014-10-28)全文逐字核验:stage 容器 filter: contrast(20) + 内部圆点 filter: blur(15px);要点①stage 必须有显式背景(白底黑点),否则 contrast 无从生效;②颜色要高对比(浅灰配白底不行);③stage 留 padding 出血防边缘怪相;④「元素靠近时,各自的模糊区在对方区域制造足够的颜色对比,形状就粘连起来」。文中注明最早所见 demo 为 Lucas Bebber 的 Gooey Pagination(调研 20§2.7)。",
+    "en": "Verified verbatim from Chris Coyier's 'Shape Blobbing in CSS' (CSS-Tricks, 2014-10-28): a stage container with filter: contrast(20) and inner dots at filter: blur(15px); rules: (1) the stage must have an explicit background (white with black dots) or contrast has nothing to grab; (2) colors must be high-contrast (light gray on white fails); (3) the stage keeps padding bleed to avoid edge artifacts; (4) 'when the elements get close enough, their blurred regions create enough contrast inside each other's area and the shapes stick together'. The article notes the earliest demo he saw was Lucas Bebber's Gooey Pagination (research 20 §2.7)."
+  },
+  "params": [
+    {
+      "type": "number",
+      "name": "contrast",
+      "min": 1,
+      "max": 40,
+      "step": 1,
+      "default": 20,
+      "cssVar": "--cb-contrast",
+      "effect": {
+        "zh": "stage 容器的 contrast() 值,原方逐字默认 20。它把模糊产生的中间灰阶重新拉开:调大粘边更锐利、融合判据更「脆」,超过 30 后边缘开始硬得像剪纸;调小到 5 以下时中间灰阶拉不开,粘连消失只剩两团模糊晕。",
+        "en": "The stage's contrast() value, verbatim default 20 from the original recipe. It re-separates the mid-gray tones the blur creates: higher makes fused edges crisper and the fusion test 'snappier', but past 30 edges harden into papercut look; below 5 the mid-grays never separate and only two blurred halos remain."
+      }
+    },
+    {
+      "type": "dimension",
+      "name": "blur",
+      "unit": "px",
+      "min": 4,
+      "max": 30,
+      "step": 1,
+      "default": 15,
+      "cssVar": "--cb-blur",
+      "effect": {
+        "zh": "子元素的 blur() 半径,原方逐字默认 15px。决定模糊晕的范围与融合距离(经验:与 goo 滤镜同构,临界间隙 ≈ 1σ~1.3σ,spike 20a S6):调大粘连更早、单体轮廓更圆润;调小趋近 4 时要几乎重叠才粘连。",
+        "en": "The children's blur() radius, verbatim default 15px from the original recipe. It sets the halo extent and fusion distance (same physics as the goo filter: critical gap ≈ 1σ–1.3σ, spike 20a S6): higher fuses earlier with rounder single bodies; toward 4 shapes must nearly overlap to stick."
+      }
+    },
+    {
+      "type": "number",
+      "name": "duration",
+      "unit": "ms",
+      "min": 200,
+      "max": 1200,
+      "step": 50,
+      "default": 500,
+      "effect": {
+        "zh": "切换钮驱动的「分散↔聚拢」过渡时长,即 demo 舞台 data-fx-duration 的实际值。默认 500ms 对齐 M3「按过渡面积定时长」的大容器档(调研 20§5)。调长融合过程清晰可读;调短低于 300ms 时粘连瞬间一闪而过。",
+        "en": "The scatter↔congeal transition driven by the toggle — the demo stage's actual data-fx-duration. Default 500ms aligns with M3's duration-by-area large-container tier (research 20 §5). Longer keeps the fusion readable; below 300ms the sticking moment flashes by."
+      }
+    },
+    {
+      "type": "enum",
+      "name": "blobs",
+      "options": [
+        { "value": "2", "label": { "zh": "2 颗", "en": "2 blobs" } },
+        { "value": "3", "label": { "zh": "3 颗", "en": "3 blobs" } },
+        { "value": "5", "label": { "zh": "5 颗", "en": "5 blobs" } }
+      ],
+      "default": "3",
+      "effect": {
+        "zh": "JS 型参数(demo 订阅后重建液滴)。同时是性能演示位:原作者告诫这类滤镜组合「资源消耗大」,成本随元素数近线性上涨——5 颗已能感到过渡期间的 repaint 压力;生产里液体层尽量 ≤3–4 颗。",
+        "en": "JS-type param (the demo subscribes and rebuilds the dots). It doubles as the performance demo: the original author warns this filter pairing is 'resource-heavy' and cost climbs near-linearly with element count — at 5 blobs the repaint pressure during transitions is already noticeable; keep production liquid layers to ≤3–4 blobs."
+      }
+    }
+  ],
+  "browserSupport": {
+    "note": {
+      "zh": "只依赖 CSS filter: contrast() 与 blur(),均为 Baseline Widely available 的基础滤镜函数,Chrome/Firefox/Safari 全支持(无需 SVG 滤镜引用,规避 Safari 对 DOM 套 SVG 滤镜的历史问题)。注意:contrast() 作用于整个液体层(含层底色),层内不能放任何中间调内容;文字/控件必须放在滤镜层之外(本 demo 即如此分层)。性能:contrast 层 + N 个 blur 子元素在过渡期间逐帧重绘,元素数与层面积直接决定成本(原作者 CPU 告诫,§2.7)。",
+      "en": "Relies only on the CSS filter functions contrast() and blur(), both Baseline Widely available in Chrome/Firefox/Safari (no SVG filter references, sidestepping Safari's historical trouble with SVG filters on DOM elements). Note: contrast() applies to the whole liquid layer including its background — no mid-tone content may live inside; text/controls sit outside the filtered layer (the demo layers exactly so). Performance: a contrast layer plus N blurred children repaint per frame during transitions; element count × layer area sets the cost (the author's CPU caveat, §2.7)."
+    }
+  },
+  "fallback": {
+    "zh": "滤镜不可用时,子元素退化为普通实色圆点(位置过渡仍在,只是无粘连)——布局与状态零损失。prefers-reduced-motion: reduce 时关闭位置过渡、圆点直落目标位(时长视作 0,data-fx-duration 同步为 0);静态「聚拢成一体」的构图仍在(非运动)。两大前提不可省:液体层必须有显式实底、墨色必须对底色高对比——否则 contrast 无从生效,整个效果静默失效(原文要点①②)。",
+    "en": "Without filter support the children degrade to plain solid dots (position transitions still run, just no sticking) — layout and state lose nothing. Under prefers-reduced-motion: reduce the position transition is off and dots land directly (duration treated as 0, data-fx-duration synced to 0); the static 'congealed into one body' composition remains (not motion). The two premises are non-negotiable: the liquid layer needs an explicit solid background and the ink must be high-contrast against it — otherwise contrast has nothing to grab and the whole effect silently fails (the article's rules 1–2)."
+  },
+  "scenarios": {
+    "use": [
+      { "zh": "主题切换的「液体聚拢」时刻:圆点向中心聚成一滴,换肤完成后散开(单色液体层)", "en": "The 'liquid congeal' moment of a theme switch: dots merge into one drop, then scatter after the re-skin (single-color liquid layer)" },
+      { "zh": "加载/聚拢类小徽章:几个点互相粘连成有机形状(≤3–4 颗、小面积)", "en": "Loader/gathering badges: a few dots sticking into an organic shape (≤3–4 blobs, small areas)" },
+      { "zh": "快速原型的 goo 通路:不想写 SVG 滤镜时的单色粘液(原型先行,生产再换 metaball/goo-filter)", "en": "The fast goo path for prototypes: single-color goo without SVG filters (prototype first, swap to metaball/goo-filter for production)" },
+      { "zh": "装饰性背景液斑的聚散(面积可控、纯装饰、aria-hidden)", "en": "Decorative background blobs gathering and scattering (controlled area, purely decorative, aria-hidden)" }
+    ],
+    "avoid": [
+      { "zh": "大面积使用——contrast 层 + N 个 blur 子元素逐帧重绘,原作者 CPU 告诫,成本随元素数近线性上涨(§2.7)", "en": "Large areas — a contrast layer plus N blurred children repaint per frame; the author's CPU caveat says cost climbs near-linearly with count (§2.7)" },
+      { "zh": "把文字/图标/中间调内容放进滤镜层——contrast(20) 会把它们撕成硬边鬼影;内容永远放层外", "en": "Putting text/icons/mid-tone content inside the filtered layer — contrast(20) shreds them into hard-edged ghosts; content always lives outside" },
+      { "zh": "浅灰配白底等低对比配色——原文要点②:颜色不高对比则粘连判据失效,只剩两团灰晕", "en": "Low-contrast palettes like light gray on white — the article's rule 2: without high contrast the fusion test fails and only gray halos remain" },
+      { "zh": "层底不显式声明(透明/渐变底)——原文要点①:contrast 作用于整个层渲染结果,没有实底就没有可拉开的灰阶", "en": "Leaving the layer background undeclared (transparent/gradient) — the article's rule 1: contrast works on the whole rendered layer; no solid background means no mid-grays to pull apart" },
+      { "zh": "多色液体——本通路只有一层对比判据,多色会在阈值处互相污染;多色液体走 metaball 单 path 或 goo-filter 分层", "en": "Multi-color liquid — this path has a single contrast test; colors contaminate each other at the threshold; use metaball single-path or goo-filter layering for multi-color liquid" }
+    ]
+  },
+  "a11y": {
+    "zh": "液体层是 aria-hidden 的纯装饰;任何状态(主题、选中、进度)都由颜色/文字在滤镜层之外承载,不依赖粘连形态(HIG:动效不得是重要信息的唯一通道)。切换钮是真按钮;prefers-reduced-motion: reduce 时圆点直落目标位(时长视作 0)。装饰动效遵守 HIG『Make motion optional』:粘连消失后界面仍完整可读。大面积与多元素场景先看性能预算(原作者 CPU 告诫),低端设备上宁可减颗数。",
+    "en": "The liquid layer is aria-hidden decoration; every state (theme, selection, progress) is carried by color/text outside the filtered layer, never by the fused shape (HIG: motion never the sole channel). The toggle is a real button; under prefers-reduced-motion: reduce dots land directly (duration treated as 0). Honor HIG's 'Make motion optional': with the sticking gone the UI stays fully readable. Check the performance budget before large-area/multi-element scenes (the author's CPU caveat) — prefer fewer blobs on low-end devices."
+  },
+  "sources": [
+    "https://css-tricks.com/shape-blobbing-css/"
+  ],
+  "promptTemplate": {
+    "goal": {
+      "zh": "实现「纯 CSS 形状融合」:一个 filter:contrast(20) 且带显式实底的 stage 层,内部 3 颗高对比色圆点 filter:blur(15px);点击后圆点聚拢——模糊晕互相抬升对比粘成一滴——再散开;文字与控件放滤镜层之外,留 padding 出血。",
+      "en": "Build 'CSS shape blobbing': a stage layer with filter:contrast(20) over an explicit solid background holding 3 high-contrast dots at filter:blur(15px); on click the dots congeal — their halos raise each other's contrast into one drop — then scatter; text and controls sit outside the filtered layer, with padding bleed."
+    },
+    "acceptance": [
+      { "zh": "stage 容器 filter:contrast(20) 且显式实底;子元素 filter:blur(15px) 且高对比色——两大前提缺一即失效(原方逐字)", "en": "Stage container with filter:contrast(20) over an explicit solid background; children with filter:blur(15px) in a high-contrast color — both premises are mandatory (verbatim from the original)" },
+      { "zh": "stage 留 padding 出血,圆点任何位姿距层边 ≥ blur 半径,防边缘怪相(原文要点③)", "en": "The stage keeps padding bleed and every dot pose stays ≥ blur radius from the layer edge, avoiding edge artifacts (the article's rule 3)" },
+      { "zh": "文字/控件在滤镜层之外分层渲染;液体层 aria-hidden,状态由颜色/文字承载", "en": "Text/controls render outside the filtered layer; the liquid layer is aria-hidden and state is carried by color/text" },
+      { "zh": "聚拢/散开过渡 500ms(M3 大容器档);进行中再次点击立即重定向,主题到位瞬间原子提交,data-fx-duration 与实际时长一致;reduced-motion 下直落(时长视作 0)", "en": "Congeal/scatter at 500ms (M3 large-container tier); a mid-flight re-click retargets immediately, the theme commits atomically on arrival, data-fx-duration matches the real duration, and reduced-motion lands directly (duration treated as 0)" },
+      { "zh": "颗数参数即性能演示位:成本随元素数近线性,生产液体层 ≤3–4 颗(原作者 CPU 告诫)", "en": "The blob-count param doubles as the performance demo: cost climbs near-linearly; keep production liquid layers to ≤3–4 blobs (the author's CPU caveat)" }
+    ]
+  }
+}
