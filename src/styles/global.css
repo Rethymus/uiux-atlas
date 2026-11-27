@@ -4833,6 +4833,87 @@ a.path-card-link:hover {
   font-size: var(--step--1);
 }
 
+/* 图上筛选框(可见 label;输入框 = --bg-elev 底 + --border-strong 交互边界 +
+   --radius-s,焦点环走全站 :focus-visible;min-height 44px 触控门禁,spec §7;
+   placeholder = --text-ghost 占位档)—— 交互由页内零依赖脚本接管,无 JS 时
+   输入框静置,静态图行为与改造前一致 */
+.graph-filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  max-width: 720px;
+  margin: 0 0 var(--space-5);
+}
+.graph-filter-label {
+  flex: none;
+  font-size: var(--step--1);
+  font-weight: 500;
+  color: var(--text-dim);
+}
+.graph-filter-input {
+  flex: 1 1 220px;
+  min-width: 0;
+  min-height: 44px;
+  padding: var(--space-2) var(--space-3);
+  background: var(--bg-elev);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-s);
+  font-family: inherit;
+  font-size: var(--step-0);
+  color: var(--text);
+  caret-color: var(--accent);
+}
+.graph-filter-input::placeholder {
+  color: var(--text-ghost);
+}
+
+/* 图下关系读数行(role="status" 隐式 aria-live="polite"):--text-dim 档正文,
+   同 .graph-list-hint 工艺;宽 72ch 上限与 .res-intro/.graph-note 同纪律 */
+.graph-status {
+  margin: var(--space-3) 0 0;
+  font-size: var(--step--1);
+  line-height: 1.45;
+  color: var(--text-dim);
+  max-width: 72ch;
+}
+
+/* ── 渐进增强高亮态(图内邻接检视 + 筛选匹配;类名由零依赖脚本挂到
+   .graph-svg / 节点 / 边上,无 JS 时类不存在,页面 = 静态图原行为):
+   淡出 = 节点 opacity 0.12 / 边 stroke-opacity 0.08;高亮 = 节点 accent 描边环
+   (与既有 :hover/:focus-visible 描边同工艺、同 2px)+ 边全不透明 2px;
+   图例条不在选择树内,恒不参与。过渡只动 opacity/stroke(--dur-1 +
+   --ease-standard);reduced-motion 显式 transition:none(需求 5;
+   global §9 全局 0.01ms 规则为第二重保险) */
+.graph-node {
+  transition: opacity var(--dur-1) var(--ease-standard);
+}
+.graph-edge {
+  transition: stroke-opacity var(--dur-1) var(--ease-standard);
+}
+.graph-svg.is-inspecting .graph-node.is-dim,
+.graph-svg.is-filtering .graph-node.is-dim {
+  opacity: 0.12;
+}
+.graph-svg.is-inspecting .graph-edge.is-dim {
+  stroke-opacity: 0.08;
+}
+.graph-svg.is-inspecting .graph-edge.is-hot {
+  stroke-opacity: 1;
+  stroke-width: 2;
+}
+.graph-svg.is-inspecting .graph-node.is-hot circle:not(.graph-node-hit),
+.graph-svg.is-filtering .graph-node.is-match circle:not(.graph-node-hit) {
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+@media (prefers-reduced-motion: reduce) {
+  .graph-node,
+  .graph-edge {
+    transition: none;
+  }
+}
+
 /* ────────────────────────────────────────────────────────────
    8c. 导航与返回类(核对清单:entry-back-affordance / breadcrumb-prominence /
        entry-prev-next-pager / trend·resource 返回钮 / missing-404-page)。

@@ -172,6 +172,18 @@ export const ui = {
       bandLabel: "资源外节点 · 配方与路径",
       footNote:
         "布局在构建期一次算定(簇内 ≤8 单环、≤15 双环、>15 网格;依据 out/design-study/19-knowledge-graph.md §3.3),运行时零计算;移动端可横向滚动查看全图。",
+      /* 图上筛选框(可见 label + 占位示例;示例须能真实命中:data-search =
+         zh 标题 + en 标题 + id 三者小写拼接,三个示例分别命中三种匹配维度) */
+      filterLabel: "按标题或 id 筛选",
+      filterPlaceholder: "如:毛玻璃、backdrop、styles/glassmorphism",
+      /* 图下关系读数行(role="status";{n} 单复数同形故双键同值)。
+         statusRelTpl:{title}=节点名,{n}=关系条数,{list}=`类型词 目标名`列表(· 分隔);
+         statusNoRelation = 无关系节点的中性文案,与前缀以「 · 」拼接 */
+      statusIdle: "悬停或键盘聚焦节点查看关系;或用上方筛选框按中英标题或 id 定位节点。",
+      statusNoRelation: "暂无站内关系",
+      statusRelTpl: "{title} · {n} 条关系:{list}",
+      statusMatchOne: "匹配 {n} 条",
+      statusMatchMany: "匹配 {n} 条",
       listTitle: "关系清单",
       listHint: "按关系类型分组;每行均可点击进入对应页面。",
       groupRecipe: "配方组合",
@@ -360,6 +372,20 @@ export const ui = {
       bandLabel: "Resource nodes · recipes & paths",
       footNote:
         "The layout is computed once at build time (in-cluster: ≤8 single ring, ≤15 double ring, >15 grid; per out/design-study/19-knowledge-graph.md §3.3) with zero runtime computation; on mobile the whole graph scrolls horizontally.",
+      /* Graph filter (visible label + placeholder examples; every example must really
+         match: data-search = zh title + en title + id lowercased and joined — the three
+         examples hit the three matching dimensions) */
+      filterLabel: "Filter by title or id",
+      filterPlaceholder: "e.g. Glassmorphism, backdrop, styles/glassmorphism",
+      /* Relation readout line under the graph (role="status"; {n} has no plural split so
+         both keys hold the same shape). statusRelTpl: {title}=node name, {n}=relation
+         count, {list}=`kind word target name` items (· separated);
+         statusNoRelation = neutral copy for relation-less nodes, joined with " · " */
+      statusIdle: "Hover or keyboard-focus a node to see its relations; or use the filter above to locate nodes by zh/en title or id.",
+      statusNoRelation: "no relations",
+      statusRelTpl: "{title} · {n} relations: {list}",
+      statusMatchOne: "{n} match",
+      statusMatchMany: "{n} matches",
       listTitle: "Relation list",
       listHint: "Grouped by relation type; every row links to its page.",
       groupRecipe: "Recipe combines",
