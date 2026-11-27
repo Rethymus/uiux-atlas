@@ -1,0 +1,349 @@
+{
+  "batch": "b33-relations-b",
+  "category": "motion 全部 33 条 + color 前 13 条(curatedRelations 人工精选关系层)",
+  "researchRefs": [
+    "out/design-study/19-knowledge-graph.md §4.1(四枚举判定句式与数量纪律:requires≤2、其余≤5;边仅存单向)",
+    "out/design-study/19-knowledge-graph.md §4.2(NN/g 信息 scent:why 必须承诺目标页内容)",
+    "scripts/verify-entries.mjs(motion 33 项 / color 20 项强制清单,本批按清单序取 motion 全部 + color 前 13)",
+    "out/research/04-motion-microinteractions.md、out/research/06-color-theming.md、out/research/10、12、14 号补研(条目内引用的调研锚点)"
+  ],
+  "notes": "依据 = 各条目 src/content/entries/<category>/<slug>/zh.mdx 内容本身(含条目间明文互引)或条目共同引用的调研档案章节;pairs-with/contrasts 边同批内只存单向、同一无序条目对不重复建边(19 号调研 §4.1);目标 slug 全部经 src/content/entries 目录清单核验存在;每条目 2-3 个关系,requires 全部 ≤1。",
+  "entries": [
+    {
+      "id": "motion/motion-spring",
+      "relations": [
+        { "slug": "motion/cubic-bezier", "kind": "contrasts", "ground": "motion-spring zh.mdx 选型口诀「两者都不能表达为 cubic-bezier」+ cubic-bezier zh.mdx「单段贝塞尔表达不了真弹簧——可打断、速度继承只能靠 JS 物理弹簧」", "whyZh": "弹簧与贝塞尔二选一时的边界:单段 cubic-bezier 画不出可打断、继承速度的真弹簧——两条目把「什么时候不该用贝塞尔」讲成对照表。" },
+        { "slug": "motion/damping-craft", "kind": "pairs-with", "ground": "motion-spring zh.mdx 参数 stiffness 默认/damping 语义 + damping-craft zh.mdx「Motion 源码默认弹簧 100/10 → ζ=0.5、过冲≈16.3%」", "whyZh": "调 stiffness/damping 前先查 ζ 档位:Motion 默认 100/10 即 ζ=0.5(过冲约 16%),damping-craft 把「弹不弹」算给你看。" },
+        { "slug": "motion/linear-easing", "kind": "extends", "ground": "motion-spring zh.mdx「durationBased 弹簧可以导出为纯 CSS:Motion 12 会把弹簧采样成 linear() 多点插值」", "whyZh": "读完可打断的 physics 弹簧,durationBased 弹簧编译成纯 CSS linear() 采样是自然下一步——本条目的导出路径在这里展开成完整管线。" }
+      ]
+    },
+    {
+      "id": "motion/cubic-bezier",
+      "relations": [
+        { "slug": "motion/easing-math", "kind": "extends", "ground": "easing-math zh.mdx 结尾姊妹条目「cubic-bezier(曲线的 CSS 形态与手调)」+ 其内容为 CSS Easing 2 牛顿迭代求值", "whyZh": "会调四控制点之后,easing-math 是曲线的数学层:牛顿迭代求值、linear() 采样偏差,浏览器引擎同款算法。" },
+        { "slug": "motion/easing-pairs", "kind": "pairs-with", "ground": "easing-pairs zh.mdx 官方配对表(六组曲线×时长)+ 其原文「贝塞尔控制点的数学含义见 cubic-bezier 条目」", "whyZh": "单条曲线的语义(过冲、减速收尾)读完后,官方六组「曲线×时长」配对表告诉你哪种过场用哪条曲线。" }
+      ]
+    },
+    {
+      "id": "motion/swiftui-spring",
+      "relations": [
+        { "slug": "motion/damping-craft", "kind": "requires", "ground": "swiftui-spring zh.mdx dampingFraction 官方定义「相对临界阻尼所需阻尼量的比例」+ damping-craft zh.mdx「SwiftUI dampingFraction 即 ζ,官方默认 0.825(过冲≈1.3%)」", "whyZh": "dampingFraction 就是阻尼比 ζ(Apple 官方默认 0.825)——不懂 ζ 与过冲公式,读这组参数轴只能凭感觉。" },
+        { "slug": "motion/motion-spring", "kind": "contrasts", "ground": "swiftui-spring zh.mdx「与 SwiftUI 体系同族但参数轴不同——不能直接互传,必须走换算」", "whyZh": "两套弹簧参数轴不能直接互传:SwiftUI 的 response/dampingFraction 与 Motion 的 stiffness/damping 必须走二阶阻尼谐振子换算——两条目并读就是换算对照。" },
+        { "slug": "motion/m3-spring-tokens", "kind": "pairs-with", "ground": "spring-integrator zh.mdx 结尾姊妹条目清单「motion-spring / swiftui-spring / m3-spring-tokens(各平台把 ζ 做成 API 的方式)」", "whyZh": "iOS 与 Android 各自把 ζ 做成官方 API 的两种方式:Apple 给 response/dampingFraction,Google 给 12 枚换算 token 表。" }
+      ]
+    },
+    {
+      "id": "motion/m3-spring-tokens",
+      "relations": [
+        { "slug": "motion/cubic-bezier", "kind": "requires", "ground": "m3-spring-tokens zh.mdx 样式段:token 表 Web 消费即「cubic-bezier(var(--m3-curve)) + 时长」官方换算表逐档抄写", "whyZh": "token 表的 Web 落地就是「cubic-bezier + 时长」逐档抄写——先会读四控制点,12 枚 token 才抄得准。" },
+        { "slug": "motion/m3-duration-tokens", "kind": "pairs-with", "ground": "m3-spring-tokens zh.mdx 12 枚 token 表含时长列(同出 m3.material.io specs 页,调研 02§B2)+ m3-duration-tokens zh.mdx 四档 16 令牌表(调研 04§1.4)", "whyZh": "M3 官方 token 表的两半:本条目管曲线与 Compose damping/stiffness,duration 条目管四档 16 枚时长令牌——选档时对着读。" },
+        { "slug": "motion/easing-pairs", "kind": "extends", "ground": "easing-pairs zh.mdx 引官方《Applying easing and duration》配对表(同出调研 04§1.4)", "whyZh": "抄完 12 枚官方数值,官方「applying easing and duration」配对表是下一步:过场类型→曲线族+时长的确定性映射。" }
+      ]
+    },
+    {
+      "id": "motion/scroll-driven-animations",
+      "relations": [
+        { "slug": "motion/scroll-snap", "kind": "pairs-with", "ground": "scroll-snap zh.mdx「滚动进度驱动动画(scroll 时间轴)见 scroll-driven-animations 条目」——原生滚动两能力互指", "whyZh": "滚动侧两大原生能力同框:scroll()/view() 时间轴驱动动画,scroll-snap-type 管停靠——互不替代,常一起上。" },
+        { "slug": "motion/choreography", "kind": "pairs-with", "ground": "choreography zh.mdx「长列表(>20 项)不要整段交错,首屏之外改用滚动触发(见 scroll-driven-animations 条目)」+ stagger-orchestration 同义句", "whyZh": "长列表入场从一次性 stagger 换成滚动触发 reveal 的正规路径——choreography 条目明示 20 项以上改走这里。" }
+      ]
+    },
+    {
+      "id": "motion/view-transitions",
+      "relations": [
+        { "slug": "motion/page-transitions", "kind": "extends", "ground": "page-transitions zh.mdx「工程化落地:整页/路由级转场用 View Transitions API……具体见 view-transitions 条目」", "whyZh": "API 机制(快照、伪元素树、morph 赋名)读完,page-transitions 回答更高一层的问题:哪种转场模式服务哪种起止关系。" },
+        { "slug": "color/theme-transition", "kind": "pairs-with", "ground": "theme-transition zh.mdx「与 motion/view-transitions 条目不同,这里是 root 快照表演,不涉及元素级 view-transition-name」+ 同用 startViewTransition API", "whyZh": "同一个 View Transitions API 的两种用法对照:这里是元素级 morph 赋名,theme-transition 是 root 快照的圆形揭示换肤。" },
+        { "slug": "motion/flip-technique", "kind": "contrasts", "ground": "flip-technique zh.mdx 真实产品案例「View Transitions API:浏览器把『先拍新旧快照、再对快照做动画』内建为原语——思路与 FLIP 同源,把手动量测换成了浏览器快照」", "whyZh": "同一思路的两代实现二选一:手写 FLIP 自己量测反向 transform,View Transitions 让浏览器拍快照接管——flip-technique 条目把这个对照写明。" }
+      ]
+    },
+    {
+      "id": "motion/count-up",
+      "relations": [
+        { "slug": "type/tabular-numbers", "kind": "requires", "ground": "count-up zh.mdx 关键点「数字用 font-variant-numeric: tabular-nums:等宽数字避免逐帧宽度抖动」;type/tabular-numbers zh.mdx 即 OpenType tnum 专条(已核验其内容)", "whyZh": "逐帧滚动的数字必须等宽,否则宽度逐帧抖动——本条目结构第一课就是 tabular-nums,先把 OpenType tnum 的原理搞懂。" },
+        { "slug": "motion/progress-motion", "kind": "pairs-with", "ground": "progress-motion zh.mdx「完成交接:内容 200ms 快速淡入覆盖……终值揭晓类场景的数字动画见 count-up 条目」", "whyZh": "加载完成的收尾交接就是 count-up:进度条消失、终值揭晓——两条目把「等待」与「揭晓」拼成完整时间轴。" }
+      ]
+    },
+    {
+      "id": "motion/inertia-gesture",
+      "relations": [
+        { "slug": "motion/handoff-curves", "kind": "contrasts", "ground": "handoff-curves zh.mdx「与惯性滑行的分工——inertia 没有到位回弹、越界才弹(handoff 与 inertia-gesture 条目互为对照)」", "whyZh": "inertia 滑行没有到位回弹、越界才换边界弹簧;handoff 是拖拽与弹簧的速度接力——两种释放物理,条目原文互为对照。" },
+        { "slug": "motion/motion-spring", "kind": "pairs-with", "ground": "inertia-gesture zh.mdx 越界回弹「bounceStiffness 500/bounceDamping 10 边界弹簧」+ motion-spring zh.mdx「拖拽场景的近亲……与 physics 弹簧构成手势动效全家桶」", "whyZh": "越界兜底就是一颗弹簧(bounceStiffness 500 / bounceDamping 10)——inertia 与 physics 弹簧同属手势动效全家桶。" }
+      ]
+    },
+    {
+      "id": "motion/skeleton-loading",
+      "relations": [
+        { "slug": "motion/progress-motion", "kind": "extends", "ground": "progress-motion zh.mdx「与 skeleton-loading 条目互链:那是骨架形态的专条」+ 其骨架→循环→百分比 NN/g 阈值时间轴", "whyZh": "骨架形态的专条读完,progress-motion 是完整时间轴:骨架→循环→百分比的形态切换阈值(NN/g)与目标梯度收尾。" },
+        { "slug": "motion/m3-duration-tokens", "kind": "pairs-with", "ground": "skeleton-loading zh.mdx「内容淡入:200ms + M3 Standard easing(M3 short4 档 200ms + Standard easing,调研 04§1.4/§2.6)」", "whyZh": "内容淡入的 200ms 不是拍脑袋:short4 200ms + Standard easing 正是 M3 时长令牌表的官方档位。" }
+      ]
+    },
+    {
+      "id": "motion/stagger-orchestration",
+      "relations": [
+        { "slug": "motion/choreography", "kind": "contrasts", "ground": "choreography zh.mdx「与 JS 编排的关系:Motion 的 delay/stagger 是同一编排的库化表达……见 stagger-orchestration 条目;纯 CSS 版零依赖、无水合成本」", "whyZh": "同一套交错数学的两个实现二选一:这里是 Motion staggerChildren 的库版编排,choreography 是零依赖纯 CSS 版。" },
+        { "slug": "motion/kinetic-typography", "kind": "pairs-with", "ground": "kinetic-typography zh.mdx「与 stagger-orchestration / choreography 条目共享同一套交错数学」", "whyZh": "逐字标题揭示就是字符级 stagger:同一套 i×间隔数学,加上 mask 裁剪与 aria 整句——kinetic-typography 展开。" },
+        { "slug": "motion/motion-spring", "kind": "contrasts", "ground": "stagger-orchestration zh.mdx「与可打断弹簧是两种相反的语义:入场编排不可打断续接……需要中途改向并继承速度的弹簧见 motion-spring 条目」", "whyZh": "入场编排不可打断续接(重来就整段重来),physics 弹簧从中途位置+速度续跑——两种相反的动画语义,选型前分清。" }
+      ]
+    },
+    {
+      "id": "motion/linear-easing",
+      "relations": [
+        { "slug": "motion/motion-spring", "kind": "requires", "ground": "linear-easing zh.mdx 采样输入为弹簧 k/c(mass=1)+「要『跟手且可打断』的弹簧用 Motion(见 motion-spring 条目)」", "whyZh": "采样输入就是弹簧的 k/c/m 物理参数——先懂 stiffness/damping 的弹簧语义,才谈把它们编译成 linear()。" },
+        { "slug": "motion/easing-math", "kind": "extends", "ground": "easing-math zh.mdx 覆盖 linear() 采样求值(evalLinear 钳制+段内插值,CSS Easing 2 §2.1.4)+ 结尾姊妹条目「linear-easing(采样编译的完整管线)」", "whyZh": "编译产物如何被浏览器消费是下一步:linear() 的段内插值、钳制与求值规范(CSS Easing 2)在 easing-math 逐条可对账。" },
+        { "slug": "motion/cubic-bezier", "kind": "pairs-with", "ground": "linear-easing zh.mdx 回退纪律「先写 cubic-bezier 再写 linear(…) 兜底(cubic-bezier 的 y 值允许越界)」", "whyZh": "降级搭配纪律:linear() 前先写 y 可越界的 cubic-bezier 兜底,旧浏览器丢整条 timing-function 时还有一条曲线可用。" }
+      ]
+    },
+    {
+      "id": "motion/press-feedback",
+      "relations": [
+        { "slug": "motion/m3-duration-tokens", "kind": "pairs-with", "ground": "m3-duration-tokens zh.mdx「小控件按压反馈的选档实例见 press-feedback 条目」+ short4 200ms 档", "whyZh": "小控件反馈的时长选档实例:按压瞬时、松手 100–120ms,对齐 M3 short 档的官方口径。" },
+        { "slug": "motion/smooth-craft", "kind": "pairs-with", "ground": "press-feedback zh.mdx 性能段「scale/opacity/filter 都不触发布局」= smooth-craft zh.mdx 工艺清单「只动 transform/opacity」总纲", "whyZh": "按压反馈只动 scale/opacity/filter 的性能纪律,是 smooth-craft「只动合成器属性」总纲的具体落点。" }
+      ]
+    },
+    {
+      "id": "motion/toast-spring",
+      "relations": [
+        { "slug": "motion/damping-craft", "kind": "pairs-with", "ground": "toast-spring zh.mdx「demo 默认 stiffness 300 / damping 25(ζ≈0.722、过冲≈3.8%)取同一『弹而不闹』区间(调研 10§2.3)」= damping-craft ζ 档位表", "whyZh": "stiffness 300 / damping 25 → ζ≈0.72、过冲≈3.8% 的「弹而不闹」档,直接查 damping-craft 的 ζ 手感表。" },
+        { "slug": "motion/overlay-entrance", "kind": "pairs-with", "ground": "toast-spring zh.mdx「入场短于退场是铁律」+ overlay-entrance zh.mdx「出场永远更快:150ms 缓出……shadcn Sheet 500/300 与 M3 enter>exit 双源一致」", "whyZh": "「入场短于退场」铁律的第二个浮层落点:toast 0.35s 弹入/0.4s 缓出,overlay 条目给 shadcn 200ms 入/150ms 出的同一纪律。" },
+        { "slug": "motion/haptics-web", "kind": "pairs-with", "ground": "haptics-web zh.mdx 真实产品案例「HIG 的 Notification 三件套……与 toast/dialog 同步触发(调研 04§2.3,见 toast-spring 条目的结果反馈场景)」", "whyZh": "toast 携带的结果反馈常配一段触觉:HIG 的 success/warning/error 脉冲序列与视觉 toast 同步触发。" }
+      ]
+    },
+    {
+      "id": "motion/overlay-entrance",
+      "relations": [
+        { "slug": "motion/smooth-craft", "kind": "pairs-with", "ground": "overlay-entrance zh.mdx 性能段「入场只动 opacity/transform(合成器属性),web.dev 底线」= smooth-craft 总纲(调研 10§7.1)", "whyZh": "浮层入场只动 opacity/transform、will-change 用后即撤——正是 smooth-craft 工艺清单在浮层场景的逐条执行。" },
+        { "slug": "motion/page-transitions", "kind": "extends", "ground": "page-transitions zh.mdx「焦点与状态:转场前后焦点与滚动状态应交接(浮层类细节见 overlay-entrance 条目)」+ 六模式选型为其上一层主题", "whyZh": "浮层「从触发钮长出来」的 origin 语义读完,page-transitions 把空间模型升到屏与屏:container/forward/lateral/toplevel 六模式选型。" }
+      ]
+    },
+    {
+      "id": "motion/damping-craft",
+      "relations": [
+        { "slug": "motion/spring-integrator", "kind": "requires", "ground": "spring-integrator zh.mdx 逐步推导 ζ=c/(2√(km))、OS=e^(−πζ/√(1−ζ²))、t_s 公式并仿真对拍(调研 14§3);damping-craft 的过冲表/包络公式同源", "whyZh": "ζ=c/(2√(km))、过冲公式与整定时间的推导和仿真对拍在 spring-integrator——先过一遍数学,ζ 档位表才不是口诀。" },
+        { "slug": "motion/slot-spring", "kind": "pairs-with", "ground": "slot-spring zh.mdx 推荐档位 300/25(ζ0.722、3.8%)与反例「stiffness:500, damping:50 是过阻尼(ζ≈1.118)——抄参数前先算 ζ」(调研 10§2.3)", "whyZh": "同一张 ζ 档位表的工程化落点:分段控件滑签的 300/25(ζ≈0.72)档与反例 500/50 过阻尼档,在 slot-spring 现场演示。" },
+        { "slug": "motion/shake-decay", "kind": "pairs-with", "ground": "shake-decay zh.mdx 参数敏感度「想要更慢衰减需同时降 damping(ζ↓)与 stiffness(ω₀↓),参考 damping-craft 条目」", "whyZh": "错误抖动的衰减包络就是 ζ 与 λ 的应用:想要更慢衰减怎么同时调 damping 与 stiffness,本条目给公式,shake-decay 给实现。" }
+      ]
+    },
+    {
+      "id": "motion/smooth-craft",
+      "relations": [
+        { "slug": "motion/linear-easing", "kind": "pairs-with", "ground": "smooth-craft zh.mdx 工艺清单「弹簧要烤进 CSS 用 linear() 采样」(调研 10§7.5);linear-easing zh.mdx 即该管线专条", "whyZh": "工艺清单最后一条「弹簧烤进 CSS 用 linear() 采样」的完整管线:采样、抽稀、产物体积都在 linear-easing 展开。" },
+        { "slug": "motion/magnetic-hover", "kind": "pairs-with", "ground": "magnetic-hover zh.mdx「与 smooth-craft 条目的关系:磁吸是『只动 transform + 逐帧直写』工艺的教科书场景」", "whyZh": "磁吸按钮是「只动 transform、逐帧直写」工艺的教科书场景:magnetic-hover 条目自认与 smooth-craft 的这层关系。" },
+        { "slug": "motion/handoff-curves", "kind": "pairs-with", "ground": "handoff-curves zh.mdx「与 smooth-craft 互链:中断接力是『丝滑工艺』的总纲之一」+ smooth-craft 轨 B spring/tween 中断对照(调研 10§7.3)", "whyZh": "「中断接力用物理弹簧」是丝滑工艺总纲之一:速度接力的两段一线实现与反例对照在 handoff-curves。" }
+      ]
+    },
+    {
+      "id": "motion/slot-spring",
+      "relations": [
+        { "slug": "motion/flip-technique", "kind": "pairs-with", "ground": "flip-technique zh.mdx「与 slot-spring 的关系:BuildUI AnimatedTabs 的单一 layoutId 气泡,就是 Motion 在库内自动做的 FLIP——手写 FLIP 理解原理,库版省掉样板代码」(调研 10§2.1)", "whyZh": "BuildUI AnimatedTabs 的单一 layoutId 气泡就是库内自动做的 FLIP——手写四步在 flip-technique,库版省掉量测样板。" },
+        { "slug": "motion/handoff-curves", "kind": "pairs-with", "ground": "handoff-curves zh.mdx「与 slot-spring 条目互链:那是『弹簧手感与档位』的专条(layoutId 库版)」+ 两者同为调研 10§2.2 springSlot 半隐式欧拉实现", "whyZh": "槽位间连续点击的中断续接(当前值+当前速度续跑)在 handoff-curves 展开成完整时序范式——两条目互链的「弹簧手感」专条。" }
+      ]
+    },
+    {
+      "id": "motion/shake-decay",
+      "relations": [
+        { "slug": "motion/motion-spring", "kind": "requires", "ground": "shake-decay zh.mdx「弹簧轨把速度交给欠阻尼弹簧,Motion 的 velocity 参数默认取『当前值速度』(调研 10§4.2)」——velocity 语义的专条在 motion-spring", "whyZh": "速度注入版抖动把初速度灌进欠阻尼弹簧——先懂 Motion 弹簧的 velocity 语义(缺省取当前值速度),再看抖动怎么搭。" },
+        { "slug": "motion/spring-integrator", "kind": "pairs-with", "ground": "shake-decay zh.mdx「衰减公式与 ζ 定义……与 Motion 源码 spring.ts 的 exponentialDecay/calcAngularFreq 逐字对应(调研 10§4.3)」;spring-integrator zh.mdx 逐字核对同一公式族(调研 14§3)", "whyZh": "衰减公式 λ=ζω₀、包络半衰期 ln2/λ 与 Motion spring.ts 的 exponentialDecay 逐字对应——数学推导全在 spring-integrator 可验算。" }
+      ]
+    },
+    {
+      "id": "motion/scroll-overflow",
+      "relations": [
+        { "slug": "motion/scroll-snap", "kind": "pairs-with", "ground": "scroll-snap zh.mdx「容器同时挂 overscroll-behavior-x: contain,防止横滑到头把整页链走(与 scroll-overflow 条目同一条纪律)」", "whyZh": "「容器永远同时挂 overscroll-behavior: contain」是两条目共享的同一条纪律——snap 管停靠,overscroll 管链式滚动边界。" },
+        { "slug": "motion/overlay-entrance", "kind": "pairs-with", "ground": "scroll-overflow zh.mdx 弹层「role=dialog + aria-modal,Esc 关闭、焦点打开入弹层/关闭归还(WAI-APG Dialog 语义)」与 overlay-entrance zh.mdx 同一套 WAI-APG Dialog 三件套", "whyZh": "同一个弹层的两半工程:overlay-entrance 管入场编排与焦点交接,本条目管内层滚动链治理(overscroll-behavior + 锁背景)。" }
+      ]
+    },
+    {
+      "id": "motion/m3-duration-tokens",
+      "relations": [
+        { "slug": "motion/easing-pairs", "kind": "pairs-with", "ground": "m3-duration-tokens zh.mdx「与缓动选择的关系见 easing-pairs 条目(官方配对表把档位与曲线绑成六组)」", "whyZh": "同一张官方选型表的两半:这里管四档 16 枚时长令牌,easing-pairs 管「过场类型→曲线+时长」的六组配对。" },
+        { "slug": "motion/progress-motion", "kind": "pairs-with", "ground": "progress-motion zh.mdx「完成:内容 200ms 快速淡入(M3 short4 + Standard,调研 04§1.4/§2.2)」", "whyZh": "完成态淡入的 200ms + Standard 就是 short4 官方档——进度条形态切换的每一段时长都能回表对档。" }
+      ]
+    },
+    {
+      "id": "motion/easing-pairs",
+      "relations": [
+        { "slug": "motion/choreography", "kind": "pairs-with", "ground": "choreography zh.mdx「进入 std-decel 250ms / 退出 std-accel 200ms 出自 M3 官方配对表(调研 04§1.4)」", "whyZh": "交错入场的 250ms std-decel / 退场 200ms std-accel 直接出自这张官方配对表——choreography 是它的编排应用现场。" },
+        { "slug": "motion/view-transitions", "kind": "pairs-with", "ground": "easing-pairs zh.mdx「这些配对在 SPA 路由/整页过场上的 API 落地见 view-transitions 条目」", "whyZh": "配对表在 SPA 路由上的 API 落地:整页过场的时长曲线覆写到 ::view-transition-* 伪元素——条目原文明示去 view-transitions。" }
+      ]
+    },
+    {
+      "id": "motion/choreography",
+      "relations": [
+        { "slug": "motion/page-transitions", "kind": "pairs-with", "ground": "choreography zh.mdx「方向语义出自 M3《Transition patterns》Enter/exit 模式(通知自顶部、抽屉自侧缘、sheet/键盘自底部,调研 04§3.3)」= page-transitions enterexit 模式同源", "whyZh": "「方向即空间模型」的完整模式表在 page-transitions:通知自顶部、抽屉自侧缘、sheet 自底部的 M3 官方归纳与本条目同源。" },
+        { "slug": "motion/kinetic-typography", "kind": "pairs-with", "ground": "kinetic-typography zh.mdx「与 stagger-orchestration / choreography 条目共享同一套交错数学」", "whyZh": "逐字标题接力共享同一套交错数学:总铺开时间 = stagger×(字符数−1)+rise,标题越长 stagger 越要小——kinetic-typography 给出完整账。" }
+      ]
+    },
+    {
+      "id": "motion/parallax",
+      "relations": [
+        { "slug": "motion/scroll-driven-animations", "kind": "requires", "ground": "parallax zh.mdx「与滚动时间轴的基础用法(进度条、reveal、animation-range)见 scroll-driven-animations 条目」;其实现即 animation-timeline: scroll()", "whyZh": "视差就是 scroll() 时间轴上的分层速率差——先懂 animation-timeline 与 animation-range 基础,分层乘数才读得懂。" },
+        { "slug": "motion/page-transitions", "kind": "pairs-with", "ground": "parallax zh.mdx 真实产品案例「iOS 前进/后退转场:M3《Transition patterns》记载 iOS 的层级转场使用视差——背景慢于前景(调研 04§3.3)」= page-transitions 同款案例", "whyZh": "iOS 前进/后退的层级视差(背景慢于前景)是两条目共享的官方例证——滚动侧与转场侧各讲半边。" }
+      ]
+    },
+    {
+      "id": "motion/haptics-web",
+      "relations": [
+        { "slug": "motion/press-feedback", "kind": "pairs-with", "ground": "haptics-web zh.mdx「勿滥用:HIG 原文『偶发才刚刚好』……(按压态的视觉反馈见 press-feedback 条目)」+「振动与视觉同发:HIG『与视觉/听觉反馈强度匹配』」", "whyZh": "触觉脉冲必须有同步的视觉回声:按压态的色彩/透明度反馈就是那个回声——haptics 条目原文互指 press-feedback。" },
+        { "slug": "motion/toast-spring", "kind": "pairs-with", "ground": "haptics-web zh.mdx 真实产品案例「HIG 的 Notification 三件套(success/warning/error)就是为『操作成败』设计的脉冲序列,与 toast/dialog 同步触发(调研 04§2.3,见 toast-spring 条目的结果反馈场景)」", "whyZh": "HIG 的 Notification 三件套(success/warning/error)就是为操作成败设计的脉冲,与 toast 的结果反馈同步触发——两条目共享这个场景。" }
+      ]
+    },
+    {
+      "id": "motion/page-transitions",
+      "relations": [
+        { "slug": "motion/m3-duration-tokens", "kind": "pairs-with", "ground": "page-transitions zh.mdx「模式内部的时长/曲线选型见 m3-duration-tokens 与 easing-pairs 条目」+ container 500ms / 400ms / 200ms 档位引用", "whyZh": "六种转场模式的时长都回 M3 官方档:container 500ms、进入 decel 400ms、退出 accel 200ms——选完模式回表取令牌。" },
+        { "slug": "motion/easing-pairs", "kind": "pairs-with", "ground": "page-transitions zh.mdx「forward=……进入 decel 400ms / 退出 accel 200ms(按官方配对表)」", "whyZh": "模式只定语义,时长与曲线由官方配对表定:forward 的进入 decel 400 / 退出 accel 200 就是配对表两端的直用。" },
+        { "slug": "motion/skeleton-loading", "kind": "pairs-with", "ground": "page-transitions zh.mdx「skeleton=微妙脉动+完成后快速淡入」「骨架的实现细节见 skeleton-loading 条目」", "whyZh": "skeleton 是六模式之一的两段式:骨架脉动(不确定进度)→内容快速淡入——实现细节与 NN/g 阈值在 skeleton-loading 专条。" }
+      ]
+    },
+    {
+      "id": "motion/flip-technique",
+      "relations": [
+        { "slug": "motion/handoff-curves", "kind": "contrasts", "ground": "flip-technique zh.mdx「连续驱动(拖拽跟手)不要用 FLIP——那是直接操纵+弹簧的领域(见 handoff-curves)」", "whyZh": "FLIP 明示边界:重排补间归它,连续拖拽跟手不归它——那是直接操纵+弹簧的领域(handoff-curves)。" },
+        { "slug": "motion/smooth-craft", "kind": "pairs-with", "ground": "flip-technique zh.mdx 结尾「性能底线(只动 transform/opacity)见 smooth-craft 条目」+「昂贵的事情只做一次」同为两条目原语", "whyZh": "「昂贵的事情只做一次、只动 transform」的性能底线在本条目与 smooth-craft 之间互相引用——FLIP 是它的一次性重排特例。" }
+      ]
+    },
+    {
+      "id": "motion/magnetic-hover",
+      "relations": [
+        { "slug": "motion/handoff-curves", "kind": "extends", "ground": "magnetic-hover zh.mdx「欲把回位换成真弹簧(速度接力),见 handoff-curves 条目」", "whyZh": "lerp 回位是「先快后慢」的指数逼近;想要真弹簧的速度接力回弹,handoff-curves 是自然升级。" },
+        { "slug": "motion/press-feedback", "kind": "pairs-with", "ground": "magnetic-hover zh.mdx「高频按钮不磁吸——Apple HIG『高频交互避免加动效』;按压态的色彩反馈另见 press-feedback 条目」", "whyZh": "磁吸管「预告」、按压反馈管「确认」:同一颗按钮的两层触感,HIG 高频交互告诫两边都引。" }
+      ]
+    },
+    {
+      "id": "motion/kinetic-typography",
+      "relations": [
+        { "slug": "type/variable-fonts", "kind": "requires", "ground": "kinetic-typography zh.mdx「与 variable-fonts 条目的关系:那是轴体系与 @font-face 范围描述符的基础条目」(type/variable-fonts zh.mdx 已核验:注册轴 wght/wdth/slnt/ital/opsz 与 @font-face 区间)", "whyZh": "轴动画的前提是轴体系:wght/wdth 注册轴范围与 @font-face 区间声明在 variable-fonts 是基础条目——本条目原文如此分工。" },
+        { "slug": "motion/page-transitions", "kind": "pairs-with", "ground": "kinetic-typography zh.mdx「标题接力可嵌进 page-transitions 的容器转场」", "whyZh": "标题逐字接力可以嵌进容器转场:本条目原文明示与 page-transitions 的 container transform 衔接。" }
+      ]
+    },
+    {
+      "id": "motion/progress-motion",
+      "relations": [
+        { "slug": "principles/goal-gradient", "kind": "pairs-with", "ground": "progress-motion zh.mdx「目标梯度收尾(补研 12§14):越接近目标动力越强……绝不均匀爬到 90% 卡住——假进度比循环更伤信任」;principles/goal-gradient zh.mdx 已核验:人为进度「预」章如实标注的 Kivetz 伦理边界", "whyZh": "「越接近目标动力越强」的完整效应与伦理边界(人为进度必须诚实)在 goal-gradient 条目——本条目把它用在百分比收尾段。" },
+        { "slug": "motion/choreography", "kind": "pairs-with", "ground": "两条目真实产品案例同引调研 04§2.2 Google 搜索案例:progress-motion「把进度指示并入转场(结果页直接滑入)」/ choreography「用页面滑入即转场把加载指示并入转场」", "whyZh": "「用形态切换消化等待」的同一个 Google 搜索案例(调研 04§2.2)在两条目各讲一半:这里讲进度并入转场,choreography 讲滑入即编排。" }
+      ]
+    },
+    {
+      "id": "motion/handoff-curves",
+      "relations": [
+        { "slug": "motion/damping-craft", "kind": "requires", "ground": "handoff-curves zh.mdx「抄弹簧先算 ζ(调研 10§2.3 巧思 3):速度灌进低阻尼弹簧(ζ<0.4)会失控过冲」+「与 damping-craft 互链:ζ 的完整手感映射」", "whyZh": "「抄弹簧先算 ζ」:速度灌进低阻尼弹簧(ζ<0.4)会失控过冲——先在 damping-craft 过 ζ 手感分档,再决定释放弹簧参数。" },
+        { "slug": "motion/motion-spring", "kind": "pairs-with", "ground": "handoff-curves zh.mdx「速度接力的官方语义:Motion『物理弹簧会把既有手势/动画的速度纳入反馈』(调研 10§7.3)」= motion-spring「打断瞬间速度不归零」同一文档语义", "whyZh": "释放段就是一颗 physics 弹簧:「打断瞬间速度不归零」的继承语义与 Motion 文档同源——弹簧参数语义在 motion-spring。" }
+      ]
+    },
+    {
+      "id": "motion/spring-integrator",
+      "relations": [
+        { "slug": "motion/slot-spring", "kind": "extends", "ground": "spring-integrator zh.mdx 结尾姊妹条目「slot-spring(中断续接的工程化)」+ 真实产品案例「iOS 分段控件滑签(slot-spring 条目)……积分器保存当前 x/v,新一帧从 (x_n, v_n) 继续迭代」", "whyZh": "积分器每帧从 (xₙ, vₙ) 继续迭代,这正是「可打断物理动画」的工程含义——slot-spring 是它的槽位工程化现场(条目结尾姊妹清单明示)。" },
+        { "slug": "motion/motion-spring", "kind": "pairs-with", "ground": "spring-integrator zh.mdx 真实产品案例「Motion 默认弹簧 k/c/m=(100,10,1) → ζ=0.5、过冲≈16.3%……正是这条方程的解」+ 结尾姊妹条目清单", "whyZh": "同一方程的两个身份:这里解数学(k=100/c=10/m=1 即 Motion 默认弹簧的解析对拍),motion-spring 是把它做成 API 的库版。" }
+      ]
+    },
+    {
+      "id": "motion/easing-math",
+      "relations": [
+        { "slug": "motion/spring-integrator", "kind": "pairs-with", "ground": "easing-math zh.mdx 结尾「姊妹条目:……spring-integrator(弹簧的另一半数学:数值积分)」", "whyZh": "动画数学的两半在此会师:easing-math 管贝塞尔反解与 linear() 采样,spring-integrator 管弹簧数值积分——条目结尾互称「另一半数学」。" },
+        { "slug": "motion/handoff-curves", "kind": "pairs-with", "ground": "easing-math zh.mdx 结尾姊妹条目「handoff-curves(进出曲线对的设计层)」+ 其 C¹ 连续交接即贝塞尔/段插值求值的生产用例", "whyZh": "曲线求值数学如何落到设计层:进出曲线对(handoff)的 C¹ 连续交接就是本条目牛顿迭代/段插值在生产里的用法。" }
+      ]
+    },
+    {
+      "id": "motion/scroll-snap",
+      "relations": [
+        { "slug": "motion/inertia-gesture", "kind": "contrasts", "ground": "scroll-snap zh.mdx「手势释放后的惯性滑行与『甩多远停在哪』的物理,见 inertia-gesture 条目」+ inertia-gesture zh.mdx「modifyTarget……吸附网格/档位,是 snap-to-grid 轮播的标准做法」", "whyZh": "做「一滑一停」先二选一:原生 scroll-snap 零 JS 接管停靠,还是 JS inertia+modifyTarget 自算物理——两条目互指对方补另一半。" },
+        { "slug": "layout/position-sticky", "kind": "pairs-with", "ground": "scroll-snap zh.mdx「scroll-padding 写在容器上(顶部有吸顶导航时必加,给 sticky 头部留位)」+ 真实产品案例「吸顶导航的文档站锚点定位……scroll-padding 最常见的生产用途」;layout/position-sticky zh.mdx 已核验(滚动容器+粘滞元素两层结构)", "whyZh": "吸顶导航与吸附滚动的配合件:scroll-padding 给 sticky 头部留位,否则停靠内容被遮——两条目在锚点定位场景互为搭子。" }
+      ]
+    },
+    {
+      "id": "color/oklch-workflow",
+      "relations": [
+        { "slug": "color/wcag-contrast", "kind": "requires", "ground": "oklch-workflow zh.mdx「对比度判定不得四舍五入达标(WCAG 2.1 原文要求):4.499:1 就是不达标;阈值速查:正文 AA 4.5:1 / AAA 7:1……」", "whyZh": "固定 L 选色的全部承诺(AA 4.5:1 / AAA 7:1、4.499 不四舍五入)都是 WCAG 阈值语言——先懂四道闸,再谈「L≥87% 恒达标」。" },
+        { "slug": "color/p3-wide-gamut", "kind": "pairs-with", "ground": "oklch-workflow zh.mdx「与宽色域配合:P3 的色域体积约是 sRGB 的 1.5 倍,标准姿势是基础 sRGB 值 + @supports + @media (color-gamut: p3)」= p3-wide-gamut zh.mdx 三件套专条", "whyZh": "同一套取色工作流的宽色域延伸:sRGB 兜底 + @supports + @media (color-gamut: p3) 三件套在本条目引出,p3 条目给完整守卫与色域体积数据。" },
+        { "slug": "color/gradient-interpolation", "kind": "pairs-with", "ground": "oklch-workflow zh.mdx「渐变同理:插值空间显式声明 linear-gradient(in oklab, …) 可避开默认 sRGB 插值的长距脏灰带(Tailwind v4……渐变默认 OKLAB 插值)」", "whyZh": "工作流的渐变章:插值空间显式声明 in oklab 避开 sRGB 长距脏灰带(Tailwind v4 默认即 OKLAB)——完整语法与 hue 策略在 gradient-interpolation。" }
+      ]
+    },
+    {
+      "id": "color/oklch-space",
+      "relations": [
+        { "slug": "color/oklch-workflow", "kind": "pairs-with", "ground": "oklch-space zh.mdx 结尾要点「本条讲空间本身——固定 L 只调 C/H 的选色工作流与对比度工程,见姊妹条目 oklch-workflow」", "whyZh": "姊妹条目分工明确:本条讲空间本身(L/C/H 分量语义与踩坑),固定 L 只调 C/H 的选色工作流与对比度工程在 oklch-workflow。" },
+        { "slug": "color/oklch-conversion", "kind": "requires", "ground": "oklch-space zh.mdx「demo 用 JS 实现同样的换算(Ottosson 矩阵),便于把每一步数值摆出来核对」;oklch-conversion zh.mdx 即五段转换逐级可核专条(调研 14§2)", "whyZh": "L/C/H 三个数字从哪来:γ 解码→LMS→立方根→OKLab 的五段转换在 oklch-conversion 逐步可核——懂来历才敢用分量。" },
+        { "slug": "color/gradient-interpolation", "kind": "pairs-with", "ground": "oklch-space zh.mdx「渐变同理:显式声明 linear-gradient(in oklch, …) 指定插值空间,长距色相过渡不再出默认 sRGB 插值的脏灰带(CSS Color 4 §13,调研 06§一4)」", "whyZh": "「同 C/H、L 等步等亮」的空间直接决定渐变质量:显式声明 in oklch 后长距色相过渡不再出灰带——两条目共享同一 CSS Color 4 §13 依据。" }
+      ]
+    },
+    {
+      "id": "color/hct-tonal-palette",
+      "relations": [
+        { "slug": "color/oklch-space", "kind": "contrasts", "ground": "hct-tonal-palette zh.mdx「与 oklch 的差别:HCT 的 tone 是 CIE L*(0–100),oklch 的 L 是 Oklab 亮度(0–1)——两者都感知均匀但数值互不相通,换体系必须整列重算」", "whyZh": "两套感知均匀刻度易混:HCT 的 tone 是 CIE L*(0–100),oklch 的 L 是 Oklab 亮度(0–1),数值互不相通、换体系整列重算——本条目原文对照。" },
+        { "slug": "color/m3-tone-surfaces", "kind": "pairs-with", "ground": "m3-tone-surfaces zh.mdx「底层机制是 HCT 色调调色板:Tone 0–100 即 CIE L*,固定色相与色度、只沿 tone 展开(Android 每个关键色 13 档,调研 06§5)」", "whyZh": "tone 体系从调色板到界面:这里生成 13 档一列,m3-tone-surfaces 把五档表面角色从同一 HCT 机制上取档。" }
+      ]
+    },
+    {
+      "id": "color/m3-dynamic-color",
+      "relations": [
+        { "slug": "color/hct-tonal-palette", "kind": "pairs-with", "ground": "hct-tonal-palette zh.mdx「五板如何组合成角色色见姊妹条目 m3-dynamic-color」+ m3-dynamic-color zh.mdx 管线「source color → 5 个关键色调色板 → 角色色 token」", "whyZh": "动态取色流水线的上一环:source color→五板 13 档由 tonal palette 生成,本条目负责「档→角色」的映射与亮暗取值——两条目是姊妹件。" },
+        { "slug": "color/m3-tone-surfaces", "kind": "extends", "ground": "m3-tone-surfaces zh.mdx 五档表面即 M3 角色体系的 surface 家族(调研 02§B7 tone-based surfaces),消费 m3-dynamic-color 生成的角色机制", "whyZh": "角色色生成读完,surface container 五档是消费侧最常见的一族角色——层级靠 tone 档位而非海拔,两条目连读成体系。" },
+        { "slug": "color/semantic-token-layers", "kind": "pairs-with", "ground": "m3-dynamic-color zh.mdx「组件永远不写具体色值——这正是『语义 token 而非具体值』的 Android 官方表述(调研 06§二10 同构佐证)」= semantic-token-layers zh.mdx 真实产品案例「Android 系统 Dynamic Color……三层架构的移动端同构」", "whyZh": "「语义 token 而非具体值」的移动端同构:Android 官方表述与 Primer 三层架构在两条目互证——组件永远只引用角色名。" }
+      ]
+    },
+    {
+      "id": "color/radix-color-scale",
+      "relations": [
+        { "slug": "color/hct-tonal-palette", "kind": "contrasts", "ground": "radix-color-scale zh.mdx「与 Material tone 体系的分工:Radix 步位是语义槽位(每步一个用途),Material tone 是连续标尺(角色从标尺上取值)——两者常被混为一谈,demo 并排呈现就是为了让差别可见」", "whyZh": "步位体系与 tone 体系常被混为一谈:Radix 12 步是语义槽位(每步一个用途),Material tone 是连续标尺(角色从标尺取值)——本条目并排讲清差别。" },
+        { "slug": "color/wcag-contrast", "kind": "pairs-with", "ground": "wcag-contrast zh.mdx「与 APCA 的分工(WCAG 3 候选)……Radix Colors 即以 APCA Lc60/Lc90 为文本色阶目标(调研 06§8)」+ radix 条目「官方保证:步 11/12 在同类步 2 背景上达 APCA Lc 60 / Lc 90」", "whyZh": "步 11/12 的对比保证是 APCA Lc60/90 而非 WCAG 比值——两套指标的分工与不可互冒充,wcag-contrast 条目专段讲。" },
+        { "slug": "color/semantic-token-layers", "kind": "pairs-with", "ground": "radix-color-scale zh.mdx「工程落地:把 12 步映射进 CSS 变量(--blue-1…--blue-12)后,组件按语义槽位引用而非直接写步号——换 hue 时只改变量绑定,不动组件」", "whyZh": "12 步映射进 CSS 变量后组件按语义槽位引用、换 hue 只改绑定——与三层 token 架构是同一引用纪律的两个粒度。" }
+      ]
+    },
+    {
+      "id": "color/light-dark",
+      "relations": [
+        { "slug": "color/wcag-contrast", "kind": "requires", "ground": "light-dark zh.mdx「换自己的品牌色时,两侧要分别用 wcag-contrast 条目的四项阈值复核一遍,不能只查一边」+ 实测 6.44:1 / 7.7:1 引用", "whyZh": "换品牌色必须两侧分别复核:亮侧 #6750A4 白字 6.44:1 过 AA、暗侧 #D0BCFF 配 #381E72 达 7.7:1 AAA——四项阈值的用法在 wcag-contrast。" },
+        { "slug": "color/theme-transition", "kind": "pairs-with", "ground": "theme-transition zh.mdx「web.dev《light-dark》配套示例:换肤配色联动的官方教学……与视图过渡叠用即『零 CSS 改动的换肤表演』(调研 11§8)」", "whyZh": "light-dark() 管双态取值,theme-transition 管切换的视觉表演:同一篇官方教学(web.dev)把两者叠成「零 CSS 改动的换肤」。" }
+      ]
+    },
+    {
+      "id": "color/rule-60-30-10",
+      "relations": [
+        { "slug": "color/color-psychology-ui", "kind": "pairs-with", "ground": "color-psychology-ui zh.mdx 真实产品案例「Spotify:60-30-10 的经典例证……绿色强调承担『行动/焦点』职责而非情绪装饰(LogRocket 例证,调研 06§9)」= rule-60-30-10 同一例证与 hype4 强调色职责", "whyZh": "强调色的「焦点/行动号召」职责与 Spotify 例证在两条目同源(调研 06§9):这里定预算,那边讲情绪叙事的边界。" },
+        { "slug": "color/semantic-token-layers", "kind": "pairs-with", "ground": "rule-60-30-10 zh.mdx「落到主题层,三个角色就是三条语义变量——组件只引用角色,占比与色值都在主题层集中管理」", "whyZh": "三个角色落进主题层的姿势:组件只引用角色变量、占比与色值集中在映射表——正是三层 token 架构的角色层实践。" }
+      ]
+    },
+    {
+      "id": "color/wcag-contrast",
+      "relations": [
+        { "slug": "principles/contrast-ratio-formula", "kind": "requires", "ground": "wcag-contrast zh.mdx 公式段「WCAG 2.1 相对亮度:先把 gamma 编码的 sRGB 通道线性化,再加权求和」;principles/contrast-ratio-formula zh.mdx 已核验:同一公式四步逐行推导(调研 14§2.3)", "whyZh": "检查器的每一步(γ 解码→加权求和→比值)都有独立推导条目:先懂公式来历,四道阈值才判得明白。" },
+        { "slug": "color/hct-tonal-palette", "kind": "pairs-with", "ground": "hct-tonal-palette zh.mdx「tone 与对比度的换算桥:tone 即 CIE L*,可经 Y(相对亮度)直接套算 WCAG 比值——tone 80 与 tone 20 的配对即 ≈7.7:1(≥7,达 AAA);库内 Contrast.ratioOfTones 正是按 Y 实现」", "whyZh": "tone 档位与对比度的换算桥:tone 即 CIE L*,tone 80 对 tone 20 ≈7.7:1(AAA)——库内 ratioOfTones 正按相对亮度实现。" }
+      ]
+    },
+    {
+      "id": "color/gradient-interpolation",
+      "relations": [
+        { "slug": "color/wcag-contrast", "kind": "pairs-with", "ground": "gradient-interpolation zh.mdx「渐变上如需叠字,先按最亮/最暗两端核对对比度(wcag-contrast 条目),插值空间的选择会移动中段最差点」", "whyZh": "渐变上叠字先对账:插值空间的选择会移动中段最差点,最亮/最暗两端各跑一遍对比度——条目原文明示这条纪律。" },
+        { "slug": "color/color-functions", "kind": "pairs-with", "ground": "gradient-interpolation zh.mdx 样式段用 color-mix(in oklab/oklch/display-p3) 做中点对照;color-functions zh.mdx 空间选型指引「感知均匀→oklab/lab,避免变灰→oklch/lch」(补研 12§11/MDN)", "whyZh": "中点色 color-mix(in oklab…) 与渐变共用同一套插值空间语法:空间选型指引(感知均匀→oklab、避免变灰→oklch)在 color-functions 成表。" }
+      ]
+    },
+    {
+      "id": "color/p3-wide-gamut",
+      "relations": [
+        { "slug": "color/oklch-space", "kind": "pairs-with", "ground": "oklch-space zh.mdx「C 的 sRGB 实测边界 ≈ 0.37(P3 屏略高)……建议手写 P3 覆盖规则」= p3-wide-gamut zh.mdx 三件套守卫 + 降 chroma 二分钳制演示(0.30→0.252)", "whyZh": "同一个 C 上限的两面:oklch 条目讲「C≈0.37 溢出 sRGB,建议手写 P3 覆盖」,本条目给完整三件套守卫与降 chroma 钳制演示。" },
+        { "slug": "color/brand-color-system", "kind": "pairs-with", "ground": "brand-color-system zh.mdx「高 C 在中高 L 段越 sRGB 域,浏览器裁剪导致色相肉眼偏移(实测上限≈0.37)」+ p3-wide-gamut zh.mdx 裁剪可视化「0.30 → 0.252 的钳制过程」(同引调研 06§2)", "whyZh": "同一警示的两处落点:高 C 中高 L 段越 sRGB 域后浏览器直接裁剪、色相肉眼偏移——派生管线的验证行与广色域守卫互为前提。" }
+      ]
+    },
+    {
+      "id": "color/semantic-token-layers",
+      "relations": [
+        { "slug": "color/multi-theme-tokens", "kind": "extends", "ground": "multi-theme-tokens zh.mdx「三层结构只允许单向引用,换肤发生在第 1 层……Primer 用同一架构承载 9 套主题(调研 06§10)」= semantic-token-layers 同一 Primer 实证的管线化扩展", "whyZh": "三层纪律读完,multi-theme-tokens 是它的完整管线版:换肤=重挂一张 primitive 表,主题数与组件数解耦(Primer 9 套主题实证)。" },
+        { "slug": "color/dark-mode-patterns", "kind": "pairs-with", "ground": "semantic-token-layers zh.mdx「主题切换只改一张映射表:data-theme 属性重挂语义变量,9 套主题共用同一份组件 CSS」+ dark-mode-patterns zh.mdx「一套 UI 骨架跑三种策略,骨架不变、只有 token 表在换……GitHub Primer:dark 与 dark-dimmed 两套暗色主题并存」", "whyZh": "「暗色是另一张按角色重挑的表,不是反转」的结构性证明:同一套组件 CSS 换映射表即换主题——GitHub dark/dark-dimmed 两套表是两条目共享的实证。" }
+      ]
+    },
+    {
+      "id": "color/m3-tone-surfaces",
+      "relations": [
+        { "slug": "color/dark-mode-patterns", "kind": "pairs-with", "ground": "m3-tone-surfaces zh.mdx「深色主题不是『换投影』,是换方向:层级靠提亮表达(与 Apple base/elevated 惯例同构,调研 06§14)」= dark-mode-patterns zh.mdx 核心命题(调研 06§13)", "whyZh": "深色层级的方向律(提亮=前进、阴影降权重)在本条目与 dark-mode-patterns 之间同源(调研 06§13/14)——五档表面是它的档位落点。" },
+        { "slug": "color/wcag-contrast", "kind": "requires", "ground": "m3-tone-surfaces zh.mdx「色度调高得到的『彩色表面』上,文字对比度须按 WCAG AA 逐档核对(正文 4.5:1,调研 06§17)」", "whyZh": "彩色表面(chroma 调高)上线前逐档过闸:正文 4.5:1、状态边 3:1 的判定纪律在 wcag-contrast——本条目参数面板直接引用。" }
+      ]
+    },
+    {
+      "id": "color/color-psychology-ui",
+      "relations": [
+        { "slug": "color/wcag-contrast", "kind": "requires", "ground": "color-psychology-ui zh.mdx「硬约束(对比度)与软叙事(情绪)在页面上分区呈现,互不冒充」「文字色选择由对比度决定,不由情绪偏好决定」+ WCAG 公式与阈值引用(调研 06§17)", "whyZh": "情绪叙事不得冒充工程结论:文字色由对比度决定、不由情绪偏好决定——黑/白字比值实时重算的硬约束先在 wcag-contrast 学起。" },
+        { "slug": "styles/neo-brutalism", "kind": "pairs-with", "ground": "color-psychology-ui zh.mdx 真实产品案例「Neo-Brutalism:高饱和『响亮』色块+粗描边作为吸睛策略的生产化案例;HubSpot 同时给出可访问性警示——浅色+微妙阴影对低视力用户是噩梦(调研 11§6)」;styles/neo-brutalism zh.mdx 已核验(实色填充+黑实线描边+响亮标题)", "whyZh": "高饱和「响亮」配色的吸睛策略与可访问性警示(浅色+微妙阴影对低视力用户是噩梦,调研 11§6)——本条目案例引用的风格本体在 neo-brutalism。" }
+      ]
+    }
+  ]
+}

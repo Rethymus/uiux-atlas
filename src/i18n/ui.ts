@@ -60,6 +60,13 @@ export const ui = {
       pagerNav: "同分类条目",
       /** ←/→ 方向键前后条导航的快捷键提示 Chip(条目页分页器内;清单 entry-keyboard-nav) */
       pagerKbd: "方向键切换",
+      /** 「下一步学什么」推荐面板(19 号调研 §4.2:关系词 + 目标条目 + 一句理由,≤3 条) */
+      nextTitle: "下一步学什么",
+      nextHint: "按关系排序:精选 > 路径 > 配方 > 同分类相邻",
+      nextTypePath: "路径",
+      nextTypeRecipe: "配方",
+      nextTypeEntry: "条目",
+      nextAll: "查看知识图谱 →",
       categories: { styles: "风格流派", materials: "材质与光影", motion: "动效与微交互", color: "色彩与主题", type: "排版", layout: "布局与响应式", components: "前端部件", icons: "图标体系", dataviz: "数据可视化", principles: "交互法则" },
       subgroups: { basic: "基础", form: "表单", feedback: "反馈", data: "数据", navigation: "导航", other: "其他", ai: "AI 界面" },
     },
@@ -146,6 +153,35 @@ export const ui = {
       draftBadge: "撰写中",
       homeEntry: "学习路径 →",
     },
+    /** 知识图谱页(/graph/ 与 /en/graph/):站内条目关系网络(19 号调研 §4.3 信息层级) */
+    graph: {
+      navLabel: "知识图谱",
+      title: "知识图谱",
+      intro:
+        "站内条目的关系网络:214 个条目按十分类成簇,配方与路径作为资源外节点挂在簇区之下;连线只画「配方 combines」「路径 steps」与「精选关系」三类高置信子集。静态 SVG 构建期生成——同一份数据永远长同一张图,零 JS、无动画(reduced-motion 天然安全);每个节点可悬停、可点、可 Tab,页尾附按关系类型分组的文本版关系清单。",
+      countLabel: "个条目",
+      edgeCountLabel: "条关系",
+      legendTitle: "图例",
+      legendRecipe: "配方组合",
+      legendPath: "路径步骤",
+      legendCurated: "精选关系",
+      legendRequires: "先修",
+      legendExtends: "延伸",
+      legendPairsWith: "搭配",
+      legendContrasts: "对比",
+      bandLabel: "资源外节点 · 配方与路径",
+      footNote:
+        "布局在构建期一次算定(簇内 ≤8 单环、≤15 双环、>15 网格;依据 out/design-study/19-knowledge-graph.md §3.3),运行时零计算;移动端可横向滚动查看全图。",
+      listTitle: "关系清单",
+      listHint: "按关系类型分组;每行均可点击进入对应页面。",
+      groupRecipe: "配方组合",
+      groupPath: "路径步骤",
+      groupCurated: "精选关系",
+      curLabel: "组合",
+      stepLabel: "第",
+      stepSuffix: "步",
+      homeEntry: "知识图谱 →",
+    },
     /** 404 页(zh 单页;设计语言内,清单 missing-404-page) */
     notFound: {
       title: "页面未找到",
@@ -212,6 +248,13 @@ export const ui = {
       pagerNav: "Entries in this category",
       /** Hint chip for the ←/→ entry keyboard navigation (in the entry pager; checklist entry-keyboard-nav) */
       pagerKbd: "Arrow keys",
+      /** "What's next" recommendation panel (research 19 §4.2: relation word + target entry + one-line reason, ≤3 items) */
+      nextTitle: "What's next",
+      nextHint: "Ordered by relation: curated > path > recipe > same-category neighbor",
+      nextTypePath: "Path",
+      nextTypeRecipe: "Recipe",
+      nextTypeEntry: "Entry",
+      nextAll: "Open the knowledge graph →",
       categories: { styles: "Styles", materials: "Materials", motion: "Motion", color: "Color", type: "Typography", layout: "Layout", components: "Components", icons: "Icons", dataviz: "Data Viz", principles: "Principles" },
       subgroups: { basic: "Basic", form: "Form", feedback: "Feedback", data: "Data", navigation: "Navigation", other: "Other", ai: "AI Interfaces" },
     },
@@ -297,6 +340,35 @@ export const ui = {
       progressLabel: "Done",
       draftBadge: "In writing",
       homeEntry: "Learning paths →",
+    },
+    /** Knowledge graph page (/graph/ and /en/graph/): the entry relation network (research 19 §4.3 hierarchy) */
+    graph: {
+      navLabel: "Graph",
+      title: "Knowledge graph",
+      intro:
+        "The site's entry relation network: 214 entries clustered into the ten categories, with recipes and paths hanging below as resource nodes; edges draw only the high-confidence subset of recipe combines, path steps and curated relations. The static SVG is generated at build time — the same data always yields the same graph, zero JS, no animation (naturally reduced-motion safe); every node is hoverable, clickable and tabbable, and the text relation list grouped by relation type sits at the bottom.",
+      countLabel: "entries",
+      edgeCountLabel: "relations",
+      legendTitle: "Legend",
+      legendRecipe: "Recipe combines",
+      legendPath: "Path steps",
+      legendCurated: "Curated relations",
+      legendRequires: "Requires",
+      legendExtends: "Extends",
+      legendPairsWith: "Pairs with",
+      legendContrasts: "Contrasts",
+      bandLabel: "Resource nodes · recipes & paths",
+      footNote:
+        "The layout is computed once at build time (in-cluster: ≤8 single ring, ≤15 double ring, >15 grid; per out/design-study/19-knowledge-graph.md §3.3) with zero runtime computation; on mobile the whole graph scrolls horizontally.",
+      listTitle: "Relation list",
+      listHint: "Grouped by relation type; every row links to its page.",
+      groupRecipe: "Recipe combines",
+      groupPath: "Path steps",
+      groupCurated: "Curated relations",
+      curLabel: "combines",
+      stepLabel: "step",
+      stepSuffix: "",
+      homeEntry: "Knowledge graph →",
     },
     /** 404 page (zh-only page; kept in the site design language, checklist missing-404-page) */
     notFound: {

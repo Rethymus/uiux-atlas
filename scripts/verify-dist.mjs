@@ -102,7 +102,7 @@ const missing = [];
 const contentFails = [];
 let checked = 0;
 
-function checkPage(rel, mustContain, label) {
+function checkPage(rel, mustContain, label, mustNotContain = []) {
   checked += 1;
   const p = join(dist, rel);
   if (!existsSync(p)) {
@@ -112,6 +112,9 @@ function checkPage(rel, mustContain, label) {
   const html = readFileSync(p, "utf8");
   for (const marker of mustContain) {
     if (!html.includes(marker)) contentFails.push(`${label} [${rel}] missing marker: "${marker}"`);
+  }
+  for (const marker of mustNotContain) {
+    if (html.includes(marker)) contentFails.push(`${label} [${rel}] forbidden marker present: "${marker}"`);
   }
 }
 
@@ -159,6 +162,25 @@ checkPage(
   join("en", "trends", "index.html"),
   ["Design trend tracker", "Rising", "Cooling", "point-in-time snapshots", `href="${BASE_SLASH}en/styles/glassmorphism/"`],
   "en trends",
+);
+
+// 知识图谱页 ×2(/graph/ 与 /en/graph/,不入 EXPECTED —— 条目清单与总数不变):
+// zh 标记 =「知识图谱」,en = "graph"(en 页标题 "Knowledge graph");
+// 另检图谱自身产物标记:SVG 节点层 graph-nodes、逐节点命中圆 graph-node-hit、
+// 条目圆点 gn-entry(214 条目节点,每节点一个)必在;
+// 条目页推荐面板标记 data-next-panel 不适用于此页 —— 断言其缺席
+// (只查图谱自身标记,不套条目页标记清单)。
+checkPage(
+  join("graph", "index.html"),
+  ["知识图谱", "graph-nodes", "graph-node-hit", "gn-entry"],
+  "zh graph",
+  ["data-next-panel"],
+);
+checkPage(
+  join("en", "graph", "index.html"),
+  ["graph", "graph-nodes", "graph-node-hit", "gn-entry"],
+  "en graph",
+  ["data-next-panel"],
 );
 
 // 分类列表页 ×2 ×9(zh 标记见 CATEGORY_ZH_MARKERS,缺省回退分类 id,与既有分类同法;

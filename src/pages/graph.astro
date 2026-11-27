@@ -1,0 +1,316 @@
+---
+import Base from "@/layouts/Base.astro";
+import { listEntryMetas } from "@/lib/metas";
+import { CATEGORIES } from "@/lib/types";
+import type { CategoryId, Locale } from "@/lib/types";
+import {
+  buildGraphData,
+  layoutGraph,
+  assertRelationsValid,
+  RELATION_KIND_LABELS,
+} from "@/data/relations";
+import type { GraphEdge, GraphNode } from "@/data/relations";
+import { t } from "@/i18n/ui";
+import { graphUrl, homeUrl } from "@/lib/urls";
+
+// 「知识图谱」页(zh):站内条目关系网络(19 号调研 §4.3 信息层级 L1–L6)。
+// 静态 SVG 构建期生成 —— 同一注册表永远长同一张图(确定性布局,零依赖、
+// 无动画、reduced-motion 天然安全);节点 = 原生 SVG <a>(可点、可 Tab、
+// <title> 悬停提示);页尾 = 按关系类型分组的文本版关系清单(无 JS 也能用)。
+const locale: Locale = "zh";
+const dict = t(locale);
+const g = dict.graph;
+
+const metas = await listEntryMetas();
+
+/* 构建期守卫(仿 assertPathsValid):精选关系 slug/kind/数量纪律全检;
+   自动推导层(路径 steps / 配方 combines)由各自注册表守卫保证 */
+assertRelationsValid(metas);
+
+const data = await buildGraphData();
+const layout = layoutGraph(data);
+
+const entryCount = layout.nodes.filter((n) => n.kind === "entry").length;
+const edgeCount = layout.edges.length;
+const countOf = (k: GraphEdge["kind"]) => layout.edges.filter((e) => e.kind === k).length;
+
+/* 节点/边展示字段(zh 页恒取中文字段;en 页同构取英文字段) */
+const nodeTitle = (n: GraphNode) => n.titleZh;
+const nodeSub = (n: GraphNode) => n.subZh;
+const nodeHref = (n: GraphNode) => n.hrefZh;
+const nodeById = new Map(layout.nodes.map((n) => [n.id, n]));
+const catName = (id: CategoryId) => CATEGORIES.find((x) => x.id === id)!.zh;
+const catCount = (id: CategoryId) => layout.nodes.filter((n) => n.kind === "entry" && n.cluster === id).length;
+
+/* 页尾关系清单:按关系类型分组(配方组合 / 路径步骤 / 精选四枚举) */
+const recipeEdges = data.edges.filter((e) => e.kind === "recipe");
+const pathEdges = data.edges.filter((e) => e.kind === "path");
+const curatedByKind = new Map<string, GraphEdge[]>();
+for (const e of data.edges) {
+  if (e.kind === "recipe" || e.kind === "path") continue;
+  const list = curatedByKind.get(e.kind) ?? [];
+  list.push(e);
+  curatedByKind.set(e.kind, list);
+}
+const edgeRow = (e: GraphEdge) => {
+  const s = nodeById.get(e.source);
+  const t2 = nodeById.get(e.target);
+  return { source: s, target: t2 };
+};
+
+const ariaLabel = `${g.title}:${entryCount} ${g.countLabel},${edgeCount} ${g.edgeCountLabel}`;
+---
+<Base locale={locale} title={g.title} description={g.intro} altUrl={graphUrl("en")}>
+  <div class="resources-page">
+    {/* 返回可供性:「← 首页」;Base.astro 全站脚本对 [data-back] 接管 */}
+    <p class="page-back">
+      <a class="back-link" href={homeUrl(locale)} data-back>
+        <span class="back-arrow" aria-hidden="true">←</span>
+        {dict.list.backHome}
+      </a>
+    </p>
+    {/* 页头(与资源/趋势/配方/路径页同一骨架 .list-head;无分类语境,
+        ::after 3px 短条取 :root 默认 --cat = --accent) */}
+    <header class="list-head">
+      <h1 class="list-title">{g.title}</h1>
+      <p class="list-count">
+        <span class="list-count-num">{entryCount}</span> {g.countLabel} · <span class="list-count-num">{edgeCount}</span> {g.edgeCountLabel}
+      </p>
+    </header>
+    <p class="res-intro">{g.intro}</p>
+
+    {/* L2 图例条(固定):配方组合实线 / 路径步骤短划 / 精选四枚举线型+箭头
+        (19 号调研 §3.3-4:线型编码不依赖颜色,色盲安全;gv-02:requires =
+        实线+箭头、extends = 8 4 短划+箭头,与 ghost 短划的路径步骤双编码区分;
+        swatch 与图内边同宽同 α,「图例 = 实渲染」) */}
+    <div class="graph-legend" role="list" aria-label={g.legendTitle}>
+      <span class="graph-legend-item" role="listitem">
+        <svg class="graph-legend-swatch" viewBox="0 0 28 8" aria-hidden="true"><line x1="1" y1="4" x2="27" y2="4" class="gl-line gl-recipe" /></svg>
+        {g.legendRecipe} <span class="graph-legend-count">{countOf("recipe")}</span>
+      </span>
+      <span class="graph-legend-item" role="listitem">
+        <svg class="graph-legend-swatch" viewBox="0 0 28 8" aria-hidden="true"><line x1="1" y1="4" x2="27" y2="4" class="gl-line gl-path" /></svg>
+        {g.legendPath} <span class="graph-legend-count">{countOf("path")}</span>
+      </span>
+      {(["requires", "extends", "pairs-with", "contrasts"] as const).map((k) => {
+        const labelKey = {
+          requires: "legendRequires",
+          extends: "legendExtends",
+          "pairs-with": "legendPairsWith",
+          contrasts: "legendContrasts",
+        } as const;
+        return (
+          <span class="graph-legend-item" role="listitem">
+            <svg class="graph-legend-swatch" viewBox="0 0 28 8" aria-hidden="true">
+              {k === "requires" || k === "extends" ? (
+                <>
+                  <line x1="1" y1="4" x2="19" y2="4" class={`gl-line gl-${k}`} />
+                  <path d="M19 1 L25 4 L19 7 Z" class="gl-arrow" />
+                </>
+              ) : (
+                <line x1="1" y1="4" x2="27" y2="4" class={`gl-line gl-${k}`} />
+              )}
+            </svg>
+            {g[labelKey[k]]} <span class="graph-legend-count">{countOf(k)}</span>
+          </span>
+        );
+      })}
+    </div>
+
+    {/* L3 主图:静态 SVG(构建期确定性布局;移动端容器横向滚动)。
+        role = group(gv-05:子树内 228 个原生 <a> 可 Tab,role=img 会把可达
+        后代降为 presentational 单图,焦点落在 AT 不播报的元素上;图形语义由
+        图例条与页尾文本清单继续承担)。文档序 = 绘制顺序:先边层(透明度 0.3,
+        画在节点之下),后簇框/标注,再节点层 */}
+    <div class="graph-scroll">
+      <svg
+        class="graph-svg"
+        viewBox={`0 0 ${layout.width} ${layout.height}`}
+        role="group"
+        aria-label={ariaLabel}
+      >
+        {/* 有向关系箭头 marker(gv-06:requires/extends 为有向边,方向 =
+            source→target,与页尾清单「A → B」同源;marker 以属性内联引用,
+            避免外链 CSS url(#) 相对样式表基址解析的分浏览器差异) */}
+        <defs>
+          <marker id="arrow-requires" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto">
+            <path d="M0 0 L8 4 L0 8 Z" class="graph-arrow" />
+          </marker>
+          <marker id="arrow-extends" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto">
+            <path d="M0 0 L8 4 L0 8 Z" class="graph-arrow" />
+          </marker>
+        </defs>
+        {/* 边层(配方组合 → 路径步骤 → 精选;全部直线、低透明度;requires/extends
+            带 marker-end 箭头) */}
+        <g class="graph-edges" aria-hidden="true">
+          {layout.edges.map((e) => (
+            <line
+              x1={e.x1}
+              y1={e.y1}
+              x2={e.x2}
+              y2={e.y2}
+              class={`graph-edge k-${e.kind}`}
+              marker-end={e.kind === "requires" ? "url(#arrow-requires)" : e.kind === "extends" ? "url(#arrow-extends)" : undefined}
+            />
+          ))}
+        </g>
+        {/* 簇框 + 簇标注(簇 = 站内分类,簇宽 ∝ 条目数,「留白显影层级」) */}
+        <g class="graph-clusters">
+          {layout.clusters.map((c) => (
+            <g>
+              <rect x={c.x} y={c.y} width={c.w} height={c.h} rx="12" class="graph-clust-box" />
+              <text x={c.x + 14} y={c.y + 20} class="graph-clust-label">
+                {catName(c.id)}
+              </text>
+              <text x={c.x + c.w - 14} y={c.y + 20} text-anchor="end" class="graph-clust-count">
+                {catCount(c.id)}
+              </text>
+            </g>
+          ))}
+          <rect
+            x={layout.resourcesBand.x}
+            y={layout.resourcesBand.y}
+            width={layout.resourcesBand.w}
+            height={layout.resourcesBand.h}
+            rx="12"
+            class="graph-band-box"
+          />
+          <text x={layout.resourcesBand.x + 14} y={layout.resourcesBand.y + 20} class="graph-clust-label">
+            {g.bandLabel}
+          </text>
+        </g>
+        {/* 节点层:214 条目圆点(分类语义色)+ 资源外节点(accent);
+            每个节点 = 原生 <a>(可点、可 Tab)+ <title>(悬停提示,WCAG 原生 tooltip);
+            首圆 = 不可见命中圆(gv-04:hr 来自布局——网格 pitch 26 → r12、
+            带行 pitch 118 → r20,不与相邻节点重叠);--node-cat 仅注入条目节点
+            (gv-09:配方/路径 cluster="resources" 无 --cat-resources token,不注入) */}
+        <g class="graph-nodes">
+          {layout.nodes.map((n) => (
+            <a
+              href={nodeHref(n)}
+              class="graph-node"
+              style={n.kind === "entry" ? `--node-cat: var(--cat-${n.cluster});` : undefined}
+            >
+              <circle cx={n.x} cy={n.y} r={n.hr} class="graph-node-hit" aria-hidden="true" />
+              <circle cx={n.x} cy={n.y} r={n.r} class={`gn-${n.kind}`} />
+              <title>{`${nodeTitle(n)} · ${nodeSub(n)}`}</title>
+            </a>
+          ))}
+        </g>
+      </svg>
+    </div>
+    <p class="graph-note">{g.footNote}</p>
+
+    {/* 页尾关系清单:按关系类型分组的文本版邻接表(原生 <details> 渐进披露,
+        无 JS 也可展开;每行均可点 —— 19 号调研 §4.3 L6 + §5 巧思 7「图即链接」;
+        summary 带 acc-chev 展开指示(gv-03,同 MetaAccordion 旋转工艺) */}
+    <h2 class="section-title">{g.listTitle}</h2>
+    <p class="graph-list-hint">{g.listHint}</p>
+
+    <details class="graph-group">
+      <summary>
+        <span class="graph-group-title">{g.groupRecipe}</span>
+        <span class="graph-group-count">{recipeEdges.length}</span>
+        <svg class="acc-chev" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+          <path
+            d="M4 6l4 4 4-4"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.5"
+            stroke-linecap="round"
+            stroke-linejoin="round"></path>
+        </svg>
+      </summary>
+      <ul class="graph-list">
+        {
+          recipeEdges.map((e) => {
+            const { source, target } = edgeRow(e);
+            if (!source || !target) return null;
+            return (
+              <li>
+                <a href={nodeHref(source)}>{nodeTitle(source)}</a>
+                <span class="graph-list-sep" aria-hidden="true">
+                  ×
+                </span>
+                <a href={nodeHref(target)}>{nodeTitle(target)}</a>
+              </li>
+            );
+          })
+        }
+      </ul>
+    </details>
+
+    <details class="graph-group">
+      <summary>
+        <span class="graph-group-title">{g.groupPath}</span>
+        <span class="graph-group-count">{pathEdges.length}</span>
+        <svg class="acc-chev" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+          <path
+            d="M4 6l4 4 4-4"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.5"
+            stroke-linecap="round"
+            stroke-linejoin="round"></path>
+        </svg>
+      </summary>
+      <ul class="graph-list">
+        {
+          pathEdges.map((e) => {
+            const { source, target } = edgeRow(e);
+            if (!source || !target) return null;
+            return (
+              <li>
+                <a href={nodeHref(source)}>{nodeTitle(source)}</a>
+                <span class="graph-list-sep">
+                  {`${g.stepLabel}${e.step ?? ""}${g.stepSuffix}`}
+                </span>
+                <a href={nodeHref(target)}>{nodeTitle(target)}</a>
+              </li>
+            );
+          })
+        }
+      </ul>
+    </details>
+
+    {
+      [...curatedByKind.entries()].map(([kind, list]) => (
+        <details class="graph-group">
+          <summary>
+            <span class="graph-group-title">{RELATION_KIND_LABELS[kind as keyof typeof RELATION_KIND_LABELS][locale]}</span>
+            <span class="graph-group-count">{list.length}</span>
+            <svg class="acc-chev" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+              <path
+                d="M4 6l4 4 4-4"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.5"
+                stroke-linecap="round"
+                stroke-linejoin="round"></path>
+            </svg>
+          </summary>
+          <ul class="graph-list">
+            {list.map((e) => {
+              const { source, target } = edgeRow(e);
+              if (!source || !target) return null;
+              return (
+                <li>
+                  <a href={nodeHref(source)}>{nodeTitle(source)}</a>
+                  <span class="graph-list-sep" aria-hidden="true">
+                    →
+                  </span>
+                  <a href={nodeHref(target)}>{nodeTitle(target)}</a>
+                </li>
+              );
+            })}
+          </ul>
+        </details>
+      ))
+    }
+
+    {/* 页尾互链:回流首页 */}
+    <p class="home-res-link">
+      <a href={homeUrl(locale)}>{dict.list.backHome}</a>
+    </p>
+  </div>
+</Base>

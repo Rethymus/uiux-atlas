@@ -2,7 +2,7 @@ import { getCollection } from "astro:content";
 import { CATEGORIES, type EntrySchema } from "@/lib/types";
 import { RECIPES, isPublished } from "@/data/recipes";
 import { PATHS, isPublishedPath } from "@/data/paths";
-import { entryUrl, pathUrl, pathsUrl, recipeUrl, recipesUrl, withBase } from "@/lib/urls";
+import { entryUrl, graphUrl, pathUrl, pathsUrl, recipeUrl, recipesUrl, withBase } from "@/lib/urls";
 
 /** entryId 形如 "styles/glassmorphism" → 对应条目 .md 端点路径(带部署子路径) */
 const mdUrl = (entryId: string): string => withBase(`${entryId}/index.md`);
@@ -87,6 +87,15 @@ export async function GET() {
       lines.push(`- ${name} — ${p.audience.zh}(撰写中 / in writing)`);
     }
   }
+  lines.push("");
+
+  /* ── 知识图谱章节:站内条目关系网络(/graph/;静态 SVG 构建期生成,
+      数据源 src/data/relations.ts —— 路径归属 × 配方归属 × 精选关系)。 ── */
+  lines.push(`## graph 知识图谱 / Knowledge graph`);
+  lines.push("");
+  lines.push(
+    `- [${"知识图谱 / Knowledge graph"}](${graphUrl("zh")}) — 214 个条目的站内关系网络:十分类簇 + 配方/路径资源外节点,静态 SVG 构建期生成 | en: ${graphUrl("en")}`,
+  );
   lines.push("");
 
   return new Response(lines.join("\n"), {

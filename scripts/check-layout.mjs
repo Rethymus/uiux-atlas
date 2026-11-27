@@ -179,6 +179,28 @@ for (const rel of ["index.html", "en/index.html"]) {
 }
 
 {
+  // gv-01(视觉评审·图谱 r1):资源外节点带整体落在 viewBox 内 ——
+  // 带框 x ≥ 0 且 x + w ≤ viewBox 宽(带内配方/路径行与带标注以 band.x 为
+  // 原点,带框不越界则三者皆不越界)。此前的实况:8 配方 × EXT_PITCH 118 =
+  // 944 > 簇区 828,band.x = −58,带框两侧/首末节点圆/带标注前几字符被裁,
+  // 而布局门禁无 graph-band 不变量,缺陷静默上线 —— 本条堵住该缺口。
+  for (const rel of ["graph/index.html", "en/graph/index.html"]) {
+    const p = join(dist, rel);
+    const html = existsSync(p) ? readFileSync(p, "utf8") : "";
+    const vb = html.match(/class="graph-svg" viewBox="0 0 (\d+) (\d+)"/);
+    const band = html.match(/<rect x="(-?[\d.]+)" y="(-?[\d.]+)" width="([\d.]+)" height="([\d.]+)" rx="12" class="graph-band-box"/);
+    const ok =
+      !!vb && !!band && Number(band[1]) >= 0 && Number(band[1]) + Number(band[3]) <= Number(vb[1]);
+    check(
+      "gv-01",
+      `${rel} graph band x≥0 且 x+w≤viewBox宽`,
+      ok,
+      vb && band ? `viewBox宽=${vb[1]} band.x=${band[1]} band.w=${band[3]}` : "graph svg / band rect 未定位",
+    );
+  }
+}
+
+{
   // demo 内部样式断言:DemoHost(client:load + import.meta.glob 动态 import)在
   // 产物中不 SSR——demo 的 <style> 内容随 Demo.tsx 切成异步 chunk,故对
   // dist/_astro/Demo.*.js(模板字面量逐字保留)断言,而非条目页 HTML。

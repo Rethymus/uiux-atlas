@@ -8,8 +8,9 @@ import { getCollection, render } from "astro:content";
 import { CATEGORIES, SYSTEMS } from "@/lib/types";
 import type { CategoryId, EntrySchema, Locale } from "@/lib/types";
 import { t } from "@/i18n/ui";
-import { categoryUrl, entryUrl, homeUrl, resourcesUrl } from "@/lib/urls";
+import { categoryUrl, entryUrl, graphUrl, homeUrl, resourcesUrl } from "@/lib/urls";
 import { goDeeperLinks } from "@/data/resources";
+import { getRecommendations } from "@/data/relations";
 import { displayName, secondaryName } from "@/lib/displayName";
 import type { EntryMeta } from "@/lib/types";
 
@@ -44,6 +45,16 @@ const { Content } = body ? await render(body) : { Content: null };
 // Demo 组件:DemoHost 岛屿(client:load)按 entryId 动态解析
 // src/content/entries/{category}/{slug}/demo/Demo.tsx 并传入 entryId / schema
 const altUrl = entryUrl(locale === "en" ? "zh" : "en", entryId);
+
+// 「下一步学什么」推荐面板(src/data/relations.ts getRecommendations):
+// 人工精选 > 路径归属 > 配方归属 > 同分类相邻,去重后 ≤3 条(19 号调研 §4.2;
+// 纯构建期数据,无岛屿)。类型 Chip 文案随 locale 取 i18n entry.nextType*。
+const nextRecs = await getRecommendations(entryId, locale);
+const nextTypeLabel: Record<(typeof nextRecs)[number]["type"], string> = {
+  path: dict.entry.nextTypePath,
+  recipe: dict.entry.nextTypeRecipe,
+  entry: dict.entry.nextTypeEntry,
+};
 ---
 
 <Base
@@ -209,6 +220,37 @@ const altUrl = entryUrl(locale === "en" ? "zh" : "en", entryId);
           </p>
           <span class="sr-only" role="status" data-entry-nav-status />
         </nav>
+      )
+    }
+
+    {/* ── 「下一步学什么」推荐面板(19 号调研 §4.2:关系词 + 目标条目 + 一句理由,
+         条数 ≤3):数据 = src/data/relations.ts getRecommendations(人工精选 >
+         路径归属 > 配方归属 > 同分类相邻,纯构建期数据,无岛屿)。
+         位置 = 同分类分页器之后、「继续深入」卡之前;data-next-panel 为产物
+         门禁标记(全站条目页静态产出该面板)。容器工艺同 .go-deeper
+         (surface+border+radius-l,卡不可点击 → 无 hover 态,spec §3)。 ── */}
+    {
+      nextRecs.length > 0 && (
+        <aside class="next-panel" data-next-panel>
+          <h2 class="next-panel-title">{dict.entry.nextTitle}</h2>
+          <p class="next-panel-hint">{dict.entry.nextHint}</p>
+          <ol class="next-panel-list">
+            {nextRecs.map((rec) => (
+              <li class="next-panel-item">
+                <span class="chip next-panel-chip" data-next-type={rec.type}>
+                  {nextTypeLabel[rec.type]}
+                </span>
+                <a class="next-panel-link" href={rec.href}>
+                  {locale === "en" ? rec.titleEn : rec.titleZh}
+                </a>
+                <p class="next-panel-reason">{locale === "en" ? rec.reasonEn : rec.reasonZh}</p>
+              </li>
+            ))}
+          </ol>
+          <a class="go-deeper-more" href={graphUrl(locale)}>
+            {dict.entry.nextAll}
+          </a>
+        </aside>
       )
     }
 

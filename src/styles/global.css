@@ -4489,6 +4489,351 @@ a.path-card-link:hover {
 }
 
 /* ────────────────────────────────────────────────────────────
+   8e. 条目「下一步学什么」推荐面板 + 知识图谱页
+       (/graph/ 与 /en/graph/;19 号调研 out/design-study/19-knowledge-graph.md
+       §4.2 推荐面板 + §4.3 图谱信息层级)。全部走语义 token;
+       面板容器工艺同 .go-deeper(surface+border+radius-l,卡不可点击 →
+       无 hover 态,spec §3);图谱为静态 SVG,零 JS、无动画(RM 天然安全)。
+   ──────────────────────────────────────────────────────────── */
+
+/* 条目页推荐面板:分页器之后、「继续深入」卡之前 */
+.next-panel {
+  margin-top: var(--space-8);
+  padding: var(--space-4) var(--space-5);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-l);
+  max-width: 720px;
+}
+.next-panel-title {
+  margin: 0;
+  font-size: var(--step-1);
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--text);
+}
+.next-panel-hint {
+  margin: var(--space-1) 0 0;
+  font-size: var(--step--1);
+  color: var(--text-faint);
+}
+.next-panel-list {
+  list-style: none;
+  margin: var(--space-3) 0 0;
+  padding: 0;
+}
+.next-panel-item {
+  position: relative;
+  padding: var(--space-2) 0;
+}
+.next-panel-item + .next-panel-item {
+  border-top: 1px solid var(--border);
+}
+/* 逐条行:类型 Chip + 标题链接(同排),理由句下一行(信息 scent,19 号调研 §4.2) */
+.next-panel-chip {
+  flex: none;
+  color: var(--text-dim);
+}
+.next-panel-link {
+  position: relative;
+  display: inline-block;
+  margin-left: var(--space-2);
+  color: var(--text-dim);
+  font-size: var(--step-0);
+  font-weight: 500;
+  transition: color var(--dur-1) var(--ease-standard);
+}
+/* gv-04:触控热区 ≥44px 高(spec §7,同 .acc-sources a::after 处方)——
+   step-0 16px × 继承 lh1.65 ≈ 26.4px 线盒,±9px 垂直扩边 → ≈44.4px;
+   上扩边落在 .next-panel-item 的 8px padding 内,下扩边越过 4px 行距压到
+   理由句顶部 ≈5px(同一条推荐项的说明文字,误触语义同向,可接受) */
+.next-panel-link::after {
+  content: "";
+  position: absolute;
+  inset: -9px -4px;
+}
+.next-panel-link:hover {
+  color: var(--text);
+  text-decoration: underline;
+}
+.next-panel-reason {
+  margin: var(--space-1) 0 0;
+  font-size: var(--step--1);
+  line-height: 1.45;
+  color: var(--text-dim);
+}
+/* 面板尾部「查看知识图谱 →」复用 .go-deeper-more 工艺(含触控热区扩边) */
+
+/* 知识图谱页:图例条(mono 计数,spec §6-15 标签计数工艺) */
+.graph-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--space-8);
+  row-gap: var(--space-2);
+  margin: 0 0 var(--space-6);
+}
+.graph-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--step--1);
+  color: var(--text-dim);
+}
+.graph-legend-count {
+  font-family: var(--font-mono);
+  font-size: var(--step--1);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-faint);
+}
+.graph-legend-swatch {
+  width: 28px;
+  height: 8px;
+  flex: none;
+}
+/* gv-02:swatch 与图内边同工艺(1px、α 0.3)——「图例 = 实渲染」,不再
+   2px 全透明度失真;语义由旁侧全透明度文字标签承担 */
+.gl-line {
+  stroke-width: 1;
+  fill: none;
+  stroke-opacity: 0.3;
+}
+/* 线型编码不依赖颜色(色盲安全,19 号调研 §3.3-4):配方组合实线 accent、
+   路径步骤短划 ghost、精选四枚举 = 实+箭头 / 短划+箭头 / 点 / 点划
+   (gv-02:requires 与 recipe 不再同为无箭头实线;extends 与 ghost 短划的
+   path 改用 8 4 疏短划 + 箭头,形状/颜色双编码区分) */
+.gl-recipe {
+  stroke: var(--accent);
+}
+.gl-path {
+  stroke: var(--text-ghost);
+  stroke-dasharray: 5 4;
+}
+.gl-requires {
+  stroke: var(--accent);
+}
+.gl-extends {
+  stroke: var(--accent);
+  stroke-dasharray: 8 4;
+}
+.gl-pairs-with {
+  stroke: var(--accent);
+  stroke-dasharray: 1 3;
+  stroke-linecap: round;
+}
+.gl-contrasts {
+  stroke: var(--accent);
+  stroke-dasharray: 6 3 1 3;
+}
+/* 有向边箭头字形(gv-02/gv-06:图内 marker 与图例 swatch 同值);
+   α 0.55 —— 线条受「边层 ≤0.3」帽约束,箭头是纯字形方向线索,取可辨档 */
+.gl-arrow,
+.graph-arrow {
+  fill: var(--accent);
+  fill-opacity: 0.55;
+}
+
+/* 主图容器:静态 SVG;移动端横向滚动查看全图(滚动发生在容器内,
+   不产生页面级横向滚动,360px 红线的容器级豁免) */
+.graph-scroll {
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-l);
+  background: var(--bg-elev);
+}
+.graph-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  /* gv-07:封顶缩放 —— 无上限时 1232px 版心把 976 宽 viewBox 拉到 1.26×,
+     整图高超出 1.5 屏预算;960 上限把全视口缩放收敛到 0.78–0.98×(高 ≤688px);
+     min-width 760 的移动横滚容器语义保留 */
+  max-width: 960px;
+  margin-inline: auto;
+  min-width: 760px;
+}
+.graph-clust-box {
+  fill: var(--surface);
+  stroke: var(--border);
+}
+.graph-band-box {
+  fill: transparent;
+  stroke: var(--border);
+  stroke-dasharray: 4 4;
+}
+.graph-clust-label {
+  fill: var(--text-dim);
+  font-size: 13px;
+  font-weight: 600;
+}
+.graph-clust-count {
+  fill: var(--text-faint);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  /* gv-10:11px 低于 spec §8「--text-faint 仅用于 ≥12px」下限,提到与图例计数
+     同档 --step--1(12–13px),同屏两档计数尺寸统一 */
+  font-size: var(--step--1);
+}
+/* 边层(画在节点之下;透明度统一 0.3,19 号调研 §3.3-4「≤0.3」帽——
+   gv-02:原先 0.28/0.3/0.4 三档与图例失真,统一后「图例 = 实渲染」) */
+.graph-edge {
+  stroke: var(--text-ghost);
+  stroke-opacity: 0.3;
+  stroke-width: 1;
+  fill: none;
+}
+.graph-edge.k-recipe {
+  stroke: var(--accent);
+}
+.graph-edge.k-path {
+  stroke-dasharray: 5 4;
+}
+.graph-edge.k-requires {
+  stroke: var(--accent);
+  /* marker-end 由页面以属性内联引用 url(#arrow-requires)(gv-06):
+     外链 CSS 的 url(#) 相对样式表基址解析存在分浏览器差异,不走 CSS */
+}
+.graph-edge.k-extends {
+  stroke: var(--accent);
+  /* gv-02:与 ghost 短划(5 4)的路径步骤按形状区分,疏短划 + 箭头 */
+  stroke-dasharray: 8 4;
+}
+.graph-edge.k-pairs-with {
+  stroke: var(--accent);
+  stroke-dasharray: 1 3;
+  stroke-linecap: round;
+}
+.graph-edge.k-contrasts {
+  stroke: var(--accent);
+  stroke-dasharray: 6 3 1 3;
+}
+/* 节点层:条目 = 分类语义色(--node-cat 仅条目节点内联注入,分类语义处,
+   spec §2.1 用法纪律③;gv-09:资源外节点 cluster="resources" 无对应 token,
+   不注入,fill 直用 accent);hover/focus 描边提亮(SVG 原生 <a> 可 Tab);
+   命中圆不可见、不吃 hover 描边(gv-04) */
+.graph-node {
+  cursor: pointer;
+}
+.graph-node circle {
+  transition: stroke var(--dur-1) var(--ease-standard);
+}
+.graph-node .graph-node-hit {
+  fill: transparent;
+  stroke: none;
+  pointer-events: all;
+}
+.graph-node .gn-entry {
+  fill: var(--node-cat);
+}
+.graph-node .gn-recipe,
+.graph-node .gn-path {
+  fill: var(--accent);
+}
+.graph-node:hover circle:not(.graph-node-hit),
+.graph-node:focus-visible circle:not(.graph-node-hit) {
+  stroke: var(--text);
+  stroke-width: 2;
+}
+/* 布局脚注与清单提示(faint 档同 .go-deeper-hint) */
+.graph-note {
+  margin: var(--space-3) 0 0;
+  font-size: var(--step--1);
+  line-height: 1.45;
+  color: var(--text-faint);
+  max-width: 72ch;
+}
+.graph-list-hint {
+  margin: 0 0 var(--space-4);
+  font-size: var(--step--1);
+  color: var(--text-faint);
+}
+/* 关系清单分组:原生 <details>(渐进披露,无 JS 可展开;工艺同 MetaAccordion 族) */
+.graph-group {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-l);
+  background: var(--surface);
+  max-width: 720px;
+}
+.graph-group + .graph-group {
+  margin-top: var(--space-3);
+}
+.graph-group summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  padding: 0 var(--space-4);
+  cursor: pointer;
+  color: var(--text);
+  font-size: var(--step-0);
+  font-weight: 500;
+  list-style: none;
+  border-radius: var(--radius-l);
+  transition: background var(--dur-1) var(--ease-standard);
+}
+.graph-group summary::-webkit-details-marker {
+  display: none;
+}
+.graph-group summary:hover {
+  background: var(--fill-1);
+}
+/* gv-03:展开状态指示 —— 复用 MetaAccordion 的 .acc-chev(全局类自带
+   color/--text-faint 与 transform --dur-2 过渡),尾部对齐(标题占满、
+   计数与 chevron 贴右);旋转规则抄 .acc[open] 处方 */
+.graph-group-title {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+}
+.graph-group[open] > summary .acc-chev {
+  transform: rotate(180deg);
+}
+.graph-group-count {
+  font-family: var(--font-mono);
+  font-size: var(--step--1);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-faint);
+}
+.graph-list {
+  list-style: none;
+  margin: 0;
+  padding: var(--space-2) var(--space-4) var(--space-3);
+}
+.graph-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2);
+  /* gv-04:行内距提到 --space-3(12px),行盒 ≈44px,链接 ::after 热区(±13px)
+     至多越出本行 1px 落在相邻行 padding 内,不侵占相邻文本(spec §7 触控门禁) */
+  padding: var(--space-3) 0;
+  font-size: var(--step--1);
+  color: var(--text-dim);
+}
+.graph-list a {
+  position: relative;
+  color: var(--text-dim);
+  transition: color var(--dur-1) var(--ease-standard);
+}
+/* gv-04:触控热区扩至 ≥44px 高(spec §7,同 .acc-sources a::after 处方;
+   step--1 12–13px × 继承 lh1.65 = 19.8–21.5px 线盒,±13px 垂直扩边 →
+   45.8–47.5px,越出本行 padding 的 ≤1px 落在相邻行 padding 内,不侵占文本) */
+.graph-list a::after {
+  content: "";
+  position: absolute;
+  inset: -13px -4px;
+}
+.graph-list a:hover {
+  color: var(--text);
+  text-decoration: underline;
+}
+.graph-list-sep {
+  color: var(--text-faint);
+  font-family: var(--font-mono);
+  font-size: var(--step--1);
+}
+
+/* ────────────────────────────────────────────────────────────
    8c. 导航与返回类(核对清单:entry-back-affordance / breadcrumb-prominence /
        entry-prev-next-pager / trend·resource 返回钮 / missing-404-page)。
        全部走语义 token;「← {分类名}」返回链接只在分类语义处用 --cat

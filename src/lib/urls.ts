@@ -46,6 +46,9 @@ export const pathsUrl = (locale: Locale): string => withBase(locale === "en" ? "
 export const pathUrl = (locale: Locale, pathId: string): string =>
   withBase(locale === "en" ? `en/paths/${pathId}/` : `paths/${pathId}/`);
 
+/** 「知识图谱」页(站内条目关系网络;/graph/ 与 /en/graph/;页脚与首页入口) */
+export const graphUrl = (locale: Locale): string => withBase(locale === "en" ? "en/graph/" : "graph/");
+
 /**
  * 资源卡 mono URL 行的展示缩短(dd-14:词中间硬截「human-inter…」破碎;
  * 卡片标题本身即链接、URL 行只是元数据)——保 host + 首段路径,在目录边界截断

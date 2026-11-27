@@ -3,7 +3,7 @@ import { getCollection } from "astro:content";
 import { CATEGORIES } from "@/lib/types";
 import { RECIPES, isPublished } from "@/data/recipes";
 import { PATHS, isPublishedPath } from "@/data/paths";
-import { categoryUrl, entryUrl, homeUrl, pathUrl, pathsUrl, recipeUrl, recipesUrl, resourcesUrl, trendsUrl } from "@/lib/urls";
+import { categoryUrl, entryUrl, graphUrl, homeUrl, pathUrl, pathsUrl, recipeUrl, recipesUrl, resourcesUrl, trendsUrl } from "@/lib/urls";
 
 /**
  * sitemap.xml(静态端点;清单 sitemap-robots-site-missing 的零依赖等价实现,
@@ -27,6 +27,7 @@ export const GET: APIRoute = async ({ site }) => {
     { zh: trendsUrl("zh"), en: trendsUrl("en") },
     { zh: recipesUrl("zh"), en: recipesUrl("en") },
     { zh: pathsUrl("zh"), en: pathsUrl("en") },
+    { zh: graphUrl("zh"), en: graphUrl("en") },
     ...CATEGORIES.map((c) => ({ zh: categoryUrl("zh", c.id), en: categoryUrl("en", c.id) })),
     ...entries.map((e) => ({ zh: entryUrl("zh", e.id), en: entryUrl("en", e.id) })),
     ...RECIPES.filter(isPublished).map((r) => ({

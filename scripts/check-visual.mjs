@@ -1,11 +1,11 @@
 // dist/ 视觉回归门禁(依赖仅 devDependencies:puppeteer-core + pngjs;浏览器用系统已装
 // Microsoft Edge 的 headless 模式,不下载任何浏览器二进制)。
-// 对六张样页做确定性截图,与 docs/visual-baseline/ 基线逐像素对比:
+// 对十张样页(6 → 10 扩容)做确定性截图,与 docs/visual-baseline/ 基线逐像素对比:
 //   · 变化像素占比 ≤ 0.1% 通过(--threshold <百分比> 可覆盖,如 --threshold 0.05);
 //   · Edge 探测/启动失败:默认 exit 1 并给出安装指引;ATLAS_ALLOW_NO_BROWSER=1 时
 //     打印 SKIP 并 exit 0(即浏览器不可用的环境可放行其余门禁,视觉门禁自身跳过);
-//   · --update 重建基线(覆盖 docs/visual-baseline/ 六张 PNG);
-//   · --out <目录> 额外把本次六张截图落盘(确定性证明 / 排查用)。
+//   · --update 重建基线(覆盖 docs/visual-baseline/ 十张 PNG);
+//   · --out <目录> 额外把本次十张截图落盘(确定性证明 / 排查用)。
 //
 // 用法:
 //   node scripts/check-visual.mjs                    # 对比基线(基线缺失按 FAIL 处理)
@@ -81,8 +81,9 @@ const CONFIG_BASE =
   (readFileSync(join(root, "astro.config.mjs"), "utf8").match(/\bbase:\s*["']([^"']+)["']/) ?? [])[1] ?? "/";
 const BASE = CONFIG_BASE.endsWith("/") ? CONFIG_BASE : `${CONFIG_BASE}/`;
 
-// ── 六张样页(ask 指定):首页 dark / 首页 light / styles/glassmorphism dark /
-//    motion 分类 dark / resources dark / trends dark;全部 zh(默认语言,无 /en 前缀)──
+// ── 十张样页(6 → 10 扩容):原六张 + recipes/glass-card-pro dark /
+//    paths/path-zero-to-glass dark / components 分类 dark / en 首页 light;
+//    前 6 张全部 zh(默认语言,无 /en 前缀),第 10 张为 en 首页 light ──
 const PAGES = [
   { name: "home-dark", rel: "index.html", theme: "dark", label: "首页 dark" },
   { name: "home-light", rel: "index.html", theme: "light", label: "首页 light" },
@@ -90,6 +91,10 @@ const PAGES = [
   { name: "motion-dark", rel: "motion/index.html", theme: "dark", label: "motion 分类 dark" },
   { name: "resources-dark", rel: "resources/index.html", theme: "dark", label: "resources dark" },
   { name: "trends-dark", rel: "trends/index.html", theme: "dark", label: "trends dark" },
+  { name: "recipes-glass-card-pro-dark", rel: "recipes/glass-card-pro/index.html", theme: "dark", label: "recipes/glass-card-pro dark" },
+  { name: "paths-path-zero-to-glass-dark", rel: "paths/path-zero-to-glass/index.html", theme: "dark", label: "paths/path-zero-to-glass dark" },
+  { name: "components-dark", rel: "components/index.html", theme: "dark", label: "components 分类 dark" },
+  { name: "en-home-light", rel: "en/index.html", theme: "light", label: "en 首页 light" },
 ];
 
 const VIEWPORT = { width: 1440, height: 900, deviceScaleFactor: 1 };
@@ -471,5 +476,5 @@ if (failures > 0) {
   console.error(`check-visual:FAIL — ${failures}/${captured.length} 页未过基线(排查产物:out/visual-fail/)`);
   process.exit(1);
 }
-console.log("check-visual:PASS — 六页全部通过视觉基线对比");
+console.log(`check-visual:PASS — ${captured.length} 页全部通过视觉基线对比`);
 process.exit(0);
