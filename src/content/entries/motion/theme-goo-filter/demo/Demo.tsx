@@ -151,12 +151,12 @@ export default function Demo({ entryId, schema }: DemoProps) {
         </div>
         <div className="gf-liquid-wrap">
           <div className="gf-track" aria-hidden="true">
-            <div className="gf-liquid" style={{ filter: `url(#${filterId})` }}>
+            <div className="gf-liquid" data-side={side} style={{ filter: `url(#${filterId})` }}>
               <span className="gf-anchor gf-anchor-left" />
               <span className="gf-anchor gf-anchor-right" />
               <span className="gf-sat gf-sat-a" />
               <span className="gf-sat gf-sat-b" />
-              <span className="gf-knob" data-side={side} />
+              <span className="gf-knob" />
             </div>
           </div>
         </div>
@@ -192,6 +192,11 @@ const css = `
 .gf-stage[data-fx-theme="light"] { background: var(--gf-bg-light); color: var(--gf-fg-light); }
 .gf-stage[data-fx-theme="dark"] { --gf-liquid: var(--gf-liquid-dark); --gf-line: var(--gf-line-dark); --gf-panel: var(--gf-panel-dark); }
 .gf-stage[data-fx-theme="light"] { --gf-liquid: var(--gf-liquid-light); --gf-line: var(--gf-line-light); --gf-panel: var(--gf-panel-light); }
+.gf-page {
+  position: relative; z-index: 1;
+  display: flex; flex-direction: column; gap: 7px; align-items: center;
+  pointer-events: none;
+}
 .gf-title { margin: 0; font-size: 16px; font-weight: 650; letter-spacing: 0.02em; }
 .gf-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; font-size: 12px; font-variant-numeric: tabular-nums; }
 .gf-chip { padding: 1px 10px; border-radius: 999px; border: 1px solid var(--gf-line); background: var(--gf-panel); }
@@ -209,20 +214,21 @@ const css = `
 .gf-anchor { width: 52px; height: 52px; top: 31px; }
 .gf-anchor-left { left: 31px; }
 .gf-anchor-right { left: 200px; }
-/* 滑块:translate 过渡(§6.4 逐字曲线);data-side 由 demo 状态驱动;行程 169px 到位恰与右锚球重合 */
+/* 滑块:translate 过渡(§6.4 逐字曲线);data-side 挂在 .gf-liquid 容器上统一驱动;
+   行程 169px 到位恰与右锚球重合 */
 .gf-knob { width: 52px; height: 52px; left: 31px; top: 31px;
   transition-property: translate; transition-duration: var(--gf-dur, 300ms);
   transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1); }
-.gf-knob[data-side="right"] { translate: 169px 0; }
+.gf-liquid[data-side="right"] .gf-knob { translate: 169px 0; }
 /* 跟随液滴:延迟过渡制造「拖尾膜颈」,到位后与锚球贴合(间隙 ≤ 融合阈值 ≈ 1σ) */
 .gf-sat-a { width: 20px; height: 20px; left: 58px; top: 47px;
   transition-property: translate; transition-duration: var(--gf-dur, 300ms); transition-delay: 55ms;
   transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1); }
-.gf-sat-a[data-side="right"] { translate: 118px 0; }
+.gf-liquid[data-side="right"] .gf-sat-a { translate: 118px 0; }
 .gf-sat-b { width: 12px; height: 12px; left: 88px; top: 51px;
   transition-property: translate; transition-duration: var(--gf-dur, 300ms); transition-delay: 110ms;
   transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1); }
-.gf-sat-b[data-side="right"] { translate: 106px 0; }
+.gf-liquid[data-side="right"] .gf-sat-b { translate: 106px 0; }
 .gf-stage[data-reduced="true"] .gf-knob,
 .gf-stage[data-reduced="true"] .gf-sat-a,
 .gf-stage[data-reduced="true"] .gf-sat-b { transition-duration: 0s; transition-delay: 0s; }

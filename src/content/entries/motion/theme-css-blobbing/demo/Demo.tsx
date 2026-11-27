@@ -136,7 +136,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
   return (
     <DemoStage entryId={entryId} schema={schema}>
       <div
-        className="cb-stage"
+        className="cblob-stage"
         data-fx-stage=""
         data-fx-theme={theme}
         data-fx-duration={reduced ? "0" : String(Math.max(0, Math.round(params.duration)))}
@@ -144,29 +144,29 @@ export default function Demo({ entryId, schema }: DemoProps) {
         style={{ "--cb-dur": `${params.duration}ms` } as React.CSSProperties}
       >
         {/* 液体层 = 唯一被 contrast() 的层:显式实底(原方要点①),层内只有高对比圆点(要点②) */}
-        <div className="cb-liquid" aria-hidden="true">
+        <div className="cblob-liquid" aria-hidden="true">
           {pose.map(([dx, dy], i) => (
             <span
               key={i}
-              className="cb-dot"
+              className="cblob-dot"
               style={{ transform: `translate(${dx}px, ${dy}px)` }}
             />
           ))}
         </div>
-        <div className="cb-page">
-          <p className="cb-title">纯 CSS 形状融合 CSS Blobbing</p>
-          <div className="cb-chips" aria-hidden="true">
-            <span className="cb-chip">contrast {String(store.get("contrast"))}</span>
-            <span className="cb-chip">blur {String(store.get("blur"))}</span>
-            <span className="cb-chip">blobs {count}</span>
-            <span className="cb-chip">{reduced ? "duration 0 (reduce)" : `${params.duration}ms`}</span>
-            <span className="cb-chip">{merged ? "聚拢中 congealing" : "分散 scattered"}</span>
+        <div className="cblob-page">
+          <p className="cblob-title">纯 CSS 形状融合 CSS Blobbing</p>
+          <div className="cblob-chips" aria-hidden="true">
+            <span className="cblob-chip">contrast {String(store.get("contrast"))}</span>
+            <span className="cblob-chip">blur {String(store.get("blur"))}</span>
+            <span className="cblob-chip">blobs {count}</span>
+            <span className="cblob-chip">{reduced ? "duration 0 (reduce)" : `${params.duration}ms`}</span>
+            <span className="cblob-chip">{merged ? "聚拢中 congealing" : "分散 scattered"}</span>
           </div>
-          <p className="cb-note">
+          <p className="cblob-note">
             点击后圆点聚拢:模糊区互相抬升对比即粘连成一滴 / On click the dots congeal — their halos raise each other's contrast into one drop. Text stays outside the filtered layer; cost climbs with blob count.
           </p>
         </div>
-        <button type="button" className="cb-toggle" data-fx-toggle onClick={onToggle}>
+        <button type="button" className="cblob-toggle" data-fx-toggle onClick={onToggle}>
           切换主题 Toggle
         </button>
         <style>{css}</style>
@@ -177,7 +177,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
 
 const css = `
 /* 舞台主题令牌只作用于本舞台(不动站点主题);data-fx-theme 切换令牌组 */
-.cb-stage {
+.cblob-stage {
   position: absolute; inset: 0; overflow: hidden;
   --cb-bg-dark: #12161f;
   --cb-bg-light: #eef1f6;
@@ -193,17 +193,17 @@ const css = `
   background: var(--cb-bg-dark);
   color: var(--cb-fg-dark);
 }
-.cb-stage[data-fx-theme="light"] { background: var(--cb-bg-light); color: var(--cb-fg-light); }
-.cb-stage[data-fx-theme="dark"] { --cb-ink: var(--cb-ink-dark); --cb-line: var(--cb-line-dark); --cb-panel: var(--cb-panel-dark); --cb-bg: var(--cb-bg-dark); }
-.cb-stage[data-fx-theme="light"] { --cb-ink: var(--cb-ink-light); --cb-line: var(--cb-line-light); --cb-panel: var(--cb-panel-light); --cb-bg: var(--cb-bg-light); }
+.cblob-stage[data-fx-theme="light"] { background: var(--cb-bg-light); color: var(--cb-fg-light); }
+.cblob-stage[data-fx-theme="dark"] { --cb-ink: var(--cb-ink-dark); --cb-line: var(--cb-line-dark); --cb-panel: var(--cb-panel-dark); --cb-bg: var(--cb-bg-dark); }
+.cblob-stage[data-fx-theme="light"] { --cb-ink: var(--cb-ink-light); --cb-line: var(--cb-line-light); --cb-panel: var(--cb-panel-light); --cb-bg: var(--cb-bg-light); }
 /* 液体层:contrast 来自 --cb-contrast(cssVar 型参数,DemoStage 注入);
    显式实底 = 层背景必须与本主题舞台底一致(原方要点①),否则 contrast 无从生效 */
-.cb-liquid {
+.cblob-liquid {
   position: absolute; inset: 0; z-index: 0;
   background: var(--cb-bg);
   filter: contrast(var(--cb-contrast, 20));
 }
-.cb-dot {
+.cblob-dot {
   position: absolute; left: 50%; top: 50%; width: 64px; height: 64px;
   margin: -32px 0 0 -32px; border-radius: 50%;
   background: var(--cb-ink);
@@ -212,22 +212,22 @@ const css = `
   transition-timing-function: cubic-bezier(0.3, 0, 0.2, 1);
   will-change: transform;
 }
-.cb-stage[data-reduced="true"] .cb-dot { transition-duration: 0s; }
+.cblob-stage[data-reduced="true"] .cblob-dot { transition-duration: 0s; }
 /* 文字与控件全部在滤镜层之外(contrast 会撕碎中间调内容) */
-.cb-page {
+.cblob-page {
   position: absolute; left: 16px; right: 64px; top: calc(var(--plate-h, 40px) + 10px); z-index: 1;
   display: flex; flex-direction: column; gap: 8px; align-items: flex-start;
   pointer-events: none;
 }
-.cb-title { margin: 0; font-size: 16px; font-weight: 650; letter-spacing: 0.02em; }
-.cb-chips { display: flex; flex-wrap: wrap; gap: 6px; font-size: 12px; font-variant-numeric: tabular-nums; }
-.cb-chip { padding: 1px 10px; border-radius: 999px; border: 1px solid var(--cb-line); background: var(--cb-panel); }
-.cb-note { max-width: 560px; margin: 0; font-size: 12px; line-height: 1.6; opacity: 0.75; text-align: left; }
-.cb-toggle {
+.cblob-title { margin: 0; font-size: 16px; font-weight: 650; letter-spacing: 0.02em; }
+.cblob-chips { display: flex; flex-wrap: wrap; gap: 6px; font-size: 12px; font-variant-numeric: tabular-nums; }
+.cblob-chip { padding: 1px 10px; border-radius: 999px; border: 1px solid var(--cb-line); background: var(--cb-panel); }
+.cblob-note { max-width: 560px; margin: 0; font-size: 12px; line-height: 1.6; opacity: 0.75; text-align: left; }
+.cblob-toggle {
   position: absolute; top: 12px; right: 12px; z-index: 3;
   border: 1px solid var(--cb-line); border-radius: 999px;
   padding: 6px 14px; font-size: 12px; cursor: pointer;
   background: var(--cb-panel); color: inherit;
 }
-.cb-toggle:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.cblob-toggle:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 `;
