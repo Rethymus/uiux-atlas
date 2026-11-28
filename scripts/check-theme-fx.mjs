@@ -9,11 +9,18 @@
 //     ② 指针移到 [data-fx-toggle] 上并等站点聚光 settle(Base.astro §6-1 光标聚光
 //        τ≈0.1s,~0.6s 收敛即停帧;之后指针不再移动,所有帧共享同一聚光状态,
 //        帧间差异即纯 demo 效果,不被聚光渐变污染);
-//     ③ 起始帧 → 点击 toggle → 按 data-fx-duration(D)在约 35% 与 70% 处各截一帧
-//        (截图发起时刻 = D×p − 实测截图延迟的一半,使「画面状态」落在目标百分比
-//        附近;每帧记录发起/完成偏移,便于复核)→ D + END_SETTLE_MS 后截结束帧;
+//     ③ 起始帧 → 点击 toggle → 按 data-fx-duration(D)在约 35% 与 70% 处各取一帧
+//        → D + END_SETTLE_MS 后截结束帧。中段帧用 Page.startScreencast 采样 +
+//        「像素编码内容时钟」:伤害点的灰阶逐 tick(65ms)编码 tick 序号、同一
+//        commit 里点与 demo 像素同帧产出,解码每帧左上角灰阶即得该帧「内容的真实
+//        时刻」(screencast 的 metadata.ts 是帧产出时刻,内容比 ts 滞后 100-200ms,
+//        按 ts 采样会系统性偏早;截图路径两次串行又塞不进 D=300ms 的窗口——
+//        首跑即 toggle-morph A4 伪失败。详见 startTickClock / pickByContent);
 //     ④ 断言(A1–A5):两个中间帧与起始帧、结束帧都不同(效果确实在画),
 //        结束帧与起始帧不同(主题确实翻了)。
+//   (所有帧 clip 到 [data-fx-stage] 的视口矩形:一是比较口径只认效果所在区域,
+//    二是把截图延迟压到 ~1/3——全视口软光栅实测 150–250ms,会让 D=300ms 条目的
+//    「70% 帧」采样越过动画终点;证据帧即该矩形舞台帧。)
 //   相位 B(prefers-reduced-motion: reduce,新开页面从同一初始状态出发):
 //     ⑤ 点击 toggle → 约 80ms 后截一帧 → 再等 RM_SETTLE_MS 截本相位落定结束帧;
 //     ⑥ 断言(B1):80ms 帧与结束帧逐像素相等(瞬时完成)。
@@ -21,10 +28,11 @@
 //     动画状态(turbulence 沸腾 seed 已步进、water-fill 环境波相位),跨相位逐像素
 //     不可比;同相位比较才直接证明「点击后 80ms 已是终态」。跨相位终态差异只作
 //     INFO 诊断输出,不作门禁。
-//   任一断言不满足 → exit 1;证据帧(整视口 PNG)落 out/theme-fx-proof/。
+//   任一断言不满足 → exit 1;证据帧(舞台矩形 PNG,含 screencast 全视口帧)落
+//   out/theme-fx-proof/。
 //
 // 像素比较口径:所有断言在 [data-fx-stage] 的视口矩形内做(效果住在这里;全视口
-// 口径会被页面级环境噪声「白送」差异,造成假通过)。证据 PNG 仍存整视口帧。
+// 口径会被页面级环境噪声「白送」差异,造成假通过)。证据 PNG 即该矩形帧。
 // 相等判定 = 区域内逐像素 RGBA 全等(diff = 0);不同判定 = diff > 0,不设阈值。
 //
 // 确定性配方(承 check-visual):--disable-gpu 软件光栅 + --disable-partial-raster
@@ -297,12 +305,38 @@ export async function openFxPage(browser, origin, pageDef, { reducedMotion }) {
   if (stageCount !== 1) {
     console.log(`  [INFO] ${pageDef.id} · 页面含 ${stageCount} 个 [data-fx-stage],使用首张`);
   }
-  // ask 步骤①:把舞台滚入视口(居中)
+  // ask 步骤①:把舞台滚入视口(居中)并复核完整入视口
   await page.evaluate(() => {
     document.querySelector("[data-fx-stage]")?.scrollIntoView({ block: "center", inline: "center" });
   });
+  await ensureStageInView(page);
   await new Promise((r) => setTimeout(r, SCROLL_SETTLE_MS));
   return { page, url };
+}
+
+/**
+ * 复核 [data-fx-stage] 完整入视口,出界则 scrollBy 补差(最多 5 轮)。
+ * 实测条目页的迟挂岛屿(BreakdownTabs / WorkbenchPanel 等 client:load|visible)
+ * 会在滚动之后继续改变上方布局、把舞台下推——toggle-morph 页曾因此底缘出视口
+ * 60px,截图 clip 被视口钳短(840×559 → 840×499)。所以聚光 settle 之后还要
+ * 再跑一遍本函数并重新量测舞台矩形。
+ */
+export async function ensureStageInView(page) {
+  for (let i = 0; i < 5; i += 1) {
+    const pos = await page.evaluate(() => {
+      const s = document.querySelector("[data-fx-stage]");
+      if (!s) return null;
+      const b = s.getBoundingClientRect();
+      return { top: b.top, bottom: b.bottom, vh: window.innerHeight };
+    });
+    if (!pos) return;
+    const overBottom = pos.bottom - pos.vh; // >0:底缘出视口
+    const overTop = -pos.top; // >0:顶缘出视口
+    if (overBottom <= 0 && overTop <= 0) return;
+    const dy = overBottom > 0 ? overBottom + 2 : -(overTop + 2);
+    await page.evaluate((d) => window.scrollBy(0, d), dy);
+    await new Promise((r) => setTimeout(r, SCROLL_SETTLE_MS / 2));
+  }
 }
 
 // ── 舞台信息:视口矩形 + 时长 + toggle 中心(click 用;deviceScaleFactor=1,CSS px == 设备 px)──
@@ -334,12 +368,211 @@ export async function readStageInfo(page) {
   return info;
 }
 
-// ── 截帧:整视口 PNG,记录发起/完成时刻(相对相内时钟)──
-export async function captureFrame(page, clock) {
+// ── Screencast 采样器:headless 下 Page.startScreencast 送出的合成帧自带单调
+//    timestamp(合成瞬间),中段帧按「最接近 35%/70% 目标时刻」挑选,采样精度 =
+//    帧节拍,而非截图延迟 —— 这是 D=300ms 条目仍能在 70% 处采到动画中态的根
+//    本手段(截图路径延迟 150–250ms,两次串行截图塞不进 300ms 窗口,首跑
+//    toggle-morph A4 即此伪失败;实测 captureScreenshot 会在 headless 里触发
+//    BeginFrame 并被 screencast 收到,可用来主动补帧/对钟)。 ──
+export async function startFxSampler(page, clipRect) {
+  const client = await page.createCDPSession();
+  const frames = [];
+  let stopped = false;
+  client.on("Page.screencastFrame", async (ev) => {
+    try {
+      await client.send("Page.screencastFrameAck", { sessionId: ev.sessionId });
+    } catch {
+      /* 会话已停 */
+    }
+    if (stopped) return;
+    const png = Buffer.from(ev.data, "base64");
+    // 只收全视口帧:captureScreenshot 强制合成的帧会以「截图自己的 clip(还可能被
+    // 视口钳短)」混进流里(实测 840×499/798×499/1440×900 混杂),无 crop 起点元数据,
+    // 无法映射回舞台;按 PNG IHDR 尺寸过滤(20..24 字节大端宽高),采样窗口内
+    // (点击前后不跑 captureScreenshot)合成器自产帧均为全视口。
+    if (png.length < 24 || png.readUInt32BE(16) !== VIEWPORT.width || png.readUInt32BE(20) !== VIEWPORT.height) {
+      return;
+    }
+    frames.push({
+      ts: ev.metadata.timestamp, // 秒,合成器单调钟
+      png,
+    });
+  });
+  // 不传 clip:headless 下 clip 语义不可靠(同会话混出 clip 帧与全视口帧);统一
+  // 收全视口帧,断言时按 diffStageRegion 裁舞台矩形。clipRect 仅为签名兼容(记录
+  // 断言区域,调用方 diff 用),此处 void 一次避免未用告警。
+  await client.send("Page.startScreencast", {
+    format: "png",
+    everyNthFrame: 1,
+  });
+  void clipRect;
+  return {
+    frames,
+    client, // 复用同一 CDP 会话做 captureScreenshot(与 screencast 共存)
+    async stop() {
+      stopped = true;
+      try {
+        await client.send("Page.stopScreencast");
+      } catch {
+        /* 已停 */
+      }
+      try {
+        await client.detach();
+      } catch {
+        /* 已断 */
+      }
+    },
+  };
+}
+
+// ── 像素编码内容时钟(点阵钟)──
+// screencast 帧的 metadata.ts 是帧「产出」时刻,而帧「内容」是合成流水线更早的
+// 状态(全量软光栅下内容滞后 ts 实测 100-200ms),按 ts 采样 35%/70% 会系统性
+// 偏早(实测 35% 帧内容仍是点击前态)。解法:让伤害点本身成为像素钟 —— 每次伤害
+// 记录 performance.now() 并把 tick 序号编码成点上的灰阶;同一帧里「点的颜色」与
+// 「demo 像素」在同一 commit 中产出,解码灰阶 → tick 序号 → 该帧内容对应的渲染
+// 进程时刻(contentPerf),采样即按 contentPerf 选帧 —— 内容时刻是第一性的。
+export const TICK_GRAY_BASE = 30; // 灰阶下限(避开纯黑/纯白与页面底色)
+export const TICK_GRAY_SPAN = 220; // 30..249,序号 mod 220;220 tick × 65ms ≈ 14.3s 防回绕
+
+export function tickGrayToIndex(gray) {
+  if (gray < TICK_GRAY_BASE || gray >= TICK_GRAY_BASE + TICK_GRAY_SPAN) return null;
+  return gray - TICK_GRAY_BASE;
+}
+
+/**
+ * 注入伤害点 + 像素钟:视口左上角 2×2 实色点(舞台矩形外,diffStageRegion 不受
+ * 影响),每 65ms 变色一次:灰阶 = TICK_GRAY_BASE + (tick 序号 mod TICK_GRAY_SPAN),
+ * 同 tick 把 performance.now() push 进 window.__fxTicks。逐帧用 frameTickIndex
+ * 反解 tick 序号,再查 __fxTicks 得该帧内容对应的渲染进程时刻。
+ */
+export async function startTickClock(page) {
+  await page.evaluate(() => {
+    const d = document.createElement("div");
+    d.style.cssText = "position:fixed;left:0;top:0;width:2px;height:2px;z-index:2147483647;pointer-events:none;";
+    document.body.appendChild(d);
+    window.__fxProbe = d;
+    window.__fxTicks = [];
+    window.__fxPumpTimer = setInterval(() => {
+      const g = 30 + (window.__fxTicks.length % 220);
+      d.style.background = `rgb(${g},${g},${g})`;
+      window.__fxTicks.push(performance.now());
+    }, 65);
+  });
+}
+
+/**
+ * 解码一帧的 tick 序号:取帧左上角 (0,0) 像素,要求 R=G=B 且落在灰阶区间。
+ * png 由调用方解码(避免同一帧重复解码)。
+ */
+export function frameTickIndex(png) {
+  const img = PNG.sync.read(png);
+  const r = img.data[0];
+  const g = img.data[1];
+  const b = img.data[2];
+  if (r !== g || g !== b) return null;
+  return tickGrayToIndex(r);
+}
+
+/** 等待 screencast 收到一帧 ts ≥ minTs 的帧(clockAnchor 配对用) */
+export async function awaitSamplerFrame(sampler, minTs, { timeoutMs = 5000 } = {}) {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    const f = sampler.frames.find((fr) => fr.ts >= minTs);
+    if (f) return f;
+    await new Promise((r) => setTimeout(r, 15));
+  }
+  return null;
+}
+
+/**
+ * 对钟:screencast metadata.ts 是合成器单调钟(机器 boot 起),浏览器
+ * performance.now() 是导航起点钟,两者 1:1 同速。用「rAF 回调里读 performance.now()」
+ * +「同一 BeginFrame 送出的 screencast 帧」得到一对 (perfT, bootTs) 锚点,此后任一
+ * 帧的 ts 可换算到渲染进程钟(仅用于帧序/tick 回绕消歧,内容时刻以像素钟为准)。
+ */
+export async function clockAnchor(page, sampler) {
+  const prevMaxTs = sampler.frames.length ? sampler.frames[sampler.frames.length - 1].ts : 0;
+  const perfT = await page.evaluate(
+    () => new Promise((res) => requestAnimationFrame(() => res(performance.now()))),
+  );
+  const frame = await awaitSamplerFrame(sampler, prevMaxTs, { timeoutMs: 5000 });
+  if (!frame) throw new Error("clockAnchor:rAF 后未收到 screencast 帧");
+  return { perfT, bootTs: frame.ts };
+}
+
+// ── 截帧:CDP 直连 captureScreenshot,clip 到舞台矩形(页面绝对坐标)──
+// 不走 page.screenshot():puppeteer 25.18.1 在 clip + captureBeyondViewport:false
+// 时把 clip 与 window.visualViewport 的 pageTop/pageLeft(=滚动偏移,实测 231)
+// 求交,滚动页面上 clip 被下移钳短(实测 840×559 → 840×499)。CDP 本身的 clip
+// 语义是页面绝对坐标(实测 page-coords clip 与全页截图的视口矩形裁剪逐像素相等,
+// 见本文件头排查记录),传 y+scrollY 即得正确裁剪。
+export async function captureFrame(page, clock, clipRect, client) {
   const t0 = performance.now() - clock;
-  const png = await page.screenshot({ type: "png", captureBeyondViewport: false });
+  let c = client;
+  let created = false;
+  if (!c) {
+    c = await page.createCDPSession();
+    created = true;
+  }
+  const scrollY = await page.evaluate(() => window.scrollY);
+  const { data } = await c.send("Page.captureScreenshot", {
+    format: "png",
+    captureBeyondViewport: false,
+    optimizeForSpeed: true, // PNG 快速编码路径:压「发起→像素读取」延迟
+    clip: {
+      x: clipRect.x,
+      y: clipRect.y + scrollY,
+      width: clipRect.width,
+      height: clipRect.height,
+      scale: 1,
+    },
+  });
+  if (created) {
+    try {
+      await c.detach();
+    } catch {
+      /* 已断 */
+    }
+  }
   const t1 = performance.now() - clock;
-  return { png, t0, t1 };
+  return { png: Buffer.from(data, "base64"), t0, t1 };
+}
+
+// ── 像素比较(尺寸不变式):两帧各自先裁到舞台矩形再逐像素 RGBA 全等 ──
+// screencast 帧尺寸不保证与截图 clip 一致(实测同一会话混出 clip 帧与全视口帧),
+// 故按各帧实际尺寸选取舞台区域:全视口帧取 rect,clip 帧取 (0,0,w,h)。
+export function diffStageRegion(aBuf, bBuf, rect, vw, vh) {
+  const a = PNG.sync.read(aBuf);
+  const b = PNG.sync.read(bBuf);
+  const regionFor = (img) => {
+    if (img.width === rect.width && img.height === rect.height) return { x: 0, y: 0 };
+    if (img.width === vw && img.height === vh) return { x: rect.x, y: rect.y };
+    return null;
+  };
+  const oa = regionFor(a);
+  const ob = regionFor(b);
+  if (!oa || !ob) {
+    throw new Error(`帧尺寸异常:${a.width}×${a.height} / ${b.width}×${b.height}(期望 ${rect.width}×${rect.height} 或 ${vw}×${vh})`);
+  }
+  let diff = 0;
+  for (let y = 0; y < rect.height; y += 1) {
+    const ia = ((oa.y + y) * a.width + oa.x) * 4;
+    const ib = ((ob.y + y) * b.width + ob.x) * 4;
+    for (let x = 0; x < rect.width; x += 1) {
+      const i = x * 4;
+      if (
+        a.data[ia + i] !== b.data[ib + i] ||
+        a.data[ia + i + 1] !== b.data[ib + i + 1] ||
+        a.data[ia + i + 2] !== b.data[ib + i + 2] ||
+        a.data[ia + i + 3] !== b.data[ib + i + 3]
+      ) {
+        diff += 1;
+      }
+    }
+  }
+  const total = rect.width * rect.height;
+  return { diffPixels: diff, totalPixels: total, ratio: diff / total, width: rect.width, height: rect.height };
 }
 
 // ── 像素比较:矩形区域逐像素 RGBA 全等口径;返回区域占比 ──
@@ -387,6 +620,14 @@ export async function runPageCheck(browser, origin, pageDef, outDir) {
     // ═══ 相位 A:prefers-reduced-motion: no-preference ═══
     const openA = await openFxPage(browser, origin, pageDef, { reducedMotion: "no-preference" });
     page = openA.page;
+    const clock = performance.now();
+    // 指针先落到 toggle 上,等聚光 settle 并停帧——此后指针零移动,全相位共享同一聚光态
+    const info0 = await readStageInfo(page);
+    await page.mouse.move(info0.toggleCenter.x, info0.toggleCenter.y, { steps: 1 });
+    await new Promise((r) => setTimeout(r, SPOTLIGHT_SETTLE_MS));
+    // 迟挂岛屿在滚动后仍会改上方布局(实测把舞台下推出视口)——聚光 settle 后
+    // 再复核入视口并重新量测舞台矩形与时长
+    await ensureStageInView(page);
     const info = await readStageInfo(page);
     if (!(info.durationMs > 0)) {
       throw new Error(
@@ -394,59 +635,134 @@ export async function runPageCheck(browser, origin, pageDef, outDir) {
       );
     }
     const D = info.durationMs;
-    const clock = performance.now();
-    // 指针先落到 toggle 上,等聚光 settle 并停帧——此后指针零移动,全相位共享同一聚光态
-    await page.mouse.move(info.toggleCenter.x, info.toggleCenter.y, { steps: 1 });
-    await new Promise((r) => setTimeout(r, SPOTLIGHT_SETTLE_MS));
-    // 热身截帧:测本会话截图延迟,用于把中间帧的画面状态对准目标百分比
-    const warm = await captureFrame(page, clock);
-    const latency = Math.max(1, warm.t1 - warm.t0);
-    const lead = Math.min(latency / 2, D * 0.12); // 发起提前量:使状态均值 ≈ 目标时刻
+    const rect = info.rect; // 比较口径区域(证据帧与 diffStageRegion 都按它)
+    // screencast 采样器:合成帧持续流入;35%/70% 帧按「像素钟解码的内容时刻」挑选
+    const sampler = await startFxSampler(page, rect);
+    // 伤害点 + 像素钟(见 startTickClock 注释):点在舞台矩形外,65ms/tick
+    await startTickClock(page);
+    // 起始帧(CDP 直连截图,同时强制合成,给采样器喂第一帧)
+    if (process.env.FX_DEBUG_LAYOUT === "1") {
+      const lay = await page.evaluate(() => {
+        const s = document.querySelector("[data-fx-stage]");
+        const b = s.getBoundingClientRect();
+        return { top: b.top, bottom: b.bottom, w: b.width, h: b.height, scrollY: window.scrollY, vh: window.innerHeight };
+      });
+      console.log(`  [DBG] ${pageDef.id} · 截图前布局 rect=${rect.x},${rect.y},${rect.width}×${rect.height} live=${JSON.stringify(lay)}`);
+    }
+    const start = await captureFrame(page, clock, rect, sampler.client);
+    await new Promise((r) => setTimeout(r, 200));
+    // 对钟(screencast 合成器钟 ↔ 渲染进程钟,1:1 同速;仅用于帧序消歧)
+    const anchor = await clockAnchor(page, sampler);
 
-    const start = warm; // 起始帧直接复用热身帧(同一静止状态,零额外成本)
+    // 点击。click 时刻必须在「渲染进程钟」上取:CDP 的 Input 派发是异步的,浏览器
+    // 在负载下处理点击可滞后数百 ms,Node 侧时刻不代表渲染进程看到的点击时刻。
+    // 页面里先挂 window 捕获段 click 监听(先于按钮冒泡监听,同一事件派发内)读
+    // performance.now() —— 与 demo onClick 同一任务,即渲染进程真实点击时刻。
+    const clickSeen = page.evaluate(
+      () =>
+        new Promise((res) => {
+          const h = (e) => {
+            if (!(e.target instanceof Element) || !e.target.closest("[data-fx-toggle]")) return;
+            window.removeEventListener("click", h, true);
+            res(performance.now());
+          };
+          window.addEventListener("click", h, true);
+          window.__fxClickTimeout = setTimeout(() => res(-1), 5000);
+        }),
+    );
     const tClick0 = performance.now() - clock;
     await page.mouse.down({ button: "left" });
     await page.mouse.up({ button: "left" });
     const tClick1 = performance.now() - clock;
+    const clickPerf = await clickSeen;
+    if (!(clickPerf > 0)) throw new Error("click 监听未捕获到 [data-fx-toggle] 上的 click(5s 超时)");
 
-    // 调度锚点 = tClick1(demo 的 onClick 在 mouse.up 派发的 click 事件里同步起跑,
-    // handler 时刻 ∈ [tClick0, tClick1],取 tClick1 最接近动画起点)
-    const at = (targetMs) => {
-      const wait = tClick1 + targetMs - (performance.now() - clock);
-      return wait > 0 ? new Promise((r) => setTimeout(r, wait)) : Promise.resolve();
-    };
-    const mid35 = (async () => {
-      await at(D * 0.35 - lead);
-      return captureFrame(page, clock);
-    })();
-    const mid70 = (async () => {
-      await at(D * 0.7 - lead);
-      return captureFrame(page, clock);
-    })();
-    await at(D + END_SETTLE_MS);
-    const end = await captureFrame(page, clock);
-    const a35 = await mid35;
-    const a70 = await mid70;
+    // 等动画窗走完 + 采样交付裕量,再统一解码挑帧
+    await new Promise((r) => setTimeout(r, Math.max(0, D * 0.7 + 500 - (performance.now() - clock - tClick1))));
+    const end = await captureFrame(page, clock, rect, sampler.client);
+    await sampler.stop();
+    const tickTimes = await page.evaluate(() => window.__fxTicks);
     const themeAfter = await page.evaluate(
       () => document.querySelector("[data-fx-stage]")?.getAttribute("data-fx-theme"),
     );
     await page.close();
     page = null;
 
-    const rect = info.rect;
+    // 逐帧解码内容时刻:tick 灰阶 → 序号(mod 220)→ 用 anchor 映射把 ts 换算到
+    // 渲染进程钟,在候选 tick(mod 回绕)里取与帧时刻最近者
+    const framePerfEst = (ts) => anchor.perfT + (ts - anchor.bootTs) * 1000;
+    const decodable = [];
+    for (const f of sampler.frames) {
+      let idx;
+      try {
+        idx = frameTickIndex(f.png);
+      } catch {
+        idx = null;
+      }
+      if (idx === null || idx >= tickTimes.length) continue;
+      const est = framePerfEst(f.ts);
+      let best = idx;
+      let bestDelta = Infinity;
+      for (let i = idx; i < tickTimes.length; i += TICK_GRAY_SPAN) {
+        const d = Math.abs(tickTimes[i] - est);
+        if (d < bestDelta) {
+          best = i;
+          bestDelta = d;
+        }
+        if (tickTimes[i] > est + 1000) break;
+      }
+      decodable.push({ frame: f, contentPerf: tickTimes[best], tsPerf: est });
+    }
+    // 采样:按内容时刻就近取 35%/70%
+    const pickByContent = (frac) => {
+      const target = clickPerf + D * frac;
+      let best = null;
+      let bestDelta = Infinity;
+      for (const f of decodable) {
+        const d = Math.abs(f.contentPerf - target);
+        if (d < bestDelta) {
+          best = f;
+          bestDelta = d;
+        }
+      }
+      return best ? { ...best, deltaMs: bestDelta } : null;
+    };
+    const p35 = pickByContent(0.35);
+    const p70 = pickByContent(0.7);
+    if (!p35 || !p70) {
+      throw new Error(
+        `screencast 帧 ${sampler.frames.length} 个,可解码内容时刻 ${decodable.length} 个 —— 35%/70% 采样无帧`,
+      );
+    }
+    const relClick = (perf) => perf - clickPerf;
+    const a35 = { png: p35.frame.png, t0: relClick(p35.contentPerf), t1: 0, deltaMs: p35.deltaMs };
+    const a70 = { png: p70.frame.png, t0: relClick(p70.contentPerf), t1: 0, deltaMs: p70.deltaMs };
+
     const cmp = (name, fa, fb) => {
-      const r = diffPngRegion(fa.png, fb.png, rect);
+      const r = diffStageRegion(fa.png, fb.png, rect, VIEWPORT.width, VIEWPORT.height);
       add(
         `  [${r.diffPixels > 0 ? "DIFF" : "SAME"}] ${name} · 差 ${r.diffPixels}/${r.totalPixels} = ${(r.ratio * 100).toFixed(3)}%(区域 ${r.width}×${r.height})`,
       );
       return r;
     };
     add(
-      `  [INFO] ${pageDef.id} · D=${D}ms 起始data-fx-theme=${info.themeAttr} 点击后=${themeAfter} toggle=${info.toggleCount}个 截图延迟≈${latency.toFixed(0)}ms lead=${lead.toFixed(0)}ms`,
+      `  [INFO] ${pageDef.id} · D=${D}ms 起始data-fx-theme=${info.themeAttr} 点击后=${themeAfter} toggle=${info.toggleCount}个 screencast采样=${sampler.frames.length}帧(可解码内容时刻 ${decodable.length})`,
     );
     add(
-      `  [INFO] ${pageDef.id} · 帧时刻(相对点击,ms):起始 ${start.t1.toFixed(0)}(前) 35%[${a35.t0.toFixed(0)}→${a35.t1.toFixed(0)}] 70%[${a70.t0.toFixed(0)}→${a70.t1.toFixed(0)}] 结束 ${end.t0.toFixed(0)}→${end.t1.toFixed(0)}`,
+      `  [INFO] ${pageDef.id} · 采样帧内容时刻(相对点击,ms):35%帧≈${a35.t0.toFixed(0)}(距目标 ${a35.deltaMs.toFixed(0)}ms) 70%帧≈${a70.t0.toFixed(0)}(距目标 ${a70.deltaMs.toFixed(0)}ms) 结束帧[${end.t0.toFixed(0)}→${end.t1.toFixed(0)}]`,
     );
+    if (process.env.FX_DEBUG_FRAMES === "1") {
+      let i = 0;
+      for (const f of sampler.frames) {
+        const dec = decodable.find((d) => d.frame === f);
+        const vsStart = diffStageRegion(start.png, f.png, rect, VIEWPORT.width, VIEWPORT.height);
+        const vsEnd = diffStageRegion(end.png, f.png, rect, VIEWPORT.width, VIEWPORT.height);
+        add(
+          `  [DBG] ${pageDef.id} · 帧${String(i).padStart(2, "0")} 内容时刻=${dec ? relClick(dec.contentPerf).toFixed(0) + "ms" : "(未解码)"} vsStart=${(vsStart.ratio * 100).toFixed(2)}% vsEnd=${(vsEnd.ratio * 100).toFixed(2)}%`,
+        );
+        i += 1;
+      }
+    }
 
     const results = {};
     results.A1 = cmp("A1 中间帧(35%) vs 起始帧", start, a35);
@@ -464,14 +780,18 @@ export async function runPageCheck(browser, origin, pageDef, outDir) {
     await new Promise((r) => setTimeout(r, SPOTLIGHT_SETTLE_MS));
     await page.mouse.down({ button: "left" });
     await page.mouse.up({ button: "left" });
+    // 锚点同相位 A:取 mouse.up 完成时刻(demo onClick 在此同步起跑);
+    // 探针实测:reduce 下点击后 ~30ms 内 computed style 已全部落终态,
+    // 80ms 帧必须锚在点击之后,否则会截到样式重算中途的混色帧
+    const tClickB = performance.now() - clockB;
     const atB = (targetMs) => {
-      const wait = targetMs - (performance.now() - clockB);
+      const wait = tClickB + targetMs - (performance.now() - clockB);
       return wait > 0 ? new Promise((r) => setTimeout(r, wait)) : Promise.resolve();
     };
     await atB(RM_CHECK_MS);
-    const rm80 = await captureFrame(page, clockB);
+    const rm80 = await captureFrame(page, clockB, rect);
     await atB(RM_CHECK_MS + RM_SETTLE_MS);
-    const rmEnd = await captureFrame(page, clockB);
+    const rmEnd = await captureFrame(page, clockB, rect);
     const themeAfterB = await page.evaluate(
       () => document.querySelector("[data-fx-stage]")?.getAttribute("data-fx-theme"),
     );
@@ -483,7 +803,7 @@ export async function runPageCheck(browser, origin, pageDef, outDir) {
     results.B1 = cmp("B1 reduce 80ms帧 vs 结束帧(应全等)", rm80, rmEnd);
 
     // 诊断(非门禁):跨相位终态一致性 —— 环境动画(沸腾 seed/环境波)使其天然不可比
-    const cross = diffPngRegion(end.png, rmEnd.png, rect);
+    const cross = diffPngRegion(end.png, rmEnd.png, { x: 0, y: 0, width: rect.width, height: rect.height });
     add(
       `  [INFO] ${pageDef.id} · 诊断(非门禁)no-preference 结束帧 vs reduce 结束帧:差 ${(cross.ratio * 100).toFixed(3)}%`,
     );
@@ -501,7 +821,7 @@ export async function runPageCheck(browser, origin, pageDef, outDir) {
     for (const [id, label, ok] of gates) {
       add(`  [${ok ? "PASS" : "FAIL"}] ${pageDef.id} · ${id} ${label}`);
     }
-    // 证据帧落盘(整视口 PNG)
+    // 证据帧落盘(起始/结束为舞台矩形截图帧;mid35/mid70 为 screencast 全视口帧)
     const save = (name, f) => {
       const p = join(outDir, `${pageDef.id}-${name}.png`);
       writeFileSync(p, f.png);
@@ -513,7 +833,7 @@ export async function runPageCheck(browser, origin, pageDef, outDir) {
     save("end", end);
     save("rm-80ms", rm80);
     save("rm-end", rmEnd);
-    return { ok: failed.length === 0, lines, frames, metrics: { durationMs: D, latency, gates, results } };
+    return { ok: failed.length === 0, lines, frames, metrics: { durationMs: D, gates, results } };
   } catch (err) {
     if (page) {
       try {

@@ -314,7 +314,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
             </span>
           </div>
           <p className="wf-note">
-            点击后新主题色以波浪液面上涨覆盖,过覆盖中点翻转主题 / The new theme floods in as a wave surface; the theme flips past mid-coverage. Click again mid-wave: the old run finishes instantly, the new one plays in full.
+            点击后新主题色以波浪液面上涨覆盖,覆盖完成瞬间翻转主题 / The new theme floods in as a wave surface; the theme flips the instant coverage completes. Click again mid-wave: the old run finishes instantly, the new one plays in full.
           </p>
         </div>
         <svg className="wf-flood" aria-hidden="true" focusable="false">

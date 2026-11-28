@@ -10,7 +10,7 @@
 
 关键点:
 
-- `--liquid-fill` 取**目标主题**的 surface 色;液面之下是旧主题,之上(涌入后)是新主题;
+- `--liquid-fill` 取**目标主题**的 surface 色;液面之下是新主题(液体填充),之上是尚未覆盖的旧主题(动画中 `data-fx-theme` 在覆盖完成瞬间才翻转);
 - **站点主通路**(spike 20a S3,关键路径):`document.startViewTransition(翻主题)` + `::view-transition-new(root){ clip-path: url(#liquid) }` 引用文档内 SVG `<clipPath>`,`vt.ready` 后 rAF 每帧 `clipP.setAttribute('d', waveD(y))`——过渡进行中每帧只改一个 SVG 属性即可让裁剪逐帧跟随;
 - **demo 通路**(spike S4 已证普通元素同构成立):常驻 overlay 直接画液面 path,逐帧改 `d`,不依赖 startViewTransition,任何浏览器可跑;
 - `url()` 引用的 clip-path **不可 CSS 插值**(MDN clip-path Formal definition,调研 20§1.2),所以液面只能逐帧 JS 重写,不能靠 CSS transition;

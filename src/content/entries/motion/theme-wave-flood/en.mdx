@@ -10,7 +10,7 @@ Skin logic and the performance layer are **fully decoupled**: the theme state li
 
 Key points:
 
-- `--liquid-fill` takes the **target theme's** surface color; below the surface is the old theme, above it (once flooded) the new one;
+- `--liquid-fill` takes the **target theme's** surface color; below the surface is the new theme (the liquid fill), above it the old theme not yet covered (`data-fx-theme` flips only the instant coverage completes);
 - **Site-level path** (spike 20a S3, the key route): `document.startViewTransition(flip theme)` + `::view-transition-new(root){ clip-path: url(#liquid) }` referencing an in-document SVG `<clipPath>`, then after `vt.ready` an rAF loop calls `clipP.setAttribute('d', waveD(y))` every frame — during the transition, changing one SVG attribute per frame is enough to keep the clip following;
 - **Demo path** (spike S4 proved the ordinary-element equivalent): the persistent overlay draws the surface path directly and rewrites `d` per frame — no startViewTransition needed, runs in any browser;
 - A `url()` clip-path reference **cannot be CSS-interpolated** (MDN clip-path Formal definition, research 20 §1.2), so the surface must be rewritten per frame in JS — never CSS-transitioned;
