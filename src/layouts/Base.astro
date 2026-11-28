@@ -262,6 +262,39 @@ const ogLocaleAlt = locale === "zh" ? "en" : "zh_CN";
             </ul>
           </nav>
         </div>
+        {/* 站点「切换音效」区(液体主题切换的同步音效;规格三:默认关、可见 label、
+            记忆用户选择——设置存 localStorage "atlas-sound",AudioContext 仅在
+            点击手势链路内创建/恢复)。放页脚不挤占页头导航;引擎与接线见下方
+            主题切换脚本段(src/lib/liquid-theme 的 createLiquidSound) */}
+        {/* 站点「切换音效」区(液体主题切换的同步音效;规格三:默认关、可见 label、
+            记忆用户选择——设置存 localStorage "atlas-sound",AudioContext 仅在
+            点击手势链路内创建/恢复)。放页脚不挤占页头导航;引擎与接线见下方
+            主题切换脚本段(src/lib/liquid-theme 的 createLiquidSound) */}
+        <section class="site-footer-sound" aria-labelledby="site-sound-head" data-sound-panel>
+          <p class="site-footer-head" id="site-sound-head">{dict.footer.soundHeading}</p>
+          <div class="site-sound-controls">
+            <button type="button" class="sound-toggle" data-sound-toggle aria-pressed="false">
+              {dict.footer.soundToggle}
+            </button>
+            <label class="site-sound-label" for="site-sound-volume">{dict.footer.soundVolume}</label>
+            <input
+              class="site-sound-volume"
+              id="site-sound-volume"
+              type="range"
+              min="0"
+              max="1"
+              step="0.05"
+              value="0.7"
+              data-sound-volume
+            />
+            <span class="site-sound-label">{dict.footer.soundPreview}</span>
+            <button type="button" class="sound-btn" data-sound-preview="pour">{dict.footer.soundPhasePour}</button>
+            <button type="button" class="sound-btn" data-sound-preview="splash">{dict.footer.soundPhaseSplash}</button>
+            <button type="button" class="sound-btn" data-sound-preview="rise">{dict.footer.soundPhaseRise}</button>
+            <button type="button" class="sound-btn" data-sound-preview="finish">{dict.footer.soundPhaseFinish}</button>
+          </div>
+          <p class="site-sound-hint">{dict.footer.soundHint}</p>
+        </section>
         {/* dd-10(视觉评审·深色桌面):原分隔线下的 .site-footer-note 底注已删——
             「demo 代码 MIT · 正文 CC BY-NC 4.0 · 数值均注明一手来源」与「许可」栏
             逐字重复(同屏两遍,404 短内容页尤为显眼);许可栏完整承载该信息 */}
@@ -278,6 +311,10 @@ const ogLocaleAlt = locale === "zh" ? "en" : "zh_CN";
     <script>
       // 主题层脚本(全部渐进增强;无 JS 时内容直出终态)。
       // §6-4 滚动驱动入场 / §6-8 bento count-up / §4.1-4 hero live 演示滚过淡出。
+      // liquid-theme 模块走动态导入(见下方主题切换段):静态 import 曾使全站
+      // 脚本执行时序后移,light 首页 hero 带引入 ±1 光栅噪声(check:visual 基线
+      // 受扰;HEAD 版本 A/B 实测复现/消除)。类型经 import type 引入,运行时零开销。
+      import type { LiquidReveal, LiquidSoundEngine } from "@/lib/liquid-theme";
       const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
       const root = document.documentElement;
 
@@ -308,10 +345,21 @@ const ogLocaleAlt = locale === "zh" ? "en" : "zh_CN";
         });
       }
 
-      /* ── 主题切换(v2.1 §7):dataset.theme 已由 <head> BeforePaint 定值,此处只接交互。
+      /* ── 主题切换(v2.1 §7)+ 液体揭示接入(liquid-theme 模块,20a spike 主案):
+           dataset.theme 已由 <head> BeforePaint 定值,此处只接交互。
            持久化 localStorage("atlas-theme");aria-pressed = 当前是否浅色;
-           theme-color 双值 meta 的 content 同步改写为当前主题,浏览器 UI 跟随显式选择。
-           CSS 不在 body 背景/前景挂 transition(spec §7):切换瞬时完成,不闪动画。 ── */
+           theme-color 双值 meta 的 content 同步改写为当前主题,浏览器 UI 跟随显式选择;
+           图标由样式层按 dataset.theme 换显(spec §7),键盘操作走原生 button。
+           默认动画 = 视图过渡真揭示:新主题自切换钮下方液体流出(液柱 → 飞溅 →
+           波浪液面上涨 → 覆盖视口),旧主题快照垫底、未覆盖处保持原主题;降级 =
+           无 startViewTransition / prefers-reduced-motion → 直接切换(渐进增强,
+           与无 JS 直出终态同口径;RM 且音效开时只给简短反馈)。applyTheme 与旧
+           直切逐行同构(主题 / 持久化 / aria-pressed / theme-color 同步)——语义
+           零回归。重复点击:活跃 run 先即时收尾(停流水、不播收尾声),再从已
+           提交状态发起下一次切换——连点两次回到原主题、状态一致、不锁死(spike
+           S8 纪律「活跃则先 skip 再启动」);窗口变化 / 进入后台由模块监听即时
+           收尾。音效 = 模块 createLiquidSound(站点首个音效系统;默认关、设置
+           持久化 localStorage "atlas-sound"),与动画只经阶段事件耦合。 ── */
       const THEME_COLOR: Record<"dark" | "light", string> = { dark: "#0b0e13", light: "#f3f5f8" };
       const themeBtn = document.querySelector<HTMLButtonElement>("[data-theme-toggle]");
       const themeMetas = Array.from(
@@ -323,16 +371,161 @@ const ogLocaleAlt = locale === "zh" ? "en" : "zh_CN";
         for (const m of themeMetas) m.setAttribute("content", THEME_COLOR[t]);
       };
       syncThemeUi();
+
+      // 液体起点 = 页头切换钮实际中心(getBoundingClientRect 即视口坐标;页头
+      // sticky,滚动后 rect 仍正确);填充范围 = 当前视口(模块默认)。
+      const originFromButton = (): { x: number; y: number } | undefined => {
+        if (!themeBtn || !themeBtn.isConnected) return undefined;
+        const r = themeBtn.getBoundingClientRect();
+        return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+      };
+
+      // 液体引擎懒初始化:模块 chunk 与引擎实例都在首次交互时按需加载/创建——
+      // AudioContext 本就要求手势链路(此处 await 回到手势的 activation 窗口内),
+      // 且不给全站首屏脚本增加静态依赖。页头切换钮与页脚「切换音效」区共用同一
+      // 引擎实例;设置持久化 localStorage "atlas-sound"(引擎单写者)。
+      let liquidPromise: Promise<{ reveal: LiquidReveal; sound: LiquidSoundEngine }> | null = null;
+      const liquidState = { reveal: null as LiquidReveal | null, sound: null as LiquidSoundEngine | null };
+      // 逻辑主题(乐观推进):连点时以「最后一次点击的目标」为准——上一 run 的
+      // updateCallback 是否已执行不影响目标计算,连点两次必回原主题
+      let themeTarget: "dark" | "light" = root.dataset.theme === "light" ? "light" : "dark";
+
+      const ensureLiquid = (): Promise<{ reveal: LiquidReveal; sound: LiquidSoundEngine }> => {
+        if (!liquidPromise) {
+          liquidPromise = (async () => {
+            const { createLiquidReveal, createLiquidSound } = await import("@/lib/liquid-theme");
+            const siteSound = createLiquidSound({ storageKey: "atlas-sound" });
+            // 可观测调试镜像(动效实证门禁断言用;与 demo 的 __liquidFx 同方法论)
+            const fxMirror = {
+              duration: 1600,
+              events: [] as Array<{ phase: string; runId: number; instant: boolean; t: number }>,
+              end: [] as Array<{ reason: string; runId: number; target: string; t: number }>,
+              reveal: null as unknown as LiquidReveal,
+              sound: siteSound,
+            };
+            (window as unknown as { __atlasLiquidFx?: unknown }).__atlasLiquidFx = fxMirror;
+            const siteReveal = createLiquidReveal({
+              themes: ["dark", "light"],
+              duration: 1600,
+              direction: (target) =>
+                target === "dark" ? "to-dark" : target === "light" ? "to-light" : "neutral",
+              origin: originFromButton,
+              debounceMs: 200,
+              applyTheme: (t) => {
+                // 与旧直切逐行同构:主题落 DOM → 持久化 → aria-pressed / theme-color 同步
+                root.dataset.theme = t;
+                try {
+                  localStorage.setItem("atlas-theme", t);
+                } catch {
+                  /* 存储不可用(file://、隐私模式):仅本次会话生效 */
+                }
+                syncThemeUi();
+              },
+              hooks: {
+                onPhase(phase, info) {
+                  siteSound.onPhase?.({
+                    phase,
+                    direction: info.direction,
+                    instant: info.instant,
+                    runId: info.runId,
+                  });
+                  fxMirror.events.push({
+                    phase,
+                    runId: info.runId,
+                    instant: info.instant,
+                    t: performance.now(),
+                  });
+                },
+                onEnd(info) {
+                  fxMirror.end.push({
+                    reason: info.reason,
+                    runId: info.runId,
+                    target: info.target,
+                    t: performance.now(),
+                  });
+                  // 非 completed 结束:停流水、不误播完成提示(completed 的收尾由 finish 阶段播)
+                  if (info.reason !== "completed") siteSound.stop?.("interrupted");
+                },
+              },
+            });
+            fxMirror.reveal = siteReveal;
+            liquidState.reveal = siteReveal;
+            liquidState.sound = siteSound;
+            syncSoundUi(); // 引擎就绪:页脚 UI 以引擎设置为准
+            return { reveal: siteReveal, sound: siteSound };
+          })();
+        }
+        return liquidPromise;
+      };
+
       if (themeBtn) {
         themeBtn.addEventListener("click", () => {
-          const next: "dark" | "light" = root.dataset.theme === "light" ? "dark" : "light";
-          root.dataset.theme = next;
-          try {
-            localStorage.setItem("atlas-theme", next);
-          } catch {
-            /* 存储不可用(file://、隐私模式):仅本次会话生效 */
-          }
-          syncThemeUi();
+          // 目标同步推进(连点语义不依赖模块加载时序);活跃 run 先即时收尾
+          // (流水停、不播收尾声),再从新状态发起下一次切换
+          const next: "dark" | "light" = themeTarget === "light" ? "dark" : "light";
+          themeTarget = next;
+          void ensureLiquid().then(({ reveal }) => {
+            if (reveal.active) reveal.skip("interrupted");
+            reveal.start(next, originFromButton());
+          });
+        });
+      }
+
+      /* ── 页脚「切换音效」区接线(与页头切换共用同一引擎实例)。引擎未就绪时
+          UI 以 localStorage 同键读数渲染(引擎为该键的唯一写者);试听方向取
+          「下一次切换」的方向,与真实切换听感一致。 ── */
+      const soundToggleBtn = document.querySelector<HTMLButtonElement>("[data-sound-toggle]");
+      const soundVolumeInput = document.querySelector<HTMLInputElement>("[data-sound-volume]");
+      const readLocalSoundSettings = (): { enabled: boolean; volume: number } => {
+        try {
+          const raw = localStorage.getItem("atlas-sound");
+          if (!raw) return { enabled: false, volume: 0.7 };
+          const parsed = JSON.parse(raw) as Partial<{ enabled: boolean; volume: number }>;
+          return {
+            enabled: parsed.enabled === true,
+            volume: typeof parsed.volume === "number" ? Math.min(1, Math.max(0, parsed.volume)) : 0.7,
+          };
+        } catch {
+          return { enabled: false, volume: 0.7 };
+        }
+      };
+      const syncSoundUi = () => {
+        const s = liquidState.sound ? liquidState.sound.settings : readLocalSoundSettings();
+        if (soundToggleBtn) soundToggleBtn.setAttribute("aria-pressed", s.enabled ? "true" : "false");
+        if (soundVolumeInput) {
+          soundVolumeInput.value = String(s.volume);
+          soundVolumeInput.disabled = !s.enabled;
+        }
+        for (const b of document.querySelectorAll<HTMLButtonElement>("[data-sound-preview]")) {
+          b.disabled = !s.enabled;
+        }
+      };
+      syncSoundUi();
+      if (soundToggleBtn) {
+        soundToggleBtn.addEventListener("click", () => {
+          void ensureLiquid().then(({ sound }) => {
+            sound.setEnabled(!sound.settings.enabled);
+            syncSoundUi();
+          });
+        });
+      }
+      if (soundVolumeInput) {
+        soundVolumeInput.addEventListener("input", () => {
+          const v = Number(soundVolumeInput.value);
+          void ensureLiquid().then(({ sound }) => {
+            sound.setVolume(v);
+            syncSoundUi();
+          });
+        });
+      }
+      const SOUND_PHASES = ["pour", "splash", "rise", "finish"] as const;
+      for (const previewBtn of document.querySelectorAll<HTMLButtonElement>("[data-sound-preview]")) {
+        previewBtn.addEventListener("click", () => {
+          const phase = previewBtn.getAttribute("data-sound-preview") ?? "";
+          if (!(SOUND_PHASES as readonly string[]).includes(phase)) return;
+          void ensureLiquid().then(({ sound }) => {
+            sound.preview(phase as (typeof SOUND_PHASES)[number], themeTarget === "dark" ? "to-light" : "to-dark");
+          });
         });
       }
 

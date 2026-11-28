@@ -83,6 +83,17 @@ export const ui = {
       machineLlms: "llms.txt · 全部条目索引",
       machineRegistry: "registry · 部件发布件",
       machineMcp: "MCP · 复刻 Prompt 服务器",
+      /* 站点「切换音效」区(液体主题切换的同步音效;规格三:默认关、
+         可见 label、记忆用户选择;设置存 localStorage "atlas-sound") */
+      soundHeading: "切换音效",
+      soundToggle: "音效",
+      soundVolume: "音量",
+      soundPreview: "试听",
+      soundPhasePour: "流出",
+      soundPhaseSplash: "落底",
+      soundPhaseRise: "上涨",
+      soundPhaseFinish: "完成",
+      soundHint: "液体主题切换的同步音效;开关与音量保存在本浏览器。",
     },
     resources: {
       title: "深入学习的资源地图",
@@ -283,6 +294,17 @@ export const ui = {
       machineLlms: "llms.txt · full entry index",
       machineRegistry: "registry · component items",
       machineMcp: "MCP · replication prompt server",
+      /* Site "switch sounds" panel (liquid theme reveal; default off, visible
+         labels, persisted per browser via localStorage "atlas-sound") */
+      soundHeading: "Switch sounds",
+      soundToggle: "Sounds",
+      soundVolume: "Volume",
+      soundPreview: "Preview",
+      soundPhasePour: "Pour",
+      soundPhaseSplash: "Splash",
+      soundPhaseRise: "Rise",
+      soundPhaseFinish: "Finish",
+      soundHint: "Synchronized sounds for the liquid theme switch; the toggle and volume are stored in this browser.",
     },
     resources: {
       title: "A map for going deeper",
