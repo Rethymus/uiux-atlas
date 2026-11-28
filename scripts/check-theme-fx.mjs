@@ -2119,19 +2119,35 @@ async function runLiquidSiteChecks(browser, origin, outDir) {
 
     // ═══ S2:1440×900 过渡结束帧 vs 直切参考帧逐像素一致(两层对齐;内容密集页)═══
     {
-      // 直切参考帧(两个方向都留档:结束态按 run 实际方向取);noVT=同媒体模式直切
+      // 直切参考帧(两个方向都留档:结束态按 run 实际方向取);noVT=同媒体模式直切。
+      // 两处稳定性纪律(2026-11-28 定位,见 out/diag-s2-*.mjs 证据):
+      // ① 参考帧延时 600→2200ms:点击手势的 hoverToggle 会再发一次 pointermove,
+      //    光标聚光 6τ≈0.6s 收敛——+0.6s 截帧恰在收敛沿上(参考帧自身漂移 ~9k px,
+      //    +2.0s 后与动画页非条带区逐字节一致,ref20↔anim54 实测仅剩条带差);
+      // ② 两侧同等地把页面原生滚动入场(.css-scroll-timeline .reveal / .js-reveal)
+      //    定到终态:components 页折叠处的分数透明度卡片行(opacity 0.704,两侧
+      //    computed 完全一致)经 VT 拆除重栅后字形 AA 出现栅格代际差(17.5k px,
+      //    状态无差、纯重栅差),任何容差口径都不该为它放松——中性化后比较对象
+      //    纯为液体模块的两层对齐,全帧 exact=0 语义保留。
+      const revealNeutralize = (page) =>
+        page.addStyleTag({
+          content:
+            ".css-scroll-timeline .reveal,.js-reveal{animation:none!important;transition:none!important;opacity:1!important;transform:none!important}",
+        });
       const refOpen = await openSitePage(browser, origin, SITE_ALIGN_REL, { noVT: true });
       const refPage = track(refOpen.page);
+      await revealNeutralize(refPage);
       await hoverToggle(refPage);
       await jitterViewport(refPage, vw, vh);
       const darkRefMotion = await refPage.screenshot({ type: "png" });
       await clickHeaderToggle(refPage);
-      await new Promise((r) => setTimeout(r, 600));
+      await new Promise((r) => setTimeout(r, 2200));
       const lightRefMotion = await refPage.screenshot({ type: "png" });
       await closeTracked(refPage);
 
       const animOpen = await openSitePage(browser, origin, SITE_ALIGN_REL, {});
       const page = track(animOpen.page);
+      await revealNeutralize(page);
       await hoverToggle(page);
       await jitterViewport(page, vw, vh);
       const run = await runSiteAnimatedSwitch(page, { sample: false, viewportRect: VP_RECT, fromTheme: "dark" });

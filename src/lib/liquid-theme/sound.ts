@@ -37,6 +37,13 @@ export const LIQUID_SOUND_STORAGE_KEY = "atlas-sound";
 
 const DEFAULT_SETTINGS: LiquidSoundSettings = { enabled: false, volume: 0.7 };
 
+// 模块级单例:同一文档内所有引擎实例(站点页头/页脚引擎、条目 demo 岛屿引擎……)
+// 共享同一个 AudioContext 与噪声缓冲——演示契约「同一个 AudioContext(模块单例)」
+// 的落地。引擎各自的 master gain / 音源节点仍是实例私有(互不重复播放,各自只播
+// 自己的 run);stats.contextCreations 只在「本引擎亲手创建单例」时计数。
+let sharedCtx: AudioContext | null = null;
+let sharedNoise: AudioBuffer | null = null;
+
 /** 各阶段合成参数基准(to-dark ×0.78 / to-light ×1.26 统一缩放) */
 const BASE = {
   dripF: 620, // 滴落基频(Hz)
@@ -100,12 +107,10 @@ export function createLiquidSound(options: LiquidSoundOptions = {}): LiquidSound
     lastStopReason: null,
   };
 
-  let ctx: AudioContext | null = null;
+  let ctx: AudioContext | null = null; // 引擎对共享单例的引用(创建者记入 stats)
   let master: GainNode | null = null;
-  let noiseBuffer: AudioBuffer | null = null;
   let flow: Voice | null = null;
   let previewFlow: Voice | null = null;
-  /** 已创建/已使用的上下文数(单例断言用:音效关闭时保持 0) */
   let disposed = false;
 
   const getCtx = (): AudioContext | null => {
@@ -116,16 +121,21 @@ export function createLiquidSound(options: LiquidSoundOptions = {}): LiquidSound
         window.AudioContext ??
         (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
       if (!Ctor) return null;
-      ctx = new Ctor();
-      stats.contextCreations += 1;
+      if (sharedCtx) {
+        ctx = sharedCtx; // 其他引擎已建单例:直接复用,不重复创建
+      } else {
+        ctx = new Ctor();
+        sharedCtx = ctx;
+        stats.contextCreations += 1;
+        // 2s 白噪声缓冲(流水/水花共用;零远程资源;随单例只建一次)
+        const len = Math.floor(ctx.sampleRate * 2);
+        sharedNoise = ctx.createBuffer(1, len, ctx.sampleRate);
+        const data = sharedNoise.getChannelData(0);
+        for (let i = 0; i < len; i += 1) data[i] = Math.random() * 2 - 1;
+      }
       master = ctx.createGain();
       master.gain.value = settings.volume;
       master.connect(ctx.destination);
-      // 2s 白噪声缓冲(流水/水花共用;零远程资源)
-      const len = Math.floor(ctx.sampleRate * 2);
-      noiseBuffer = ctx.createBuffer(1, len, ctx.sampleRate);
-      const data = noiseBuffer.getChannelData(0);
-      for (let i = 0; i < len; i += 1) data[i] = Math.random() * 2 - 1;
       onVisibility();
     } catch {
       ctx = null;
@@ -212,9 +222,9 @@ export function createLiquidSound(options: LiquidSoundOptions = {}): LiquidSound
         v.extra.push(g);
       }
       // 倾倒噪声 tick(带通 1.6k,20ms)
-      if (noiseBuffer) {
+      if (sharedNoise) {
         const src = c.createBufferSource();
-        src.buffer = noiseBuffer;
+        src.buffer = sharedNoise;
         const bp = c.createBiquadFilter();
         bp.type = "bandpass";
         bp.frequency.value = 1600 * (f / BASE.dripF);
@@ -243,9 +253,9 @@ export function createLiquidSound(options: LiquidSoundOptions = {}): LiquidSound
     if (!v) return;
     try {
       const t0 = c.currentTime;
-      if (noiseBuffer) {
+      if (sharedNoise) {
         const src = c.createBufferSource();
-        src.buffer = noiseBuffer;
+        src.buffer = sharedNoise;
         src.playbackRate.value = 0.8 + Math.random() * 0.3;
         const bp = c.createBiquadFilter();
         bp.type = "bandpass";
@@ -293,7 +303,7 @@ export function createLiquidSound(options: LiquidSoundOptions = {}): LiquidSound
     v.flow = true;
     try {
       const src = c.createBufferSource();
-      src.buffer = noiseBuffer;
+      src.buffer = sharedNoise;
       src.loop = true;
       src.playbackRate.value = 0.9;
       const bp = c.createBiquadFilter();
@@ -470,7 +480,7 @@ export function createLiquidSound(options: LiquidSoundOptions = {}): LiquidSound
           if (!v) return;
           v.flow = true;
           const src = c.createBufferSource();
-          src.buffer = noiseBuffer;
+          src.buffer = sharedNoise;
           src.loop = true;
           const bp = c.createBiquadFilter();
           bp.type = "bandpass";
@@ -520,10 +530,13 @@ export function createLiquidSound(options: LiquidSoundOptions = {}): LiquidSound
         document.removeEventListener("visibilitychange", onVis);
         visBound = false;
       }
+      // AudioContext 是模块级单例(同文档其他引擎可能仍在用):dispose 只
+      // 断开本引擎的 master、释放引用,不 close 上下文——卸载的引擎退场,
+      // 共享上下文留给仍在场的引擎;页面卸载时随文档一起销毁。
       try {
-        void ctx?.close();
+        master?.disconnect();
       } catch {
-        /* 已关 */
+        /* 已断开 */
       }
       ctx = null;
       master = null;

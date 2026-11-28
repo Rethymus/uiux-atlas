@@ -106,6 +106,12 @@ const EXPECTED = {
     "progress-motion", "handoff-curves",
     // 公式批(b25-math):spring-integrator / easing-math 落地即并入缺失强制校验(同前批动作)。
     "spring-integrator", "easing-math",
+    // 液态主题切换批(b35-theme-liquid,调研 20):10 条 motion/theme-* 落地即并入
+    // 缺失强制校验(同前批动作;与 scripts/check-theme-fx.mjs 的 PAGES、
+    // scripts/verify-dist.mjs 的 motion 清单同源)。
+    "theme-wave-flood", "theme-turbulence-edge", "theme-reveal-wipes", "theme-flip-stagger",
+    "theme-toggle-morph", "theme-metaball-bridge", "theme-goo-filter", "theme-css-blobbing",
+    "theme-water-fill", "theme-liquid-reveal",
   ],
   color: [
     "oklch-workflow", "oklch-space", "hct-tonal-palette", "m3-dynamic-color",

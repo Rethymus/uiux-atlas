@@ -11,6 +11,7 @@ import { partComponents } from "./relations.parts/part-components";
 import { partDatavizIcons } from "./relations.parts/part-dataviz-icons";
 import { partPrinciplesAi } from "./relations.parts/part-principles-ai";
 import { partMaterialsColor } from "./relations.parts/part-materials-color";
+import { partThemeLiquid } from "./relations.parts/part-theme-liquid";
 
 /**
  * 「条目关系」数据层 —— 站内条目关系网络(条目页推荐面板 + /graph/ 知识图谱页;
@@ -18,7 +19,7 @@ import { partMaterialsColor } from "./relations.parts/part-materials-color";
  *
  * 三层结构(构建期,纯函数、可复现;批次 b34-relations-parts 去填充重排):
  *  a. 人工精选层 —— curatedRelations = relations.ts 内联(既有 178 条原位保留)
- *     + src/data/relations.parts/ 五个分文件(新增条目必须带 evidence 逐字引文,
+ *     + src/data/relations.parts/ 六个分文件(新增条目必须带 evidence 逐字引文,
  *     assertCuratedEvidence 构建期逐字核对);
  *  b. 推导层:
  *     · 路径下一站(path-next)—— 条目是某已发布路径第 N 步 → 推荐第 N+1 步
@@ -1777,7 +1778,7 @@ const inlineCuratedRelations: Record<string, CuratedRelation[]> = {
  * 精选关系来源清单(分文件 + 内联;assertCuratedEvidence 按此逐来源核对,
  * 报错写明 part 文件 / from / to / 引文原文):
  *  · 内联在首(enforceEvidence=false,既有 178 条豁免);
- *  · 五个 part 追加在后(enforceEvidence=true,新增精选必须带 evidence)。
+ *  · 六个 part 追加在后(enforceEvidence=true,新增精选必须带 evidence)。
  * 合并进 curatedRelations 时逐条目 key 拼接数组 —— 内联与 part 可共存于同一
  * 条目,互不覆盖;同一来源内保持书写顺序(graph 页关系清单与推荐面板同序)。
  */
@@ -1788,6 +1789,7 @@ export const curatedRelationSources: CuratedRelationSource[] = [
   { file: "src/data/relations.parts/part-dataviz-icons.ts", enforceEvidence: true, relations: partDatavizIcons },
   { file: "src/data/relations.parts/part-principles-ai.ts", enforceEvidence: true, relations: partPrinciplesAi },
   { file: "src/data/relations.parts/part-materials-color.ts", enforceEvidence: true, relations: partMaterialsColor },
+  { file: "src/data/relations.parts/part-theme-liquid.ts", enforceEvidence: true, relations: partThemeLiquid },
 ];
 
 /** 合并后的精选注册表(守卫 / 推荐面板 / 图谱边共用;构建期一次性拼接) */
@@ -2132,7 +2134,7 @@ export async function getRecommendations(slug: string, locale: Locale = "zh"): P
 
 /* ── /graph/ 知识图谱:节点与关系(构建期确定性数据) ── */
 
-/** 图节点:214 条目(十分类簇)+ 资源外节点(配方/路径注册表) */
+/** 图节点:224 条目(十分类簇)+ 资源外节点(配方/路径注册表) */
 export type GraphNodeKind = "entry" | "recipe" | "path";
 
 export interface GraphNode {
@@ -2166,7 +2168,7 @@ export interface GraphData {
 }
 
 /**
- * 图数据构建:214 条目节点 + 8 配方 + 6 路径的「资源外节点」;
+ * 图数据构建:224 条目节点 + 8 配方 + 6 路径的「资源外节点」;
  * 边 = 配方 combines(recipe→条目)+ 路径步骤(path→条目/配方)+
  * 精选关系(条目↔条目;内联 + relations.parts 合并后的全量边)。
  * 构建可复现:同一注册表 → 同一图。

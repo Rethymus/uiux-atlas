@@ -25,10 +25,12 @@ const EXPECTED = {
   // (与 scripts/verify-entries.mjs 的 materials 同一清单)。
   materials: ["backdrop-filter", "filter-functions", "liquid-glass", "swiftui-materials", "fluent-acrylic", "fluent-mica", "m3-state-layers", "aurora-gradient", "grain-gradient", "blend-modes", "theme-shadow", "glass-effect-api", "contact-shadows", "specular-highlight", "dimming-layer", "depth-of-field", "soft-glow-glass", "clear-frost", "mist-glass", "gel-material", "halo-glow-border", "chromatic-edge", "inner-glow-panel", "breathing-glow", "glass-text", "iridescent-glass", "smoked-glass", "paper-texture"],
   // motion 第 8 批 8 个 + b14 批(动效补全)6 条 + b19 批(微交互补全·二)6 条
-  // + 公式批(b25-math)spring-integrator / easing-math 2 条,共 33 个
-  // (与 scripts/verify-entries.mjs 的 motion 同一清单);
+  // + 公式批(b25-math)spring-integrator / easing-math 2 条
+  // + 液态主题切换批(b35-theme-liquid,调研 20)theme-* 10 条,共 43 个
+  // (与 scripts/verify-entries.mjs 的 motion 同一清单;
+  //  与 scripts/check-theme-fx.mjs 的 PAGES 同源);
   // 条目页 zh 标记照通用规则 = nameZh ?? name,en = name(见下方逐条全检循环)。
-  motion: ["motion-spring", "cubic-bezier", "swiftui-spring", "m3-spring-tokens", "scroll-driven-animations", "view-transitions", "count-up", "inertia-gesture", "skeleton-loading", "stagger-orchestration", "linear-easing", "press-feedback", "toast-spring", "overlay-entrance", "damping-craft", "smooth-craft", "slot-spring", "shake-decay", "scroll-overflow", "m3-duration-tokens", "easing-pairs", "choreography", "parallax", "haptics-web", "page-transitions", "flip-technique", "scroll-snap", "magnetic-hover", "kinetic-typography", "progress-motion", "handoff-curves", "spring-integrator", "easing-math"],
+  motion: ["motion-spring", "cubic-bezier", "swiftui-spring", "m3-spring-tokens", "scroll-driven-animations", "view-transitions", "count-up", "inertia-gesture", "skeleton-loading", "stagger-orchestration", "linear-easing", "press-feedback", "toast-spring", "overlay-entrance", "damping-craft", "smooth-craft", "slot-spring", "shake-decay", "scroll-overflow", "m3-duration-tokens", "easing-pairs", "choreography", "parallax", "haptics-web", "page-transitions", "flip-technique", "scroll-snap", "magnetic-hover", "kinetic-typography", "progress-motion", "handoff-curves", "spring-integrator", "easing-math", "theme-wave-flood", "theme-turbulence-edge", "theme-reveal-wipes", "theme-flip-stagger", "theme-toggle-morph", "theme-metaball-bridge", "theme-goo-filter", "theme-css-blobbing", "theme-water-fill", "theme-liquid-reveal"],
   // color 9 条基础 + b12-color 批 5 条 + b18-color2 批(色彩与主题二批)5 条
   // + 公式批(b25-math)oklch-conversion 1 条,共 20 个
   // (与 scripts/verify-entries.mjs 的 color 同一清单)。
@@ -167,7 +169,7 @@ checkPage(
 // 知识图谱页 ×2(/graph/ 与 /en/graph/,不入 EXPECTED —— 条目清单与总数不变):
 // zh 标记 =「知识图谱」,en = "graph"(en 页标题 "Knowledge graph");
 // 另检图谱自身产物标记:SVG 节点层 graph-nodes、逐节点命中圆 graph-node-hit、
-// 条目圆点 gn-entry(214 条目节点,每节点一个)必在;
+// 条目圆点 gn-entry(224 条目节点,每节点一个)必在;
 // 条目页推荐面板标记 data-next-panel 不适用于此页 —— 断言其缺席
 // (只查图谱自身标记,不套条目页标记清单)。
 checkPage(
@@ -191,7 +193,7 @@ for (const cat of Object.keys(EXPECTED)) {
   checkPage(join("en", cat, "index.html"), [cat, "data-palette-open"], `en category ${cat}`);
 }
 
-// 条目页 ×2 ×142:zh 页标记 = nameZh(缺省回退 name),en 页标记 = name
+// 条目页 ×2 ×224:zh 页标记 = nameZh(缺省回退 name),en 页标记 = name
 for (const [cat, slugs] of Object.entries(EXPECTED)) {
   for (const slug of slugs) {
     const schemaPath = join(root, "src", "content", "entries", cat, slug, "schema.json");

@@ -35,9 +35,9 @@ const BASE_SLASH = CONFIG_BASE.endsWith("/") ? CONFIG_BASE : `${CONFIG_BASE}/`;
  * 新增条目而未配推荐、或推荐层回退成填充时,此数上涨即报错;
  * 补精选关系使稀疏下降后,可同步下调本常量。--max-sparse 可临时覆盖。
  * 登记进 SPARSE_ALLOWLIST 的条目不计入本上限。
- * 实测基线(2026-11-27,批次 b34-relations-parts 五个 part 全量并入后的完整
- * 构建):214 张 zh 条目页面板全满,稀疏 0 条(推荐总数 642 = 214×3;来源分布
- * curated=395 path-next=22 reverse=212 path=9 recipe=4),取 0 = 目标值;
+ * 实测基线(2026-11-28,批次 b35-theme-liquid 六个 part 全量并入后的完整
+ * 构建):224 张 zh 条目页面板全满,稀疏 0 条(推荐总数 672 = 224×3;来源分布
+ * curated=417 path-next=22 reverse=220 path=9 recipe=4),取 0 = 目标值;
  * 新增条目若不配推荐,此门禁立即红 —— 上涨即补,不做余量。
  */
 const MAX_SPARSE = 0;

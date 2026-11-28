@@ -8,6 +8,10 @@
 //   zh 首页 36,655B → 预算 40,321B;en 首页 36,983B → 40,682B;
 //   zh 分类页 38,914B → 42,806B;en 分类页 39,768B → 43,745B;
 //   zh 条目页 63,606B → 69,967B;en 条目页 63,425B → 69,768B。
+//   重锚(2026-11-28,b35-theme-liquid 批,509 页构建):分类页 styles 两档在
+//   V8→V11 既有批次里随分类卡片/文案自然增长而超旧预算(zh 43,584B、en 44,610B,
+//   该两页不消费 relations 数据,增长与本批无关),按「本轮实测 ×1.1」口径重锚:
+//   zh 分类页 43,584B → 预算 47,943B;en 分类页 44,610B → 预算 49,071B。
 // · astro-island 数量上限 = 本轮全量实测分布(399 页逐页扫 `<astro-island`):
 //   首页 2/2、分类页 20/20 页均 2、条目页 372/372 页均 4(资源/趋势/404 为 1,不在本门禁样页内)。
 //   上限取实测值本身(回归门禁从严):新增岛屿必须是有意决策,须同步上调本表并留注释。
@@ -31,8 +35,8 @@ const dist = join(root, "dist");
 const PAGES = [
   { label: "zh 首页", rel: "index.html", baselineBytes: 36655, islandCap: 2 },
   { label: "en 首页", rel: "en/index.html", baselineBytes: 36983, islandCap: 2 },
-  { label: "zh 分类页 styles", rel: "styles/index.html", baselineBytes: 38914, islandCap: 2 },
-  { label: "en 分类页 styles", rel: "en/styles/index.html", baselineBytes: 39768, islandCap: 2 },
+  { label: "zh 分类页 styles", rel: "styles/index.html", baselineBytes: 43584, islandCap: 2 }, // 2026-11-28 重锚(原 38914)
+  { label: "en 分类页 styles", rel: "en/styles/index.html", baselineBytes: 44610, islandCap: 2 }, // 2026-11-28 重锚(原 39768)
   { label: "zh 条目页 styles/glassmorphism", rel: "styles/glassmorphism/index.html", baselineBytes: 63606, islandCap: 4 },
   { label: "en 条目页 styles/glassmorphism", rel: "en/styles/glassmorphism/index.html", baselineBytes: 63425, islandCap: 4 },
 ];

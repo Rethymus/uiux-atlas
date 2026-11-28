@@ -90,7 +90,7 @@ const { active, toggle, switchTo, sound } = useLiquidTheme({
 - **页脚「切换音效」区**(Base.astro 页脚 + `global.css` `.site-footer-sound`):开关、音量滑杆与四阶段试听(流出/落底/上涨/完成),全部带可见 label,双语词条在 `src/i18n/ui.ts` 的 `footer.sound*`;默认关闭,设置持久化 `localStorage("atlas-sound")`;引擎 = 同一个 `createLiquidSound` 实例,页头切换的阶段事件直接喂给它;试听方向取「下一次切换」的方向,与真实切换听感一致。引擎未就绪(首次交互前)时,页脚 UI 以 localStorage 同键读数渲染(引擎为该键唯一写者)。
 - **可观测调试句柄**:站点页暴露 `window.__atlasLiquidFx = { duration, events, end, reveal, sound }`(与 demo 的 `__liquidFx` 同方法论;首次交互后可用),`scripts/check-theme-fx.mjs` 的「站点液体切换」断言组据此做可观测断言(中间帧补丁对比、AudioContext 计数、阶段事件序、中断清理等)。
 - **check:visual 基线说明(home-light / en-home-light 重建原因)**:① 页脚「切换音效」区使页面增高,而 light 主题的环境光晕 `--bg-wash` 三盏灯按 body 高度的百分比定位(`global.css:315-317`,如 `at 55% 114%`),页高变化使整个 wash 场 ±1 通道偏移(light 页大面积 ±1;dark 无 wash 不受影响)——站点 §2.1 设计与页脚增高的必然交互;② 新增条目使 bento count-up 数据漂移(223→224 条目、132→133 全参数化,~409px=0.032%,单独在 0.1% 阈值内)。基线按「同构建连跑两次逐字节一致」纪律重建。
-- **如实边界**:条目 demo 页上同时存在站点引擎(Base 脚本)与 demo 引擎(React 岛屿)两个实例——两者共用同一份 `atlas-sound` 存储,但同页内一侧改设置另一侧要到下次加载才刷新(同文档无跨实例通知;互不重复播放,各自只播自己的 run)。
+- **如实边界**:条目 demo 页上同时存在站点引擎(Base 脚本)与 demo 引擎(React 岛屿)两个实例——两者共用同一份 `atlas-sound` 存储、也共享**同一个 AudioContext(sound.ts 模块级单例:先到的引擎创建,后到的复用;dispose 只断开自己的 master,不 close 共享上下文)**,但同页内一侧改设置另一侧要到下次加载才刷新(同文档无跨实例通知;互不重复播放,各自只播自己的 run,各自有独立 master gain)。
 
 预览与本地运行:
 

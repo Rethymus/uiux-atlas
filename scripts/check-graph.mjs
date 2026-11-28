@@ -178,8 +178,28 @@ async function launchEdge(edgePath) {
     }
     await new Promise((r) => setTimeout(r, 150));
   }
-  rmSync(profileDir, { recursive: true, force: true });
+  rmProfileDir(profileDir);
   throw new Error("等待 Edge DevTools 端点超时(30s)— DevToolsActivePort 未生成");
+}
+
+/**
+ * 临时 profile 清理(尽力而为):Windows 下 Edge 进程退出后可能短暂仍持有
+ * 缓存文件(EBUSY/EPERM),rmSync 的 force 只忽略 ENOENT——这里对可重试错误
+ * 有界重试(共 ~5s),仍失败则放弃清理;残留的临时目录不是断言失败,
+ * 不得让清理把已 PASS 的门禁裁决改成崩溃(exit 1)。
+ */
+function rmProfileDir(profileDir) {
+  const deadline = Date.now() + 5_000;
+  for (;;) {
+    try {
+      rmSync(profileDir, { recursive: true, force: true });
+      return;
+    } catch (err) {
+      const retryable = err?.code === "EBUSY" || err?.code === "EPERM";
+      if (!retryable || Date.now() >= deadline) return;
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 250);
+    }
+  }
 }
 
 async function closeEdge(browser, profileDir, endpointPort) {
@@ -195,7 +215,7 @@ async function closeEdge(browser, profileDir, endpointPort) {
       await res.body?.cancel?.();
       await new Promise((r) => setTimeout(r, 200));
     } catch {
-      rmSync(profileDir, { recursive: true, force: true });
+      rmProfileDir(profileDir);
       return;
     }
   }
