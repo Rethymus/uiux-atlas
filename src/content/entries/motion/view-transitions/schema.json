@@ -91,6 +91,14 @@
       "zh": "用 document.startViewTransition 实现列表→详情的同文档过渡:morph 模式给被点卡片与详情主图赋同名 view-transition-name 做共享元素补间,fade 模式退化为整页交叉淡化;时长/缓动用参数快照覆写伪元素动画。",
       "en": "Implement a list→detail same-document transition with document.startViewTransition: in morph mode assign the same view-transition-name to the clicked card and the detail hero for a shared-element tween; in fade mode degrade to a root cross-fade; override the pseudo-element animations with the duration/easing snapshot."
     },
+    "scene": {
+      "zh": "视图过渡复刻演示:一列卡片与详情主图同处一页。点击任一卡片:过渡前给它赋 view-transition-name,详情 hero 接管同名,::view-transition-group 自动补间位置与宽高——缩略图 300ms 内 morph 成主图(easing 0.4, 0, 0.2, 1),其余内容交叉淡化;切到 fade 模式再点,退化为整页交叉淡化;点击 hero,反向 morph 回卡片。同一时刻仅一个过渡,新过渡把旧过渡推到结尾。prefers-reduced-motion 时直切,功能不损失。",
+      "en": "A view-transition replication demo: a column of cards and a detail hero share one page. Click any card: just before the snapshot the card is assigned a view-transition-name, the detail hero takes over the same name, and ::view-transition-group tweens position and size automatically — the thumbnail morphs into the hero within 300ms (easing 0.4, 0, 0.2, 1) while the rest cross-fades; switch to fade mode and click again for a root-wide cross-fade; click the hero to morph back into a card. Only one transition may run at a time, and a new one pushes the old straight to its end. Under prefers-reduced-motion the state hard-cuts with zero functional loss."
+    },
+    "interface": {
+      "zh": "栈:同文档 document.startViewTransition(Chrome/Edge 111+、Safari 18+、Firefox 144+);demo 仅演示同文档。无 API 时直切不过渡、功能完整(属预期降级);prefers-reduced-motion 时必须直切(demo 内建),同一时刻只允许一个过渡、新过渡令旧过渡直接跳到结尾,回调要短(官方 100ms 建议)。",
+      "en": "Stack: same-document document.startViewTransition (Chrome/Edge 111+, Safari 18+, Firefox 144+); the demo covers same-document only. Without the API it switches with no transition and stays fully functional (expected degradation); under prefers-reduced-motion it must cut directly (built in), only one transition may run at a time — a new one skips the old straight to its end — and callbacks stay short (official 100ms advice)."
+    },
     "acceptance": [
       { "zh": "时长/缓动严格使用快照值覆写 ::view-transition-group/old/new", "en": "Duration/easing strictly use the snapshot values overriding ::view-transition-group/old/new" },
       { "zh": "morph 模式下同一时刻只有一个元素持有该 view-transition-name(唯一性警告)", "en": "In morph mode only one element holds the view-transition-name at any time (uniqueness warning)" },

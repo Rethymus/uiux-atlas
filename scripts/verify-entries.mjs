@@ -164,6 +164,34 @@ const PARAM_TYPES = new Set(["color", "dimension", "number", "cubicBezier", "enu
 const problems = [];
 const ok = (msg) => console.log("  ok:", msg);
 
+// ---------- 复刻 Prompt 四层结构断言(22 号调研 §2.6/§7 R1-1;试点期口径)----------
+// scene 存在 → 条件断言(词数/数值/交互动词/interface 联动);
+// scene 缺失 → 全部跳过(214 条目中仅 scene 条目承担新检查;全量铺开 scene 后再改为强制)。
+// 词数口径:CJK 表意字符逐字计(标点不计)+ 拉丁字母/数字连串按空格分词计
+// (zh 文本 ~120 字 ≈ 本口径 120 词,保守上界,保证「一屏内」)。
+const CJK_RE = /[\u3400-\u9fff\uf900-\ufaff]/g;
+function countWords(text) {
+  const cjk = (text.match(CJK_RE) ?? []).length;
+  const latinTokens = text
+    .replace(CJK_RE, " ")
+    .split(/\s+/)
+    .filter((t) => /[\w]/.test(t)).length;
+  return cjk + latinTokens;
+}
+// 交互动词表:zh 常用操作动词 + en 原词(scene 必须写出「用户做什么」)
+const INTERACTION_VERB_RE =
+  /点击|连点|轻点|按下|拖|滑动|滑向|滚动|悬停|双击|长按|选择|切换|移动|输入|聚焦|敲击|拨动|划过|按键|回车|click|double-click|tap|press|drag|swipe|scroll|hover|type|select|toggle|move|focus|hold|slide|pointer|key/i;
+
+function checkSceneText(text, path) {
+  if (typeof text !== "string" || !text.trim()) return; // 结构问题由 isBilingual 报告
+  const words = countWords(text);
+  if (words < 50 || words > 130) {
+    problems.push(`${path}: word count ${words} outside 50–130`);
+  }
+  if (!/\d/.test(text)) problems.push(`${path}: needs >= 1 numeric value`);
+  if (!INTERACTION_VERB_RE.test(text)) problems.push(`${path}: needs >= 1 interaction verb`);
+}
+
 // ---------- 收集实际目录 ----------
 const actual = {};
 if (!existsSync(entriesRoot)) {
@@ -287,6 +315,26 @@ for (const [cat, slugs] of Object.entries(checkList)) {
       isBilingual(pt.goal, `${id}.promptTemplate.goal`);
       if (!Array.isArray(pt.acceptance) || pt.acceptance.length < 1) problems.push(`${id}: promptTemplate.acceptance empty`);
       for (const [i, a] of (pt.acceptance ?? []).entries()) isBilingual(a, `${id}.promptTemplate.acceptance[${i}]`);
+      // ---- 四层结构条件断言(试点期口径):仅 scene 条目;无 scene 一律跳过 ----
+      if (pt.scene !== undefined) {
+        isBilingual(pt.scene, `${id}.promptTemplate.scene`);
+        checkSceneText(pt.scene.zh, `${id}.promptTemplate.scene.zh`);
+        checkSceneText(pt.scene.en, `${id}.promptTemplate.scene.en`);
+        // 含 scene 则必须有 interface 声明(四层结构④:技术栈 + RM;全量铺开时同口径强制)
+        if (pt.interface === undefined) {
+          problems.push(`${id}: promptTemplate.scene present but promptTemplate.interface missing`);
+        }
+      }
+      if (pt.interface !== undefined) isBilingual(pt.interface, `${id}.promptTemplate.interface`);
+      if (pt.visualChecks !== undefined) {
+        if (!Array.isArray(pt.visualChecks) || pt.visualChecks.length < 1) {
+          problems.push(`${id}: promptTemplate.visualChecks needs >= 1 item when present`);
+        } else {
+          for (const [i, v] of pt.visualChecks.entries()) {
+            if (typeof v !== "string" || !v.trim()) problems.push(`${id}: promptTemplate.visualChecks[${i}] empty`);
+          }
+        }
+      }
     }
 
     if (!Array.isArray(schema.params) || schema.params.length < 1) {

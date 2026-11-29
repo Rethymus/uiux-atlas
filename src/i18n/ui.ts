@@ -40,6 +40,11 @@ export const ui = {
       copyPrompt: "复制复刻 Prompt",
       copied: "已复制 ✓",
       viewPrompt: "查看 Prompt",
+      /** 复刻验证三态徽章(22 号调研 A4/R1-4:「查看 Prompt」旁;数据源 out/prompt-test/report.json,未跑如实显示未验证) */
+      promptVerified: "已验证",
+      promptVerifying: "验证中",
+      promptUnverified: "未验证",
+      promptBadgeHint: "复刻验证状态:机检 n/n 命中 · 日期 · 方法链(scripts/verify-prompt-test.mjs)",
       shareLink: "分享参数链接",
       openV0: "在 v0 打开",
       openV0Hint: "在 v0 打开复刻 Prompt(新窗口打开,自动预填) · Open replication prompt in v0 (new tab, prefilled)",
@@ -251,6 +256,11 @@ export const ui = {
       copyPrompt: "Copy replication prompt",
       copied: "Copied ✓",
       viewPrompt: "View prompt",
+      /** Replication verification tri-state badge (22 A4/R1-4: next to "View prompt"; source out/prompt-test/report.json, unverified stays truthful) */
+      promptVerified: "Verified",
+      promptVerifying: "Verifying",
+      promptUnverified: "Unverified",
+      promptBadgeHint: "Replication verification status: machine-checked n/n hits · date · method chain (scripts/verify-prompt-test.mjs)",
       shareLink: "Share parameter link",
       openV0: "Open in v0",
       openV0Hint: "Open the replication prompt in v0 (new tab, prefilled) · 在 v0 打开复刻 Prompt(新窗口打开,自动预填)",

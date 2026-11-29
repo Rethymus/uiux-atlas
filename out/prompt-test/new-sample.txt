@@ -1,0 +1,55 @@
+## 目标
+
+复刻一个『竹简槽』分段控件:等宽 N 段(N≤5),一只常驻滑签气泡在槽位间以弹簧(300/25)滑动,可中断、速度接力,实时显示 ζ/过冲/包络时间读数。
+
+## 场景(Scene)
+
+微交互复刻演示:素净演示台上一条 420×46px 分段控件轨道,四槽「日 / 周 / 月 / 年」,一只常驻滑签气泡停在首槽,轨下六枚读数 chip 即时刷新。光标自右侧点击「月」:气泡不淡变,沿轨道加速滑行冲过槽口约 3.8%,再回弹落定;连点「年 → 日 → 周」,每次从当前位置带速度改道;←/→ 方向键复现同一轨迹。prefers-reduced-motion 时直落目标槽,选中态由文字加粗与颜色承载。
+
+请一比一复刻该设计效果,严格遵循以下参数快照,不要自行调整数值。
+
+## 参数快照(Parameter Snapshot)
+
+```json
+[
+  {
+    "name": "stiffness",
+    "type": "number",
+    "value": "300",
+    "effect": "弹簧刚度 k(mass=1,ω₀=√k)。"
+  },
+  {
+    "name": "damping",
+    "type": "number",
+    "value": "25",
+    "effect": "阻尼系数 c。默认 25 与刚度 300 配对得 ζ=0.722、过冲≈3.8%——『弹而不闹』区间(调研 10§2.3)。"
+  },
+  {
+    "name": "segments",
+    "type": "enum",
+    "value": "4",
+    "effect": "JS 型参数(demo 订阅后重建槽位)。HIG 官方定性:分段控件段通常等宽,作为单一选择器使用,宽界面 ≤5–7 段、iPhone ≤5 段(调研 10§2.4);demo 封顶 5 段即按 iPhone 上限收敛。"
+  }
+]
+```
+
+## 验收要点
+
+- 只渲染一个滑签元素,槽位切换 = 同一元素的物理位移(单一气泡原则,调研 10 巧思 2)
+- 弹簧参数严格用 stiffness 300 / damping 25(mass 1),并给出 ζ=0.722、过冲≈3.8% 的换算读数
+- 段等宽、语义为单一选择器(role=radiogroup + 方向键 + aria-checked),iPhone 上限 5 段
+- 连续点击不同槽位:弹簧从当前位置与当前速度续接,不得归零重启
+- prefers-reduced-motion 时滑签直落目标槽位,选中态另有可读视觉承载
+视觉验收(Visual Checks):
+- 单一滑签元素:槽位切换 = 同一元素的物理位移,永不逐槽淡变 / Exactly one indicator element: slot changes are one element's physical travel, never per-slot cross-fades
+- 快速连击时冲过目标槽口约 3.8% 再回弹,ζ 读数与公式实算一致 / Rapid re-targets overshoot the slot by ≈3.8% then rebound; the ζ readout matches the formula
+- 读数区六枚 chip 与参数快照数值一致(tabular-nums)/ The six readout chips match the parameter snapshot (tabular-nums)
+
+行为验收(Behavioral Checks):
+- [RM] 分段控件是单选器:demo 用 role=radiogroup + role=radio/aria-checked,方向键在段间移动、空格选中(WAI-APG Radio Group 语义);滑签动画只是选中态的视觉增强,选中信息同时由 aria-checked 与文字对比承载;prefers-reduced-motion 时直落目标槽位;动画不得作为传达选中变化的唯一手段(HIG Motion:动效可关闭)。
+- [RM] prefers-reduced-motion 时跳过弹簧,滑签直接落到目标槽位;分段选择本身绝不能只靠动画表达——选中态必须同时有可读的视觉状态(底色/文字色);reduced-motion 下读数条仍显示当前参数换算值。
+
+## 接口(Interface)
+
+栈:React + motion/react 的 animate(motionValue, 目标值, { type:"spring", stiffness, damping, mass:1 }),弹簧由 JS 积分;轨道与滑签为 DOM+CSS。禁用 JS 时滑签停在初始槽位(属预期降级);prefers-reduced-motion 时直落目标槽位,选中态另有可读视觉承载。
+- Done when:把「场景」段的剧本逐条演一遍(含键盘与 reduced-motion 路径),画面与读数和「验收要点」一致,即为复刻完成。

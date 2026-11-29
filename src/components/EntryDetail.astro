@@ -9,6 +9,7 @@ import { CATEGORIES, SYSTEMS } from "@/lib/types";
 import type { CategoryId, EntrySchema, Locale } from "@/lib/types";
 import { t } from "@/i18n/ui";
 import { categoryUrl, entryUrl, graphUrl, homeUrl, resourcesUrl } from "@/lib/urls";
+import { readPromptReport, entryVerification } from "@/lib/promptReport";
 import { goDeeperLinks } from "@/data/resources";
 import { getRecommendations } from "@/data/relations";
 import { displayName, secondaryName } from "@/lib/displayName";
@@ -57,6 +58,11 @@ const nextTypeLabel: Record<(typeof nextRecs)[number]["type"], string> = {
   recipe: dict.entry.nextTypeRecipe,
   entry: dict.entry.nextTypeEntry,
 };
+
+// 复刻验证三态(22 号调研 A4/R1-4):构建期读 out/prompt-test/report.json
+// (scripts/verify-prompt-test.mjs 产物)。文件缺失/无记录 → unverified
+// (未跑就如实显示未验证,不虚报);「查看 Prompt」旁徽章消费。
+const verification = entryVerification(readPromptReport(), entryId);
 ---
 
 <Base
@@ -140,7 +146,7 @@ const nextTypeLabel: Record<(typeof nextRecs)[number]["type"], string> = {
           <DemoHost client:load entryId={entryId} schema={schema} />
         </div>
       </div>
-      <WorkbenchPanel client:visible entryId={entryId} schema={schema} locale={locale} />
+      <WorkbenchPanel client:visible entryId={entryId} schema={schema} locale={locale} verification={verification} />
     </div>
 
     {/* ── 6. 阅读进度发丝线(spec §6-19):sticky 挂点在 Tabs 区块前,

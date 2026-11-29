@@ -71,7 +71,14 @@ export const entrySchemaZod = z.object({
   scenarios: z.object({ use: z.array(localizedText), avoid: z.array(localizedText) }),
   a11y: localizedText,
   sources: z.array(z.string().url()).min(1),
-  promptTemplate: z.object({ goal: localizedText, acceptance: z.array(localizedText).min(1) }),
+  promptTemplate: z.object({
+    goal: localizedText,
+    acceptance: z.array(localizedText).min(1),
+    /** 四层结构可选字段(scene/visualChecks/interface):缺失合法,zod 须显式收编 */
+    scene: localizedText.optional(),
+    visualChecks: z.array(z.string().min(1)).optional(),
+    interface: localizedText.optional(),
+  }),
 });
 
 export type EntrySchemaZod = typeof entrySchemaZod;

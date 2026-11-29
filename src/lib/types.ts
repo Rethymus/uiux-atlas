@@ -156,7 +156,33 @@ export interface EntrySchema {
   scenarios: { use: LocalizedText[]; avoid: LocalizedText[] };
   a11y: LocalizedText;
   sources: string[];
-  promptTemplate: { goal: LocalizedText; acceptance: LocalizedText[] };
+  /**
+   * 复刻 Prompt 模板。四层结构(22 号调研 §2.4)向后兼容:scene / visualChecks /
+   * interface 三个可选字段全部缺失时,buildPrompt 产物与旧版逐字节一致
+   * (无 scene 条目行为零变化);scene 存在时才启用四层结构。
+   */
+  promptTemplate: {
+    goal: LocalizedText;
+    acceptance: LocalizedText[];
+    /**
+     * 可选场景层(四层结构①):体裁标签+舞台+主体物 → 时序剧本(用户操作或
+     * 自播剧本)→ 物理词汇 → 循环/降级闭合,60–120 词。存在时 buildPrompt 在
+     * 「目标」段之后插入场景段;缺失时整段跳过(旧 schema 不炸)。
+     */
+    scene?: LocalizedText;
+    /**
+     * 可选视觉验收(四层结构③):画面要素 + 数值终点,逐条可对照;仅 scene
+     * 条目消费(并入「验收要点」的视觉小节)。条目为单语字符串(双语并列写在
+     * 同一条内),verify-entries 做非空结构检查。
+     */
+    visualChecks?: string[];
+    /**
+     * 可选接口声明(四层结构④):技术栈与依赖(禁 JS 降级)+ reduced-motion
+     * 声明。含 scene 的条目必须携带(verify-entries 强制);缺失时 buildPrompt
+     * 从 browserSupport.note / fallback 提炼兜底。
+     */
+    interface?: LocalizedText;
+  };
 }
 
 /** 列表页用的精简元数据(可序列化) */
@@ -170,4 +196,17 @@ export interface EntryMeta {
   system: SystemId;
   star: number;
   tagline: LocalizedText;
+}
+
+/**
+ * 复刻验证三态(22 号调研 A4/R1-4):数据源 = 构建期 scripts/verify-prompt-test.mjs
+ * 产出的 out/prompt-test/report.json(每条目 n/n · 日期 · 方法链)。
+ * verified = 夹具满分;verifying = 夹具在测未满分;unverified = 未跑(如实显示)。
+ */
+export interface PromptVerification {
+  state: "verified" | "verifying" | "unverified";
+  passed?: number;
+  total?: number;
+  date?: string;
+  method?: string;
 }

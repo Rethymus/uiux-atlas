@@ -811,7 +811,7 @@ function handleMessage(msg) {
         protocolVersion: negotiated,
         capabilities: { tools: { listChanged: false } }, // 仅 tools 能力;prompts/resources 不提供
         serverInfo: SERVER_INFO,
-        instructions: `uiux-atlas 设计图集:十分类 ${loadEntries().length} 条目(${CATEGORIES.map((c) => `${c.id} ${c.zh}`).join(" / ")})。list_categories 看分类计数 → search_entries 检索 → get_entry 看详情与参数 → build_prompt 生成一比一复刻 prompt;关系层(需先 pnpm build 产出 dist/registry/graph.json):get_recommendations 看条目关系推荐(含全部关系)、get_recipe 看设计配方、get_path 看学习路径。`,
+        instructions: `uiux-atlas 设计图集:十分类 ${loadEntries().length} 条目(${CATEGORIES.map((c) => `${c.id} ${c.zh}`).join(" / ")})。list_categories 看分类计数 → search_entries 检索 → get_entry 看详情与参数 → build_prompt 生成一比一复刻 prompt;关系层(需先 pnpm build 产出 dist/registry/graph.json):get_recommendations 看条目关系推荐(含全部关系)、get_recipe 看设计配方、get_path 看学习路径。端到端话术示例:①「复刻 slot-spring 的卡片弹簧」→ 先 get_entry({ "id": "motion/slot-spring" }) 看参数与默认值,再 build_prompt({ "id": "motion/slot-spring", "params": { "stiffness": 300, "damping": 25 } }) 得一比一复刻 prompt;②「毛玻璃再模糊一点」→ search_entries({ "query": "毛玻璃" }) 定位 styles/glassmorphism → build_prompt({ "id": "styles/glassmorphism", "params": { "blur": 30 } });③「学玻璃拟态该按什么顺序」→ get_path({ "id": "path-zero-to-glass" }) 拿路径步骤并沿途 get_entry,再用 get_recommendations({ "id": "styles/glassmorphism" }) 看下一步推荐。`,
       },
     };
   }

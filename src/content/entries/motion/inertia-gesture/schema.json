@@ -75,6 +75,14 @@
       "zh": "复刻一根可拖拽的横向轨道:拖拽直接跟手,释放后按参数快照(power/timeConstant)做惯性滑行,预测落点标线实时显示;超出 min/max 时用边界弹簧(bounceStiffness 500/bounceDamping 10)拉回。",
       "en": "Replicate a draggable horizontal lane: the element tracks the pointer, then glides by the parameter snapshot (power/timeConstant) on release with a live predicted-landing marker; beyond min/max a boundary spring (bounceStiffness 500 / bounceDamping 10) pulls it back."
     },
+    "scene": {
+      "zh": "惯性手势复刻演示:横向轨道上停着一颗球,预测落点标线随拖拽移动。按住球向右甩出:拖拽期间 1:1 跟手;释放按 power 0.8 × 释放速度算出落点,球以 700ms 时间常数指数衰减滑向标线,越界时被边界弹簧(bounceStiffness 500 / bounceDamping 10)拉回,标线钉在墙上。键盘用户点「甩动」按钮,以固定速度复现等效甩动;prefers-reduced-motion 时跟手保留,释放直出落点、不播滑行。",
+      "en": "An inertia-gesture replication demo: a ball rests on a horizontal lane beside a predicted-landing marker that tracks the drag in real time. Grab the ball and flick it right: during the drag it follows the pointer 1:1; on release the landing is computed as power 0.8 × release velocity and the ball glides toward the marker with an exponential decay of timeConstant 700ms — overshoot the bounds and a boundary spring (bounceStiffness 500 / bounceDamping 10) pulls it back, pinning the marker to the wall. Keyboard users press the flick button (or Enter) to replay an equivalent flick at a fixed velocity; under prefers-reduced-motion drag tracking stays, the release lands directly without gliding."
+    },
+    "interface": {
+      "zh": "栈:Pointer Events(2020-07 起 Baseline)+ 客户端 JS 惯性;跟手拖拽是直接操纵,必须保留。禁用 JS 时仅失去惯性滑行,拖拽路径与按钮等效触发仍在;prefers-reduced-motion 时释放瞬间直出落点(钳制在边界内),不播滑行;pointercancel 与 touch-action 已显式声明。",
+      "en": "Stack: Pointer Events (Baseline since 2020-07) plus client-side JS inertia. The tracking drag is direct manipulation and must stay. With JS disabled only the glide is lost — drag paths and the button-equivalent trigger remain; under prefers-reduced-motion release lands instantly (clamped to bounds) with no glide; pointercancel and touch-action are declared."
+    },
     "acceptance": [
       { "zh": "拖拽期间 pointermove 直写 MotionValue(跟手),不经过任何缓动", "en": "During drag, pointermove writes the MotionValue directly (1:1 tracking), no easing involved" },
       { "zh": "释放调用 animate(x, 0, { type: \"inertia\", power, timeConstant, min, max, bounceStiffness: 500, bounceDamping: 10 }),velocity 缺省由 MotionValue 的当前速度注入", "en": "Release calls animate(x, 0, { type: \"inertia\", power, timeConstant, min, max, bounceStiffness: 500, bounceDamping: 10 }) with velocity injected from the MotionValue's current speed" },

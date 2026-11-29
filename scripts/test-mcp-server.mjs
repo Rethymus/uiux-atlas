@@ -124,6 +124,18 @@ async function main() {
     typeof init.result?.serverInfo?.name === "string" && init.result.serverInfo.name.length > 0,
     `got ${JSON.stringify(init.result?.serverInfo)}`,
   );
+  // 端到端示例话术(instructions 引导):必须点名 slot-spring 案例与 get_entry → build_prompt 的续调用法
+  const instructionsText = init.result?.instructions ?? "";
+  assert(
+    "断言 1d initialize instructions 含端到端示例话术(slot-spring 与 get_entry→build_prompt 用法)",
+    typeof init.result?.instructions === "string" &&
+      instructionsText.length > 0 &&
+      instructionsText.includes("slot-spring") &&
+      instructionsText.includes("get_entry") &&
+      instructionsText.includes("build_prompt") &&
+      instructionsText.includes("复刻"),
+    `instructions = ${JSON.stringify(instructionsText).slice(0, 300)}`,
+  );
 
   // 初始化完成通知(spec:client MUST 发送;server 不回响应)
   send({ jsonrpc: "2.0", method: "notifications/initialized" });

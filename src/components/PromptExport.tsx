@@ -2,13 +2,15 @@ import { useEffect, useRef, useState } from "react";
 import { getEntryStore } from "@/lib/store";
 import { buildPrompt } from "@/lib/prompt";
 import { buildShareLink } from "@/lib/shareLink";
-import type { EntrySchema, Locale } from "@/lib/types";
+import type { EntrySchema, Locale, PromptVerification } from "@/lib/types";
 import { t } from "@/i18n/ui";
 
 interface PromptExportProps {
   entryId: string;
   schema: EntrySchema;
   locale: Locale;
+  /** 复刻验证三态(22 号调研 A4/R1-4):数据源 out/prompt-test/report.json,构建期经 EntryDetail 传入 */
+  verification?: PromptVerification;
 }
 
 /**
@@ -35,7 +37,7 @@ interface PromptExportProps {
  * 失效时应回退为复制 Prompt + 打开 v0.dev 首页。
  * 外链规则 target="_blank" rel="noopener noreferrer"(spec §4.4,与 §3 继续深入卡同源)。
  */
-export default function PromptExport({ entryId, schema, locale }: PromptExportProps) {
+export default function PromptExport({ entryId, schema, locale, verification }: PromptExportProps) {
   const dict = t(locale);
   const store = getEntryStore(entryId, schema);
   const [, setTick] = useState(0);
@@ -57,6 +59,24 @@ export default function PromptExport({ entryId, schema, locale }: PromptExportPr
   const prompt = buildPrompt(schema, store.exportSnapshot(), locale);
   /** v0 新聊天预填入口:q= 完整 prompt,2026-11-21 实测有效(见文件头注释) */
   const v0Url = `https://v0.dev/chat?q=${encodeURIComponent(prompt)}`;
+
+  /** 三态徽章:已验证(n/n · 日期)/ 验证中(n/n)/ 未验证;title 带方法链可复跑(22 号调研 R1-4 ⑤) */
+  const badgeLabel =
+    verification === undefined
+      ? null
+      : verification.state === "verified"
+        ? dict.entry.promptVerified
+        : verification.state === "verifying"
+          ? dict.entry.promptVerifying
+          : dict.entry.promptUnverified;
+  const badgeText =
+    badgeLabel !== null && verification && verification.passed !== undefined && verification.total !== undefined
+      ? `${badgeLabel} ${verification.passed}/${verification.total}${verification.date ? ` · ${verification.date}` : ""}`
+      : badgeLabel;
+  const badgeTitle =
+    badgeLabel !== null
+      ? `${dict.entry.promptBadgeHint}${verification?.method ? ` — ${verification.method}` : ""}`
+      : null;
 
   /** 剪贴板统一入口(主按钮/分享链接共用);非安全上下文走 execCommand 兜底 */
   const writeClipboard = async (text: string): Promise<boolean> => {
@@ -134,6 +154,13 @@ export default function PromptExport({ entryId, schema, locale }: PromptExportPr
         <button type="button" className="btn-ghost" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
           {dict.entry.viewPrompt}
         </button>
+        {/* 复刻验证三态徽章(22 号调研 A4/R1-4):已验证 = report.json 夹具满分;
+            验证中 = 在测未满分;未验证 = 没跑就如实显示未验证,不虚报 */}
+        {badgeText !== null && (
+          <span className="prompt-badge" data-state={verification?.state ?? "unverified"} title={badgeTitle ?? undefined}>
+            {badgeText}
+          </span>
+        )}
         {/* 读屏回执:文案切换的视觉反馈对读屏不可靠,role="status" 兜底播报 */}
         {copied && (
           <span className="copy-ok sr-only" role="status">
