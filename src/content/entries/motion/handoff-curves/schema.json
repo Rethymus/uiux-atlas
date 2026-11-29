@@ -88,6 +88,14 @@
       "zh": "复刻一次曲线接力:拖拽段 1:1 直写 transform 跟手;释放瞬间量测手势速度,连同位置一起交给半隐式欧拉弹簧(k/c 取快照,速度可开关)滑回目标;读数显示释放速度、ζ 与预计过冲;提供归零重启的反例对照。",
       "en": "Replicate a curve handoff: the drag segment writes transform 1:1 to track the pointer; at release the measured gesture velocity is handed to a semi-implicit Euler spring (k/c from the snapshot, velocity switchable) gliding back to target; readouts show release velocity, ζ and predicted overshoot; include the restart-from-rest anti-pattern for contrast."
     },
+    "scene": {
+      "zh": "接力曲线演示:水平拖拽轨道上卡片被指针 1:1 拖动(跟手段零缓动)。快甩后松手:释放瞬间量测的速度连同位置一起交给弹簧(k=300 / c=25,ζ≈0.722、预计过冲≈3.8%),卡片带速度滑回目标——读数亮出释放速度 px/s、ζ 与过冲;拨 handoff 到 off 再快甩:速度清零重启,回程明显「没劲」,正反例同台对照;prefers-reduced-motion 时跟手保留、释放直出落点。",
+      "en": "A handoff-curve demo: a horizontal drag lane where a card tracks the pointer 1:1 with zero easing. Flick it hard left and release: the measured pointer velocity hands over together with position into the spring (k=300 / c=25, ζ≈0.722, predicted overshoot ≈3.8%), the card gliding home with its speed intact — readouts flare with release velocity px/s, ζ and the overshoot conversion. Flip handoff to off and flick again: velocity zeroes before start, the return visibly lacking drive, the anti-pattern sparring the correct one on the same stage. Under prefers-reduced-motion tracking is kept and release lands directly. Done."
+    },
+    "interface": {
+      "zh": "栈:Pointer 事件(Baseline 2020-07)+ rAF 半隐式欧拉积分(v += a·dt; x += v·dt),单步 dt 钳制 ≤1/30s 防跳帧;速度接力是纯 JS 积分、无 API 门槛;prefers-reduced-motion: reduce 时跟手段保留、释放直出落点,键盘提供固定速度甩动等效路径;pointercancel 按释放处理。",
+      "en": "Stack: Pointer Events (Baseline 2020-07) + a rAF semi-implicit Euler integrator (v += a·dt; x += v·dt) with per-step dt clamped ≤1/30s against frame jumps; the velocity relay is pure JS integration with no API floor; under prefers-reduced-motion: reduce, tracking is kept and release lands directly, with keyboard-triggered fixed-velocity flicks; pointercancel is treated as a release."
+    },
     "acceptance": [
       { "zh": "跟手段零缓动:pointermove 直写 transform,单步积分器 dt 钳制(≤1/30s)防跳帧", "en": "Zero easing while tracking: pointermove writes transform directly, with the integrator's dt clamped (≤1/30s) against frame jumps" },
       { "zh": "释放时量测速度(指针采样平滑),handoff=on 时注入弹簧初速,off 时清零重启供对照", "en": "Release measures velocity (smoothed pointer samples); handoff=on injects it as spring initial velocity, off zeroes it for contrast" },

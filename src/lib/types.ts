@@ -130,6 +130,18 @@ export type Param =
 
 export type ParamValue = number | string | [number, number, number, number] | ShadowLayer[];
 
+/**
+ * 参数皮肤预设(22 号报告 §7 R2-4;可选机制,本批只建机制不填数据):
+ * name 双语;values 键 = schema.params[].name,值形状须与对应参数 type 一致
+ * (dimension/number→number、color/enum→string、cubicBezier→[x1,y1,x2,y2]、
+ * shadow→ShadowLayer[])。应用路径走 store.set 既有参数通道(WorkbenchPanel
+ * 预设 chip 整组应用;色彩通道经 check-theme-contrast 同源 oklch 数学可校验)。
+ */
+export interface EntryPreset {
+  name: LocalizedText;
+  values: Record<string, unknown>;
+}
+
 /** 快照项:导出给 agent 的 DTCG 兼容形态 */
 export interface SnapshotItem {
   name: string;
@@ -145,6 +157,18 @@ export interface EntrySchema {
   category: CategoryId;
   /** 子分组(仅 category="components" 条目使用;值域 SUBGROUPS 的 id,缺省归 other) */
   subgroup?: SubgroupId;
+  /**
+   * 技法标注(22 号报告 §7 R2-3;可选,缺失合法):值必须命中封闭词表
+   * src/data/techniques.ts 的 TECHNIQUES id(verify-entries / zod 双重校验,
+   * 非法值报错)。本批为机制批,225 条条目均未填充,数据延后下一批。
+   */
+  techniques?: string[];
+  /**
+   * 参数皮肤预设(22 号报告 §7 R2-4;可选,缺失合法):WorkbenchPanel 渲染
+   * 预设 chip 行,点击整组应用;PromptExport 有预设时支持按预设产出 N+1 篇
+   * prompt(默认 + 每预设)。本批为机制批,数据延后下一批。
+   */
+  presets?: EntryPreset[];
   system: SystemId;
   /** 参数化程度 1-3 */
   star: number;
@@ -191,11 +215,24 @@ export interface EntryMeta {
   name: string;
   /** 中文名(zh 站展示名;缺省回退 name,与 EntrySchema.nameZh 同步透传) */
   nameZh?: string;
+  /**
+   * 别名(EntrySchema.aliases 透传;22 号报告 §7 R2-5 关键词搜索的匹配字段之一,
+   * 仅供列表页 FilterBar 搜索;缺省 = 空数组,不参与匹配)。
+   */
+  aliases: string[];
   /** 子分组(仅 components 条目;与 EntrySchema.subgroup 同步透传,缺省归 other) */
   subgroup?: SubgroupId;
   system: SystemId;
   star: number;
   tagline: LocalizedText;
+  /** 参数个数(schema.params.length,构建期同源直算;EntryCard 微元数据徽章用) */
+  paramCount: number;
+  /** 参数皮肤预设数(schema.presets?.length ?? 0;无预设数据时为 0,如实显示) */
+  presetCount: number;
+  /** 技法标注(EntrySchema.techniques 透传;未标注 = undefined,「按技法」维自然空转) */
+  techniques?: string[];
+  /** 复刻验证三态(构建期读 out/prompt-test/report.json 内联;缺记录如实 unverified) */
+  verification: PromptVerification;
 }
 
 /**

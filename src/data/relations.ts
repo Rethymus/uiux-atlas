@@ -12,6 +12,7 @@ import { partDatavizIcons } from "./relations.parts/part-dataviz-icons";
 import { partPrinciplesAi } from "./relations.parts/part-principles-ai";
 import { partMaterialsColor } from "./relations.parts/part-materials-color";
 import { partThemeLiquid } from "./relations.parts/part-theme-liquid";
+import { partDemoKit } from "./relations.parts/part-demo-kit";
 
 /**
  * 「条目关系」数据层 —— 站内条目关系网络(条目页推荐面板 + /graph/ 知识图谱页;
@@ -1790,6 +1791,7 @@ export const curatedRelationSources: CuratedRelationSource[] = [
   { file: "src/data/relations.parts/part-principles-ai.ts", enforceEvidence: true, relations: partPrinciplesAi },
   { file: "src/data/relations.parts/part-materials-color.ts", enforceEvidence: true, relations: partMaterialsColor },
   { file: "src/data/relations.parts/part-theme-liquid.ts", enforceEvidence: true, relations: partThemeLiquid },
+  { file: "src/data/relations.parts/part-demo-kit.ts", enforceEvidence: true, relations: partDemoKit },
 ];
 
 /** 合并后的精选注册表(守卫 / 推荐面板 / 图谱边共用;构建期一次性拼接) */

@@ -6,6 +6,8 @@ import type {
 } from "react";
 import { getEntryStore, serializeParamValue } from "@/lib/store";
 import type { ParamStore } from "@/lib/store";
+import { getEntryTour } from "@/lib/demo-tour";
+import type { TourState } from "@/lib/demo-tour";
 import type {
   BezierParam,
   ColorParam,
@@ -313,6 +315,15 @@ export default function ParamPanel({ entryId, schema, locale }: ParamPanelProps)
     };
   }, [store]);
 
+  /* ── 闲置自动导览(调研 22§7 R2-2;机制本体在 src/lib/demo-tour.ts,由
+     DemoStage attach)──面板只消费状态渲染可观测标记:data-tour-active 仅
+     巡游进行中为 "true"(行为门禁 scripts/check-demo-tour.mjs 的断言锚点),
+     data-tour-state 记录完整状态机;RM 说明行直出静态(显隐纯 CSS)。 */
+  const tour = getEntryTour(entryId, schema);
+  const [tourState, setTourState] = useState<TourState>(tour.getState());
+  useEffect(() => tour.subscribe(setTourState), [tour]);
+  const tourActive = tourState === "active";
+
   const items = schema.params.map((p) => ({ p, kind: kindOf(p) }));
   const anyDirty = schema.params.some((p) => isDirty(p, store.get(p.name)));
 
@@ -336,7 +347,12 @@ export default function ParamPanel({ entryId, schema, locale }: ParamPanelProps)
   }
 
   return (
-    <section className="param-panel" aria-label={dict.entry.params}>
+    <section
+      className="param-panel"
+      aria-label={dict.entry.params}
+      data-tour-active={tourActive ? "true" : undefined}
+      data-tour-state={tourState}
+    >
       <div className="param-panel-head">
         <span className="param-panel-title">{dict.entry.params}</span>
         <button
@@ -347,6 +363,12 @@ export default function ParamPanel({ entryId, schema, locale }: ParamPanelProps)
           {dict.entry.resetAll}
         </button>
       </div>
+      {/* 闲置自动导览 RM 降级说明(22§7 R2-2):直出静态、零 JS 依赖——默认
+          display:none,prefers-reduced-motion: reduce 时显一行(global.css)。
+          机制在 RM 下全停,此行即「为什么页面完全静止」的解释。 */}
+      <p className="param-tour-note" data-tour-note>
+        {dict.entry.tourNoteRm}
+      </p>
       {groups.map((group) => (
         <details key={group.kind} className="param-group" open>
           <summary className="param-group-head">
@@ -398,10 +420,11 @@ export default function ParamPanel({ entryId, schema, locale }: ParamPanelProps)
                     </button>
                   )}
                   {/* aria-live=polite(清单 number-input-silent-contract):键入越界被
-                      截断等实际提交值由读屏播报 */}
+                      截断等实际提交值由读屏播报;自动导览进行中临时转 off——巡游
+                      逐帧写值会让 polite 区高频抖动(22§7 R2-2),手动路径语义不变 */}
                   <span
                     className={dirty ? "param-value is-dirty" : "param-value"}
-                    aria-live="polite"
+                    aria-live={tourActive ? "off" : "polite"}
                   >
                     {serializeParamValue(p, value)}
                   </span>

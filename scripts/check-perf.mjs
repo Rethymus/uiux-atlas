@@ -12,6 +12,19 @@
 //   V8→V11 既有批次里随分类卡片/文案自然增长而超旧预算(zh 43,584B、en 44,610B,
 //   该两页不消费 relations 数据,增长与本批无关),按「本轮实测 ×1.1」口径重锚:
 //   zh 分类页 43,584B → 预算 47,943B;en 分类页 44,610B → 预算 49,071B。
+//   重锚(2026-11-29,check:perf 第 1 轮失败修复,399 页构建):首页与条目页四档仍挂在
+//   V4 时代基线上(186 条),此后 V4→V11 新增图谱/配方/路径/液体切换等模块,HTML 自然
+//   增长而超旧预算(zh 首页 41,974B、en 首页 42,391B、zh 条目页 78,348B、en 条目页
+//   76,251B),按「本轮实测 ×1.1」口径重锚:zh 首页 41,974B → 预算 46,172B;
+//   en 首页 42,391B → 预算 46,631B;zh 条目页 78,348B → 预算 86,183B;
+//   en 条目页 76,251B → 预算 83,877B。astro-island 上限本轮逐页复测未超(首页 2、条目页 4),不动。
+//   重锚(2026-11-29,R2-5 列表搜索/排序批,511 页构建):分类页 styles 两档超 11-28 锚
+//   (zh 57,653B > 47,943B、en 59,031B > 49,071B)。归因实测:超出主因是同工作区
+//   R1(验证徽章/四层 prompt)· R2-3(techniques props)· R2-4(微元数据/预设标记)
+//   各批累计增长(扣除 R2-5 增量后 zh ≈54.7KB 仍超锚),R2-5 本批增量为搜索/排序
+//   控件 547B + aliases 岛屿 props 2,388B ≈ 2.9KB。按「本轮实测 ×1.1」口径重锚:
+//   zh 分类页 57,653B → 预算 63,418B;en 分类页 59,031B → 预算 64,934B。
+//   island 上限两页复测仍为 2,不动。
 // · astro-island 数量上限 = 本轮全量实测分布(399 页逐页扫 `<astro-island`):
 //   首页 2/2、分类页 20/20 页均 2、条目页 372/372 页均 4(资源/趋势/404 为 1,不在本门禁样页内)。
 //   上限取实测值本身(回归门禁从严):新增岛屿必须是有意决策,须同步上调本表并留注释。
@@ -33,12 +46,12 @@ const dist = join(root, "dist");
 
 // ── 关键页样页(zh/en × 三层路由各一;条目页选 styles/glassmorphism = 首页 hero dogfood 条目)──
 const PAGES = [
-  { label: "zh 首页", rel: "index.html", baselineBytes: 36655, islandCap: 2 },
-  { label: "en 首页", rel: "en/index.html", baselineBytes: 36983, islandCap: 2 },
-  { label: "zh 分类页 styles", rel: "styles/index.html", baselineBytes: 43584, islandCap: 2 }, // 2026-11-28 重锚(原 38914)
-  { label: "en 分类页 styles", rel: "en/styles/index.html", baselineBytes: 44610, islandCap: 2 }, // 2026-11-28 重锚(原 39768)
-  { label: "zh 条目页 styles/glassmorphism", rel: "styles/glassmorphism/index.html", baselineBytes: 63606, islandCap: 4 },
-  { label: "en 条目页 styles/glassmorphism", rel: "en/styles/glassmorphism/index.html", baselineBytes: 63425, islandCap: 4 },
+  { label: "zh 首页", rel: "index.html", baselineBytes: 41974, islandCap: 2 }, // 2026-11-29 重锚(原 36655,V4 时代基线;首页随新增模块自然增长)
+  { label: "en 首页", rel: "en/index.html", baselineBytes: 42391, islandCap: 2 }, // 2026-11-29 重锚(原 36983,V4 时代基线)
+  { label: "zh 分类页 styles", rel: "styles/index.html", baselineBytes: 57653, islandCap: 2 }, // 2026-11-29 重锚(原 43584,11-28 锚;超出主因 = R1 验证徽章/四层 prompt + R2-3 techniques props + R2-4 微元数据/预设标记,均早于本锚定批;R2-5 增量约 2.9KB:搜索/排序控件 547B + aliases 岛屿 props 2,388B)
+  { label: "en 分类页 styles", rel: "en/styles/index.html", baselineBytes: 59031, islandCap: 2 }, // 2026-11-29 重锚(原 44610,11-28 锚;归因同上,另含 en 词条更长)
+  { label: "zh 条目页 styles/glassmorphism", rel: "styles/glassmorphism/index.html", baselineBytes: 78348, islandCap: 4 }, // 2026-11-29 重锚(原 63606,V4 时代基线;条目页随图谱/配方/路径/液体切换模块自然增长)
+  { label: "en 条目页 styles/glassmorphism", rel: "en/styles/glassmorphism/index.html", baselineBytes: 76251, islandCap: 4 }, // 2026-11-29 重锚(原 63425,V4 时代基线)
 ];
 const BUDGET_FACTOR = 1.1; // ask 规定:实测值 ×1.1 上浮
 

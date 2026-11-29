@@ -1,0 +1,71 @@
+## 结构与 DOM
+
+「演示时钟」= 一块 `<canvas>` 舞台 + 一条统一控制条。确定性来自一条硬纪律:**场景状态是 f(seed, step) 的纯函数**——所有随机量只从 `mulberry32(seed)` 的派生流取,画布上没有任何东西依赖 `Math.random()`、`Date.now()` 或真实帧率:
+
+```html
+<div class="dc-canvas-wrap">
+  <canvas class="dc-canvas" role="img" aria-label="确定性演示台:seed 2026,…"></canvas>
+  <div class="dkc-bar" role="group" aria-label="演示控制 Demo playback controls">
+    <button data-dkc="play" aria-pressed="true" aria-label="播放 Play">❚❚</button>
+    <div role="group" aria-label="速度 Speed">…0.5× / 1× / 2×…</div>
+    <input type="range" data-dkc="scrub" min="0" max="240" step="1" />
+    <input type="number" data-dkc="seed" min="1" max="9999" />
+    <button data-dkc="record" aria-label="录制导出 webm">● REC</button>
+  </div>
+</div>
+```
+
+关键点:
+
+- 播放状态(播放/暂停/当前步/速度倍率)是**瞬态**,由 `useDemoClock` 拥有,不进参数 store;seed/speed 是**演示参数**,进条目 store——与参数面板、`#s=` 分享链接、prompt 快照同一事实源;
+- 控制条(`src/lib/demo-kit/DemoControlBar.tsx`)是共享组件:任何 canvas 条目接上 `clock` + `store` 回调即可复用,本条目是它的吃狗粮载体;
+- `canvas role=img` 携带静态 aria-label(seed/粒子数/层数),动画本体对读屏静默;另设 sr-only 段落描述机制;step 读数 `aria-hidden`(range 的 `aria-valuetext` 已播报,避免双重播报)。
+
+## 样式与参数
+
+五个参数全部 JS 型(无 CSS 变量),由 demo 组装进时钟引擎与场景函数:
+
+```tsx
+// 时钟:单例 rAF + 固定步长累加器(Gaffer On Games「Fix Your Timestep!」)
+const clock = useDemoClock({ durationSteps: 240, loop: true, autoPlay: !reduced, initialSpeed: speed });
+// 引擎内部:acc += dt × speed;while (acc >= STEP_MS(16.67ms)) { acc -= STEP_MS; step += 1; }
+// 后台标签返回:单帧最多补 5 步(≈83ms),超出丢弃——防「螺旋死亡」
+
+// 场景:每枚粒子一条派生流,属性区间固定
+const rng = mulberry32((Math.imul(seed, 0x9E3779B1) ^ Math.imul(i + 1, 0x85EBCA6B)) >>> 0);
+const orbitR = minDim * (0.16 + 0.30 * rng());      // 半径 16%–46% 短边
+const angSpeed = (0.004 + 0.016 * rng()) * ±1;      // ±0.004–0.020 rad/步
+// 残影:解析重绘 step − 2g 处,透明度 1 − g/(ghosts+1) × 0.55——倒拖同样精确
+```
+
+数值出处:
+
+- **固定步长 16.67ms(1/60s)**:Gaffer On Games「Fix Your Timestep!」(2014)的帧率无关时钟——120/144Hz 屏推进同一序列,仅步进密度不同;
+- **mulberry32**:bryc PRNG 汇编(github bryc/code)收录的 32 位单状态生成器,仅 `|0`/`Math.imul`/`>>>0` 整数运算,跨 JS 引擎序列逐位一致;
+- **录制 8Mbps / 250ms 分片**:720p 级演示画面的清晰-体积平衡点;`captureStream(60)` 按 W3C MediaStream Recording 规范采样。
+
+## 动效与交互
+
+- **确定性重放**:场景 = f(seed, step),scrub 到任意步(含倒拖)即时落位;同 seed + 同 step 两次会话逐帧一致——由 `scripts/check-demo-kit.mjs` 以两次 Edge 会话逐帧截图 exact=0 实证(证据帧落 `out/demo-kit-proof/`);
+- **变速不改语义**:0.5×/1×/2× 只改「真实时间 → 步数」换算倍率,第 n 步画面在任何倍率下完全相同;
+- **seed 即换即重排**:seed 写入条目 store,场景函数下一帧整幅重算——星图重排、粒子重撒、波形换相;
+- **录制导出**:`canvas.captureStream(60)` + `MediaRecorder`(vp9 → vp8 → 裸 webm 依 `isTypeSupported` 降级),REC 点击后自动从 step 0 播放并录 4 秒;`canvasRecordingSupport()` 探测不通过时按钮**整体隐藏**(Safari webm 支持不全的环境不会出现灰钮);
+- **reduced-motion**:时钟默认暂停在 step 0,点播放属用户显式意图(控制条保留,RM 全停指不自动动)。
+
+## 真实产品案例
+
+- **Gaffer On Games「Fix Your Timestep!」**:物理/游戏循环的标准固定步长配方,本条目的累加器与防螺旋封顶逐条对应;
+- **游戏回放系统**:「种子 + 输入序列即可重放」的同构机制(竞速游戏的录像回放、确定性锁步联网),本条目把它搬到演示台:seed + step 即完整状态;
+- **MediaStream Recording(w3c/mediacapture-record)**:Chrome/Edge/Firefox 桌面版 canvas 录制的事实通道;Safari 对 webm 容器支持不全——本条目按探测结果降级,不假设可用。
+
+## 参数敏感度
+
+| 参数 | 调大会… | 调小会… |
+| --- | --- | --- |
+| `seed` | 派生流整体换相:星图重排(确定性不变) | 1–9999 内任意整数都合法;同值永远同画面 |
+| `speed` | 240 步循环走完更快(2× = 2 秒) | 更慢(0.5× = 8 秒);第 n 步画面不变 |
+| `particles` | 轨道更密,残影叠出星云感(96) | 星图稀疏(16);每枚仍是独立派生流 |
+| `ghosts` | 拖尾更长更柔(8) | 干净利落(0 = 无残影);倒拖精确性不受影响 |
+| `waves` | 波形层叠更丰富(3) | 单层极简(1);层间相位/频率互不影响 |
+
+经验口径:演示台默认 `seed 2026 / 1× / 48 / 4 / 2`(240 步 = 4 秒一圈);做逐帧对照夹具时把 seed 与 step 写死进夹具参数,**永远不要让对照夹具依赖真实时间**。

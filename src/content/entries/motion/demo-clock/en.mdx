@@ -1,0 +1,71 @@
+## Structure & DOM
+
+The "demo clock" = one `<canvas>` stage + one unified control bar. Determinism comes from a single hard rule: **scene state is a pure function of f(seed, step)** — every random quantity is drawn from a `mulberry32(seed)` derived stream, and nothing on the canvas depends on `Math.random()`, `Date.now()`, or real frame rate:
+
+```html
+<div class="dc-canvas-wrap">
+  <canvas class="dc-canvas" role="img" aria-label="Deterministic stage: seed 2026, …"></canvas>
+  <div class="dkc-bar" role="group" aria-label="Demo playback controls">
+    <button data-dkc="play" aria-pressed="true" aria-label="Play">❚❚</button>
+    <div role="group" aria-label="Speed">…0.5× / 1× / 2×…</div>
+    <input type="range" data-dkc="scrub" min="0" max="240" step="1" />
+    <input type="number" data-dkc="seed" min="1" max="9999" />
+    <button data-dkc="record" aria-label="Record to webm">● REC</button>
+  </div>
+</div>
+```
+
+Key points:
+
+- Playback state (play/pause/current step/speed) is **ephemeral**, owned by `useDemoClock`, never in the param store; seed/speed are **demo parameters**, in the entry store — one source of truth shared with the param panel, the `#s=` share link, and the prompt snapshot;
+- The control bar (`src/lib/demo-kit/DemoControlBar.tsx`) is a shared component: any canvas entry can reuse it by wiring `clock` + store callbacks; this entry is its dogfood carrier;
+- The `canvas role=img` carries a static aria-label (seed, particle count, layer count); the animation itself is silent to screen readers, with an sr-only paragraph describing the mechanism; the step readout is `aria-hidden` (the range's `aria-valuetext` already announces it — no double announcement).
+
+## Styling & Parameters
+
+All five parameters are JS-type (no CSS variables), assembled by the demo into the clock engine and scene function:
+
+```tsx
+// Clock: singleton rAF + fixed-timestep accumulator (Gaffer On Games, "Fix Your Timestep!")
+const clock = useDemoClock({ durationSteps: 240, loop: true, autoPlay: !reduced, initialSpeed: speed });
+// Inside the engine: acc += dt × speed; while (acc >= STEP_MS (16.67ms)) { acc -= STEP_MS; step += 1; }
+// Background-tab return: at most 5 catch-up steps (≈83ms) per frame, the rest discarded — spiral-of-death guard
+
+// Scene: each particle owns one derived stream with fixed attribute ranges
+const rng = mulberry32((Math.imul(seed, 0x9E3779B1) ^ Math.imul(i + 1, 0x85EBCA6B)) >>> 0);
+const orbitR = minDim * (0.16 + 0.30 * rng());      // radius 16%–46% of the short side
+const angSpeed = (0.004 + 0.016 * rng()) * ±1;      // ±0.004–0.020 rad/step
+// Ghosts: redraw analytically at step − 2g, alpha 1 − g/(ghosts+1) × 0.55 — exact on reverse scrubs too
+```
+
+Where the numbers come from:
+
+- **Fixed step 16.67ms (1/60s)**: the frame-rate-independent clock from Gaffer On Games' "Fix Your Timestep!" (2014) — 120/144Hz displays advance the same sequence, just with denser stepping;
+- **mulberry32**: the 32-bit single-state generator in bryc's PRNG compendium (github bryc/code); pure `|0`/`Math.imul`/`>>>0` integer ops, bit-identical sequences across JS engines;
+- **Recording 8Mbps / 250ms chunks**: the clarity-vs-size sweet spot for a 720p-scale demo canvas; `captureStream(60)` samples per the W3C MediaStream Recording spec.
+
+## Motion & Interaction
+
+- **Deterministic replay**: scene = f(seed, step); scrubbing to any step (backwards included) lands immediately — same seed + step replays frame-identical across sessions, proven by `scripts/check-demo-kit.mjs` running two Edge sessions with per-frame screenshot comparison at exact=0 (evidence frames land in `out/demo-kit-proof/`);
+- **Speed changes nothing but pacing**: 0.5×/1×/2× only scales the "real time → step count" conversion; step n renders identically at every rate;
+- **Seed re-deals instantly**: seed goes into the entry store; the scene function recomputes the whole canvas on the next frame — star map reshuffled, particles re-scattered, wave phases swapped;
+- **Recording export**: `canvas.captureStream(60)` + `MediaRecorder` (vp9 → vp8 → bare webm via `isTypeSupported` fallback); clicking REC auto-plays from step 0 and records 4 seconds; when `canvasRecordingSupport()` fails, the button is **hidden entirely** (browsers with spotty webm support, like some Safari versions, never see a gray disabled button);
+- **reduced-motion**: the clock starts paused at step 0; pressing play is explicit user intent (the bar stays; "RM full stop" means never auto-animate).
+
+## Real-World Cases
+
+- **Gaffer On Games "Fix Your Timestep!"**: the standard fixed-step recipe for physics/game loops — this entry's accumulator and spiral guard map one-to-one onto it;
+- **Game replay systems**: the same isomorphism as "seed + input sequence replays everything" (racing-game replays, deterministic lockstep networking) brought to a demo stage: seed + step are the complete state;
+- **MediaStream Recording (w3c/mediacapture-record)**: the de-facto canvas recording path on desktop Chrome/Edge/Firefox; Safari's webm container support is spotty — this entry probes and degrades rather than assuming availability.
+
+## Parameter Sensitivity
+
+| Parameter | Higher… | Lower… |
+| --- | --- | --- |
+| `seed` | Reshuffles all derived streams: star map re-deals (determinism intact) | Any integer in 1–9999 is valid; same value, same picture, always |
+| `speed` | The 240-step loop finishes sooner (2× = 2s) | Slower (0.5× = 8s); step n's frame is unchanged |
+| `particles` | Denser orbits, trails stack into a nebula (96) | Sparse sky (16); each particle keeps its own stream |
+| `ghosts` | Longer, softer trails (8) | Crisp dots (0 = no trails); reverse-scrub exactness unaffected |
+| `waves` | Richer waveform stack (3) | Minimal single line (1); layers never interfere |
+
+Working defaults: `seed 2026 / 1× / 48 / 4 / 2` (240 steps = one 4-second lap); when building frame-comparison fixtures, hard-code seed and step into the fixture parameters — **never let a comparison fixture depend on real time**.

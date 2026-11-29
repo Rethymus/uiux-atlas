@@ -1,0 +1,142 @@
+{
+  "name": "Demo Clock",
+  "nameZh": "演示时钟",
+  "aliases": ["确定性时钟", "seed 伪随机", "演示控制条", "deterministic demo clock", "demo control bar", "mulberry32"],
+  "category": "motion",
+  "system": "web-std",
+  "star": 2,
+  "tagline": {
+    "zh": "确定性演示时钟:单例 rAF + 固定步长(16.67ms)整数步推进,mulberry32(seed) 派生全部随机量,场景写成 f(seed, step) 纯函数——同 seed 同步逐帧一致,配统一控制条(播放/速度/scrub/seed/录制导出 webm)。",
+    "en": "The deterministic demo clock: a singleton rAF advances fixed 16.67ms integer steps, mulberry32(seed) derives every random quantity, and the scene is a pure function of (seed, step) — same seed + same step replays frame-identical, with one unified control bar (play/speed/scrub/seed/record to webm)."
+  },
+  "origin": {
+    "zh": "固定步长累加器来自 Glenn Fiedler 的「Fix Your Timestep!」(Gaffer On Games, 2014):accumulate 真实 dt、≥ 步长就前进一步、余数滚入下帧、后台标签返回时单帧封顶补步防螺旋;mulberry32 是 bryc 的 PRNG 汇编(github bryc/code)收录的 32 位单状态生成器,十余行、仅整数运算,跨引擎序列逐位一致;录制导出走 W3C MediaStream Recording 规范的 canvas.captureStream() + MediaRecorder;「场景 = 状态的纯函数」与游戏回放系统同构(输入种子 + 步数即可重放)。本条目是调研 22§7 R2-1 demo-kit 的吃狗粮载体。",
+    "en": "The fixed-timestep accumulator follows Glenn Fiedler's 'Fix Your Timestep!' (Gaffer On Games, 2014): accumulate real dt, step when it exceeds the quantum, roll the remainder forward, and cap catch-up steps after background-tab returns to avoid the spiral of death; mulberry32 is the single-uint32-state 32-bit generator in bryc's PRNG compendium (github bryc/code) — a dozen lines of pure integer ops, bit-identical sequences across engines; recording rides the W3C MediaStream Recording spec via canvas.captureStream() + MediaRecorder; 'scene as a pure function of state' mirrors game replay systems (seed + step count suffice to replay). This entry is the R2-1 demo-kit dogfood carrier (research 22 §7)."
+  },
+  "params": [
+    {
+      "type": "number",
+      "name": "seed",
+      "min": 1,
+      "max": 9999,
+      "step": 1,
+      "default": 2026,
+      "effect": {
+        "zh": "JS 型参数(控制条与参数面板同源)。驱动 mulberry32 派生流:每枚粒子流种子 =(imul(seed, 0x9E3779B1) ^ imul(i+1, 0x85EBCA6B))>>>0,第 L 层波形流种子 =(seed ^ (0x51ed270b + L))>>>0。同 seed 全幅逐帧一致(R2-1 验收①);换 seed 整幅星图即时重排。禁用 Math.random() 是 demo-kit 的硬纪律——它没有重放语义。",
+        "en": "JS param (control bar and panel share one source). Drives the mulberry32 derived streams: particle i is seeded with (imul(seed, 0x9E3779B1) ^ imul(i+1, 0x85EBCA6B))>>>0, wave layer L with (seed ^ (0x51ed270b + L))>>>0. Same seed = frame-identical full canvas (R2-1 acceptance ①); a new seed re-deals the whole star map instantly. Banning Math.random() is a demo-kit hard rule — it has no replay semantics."
+      }
+    },
+    {
+      "type": "enum",
+      "name": "speed",
+      "options": [
+        { "value": "0.5", "label": { "zh": "0.5× 慢速", "en": "0.5× slow" } },
+        { "value": "1", "label": { "zh": "1× 原速", "en": "1× normal" } },
+        { "value": "2", "label": { "zh": "2× 快速", "en": "2× fast" } }
+      ],
+      "default": "1",
+      "effect": {
+        "zh": "JS 型参数(控制条与引擎档位)。引擎把「真实流逝时间 × speed」换算成固定步长 16.67ms 的整数步数——speed 只改播放速率,不改逻辑步长本身:2× 时 240 步循环 2 秒走完,0.5× 时 8 秒;任意倍率下第 n 步的画面完全相同(与帧率解耦的关键)。",
+        "en": "JS param (control bar and engine tier). The engine converts 'real elapsed time × speed' into a count of fixed 16.67ms steps — speed changes playback rate only, never the logical step: the 240-step loop takes 2s at 2× and 8s at 0.5×; step n renders identically at any rate (the key to decoupling from frame rate)."
+      }
+    },
+    {
+      "type": "number",
+      "name": "particles",
+      "min": 16,
+      "max": 96,
+      "step": 8,
+      "default": 48,
+      "effect": {
+        "zh": "JS 型参数(轨道粒子数)。每枚粒子一条独立 mulberry32 派生流,属性区间固定:轨道半径 16%–46% 画布短边、角速度 ±0.004–0.020 rad/步、半径压扁 0.5–0.7、倾角全周随机、亮度呼吸 0.55–0.95。默认 48 在 720×405 画布上密度适中;96 时残影叠出星云感。",
+        "en": "JS param (orbiting particle count). Each particle owns one independent mulberry32 stream with fixed attribute ranges: orbit radius 16%–46% of the canvas short side, angular speed ±0.004–0.020 rad/step, orbit squash 0.5–0.7, tilt anywhere in the full circle, brightness breathing 0.55–0.95. Default 48 sits comfortably on the 720×405 canvas; 96 stacks the ghost trails into a nebula."
+      }
+    },
+    {
+      "type": "number",
+      "name": "ghosts",
+      "min": 0,
+      "max": 8,
+      "step": 1,
+      "default": 4,
+      "effect": {
+        "zh": "JS 型参数(拖尾帧数)。残影不是历史帧缓冲,而是解析重绘 step − 2g 处的场景(步距 2),透明度按 1 − g/(ghosts+1) × 0.55 衰减——所以 scrub 倒拖到任意帧残影照样精确落位(历史缓冲方案在倒拖时会「漏帧」,这里不存在)。0 = 关闭拖尾。",
+        "en": "JS param (trail length). Ghosts are not a history buffer — the scene is redrawn analytically at step − 2g (2-step spacing) with alpha decaying by 1 − g/(ghosts+1) × 0.55; scrubbing backwards to any frame still lands the trails exactly (a history buffer would 'miss frames' on reverse scrubs — impossible here). 0 disables trails."
+      }
+    },
+    {
+      "type": "number",
+      "name": "waves",
+      "min": 1,
+      "max": 3,
+      "step": 1,
+      "default": 2,
+      "effect": {
+        "zh": "JS 型参数(波形层数)。每层一条派生流:振幅 10%–16% 画布高、每屏 2–5 个周期、相位全周随机;时间项 = 步数 × 0.05×(层号+1) 让层间速度自然错开。第 1 层用 --accent、第 2 层用 --accent-strong、第 3 层再降透明度。",
+        "en": "JS param (waveform layer count). Each layer owns one derived stream: amplitude 10%–16% of canvas height, 2–5 periods across the width, phase anywhere in the circle; the time term is step × 0.05 × (layer+1) so layers drift apart naturally. Layer 1 uses --accent, layer 2 --accent-strong, layer 3 drops opacity further."
+      }
+    }
+  ],
+  "browserSupport": {
+    "note": {
+      "zh": "requestAnimationFrame / matchMedia 全浏览器基线;canvas 2D 全浏览器。录制链路 canvas.captureStream + MediaRecorder:Chrome/Edge/Firefox 桌面版可用,Safari 对 webm 容器支持不全(webm 录制在部分版本不可用)——canvasRecordingSupport() 用 MediaRecorder.isTypeSupported 探测,不支持时 REC 按钮整体降级隐藏,不是禁用灰钮。禁用 JS 时画布空白、控制条不水合。",
+        "en": "requestAnimationFrame / matchMedia are baseline everywhere; canvas 2D likewise. The recording path (canvas.captureStream + MediaRecorder) works on desktop Chrome/Edge/Firefox; Safari's webm container support is spotty (webm recording unavailable in some versions) — canvasRecordingSupport() probes via MediaRecorder.isTypeSupported and the REC button is hidden entirely when unsupported, never shown as a disabled gray button. With JS disabled the canvas is blank and the bar never hydrates."
+    }
+  },
+  "fallback": {
+    "zh": "prefers-reduced-motion 时时钟默认暂停、画面停在 step 0(点播放属用户显式意图,RM 不隐藏控制条);禁用 JS 时画布为空、控制条不渲染,条目正文的机制描述承担全部信息;录制能力缺失时 REC 按钮降级隐藏;确定性重放不依赖任何网络/字体/时间源——场景函数只吃 seed 与 step。",
+    "en": "Under prefers-reduced-motion the clock starts paused at step 0 (pressing play is explicit user intent; the bar is not hidden under RM); with JS disabled the canvas is empty and the bar never renders — the entry text carries the mechanism; when recording is unavailable the REC button degrades to hidden; deterministic replay depends on no network, font, or clock source — the scene function consumes only seed and step."
+  },
+  "scenarios": {
+    "use": [
+      { "zh": "可复现的演示/教学台:同 seed + 同 step 两次会话逐帧一致,截图比对、bug 录证、夹具对照(调研 22§7 R3 逐帧复刻对照的前置)都能钉在确定画面上", "en": "Reproducible demo stages: same seed + step replays frame-identical across sessions — pin screenshot comparisons, bug clips and replication fixtures to exact frames (prerequisite for the R3 frame-accurate fixtures, research 22 §7)" },
+      { "zh": "需要 scrub 的演示:解析式 f(seed, step) 让倒拖与正拖同样精确(教学里「回到刚才那一步」是高频动作)", "en": "Scrubbable demos: the analytic f(seed, step) makes reverse scrubbing as exact as forward — 'go back to that frame' is a high-frequency teaching move" },
+      { "zh": "canvas 演示导出素材:captureStream(60)+MediaRecorder 直出 webm,四秒片段即够评审/工单/教程插图", "en": "Exporting canvas demo footage: captureStream(60)+MediaRecorder writes webm directly — a 4-second clip is enough for reviews, tickets and tutorial illustrations" },
+      { "zh": "同屏多个演示共享一条 rAF:单例循环 + 引用计数,页面动画多时不叠多条 rAF 回调", "en": "Multiple demos on one page share a single rAF: singleton loop + reference counting, no stacked rAF callbacks as demos multiply" }
+    ],
+    "avoid": [
+      { "zh": "把 Math.random()/Date.now() 混进确定性场景——任何一处都会毁掉重放语义;随机量只准从 mulberry32(seed) 派生流取", "en": "Mixing Math.random()/Date.now() into a deterministic scene — one occurrence kills replay semantics; every random quantity must come from a mulberry32(seed) derived stream" },
+      { "zh": "用浮点秒直接驱动场景状态(t += dt 的浮点累加跨设备不可复现)——状态输入必须是整数步索引", "en": "Driving scene state from raw floating-point seconds (t += dt float accumulation is not reproducible across devices) — the state input must be an integer step index" },
+      { "zh": "把录制当确定性承诺——webm 是实时录的,帧间距随真实时序抖动;确定性只承诺渲染路径(同 seed 同 step 逐帧一致)", "en": "Treating recording as a determinism promise — webm is recorded live and frame gaps jitter with real timing; determinism is promised only on the render path (same seed + step, frame-identical)" },
+      { "zh": "在 DOM 演示上套用录制方案——captureStream 只吃 canvas;DOM 走 MediaRecorder 需要另一种采集路线,别硬套本条(R2-1 首版只承诺 canvas 路线)", "en": "Applying this recording path to DOM demos — captureStream consumes canvas only; DOM capture needs another route entirely (R2-1 v1 promises only the canvas path)" }
+    ]
+  },
+  "a11y": {
+    "zh": "控制条 role=group + 每控件独立 aria-label(播放/暂停用 aria-pressed 表达状态);scrub 是原生 range,←/→ 步进 1 步、aria-valuetext 播报「step N of 240」;seed 输入是原生 number input 带范围;canvas role=img 的 aria-label 携带 seed/粒子数/层数的静态描述,动画本体对读屏静默;另设 sr-only 段落完整描述机制;reduced-motion 默认暂停;step 读数 aria-hidden(range 已播报,避免双重播报)。recording 进度在按钮文本内(「● 63%」),aria-live 不另设——进度不需要逐拍播报。",
+    "en": "The control bar is role=group with per-control aria-labels (play/pause state via aria-pressed); scrub is a native range — ←/→ steps by 1 and aria-valuetext announces 'step N of 240'; seed is a native number input with range semantics; the canvas is role=img whose aria-label carries a static description (seed, particle count, layer count), the animation itself silent to screen readers, plus an sr-only paragraph describing the mechanism; reduced-motion starts paused; the step readout is aria-hidden (the range already announces it — no double announcement). Recording progress lives in the button label ('● 63%') with no separate aria-live — progress ticks don't need announcing."
+  },
+  "sources": [
+    "https://gafferongames.com/post/fix_your_timestep/",
+    "https://developer.mozilla.org/en-US/docs/Web/API/Window/requestAnimationFrame",
+    "https://github.com/bryc/code/blob/master/jshash/PRNGs.md",
+    "https://developer.mozilla.org/en-US/docs/Web/API/MediaRecorder",
+    "https://developer.mozilla.org/en-US/docs/Web/API/HTMLCanvasElement/captureStream",
+    "https://w3c.github.io/mediacapture-record/"
+  ],
+  "promptTemplate": {
+    "goal": {
+      "zh": "复刻一个确定性演示台:720×405 canvas 上 seeded 粒子(48 枚椭圆轨道 + 4 帧残影)与两层波形随固定步长时钟运转,控制条可播放/暂停、0.5×/1×/2× 变速、scrub 到任意步、输入 seed 即时重排、录制 4 秒导出 webm;同 seed 同 step 两次会话逐帧一致。",
+      "en": "Replicate a deterministic demo stage: a 720×405 canvas where seeded particles (48 on elliptical orbits with 4-frame ghost trails) and two waveform layers run on a fixed-timestep clock; the control bar plays/pauses, shifts 0.5×/1×/2×, scrubs to any step, re-deals on seed input, and records 4 seconds to webm; same seed + step replays frame-identical across sessions."
+    },
+    "scene": {
+      "zh": "确定性演示台:一块 720×405 画布,两层 seeded 波形横贯中线,48 枚粒子沿椭圆轨道运转并拖 4 帧残影;控制条停在 step 000,seed 输入框读 2026。光标拖动 scrub 到 step 096,画面精确落位;点击 0.5×,轨道群慢半拍;在 seed 框输入 4321,整幅星图即时重排;点击 REC,4 秒 webm 开始下载;刷新重放,同 seed 同 step 逐帧相同。",
+      "en": "A deterministic demo stage: one 720×405 canvas, two seeded waveforms crossing the midline, 48 particles riding elliptical orbits with 4-frame ghost trails; the control bar rests at step 000, the seed input reading 2026. Drag the scrub to step 096 — the scene lands exactly on that frame; click 0.5× and the orbital swarm slows to half pace; type 4321 into the seed field and the whole star map re-deals instantly; click REC and a 4-second webm starts downloading; reload and replay — same seed, same step, frame-for-frame identical."
+    },
+    "visualChecks": [
+      "同 seed 同 step 重放两次画布逐像素一致(exact=0);换 seed 整幅重排而非微动 / Same seed + same step replays pixel-identical (exact=0); a different seed re-deals the whole scene, not a nudge",
+      "控制条五件齐:播放/暂停(aria-pressed)、0.5×/1×/2×、scrub(range)、seed(number)、REC;不支持 MediaRecorder 的浏览器 REC 整体缺席 / The bar carries all five: play-pause (aria-pressed), 0.5×/1×/2×, scrub (range), seed (number), REC; REC is absent entirely where MediaRecorder is missing",
+      "粒子残影按步距 2 解析重绘,scrub 倒拖到任意帧残影同样精确落位 / Ghost trails redraw analytically at 2-step spacing; scrubbing backwards lands trails exactly at any frame"
+    ],
+    "acceptance": [
+      { "zh": "场景状态是 f(seed, step) 纯函数:随机量全部来自 mulberry32(seed) 派生流,禁止 Math.random()/Date.now();同 seed 同 step 任何设备逐帧一致", "en": "Scene state is a pure f(seed, step): all randomness comes from mulberry32(seed) derived streams; Math.random()/Date.now() are banned; same seed + step is frame-identical on any device" },
+      { "zh": "时钟为固定步长整数步(16.67ms):真实 dt 累加、≥ 步长推进、余数滚入下帧、后台返回单帧补步封顶(防螺旋);speed 0.5/1/2 只改换算倍率", "en": "Clock advances fixed integer steps (16.67ms): accumulate real dt, step when over the quantum, roll the remainder, cap catch-up after background returns (spiral-of-death guard); speed 0.5/1/2 only scales the conversion" },
+      { "zh": "scrub 到任意步(含倒拖)即时精确重绘;step 读数与 range aria-valuetext 一致播报", "en": "Scrubbing to any step (backwards included) redraws exactly and immediately; the step readout matches the range's aria-valuetext" },
+      { "zh": "录制导出 webm(4 秒,从 step 0 起);canvasRecordingSupport 探测不通过时 REC 按钮整体隐藏而非禁用", "en": "Recording exports a 4s webm starting at step 0; when canvasRecordingSupport() fails, the REC button is hidden entirely, not disabled" },
+      { "zh": "reduced-motion 默认暂停(step 0);播放/暂停以 aria-pressed 表达;canvas role=img 静态 aria-label;sr-only 段落承载机制描述", "en": "Under reduced-motion it starts paused at step 0; play/pause carries aria-pressed; the canvas is role=img with a static aria-label; an sr-only paragraph describes the mechanism" }
+    ],
+    "interface": {
+      "zh": "栈:React + <canvas> 2D(无渲染库)+ src/lib/demo-kit 的 DemoClock/useDemoClock(单例 rAF、固定步长 16.67ms、mulberry32)与 DemoControlBar;录制走 canvas.captureStream(60)+MediaRecorder(webm,不支持时按钮降级隐藏)。禁用 JS 时画布空白、控制条不水合(预期降级);prefers-reduced-motion 时默认暂停,点播放为显式手动观看;确定性重放不依赖网络/字体/时钟源。",
+      "en": "Stack: React + <canvas> 2D (no rendering lib) + src/lib/demo-kit's DemoClock/useDemoClock (singleton rAF, fixed 16.67ms steps, mulberry32) and DemoControlBar; recording rides canvas.captureStream(60)+MediaRecorder (webm; button hidden when unsupported). With JS disabled the canvas is blank and the bar never hydrates (expected degradation); under prefers-reduced-motion it starts paused — pressing play is explicit manual viewing; deterministic replay depends on no network, font, or wall-clock source."
+    }
+  }
+}

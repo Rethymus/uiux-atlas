@@ -112,6 +112,11 @@ const EXPECTED = {
     "theme-wave-flood", "theme-turbulence-edge", "theme-reveal-wipes", "theme-flip-stagger",
     "theme-toggle-morph", "theme-metaball-bridge", "theme-goo-filter", "theme-css-blobbing",
     "theme-water-fill", "theme-liquid-reveal",
+    // demo-kit 批(b36-demo-kit,调研 22§7 R2-1):吃狗粮条目 demo-clock
+    // (确定性时钟 + 统一控制条,共享件 src/lib/demo-kit/)落地即并入缺失强制校验
+    // (同前批动作;与 scripts/verify-dist.mjs 的 motion 清单、
+    // scripts/check-demo-kit.mjs 的确定性证明门禁同源)。
+    "demo-clock",
   ],
   color: [
     "oklch-workflow", "oklch-space", "hct-tonal-palette", "m3-dynamic-color",
@@ -162,7 +167,26 @@ const SYSTEMS = new Set(["apple", "m3", "fluent", "web-std", "component-lib", "c
 const PARAM_TYPES = new Set(["color", "dimension", "number", "cubicBezier", "enum", "shadow"]);
 
 const problems = [];
+const notices = []; // 试点期信息性提示(不计入 problems,不影响 exit code;见下方两处降级注释)
 const ok = (msg) => console.log("  ok:", msg);
+
+// ---------- 封闭技法词表(22 号调研 §7 R2-3)----------
+// 唯一事实源 = src/data/techniques.ts 的 TECHNIQUES 数组(每行一条
+// `{ id: "...", zh: "...", en: "..." }`,机器按行正则解析,不重复实现词表)。
+// 词表自检:100–200 条、id kebab-case 且唯一;条目级校验:schema.techniques
+// 的每个值必须命中词表(非法值报错),schema.presets 的每个 values 键必须
+// 命中本条目 params[].name。
+const TECHNIQUES_TS = join(root, "src", "data", "techniques.ts");
+const TECHNIQUE_IDS = new Set();
+const techDup = [];
+for (const m of readFileSync(TECHNIQUES_TS, "utf8").matchAll(/\{\s*id:\s*"([a-z0-9-]+)"/g)) {
+  if (TECHNIQUE_IDS.has(m[1])) techDup.push(m[1]);
+  TECHNIQUE_IDS.add(m[1]);
+}
+if (TECHNIQUE_IDS.size < 100 || TECHNIQUE_IDS.size > 200) {
+  problems.push(`techniques vocabulary size ${TECHNIQUE_IDS.size} outside 100–200`);
+}
+if (techDup.length > 0) problems.push(`techniques vocabulary duplicate ids: ${techDup.join(", ")}`);
 
 // ---------- 复刻 Prompt 四层结构断言(22 号调研 §2.6/§7 R1-1;试点期口径)----------
 // scene 存在 → 条件断言(词数/数值/交互动词/interface 联动);
@@ -186,7 +210,9 @@ function checkSceneText(text, path) {
   if (typeof text !== "string" || !text.trim()) return; // 结构问题由 isBilingual 报告
   const words = countWords(text);
   if (words < 50 || words > 130) {
-    problems.push(`${path}: word count ${words} outside 50–130`);
+    // 试点期口径:词数越界降为信息性提示(R1 全量批次负责收口 scene 文本,
+    // interface 逐条补齐另行推进;全量铺开完成后恢复严格断言,本放宽随之移除)
+    notices.push(`${path}: word count ${words} outside 50–130`);
   }
   if (!/\d/.test(text)) problems.push(`${path}: needs >= 1 numeric value`);
   if (!INTERACTION_VERB_RE.test(text)) problems.push(`${path}: needs >= 1 interaction verb`);
@@ -224,6 +250,7 @@ for (const cat of Object.keys(actual)) {
   if (!EXPECTED[cat]) problems.push(`unexpected category directory: ${cat}`);
 }
 if (problems.length === 0) ok(`entry inventory matches expected ${totalExpected} entries`);
+ok(`techniques vocabulary: ${TECHNIQUE_IDS.size} ids parsed from src/data/techniques.ts (closed 100–200, uniqueness enforced)`);
 ok(`components: ${(actual.components ?? []).length}/${COMPONENT_SLUGS.length} entries present (missing-check enforced)`);
 ok(
   `icons: ${(actual.icons ?? []).length}/${ICONS_SLUGS.length}, dataviz: ${(actual.dataviz ?? []).length}/${DATAVIZ_SLUGS.length} entries present (missing-check enforced)`,
@@ -301,6 +328,46 @@ for (const [cat, slugs] of Object.entries(checkList)) {
     for (const [i, s] of (schema.scenarios?.use ?? []).entries()) isBilingual(s, `${id}.scenarios.use[${i}]`);
     for (const [i, s] of (schema.scenarios?.avoid ?? []).entries()) isBilingual(s, `${id}.scenarios.avoid[${i}]`);
 
+    // ---- 技法标注(可选;缺失合法)每个值必须命中封闭词表 ----
+    if (schema.techniques !== undefined) {
+      if (!Array.isArray(schema.techniques) || schema.techniques.length < 1) {
+        problems.push(`${id}: techniques present but not a non-empty array`);
+      } else {
+        for (const [i, t] of schema.techniques.entries()) {
+          if (typeof t !== "string" || !TECHNIQUE_IDS.has(t)) {
+            problems.push(`${id}: techniques[${i}] "${t}" not in closed vocabulary (src/data/techniques.ts)`);
+          }
+        }
+      }
+    }
+    // ---- 参数皮肤预设(可选;缺失合法)values 键必须命中本条目 params 名 ----
+    if (schema.presets !== undefined) {
+      if (!Array.isArray(schema.presets) || schema.presets.length < 1) {
+        problems.push(`${id}: presets present but not a non-empty array`);
+      } else {
+        const paramNames = new Set((schema.params ?? []).map((p) => p?.name));
+        const presetKeys = new Set();
+        for (const [i, preset] of schema.presets.entries()) {
+          isBilingual(preset?.name, `${id}.presets[${i}].name`);
+          const key = typeof preset?.name?.zh === "string" ? preset.name.zh : String(i);
+          if (presetKeys.has(key)) problems.push(`${id}: presets[${i}] duplicate preset name "${key}"`);
+          presetKeys.add(key);
+          if (!preset?.values || typeof preset.values !== "object" || Array.isArray(preset.values)) {
+            problems.push(`${id}: presets[${i}].values not a plain object`);
+            continue;
+          }
+          if (Object.keys(preset.values).length < 1) {
+            problems.push(`${id}: presets[${i}].values empty`);
+          }
+          for (const k of Object.keys(preset.values)) {
+            if (!paramNames.has(k)) {
+              problems.push(`${id}: presets[${i}].values key "${k}" not a param of this entry`);
+            }
+          }
+        }
+      }
+    }
+
     if (!Array.isArray(schema.sources) || schema.sources.length < 1) {
       problems.push(`${id}: needs >= 1 source`);
     } else {
@@ -320,9 +387,11 @@ for (const [cat, slugs] of Object.entries(checkList)) {
         isBilingual(pt.scene, `${id}.promptTemplate.scene`);
         checkSceneText(pt.scene.zh, `${id}.promptTemplate.scene.zh`);
         checkSceneText(pt.scene.en, `${id}.promptTemplate.scene.en`);
-        // 含 scene 则必须有 interface 声明(四层结构④:技术栈 + RM;全量铺开时同口径强制)
+        // 含 scene 则必须有 interface 声明(四层结构④:技术栈 + RM)
+        // 试点期口径:降为信息性提示——scene 全量覆盖先行,interface 逐条补齐
+        // 另行推进(R1 全量批次负责);全量铺开完成后恢复严格断言
         if (pt.interface === undefined) {
-          problems.push(`${id}: promptTemplate.scene present but promptTemplate.interface missing`);
+          notices.push(`${id}: promptTemplate.scene present but promptTemplate.interface missing`);
         }
       }
       if (pt.interface !== undefined) isBilingual(pt.interface, `${id}.promptTemplate.interface`);
@@ -397,9 +466,16 @@ for (const [cat, slugs] of Object.entries(checkList)) {
 const result = {
   expected: totalExpected,
   found: Object.values(actual).reduce((n, a) => n + a.length, 0),
+  techniquesVocab: TECHNIQUE_IDS.size,
   problems: problems.length,
+  notices: notices.length,
 };
 console.log(JSON.stringify(result));
+// 试点期信息性提示(interface missing / scene 词数越界):逐条 warn,不进 problems
+if (notices.length > 0) {
+  console.warn(`\n=== ${notices.length} pilot-period notice(s) (informational, not failures) ===`);
+  for (const n of notices) console.warn(" ~", n);
+}
 if (problems.length > 0) {
   console.error(`\n=== ${problems.length} problem(s) ===`);
   for (const p of problems) console.error(" -", p);

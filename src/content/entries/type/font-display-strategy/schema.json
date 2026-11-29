@@ -81,6 +81,14 @@
       "zh": "为站点制定字体加载策略:自托管 webfont、声明恰当的 font-display 档位、配置度量兼容的后备字体栈,把不可见文本与交换期布局偏移都压到最低。",
       "en": "Set a site font-loading strategy: self-host the webfont, declare the right font-display tier, and pair a metrically compatible fallback stack to minimize both invisible text and swap-time layout shift."
     },
+    "scene": {
+      "zh": "字体加载状态机剧场:一段样本文本等一枚模拟网络字体,loadDelay 停在 600ms。切换 display=swap:文本 0ms 即以后备字显示、字体到达瞬间换装——FOUT 一闪;切换 fallback,100ms 封锁内空白,3 秒交换期内到达才换;切换 optional,600ms 延迟注定错过 100ms 窗口,整段终生保持后备、零布局偏移;切换 block,文本空白 2–3 秒才现身。滑杆与五档轮番切换,周期行为逐帧可读。",
+      "en": "A font-loading state-machine theater: a specimen paragraph waits for a mock network font with loadDelay parked at 600ms. Switching display to swap shows the fallback from 0ms and re-dresses the instant the font lands — a blink of FOUT; fallback blinds for 100ms and swaps only if the font arrives inside the 3s window; optional's 600ms delay is doomed to miss the 100ms gate, so the paragraph keeps its fallback for life at zero layout shift; block leaves the text blank for 2–3s before appearing. Slider and five grades toggle endlessly, every period readable frame by frame."
+    },
+    "interface": {
+      "zh": "栈:font-display 是 @font-face 描述符,不能走 CSS 变量——demo 以等价状态机模拟封锁/交换/失败三周期,display/loadDelay 为 JS 型快照参数。font-display 本身 Baseline 2020-01,五档全支持;真正的兜底在字体之外:度量兼容系统后备字体压住交换期布局偏移,再评估 preload(会挤占其他资源)。",
+      "en": "Stack: font-display is an @font-face descriptor and cannot ride a CSS variable — the demo simulates the block/swap/failure periods with an equivalent state machine, display/loadDelay JS-typed snapshot params. font-display itself is Baseline 2020-01 with all five values supported; the real fallback lives outside the font: a metrically compatible system stack pins swap-time layout shift, plus an evaluated preload (it competes with other resources)."
+    },
     "acceptance": [
       { "zh": "每个 @font-face 显式声明 font-display,不用浏览器默认 auto 赌运气", "en": "Every @font-face declares font-display explicitly; no gambling on the auto default" },
       { "zh": "正文字体用 swap;装饰/非关键字体考虑 optional", "en": "Body faces use swap; decorative/non-critical faces consider optional" },

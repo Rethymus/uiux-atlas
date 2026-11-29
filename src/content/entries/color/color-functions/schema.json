@@ -1,7 +1,11 @@
 {
   "name": "Color Functions (color-mix & relative color)",
   "nameZh": "颜色函数族",
-  "aliases": ["color-mix", "relative color syntax", "相对颜色语法"],
+  "aliases": [
+    "color-mix",
+    "relative color syntax",
+    "相对颜色语法"
+  ],
   "category": "color",
   "system": "web-std",
   "star": 3,
@@ -71,10 +75,34 @@
       "type": "enum",
       "name": "space",
       "options": [
-        { "value": "oklab", "label": { "zh": "oklab(感知均匀)", "en": "oklab (perceptual)" } },
-        { "value": "srgb", "label": { "zh": "srgb(设备匹配)", "en": "srgb (device match)" } },
-        { "value": "oklch", "label": { "zh": "oklch(避免变灰)", "en": "oklch (anti-gray)" } },
-        { "value": "srgb-linear", "label": { "zh": "srgb-linear(模拟色光)", "en": "srgb-linear (light sim)" } }
+        {
+          "value": "oklab",
+          "label": {
+            "zh": "oklab(感知均匀)",
+            "en": "oklab (perceptual)"
+          }
+        },
+        {
+          "value": "srgb",
+          "label": {
+            "zh": "srgb(设备匹配)",
+            "en": "srgb (device match)"
+          }
+        },
+        {
+          "value": "oklch",
+          "label": {
+            "zh": "oklch(避免变灰)",
+            "en": "oklch (anti-gray)"
+          }
+        },
+        {
+          "value": "srgb-linear",
+          "label": {
+            "zh": "srgb-linear(模拟色光)",
+            "en": "srgb-linear (light sim)"
+          }
+        }
       ],
       "default": "oklab",
       "effect": {
@@ -96,16 +124,40 @@
   },
   "scenarios": {
     "use": [
-      { "zh": "从一个品牌变量派生全套交互态:hover/active/soft-bg/border/on-brand 全部 color-mix() 声明,换品牌只改一个变量(补研 12§11 配方)", "en": "Deriving every interactive state from one brand variable: hover/active/soft-bg/border/on-brand all declared with color-mix(); re-branding changes one variable (the research 12 §11 recipes)" },
-      { "zh": "半透明状态色:color-mix(… , transparent) 造淡底/淡边;Tailwind v4 的透明度工具即此路线(调研 06§4)", "en": "Translucent status colors: color-mix(…, transparent) for tints; Tailwind v4's opacity utilities take this route (research 06 §4)" },
-      { "zh": "hover 加深/提亮不用手挑色:相对颜色 rgb(from var(--c) calc(r*.85) …) 与 Evil Martians 的 oklch calc(l + 0.1) 同思路(调研 06§2/补研 12§11)", "en": "Hover darkening/lightening without hand-picking: relative colors rgb(from var(--c) calc(r*.85) …), the same idea as Evil Martians' oklch calc(l + 0.1) (research 06 §2 / research 12 §11)" },
-      { "zh": "渐变/混色发灰时换插值空间:sRGB 长距离色相过渡的「脏灰带」换 oklch/lab 解决(调研 06§4/补研 12§11)", "en": "When mixing or gradients turn gray: switch the interpolation space — sRGB's long-hue 'dirty gray band' resolves in oklch/lab (research 06 §4 / research 12 §11)" }
+      {
+        "zh": "从一个品牌变量派生全套交互态:hover/active/soft-bg/border/on-brand 全部 color-mix() 声明,换品牌只改一个变量(补研 12§11 配方)",
+        "en": "Deriving every interactive state from one brand variable: hover/active/soft-bg/border/on-brand all declared with color-mix(); re-branding changes one variable (the research 12 §11 recipes)"
+      },
+      {
+        "zh": "半透明状态色:color-mix(… , transparent) 造淡底/淡边;Tailwind v4 的透明度工具即此路线(调研 06§4)",
+        "en": "Translucent status colors: color-mix(…, transparent) for tints; Tailwind v4's opacity utilities take this route (research 06 §4)"
+      },
+      {
+        "zh": "hover 加深/提亮不用手挑色:相对颜色 rgb(from var(--c) calc(r*.85) …) 与 Evil Martians 的 oklch calc(l + 0.1) 同思路(调研 06§2/补研 12§11)",
+        "en": "Hover darkening/lightening without hand-picking: relative colors rgb(from var(--c) calc(r*.85) …), the same idea as Evil Martians' oklch calc(l + 0.1) (research 06 §2 / research 12 §11)"
+      },
+      {
+        "zh": "渐变/混色发灰时换插值空间:sRGB 长距离色相过渡的「脏灰带」换 oklch/lab 解决(调研 06§4/补研 12§11)",
+        "en": "When mixing or gradients turn gray: switch the interpolation space — sRGB's long-hue 'dirty gray band' resolves in oklch/lab (research 06 §4 / research 12 §11)"
+      }
     ],
     "avoid": [
-      { "zh": "指望 color-mix(…, transparent) 提升不透明度——它只能降;要升要算用相对颜色 alpha 通道(补研 12§11)", "en": "Expecting color-mix(…, transparent) to raise opacity — it only lowers; raising or computing alpha is relative-color territory (research 12 §11)" },
-      { "zh": "在相对颜色 calc 里给 rgb 通道加百分比——rgb 通道解析为 0–255 数字,calc(g + 25) 合法、calc(g + 25%) 无效(补研 12§11);Safari 16.4 旧语法恰相反,用 @supports 分支(补研 12§8)", "en": "Adding percentages to rgb channels inside relative-color calc() — channels resolve to 0–255 numbers: calc(g + 25) is legal, calc(g + 25%) is invalid (research 12 §11); Safari 16.4's old syntax is the opposite, so branch with @supports (research 12 §8)" },
-      { "zh": "两份百分比合计 0% ——整个表达式无效(补研 12§11);p1+p2<100% 是 alpha 乘数,不是错误,但别误当实色用", "en": "Two percentages summing to 0% — the whole expression is invalid (research 12 §11); p1+p2<100% is an alpha multiplier, not an error, but never mistake the translucent result for a solid" },
-      { "zh": "不写 in 就默认 sRGB 插值还抱怨混色发灰——长距离色相过渡这是默认行为,明示 in oklch/in oklab(调研 06§4)", "en": "Omitting in (defaulting to sRGB interpolation) and complaining about gray mixes — that's the default for long hue travel; write in oklch / in oklab explicitly (research 06 §4)" }
+      {
+        "zh": "指望 color-mix(…, transparent) 提升不透明度——它只能降;要升要算用相对颜色 alpha 通道(补研 12§11)",
+        "en": "Expecting color-mix(…, transparent) to raise opacity — it only lowers; raising or computing alpha is relative-color territory (research 12 §11)"
+      },
+      {
+        "zh": "在相对颜色 calc 里给 rgb 通道加百分比——rgb 通道解析为 0–255 数字,calc(g + 25) 合法、calc(g + 25%) 无效(补研 12§11);Safari 16.4 旧语法恰相反,用 @supports 分支(补研 12§8)",
+        "en": "Adding percentages to rgb channels inside relative-color calc() — channels resolve to 0–255 numbers: calc(g + 25) is legal, calc(g + 25%) is invalid (research 12 §11); Safari 16.4's old syntax is the opposite, so branch with @supports (research 12 §8)"
+      },
+      {
+        "zh": "两份百分比合计 0% ——整个表达式无效(补研 12§11);p1+p2<100% 是 alpha 乘数,不是错误,但别误当实色用",
+        "en": "Two percentages summing to 0% — the whole expression is invalid (research 12 §11); p1+p2<100% is an alpha multiplier, not an error, but never mistake the translucent result for a solid"
+      },
+      {
+        "zh": "不写 in 就默认 sRGB 插值还抱怨混色发灰——长距离色相过渡这是默认行为,明示 in oklch/in oklab(调研 06§4)",
+        "en": "Omitting in (defaulting to sRGB interpolation) and complaining about gray mixes — that's the default for long hue travel; write in oklch / in oklab explicitly (research 06 §4)"
+      }
     ]
   },
   "a11y": {
@@ -123,12 +175,31 @@
       "zh": "用 color-mix() 与相对颜色语法实现零硬编码的品牌派生:一个 --brand 变量派生 hover/active/soft-bg/border/on-brand,附空间对比行与百分比归一化演示,全部带 @supports 回退。",
       "en": "Achieve hard-code-free brand derivation with color-mix() and relative colors: one --brand variable derives hover/active/soft-bg/border/on-brand, with a space-comparison row and a percentage-normalization demo, all behind @supports fallbacks."
     },
+    "scene": {
+      "zh": "色彩派生台演示:演示台中央一块品牌样本卡,基色 oklch(0.62 0.19 250)(浏览器裁剪为 #0088F2),卡上五枚派生 chip——hover / active / soft-bg / border / on-brand——全由同一 --brand 变量经 color-mix() 声明,旁列 oklab / srgb / oklch / srgb-linear 四档空间对比条。光标点击 hover chip:基色向 black 混入 12% 即现;切到 active 档加深到 24%;插值空间换成 srgb,长距离色相过渡浮出脏灰带。改这一个变量,五枚 chip 同步换肤,Done。",
+      "en": "A color-derivation bench demo: at the center of a quiet stage sits a brand specimen card whose base is oklch(0.62 0.19 250) (browser-clipped to #0088F2); five derived chips — hover / active / soft-bg / border / on-brand — are all declared from the single --brand variable via color-mix(), beside a four-tier space strip of oklab / srgb / oklch / srgb-linear. A cursor clicks the hover chip: the base mixed with 12% black appears at once; the active tier deepens to 24%; switching the space to srgb floats a dirty-gray band into long hue transitions. One variable changes and all five chips re-skin together. Done."
+    },
     "acceptance": [
-      { "zh": "组件内零 hex:一切颜色来自 var(--brand) 经 color-mix()/相对颜色派生", "en": "Zero hex in components: every color derives from var(--brand) via color-mix()/relative colors" },
-      { "zh": "每条派生声明先写静态兜底色,再在 @supports (color: color-mix(in oklab, red, blue)) 内覆写", "en": "Each derived declaration ships a static fallback color first, overridden inside @supports (color: color-mix(in oklab, red, blue))" },
-      { "zh": "相对颜色行用 @supports (color: rgb(from red r g calc(b + 30%))) 探测,不支持时隐藏并说明", "en": "Relative-color rows probe with @supports (color: rgb(from red r g calc(b + 30%))) and hide with an explainer when unsupported" },
-      { "zh": "派生色的文字组合逐个过 WCAG 闸(4.5:1/3:1),不因「来自品牌色」而豁免", "en": "Derived colors' text pairings each pass WCAG gates (4.5:1/3:1) — no exemption for being brand-derived" },
-      { "zh": "混色显式声明插值空间,长距离色相过渡不用默认 sRGB", "en": "Every mix declares its interpolation space explicitly; long hue travel never rides default sRGB" }
+      {
+        "zh": "组件内零 hex:一切颜色来自 var(--brand) 经 color-mix()/相对颜色派生",
+        "en": "Zero hex in components: every color derives from var(--brand) via color-mix()/relative colors"
+      },
+      {
+        "zh": "每条派生声明先写静态兜底色,再在 @supports (color: color-mix(in oklab, red, blue)) 内覆写",
+        "en": "Each derived declaration ships a static fallback color first, overridden inside @supports (color: color-mix(in oklab, red, blue))"
+      },
+      {
+        "zh": "相对颜色行用 @supports (color: rgb(from red r g calc(b + 30%))) 探测,不支持时隐藏并说明",
+        "en": "Relative-color rows probe with @supports (color: rgb(from red r g calc(b + 30%))) and hide with an explainer when unsupported"
+      },
+      {
+        "zh": "派生色的文字组合逐个过 WCAG 闸(4.5:1/3:1),不因「来自品牌色」而豁免",
+        "en": "Derived colors' text pairings each pass WCAG gates (4.5:1/3:1) — no exemption for being brand-derived"
+      },
+      {
+        "zh": "混色显式声明插值空间,长距离色相过渡不用默认 sRGB",
+        "en": "Every mix declares its interpolation space explicitly; long hue travel never rides default sRGB"
+      }
     ]
   }
 }

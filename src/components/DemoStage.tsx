@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { getEntryStore, serializeParamValue } from "@/lib/store";
+import { getEntryTour } from "@/lib/demo-tour";
 import { applyShareHash } from "@/lib/shareLink";
 import type { EntrySchema } from "@/lib/types";
 import ContrastChecker from "@/components/ContrastChecker";
@@ -29,6 +30,12 @@ interface DemoStageProps {
  * color 分类两条目(oklch-workflow / wcag-contrast)额外内嵌对比度校验
  * 附加面板(ContrastChecker,舞台右下角可收起),不动这两条目的 schema 与 demo。
  *
+ * 闲置自动导览(调研 22§7 R2-2):挂载时把舞台元素交给共享控制器
+ * getEntryTour(src/lib/demo-tour.ts)做 IntersectionObserver 门控目标——
+ * 条目页闲置 4s 后参数面板缓慢巡游(store.set 通道,与手动调参同路径),
+ * 任何 pointerdown/keydown/focus 立即停且本页不再自启;RM 全停。
+ * 本组件只负责挂/卸,行为细节与可观测标记(data-tour-active)见 ParamPanel。
+ *
  * SJ-04(视觉评审·V7):cssVar 型参数此前仅在挂载后的 useEffect(store.setRoot →
  * applyAll)才落到 .demo-stage 上——首帧绘制早于 effect,demo 配方里所有依赖
  * var(--xxx-*) 的声明在那一帧「invalid at computed-value time」整条失效
@@ -50,12 +57,16 @@ export default function DemoStage({ entryId, schema, children }: DemoStageProps)
   ) as CSSProperties;
 
   useEffect(() => {
-    store.setRoot(rootRef.current);
+    const el = rootRef.current;
+    store.setRoot(el);
     applyShareHash(store, schema);
+    const tour = getEntryTour(entryId, schema);
+    tour.attach(el); // IO 门控目标 = 演示区本体(不在视口内不自播)
     return () => {
+      tour.detach();
       store.setRoot(null);
     };
-  }, [store, schema]);
+  }, [store, schema, entryId]);
 
   return (
     <div ref={rootRef} className="demo-stage" style={defaultVarsStyle}>

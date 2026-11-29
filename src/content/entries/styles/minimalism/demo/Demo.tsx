@@ -53,7 +53,7 @@ const css = `
   border-radius: var(--min-space);
   transition: filter 0.12s ease;
 }
-.min-cta:hover { filter: brightness(0.94); }
+.min-cta:hover { filter: brightness(0.96); }
 .min-cta:focus-visible { outline: 2px solid var(--min-accent); outline-offset: 2px; }
 .min-divider { border: 0; border-top: 1px solid #f0efec; margin: calc(var(--min-space) * 6) 0; }  /* --surface,调研 token */
 .min-scale { display: grid; gap: calc(var(--min-space) * 2); }

@@ -1,7 +1,11 @@
 {
   "name": "FLIP Technique",
   "nameZh": "FLIP 技术",
-  "aliases": ["FLIP", "FLIP 技术", "First-Last-Invert-Play"],
+  "aliases": [
+    "FLIP",
+    "FLIP 技术",
+    "First-Last-Invert-Play"
+  ],
   "category": "motion",
   "system": "web-std",
   "star": 2,
@@ -31,7 +35,12 @@
     {
       "type": "cubicBezier",
       "name": "easing",
-      "default": [0.2, 0.7, 0.3, 1],
+      "default": [
+        0.2,
+        0.7,
+        0.3,
+        1
+      ],
       "cssVar": "--flip-ease",
       "effect": {
         "zh": "Play 段缓动,CSS 型参数(经 --flip-ease 注入)。默认 cubic-bezier(0.2, 0.7, 0.3, 1) 出自补研 12§3 的 aerotwist 示例改写片段;快起缓收的减速形,与布局类位移动画的惯例一致。",
@@ -42,8 +51,20 @@
       "type": "enum",
       "name": "mode",
       "options": [
-        { "value": "auto", "label": { "zh": "完整播放", "en": "Auto play" } },
-        { "value": "step", "label": { "zh": "逐步演示", "en": "Step by step" } }
+        {
+          "value": "auto",
+          "label": {
+            "zh": "完整播放",
+            "en": "Auto play"
+          }
+        },
+        {
+          "value": "step",
+          "label": {
+            "zh": "逐步演示",
+            "en": "Step by step"
+          }
+        }
       ],
       "default": "auto",
       "effect": {
@@ -65,14 +86,32 @@
   },
   "scenarios": {
     "use": [
-      { "zh": "列表重排/排序切换:项目换位但不重建 DOM,FLIP 补上位移过渡", "en": "List reordering / sort switches: items swap slots without DOM rebuild; FLIP supplies the move tween" },
-      { "zh": "网格卡片 ↔ 放大详情的共享元素过渡(尺寸差即 scale 反算)", "en": "Grid card ↔ expanded detail shared-element transitions (the size delta becomes the scale invert)" },
-      { "zh": "Tab 指示器跨槽位滑动——slot-spring 条目记载的 layoutId 气泡是同一范式的库内自动化", "en": "Tab indicators gliding across slots — the layoutId bubble in the slot-spring entry is the library-automated form" }
+      {
+        "zh": "列表重排/排序切换:项目换位但不重建 DOM,FLIP 补上位移过渡",
+        "en": "List reordering / sort switches: items swap slots without DOM rebuild; FLIP supplies the move tween"
+      },
+      {
+        "zh": "网格卡片 ↔ 放大详情的共享元素过渡(尺寸差即 scale 反算)",
+        "en": "Grid card ↔ expanded detail shared-element transitions (the size delta becomes the scale invert)"
+      },
+      {
+        "zh": "Tab 指示器跨槽位滑动——slot-spring 条目记载的 layoutId 气泡是同一范式的库内自动化",
+        "en": "Tab indicators gliding across slots — the layoutId bubble in the slot-spring entry is the library-automated form"
+      }
     ],
     "avoid": [
-      { "zh": "大列表全量 FLIP——每个元素两次 getBoundingClientRect 强制布局,元素越多首帧越贵", "en": "FLIP-ing every item of a huge list — two forced layouts per element, the first frame gets expensive fast" },
-      { "zh": "对含文字的单元做大幅 scale 反算——文字被拉伸形变(aerotwist 原文警告),需调整 DOM 结构分离动画单元(补研 12§3)", "en": "Large scale inverts on text-bearing units — text visibly stretches (aerotwist's own warning); restructure the DOM to separate the animated unit (12 §3)" },
-      { "zh": "高频连续触发(拖拽跟手)——FLIP 是离散布局变化的范式,连续驱动应改直接操纵+弹簧", "en": "High-frequency continuous triggers (drag tracking) — FLIP is for discrete layout changes; continuous driving wants direct manipulation + springs" }
+      {
+        "zh": "大列表全量 FLIP——每个元素两次 getBoundingClientRect 强制布局,元素越多首帧越贵",
+        "en": "FLIP-ing every item of a huge list — two forced layouts per element, the first frame gets expensive fast"
+      },
+      {
+        "zh": "对含文字的单元做大幅 scale 反算——文字被拉伸形变(aerotwist 原文警告),需调整 DOM 结构分离动画单元(补研 12§3)",
+        "en": "Large scale inverts on text-bearing units — text visibly stretches (aerotwist's own warning); restructure the DOM to separate the animated unit (12 §3)"
+      },
+      {
+        "zh": "高频连续触发(拖拽跟手)——FLIP 是离散布局变化的范式,连续驱动应改直接操纵+弹簧",
+        "en": "High-frequency continuous triggers (drag tracking) — FLIP is for discrete layout changes; continuous driving wants direct manipulation + springs"
+      }
     ]
   },
   "a11y": {
@@ -88,12 +127,31 @@
       "zh": "复刻一次 FLIP 重排:点击某卡片把它移到首位,其余卡片让位;实现按 First(记录初态矩形)→ Last(应用新顺序再量测)→ Invert(反向 translate+scale 抵消,origin top left)→ Play(按快照时长与缓动归零)四步,读数显示反算的 dx/dy/scale。",
       "en": "Replicate a FLIP reorder: clicking a card moves it to the front while the rest give way; implement First (record initial rects) → Last (commit the new order and measure) → Invert (reverse translate+scale, origin top left) → Play (tween back to zero at the snapshot duration/easing), with a readout of the computed dx/dy/scale."
     },
+    "scene": {
+      "zh": "FLIP 布局重排演示:演示台上一排卡片,光标点击其中一张:它被移到首位,其余卡片让位——DOM 顺序一次到位(Last),随后每张卡按「初态−终态」反向 translate+scale 抵消(Invert),再以 350ms cubic-bezier(0.2, 0.7, 0.3, 1) 的快起缓收归零(Play),昂贵布局只算一次、动画全走合成器。切到 step 模式重放:四阶段手动步进,读数面板实时亮出反算的 dx / dy / scale。再点别的卡,同一范式重演,Done。",
+      "en": "A FLIP reorder demo: a row of cards on the stage; a cursor clicks one: it moves to first place as the others yield — DOM order lands once (Last), then each card cancels the jump with an inverse translate+scale (Invert) and plays back to zero over 350ms on the fast-start-slow-settle cubic-bezier(0.2, 0.7, 0.3, 1) (Play) — the costly layout computed once, the animation wholly on the compositor. Replaying in step mode: the four phases advance manually, a readout panel exposing the back-computed dx / dy / scale live. Clicking another card replays the paradigm. Done."
+    },
     "acceptance": [
-      { "zh": "四步完整:初态矩形在新顺序生效前记录,终态矩形在 DOM 提交后量测", "en": "All four steps present: initial rects recorded before the new order applies, final rects measured after the DOM commits" },
-      { "zh": "Invert 只写 transform(translate+scale)且 transform-origin: top left,期间 transition: none", "en": "Invert writes transform only (translate+scale) with transform-origin: top left and transition: none" },
-      { "zh": "Play 段时长与缓动取参数快照(--flip-duration / --flip-ease),transitionend 后清理内联样式", "en": "Play uses the snapshot duration and easing (--flip-duration / --flip-ease) and cleans inline styles on transitionend" },
-      { "zh": "动画期间只动 transform,不产生逐帧布局(layout 已在 First/Last 一次性算清)", "en": "Only transform animates; no per-frame layout (layout work is front-loaded into First/Last)" },
-      { "zh": "prefers-reduced-motion: reduce 时跳过 Play 直出终态;卡片为可聚焦按钮,焦点不丢失", "en": "Under prefers-reduced-motion: reduce, skip Play and land directly; cards are focusable buttons and never lose focus" }
+      {
+        "zh": "四步完整:初态矩形在新顺序生效前记录,终态矩形在 DOM 提交后量测",
+        "en": "All four steps present: initial rects recorded before the new order applies, final rects measured after the DOM commits"
+      },
+      {
+        "zh": "Invert 只写 transform(translate+scale)且 transform-origin: top left,期间 transition: none",
+        "en": "Invert writes transform only (translate+scale) with transform-origin: top left and transition: none"
+      },
+      {
+        "zh": "Play 段时长与缓动取参数快照(--flip-duration / --flip-ease),transitionend 后清理内联样式",
+        "en": "Play uses the snapshot duration and easing (--flip-duration / --flip-ease) and cleans inline styles on transitionend"
+      },
+      {
+        "zh": "动画期间只动 transform,不产生逐帧布局(layout 已在 First/Last 一次性算清)",
+        "en": "Only transform animates; no per-frame layout (layout work is front-loaded into First/Last)"
+      },
+      {
+        "zh": "prefers-reduced-motion: reduce 时跳过 Play 直出终态;卡片为可聚焦按钮,焦点不丢失",
+        "en": "Under prefers-reduced-motion: reduce, skip Play and land directly; cards are focusable buttons and never lose focus"
+      }
     ]
   }
 }

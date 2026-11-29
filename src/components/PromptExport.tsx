@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { getEntryStore } from "@/lib/store";
 import { buildPrompt } from "@/lib/prompt";
 import { buildShareLink } from "@/lib/shareLink";
+import { presetSnapshot } from "@/lib/presets";
 import type { EntrySchema, Locale, PromptVerification } from "@/lib/types";
 import { t } from "@/i18n/ui";
 
@@ -57,8 +58,20 @@ export default function PromptExport({ entryId, schema, locale, verification }: 
   }, [store]);
 
   const prompt = buildPrompt(schema, store.exportSnapshot(), locale);
+
+  /* ── 按预设产出(22 号报告 §7 R2-4;机制批):有预设的条目共 N+1 篇——
+      「默认」= 当前调节实时快照(上行,行为不变)+ 每预设一篇确定性快照
+      (lib/presets.ts presetSnapshot:官方默认 + 预设覆盖,同预设恒同文)。
+      复制/查看/v0 均作用于当前选中篇;主按钮文案逐字不变(verify-dist 门禁)。── */
+  const presets = schema.presets ?? [];
+  const [presetIdx, setPresetIdx] = useState<number | null>(null); // null = 默认篇
+  const activePrompt =
+    presetIdx !== null && presets[presetIdx] !== undefined
+      ? buildPrompt(schema, presetSnapshot(schema, presets[presetIdx]), locale)
+      : prompt;
+
   /** v0 新聊天预填入口:q= 完整 prompt,2026-11-21 实测有效(见文件头注释) */
-  const v0Url = `https://v0.dev/chat?q=${encodeURIComponent(prompt)}`;
+  const v0Url = `https://v0.dev/chat?q=${encodeURIComponent(activePrompt)}`;
 
   /** 三态徽章:已验证(n/n · 日期)/ 验证中(n/n)/ 未验证;title 带方法链可复跑(22 号调研 R1-4 ⑤) */
   const badgeLabel =
@@ -109,7 +122,7 @@ export default function PromptExport({ entryId, schema, locale, verification }: 
   };
 
   const copy = async () => {
-    if (await writeClipboard(prompt)) flash(setCopied, timerRef);
+    if (await writeClipboard(activePrompt)) flash(setCopied, timerRef);
   };
 
   const share = async () => {
@@ -176,9 +189,57 @@ export default function PromptExport({ entryId, schema, locale, verification }: 
       {open && (
         <div className="prompt-reveal">
           <div className="prompt-fade" aria-hidden="true" />
-          <pre className="prompt-pre">{prompt}</pre>
+          <pre className="prompt-pre">{activePrompt}</pre>
         </div>
       )}
+      {/* 按预设产出 N+1 篇(22 号报告 §7 R2-4;机制批):有预设才渲染——
+          「默认」+ 每预设一枚切换 chip,当前篇 aria-pressed 高亮;
+          默认篇 = 当前调节实时快照,预设篇 = 确定性快照 */}
+      {presets.length > 0 && (
+        <div className="prompt-presets" role="group" aria-label={`${dict.entry.presets} · prompt`}>
+          <span className="preset-row-label">{dict.entry.presets}</span>
+          <button
+            type="button"
+            className="fchip"
+            aria-pressed={presetIdx === null}
+            onClick={() => setPresetIdx(null)}
+          >
+            {dict.entry.promptDefaultVariant}
+          </button>
+          {presets.map((preset, i) => (
+            <button
+              key={`${preset.name.en}-${i}`}
+              type="button"
+              className="fchip"
+              aria-pressed={presetIdx === i}
+              onClick={() => setPresetIdx(i)}
+            >
+              {locale === "en" ? preset.name.en : preset.name.zh}
+            </button>
+          ))}
+        </div>
+      )}
+      {/* 折叠 FAQ(22 号报告 §7 R2-5;机制批):原生 <details> 零 JS/RM 天然安全,
+          四问口径见 docs/faq.md;「未验证」一问如实声明 = 未跑复刻夹具,
+          不代表效果差(与三态徽章同口径,不虚报) */}
+      <details className="prompt-faq">
+        <summary>{dict.entry.faqHeading}</summary>
+        <div className="prompt-faq-body">
+          {(
+            [
+              [dict.entry.faqQ1, dict.entry.faqA1],
+              [dict.entry.faqQ2, dict.entry.faqA2],
+              [dict.entry.faqQ3, dict.entry.faqA3],
+              [dict.entry.faqQ4, dict.entry.faqA4],
+            ] as const
+          ).map(([q, a]) => (
+            <div key={q}>
+              <p className="prompt-faq-q">{q}</p>
+              <p className="prompt-faq-a">{a}</p>
+            </div>
+          ))}
+        </div>
+      </details>
     </div>
   );
 }

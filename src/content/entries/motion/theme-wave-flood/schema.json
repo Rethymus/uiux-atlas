@@ -109,6 +109,14 @@
       "zh": "实现一个「波浪涌入」主题切换:点击后新主题色以双正弦波浪液面(默认 A=8px、λ=240px、500ms、自下向上)上涨覆盖全屏,覆盖完成瞬间翻转 data-theme;站点级走 startViewTransition + 文档内 SVG clipPath 逐帧改 d,demo 级走常驻 overlay path,三层降级齐全。",
       "en": "Build a 'theme wave flood' switch: on click the new theme color rises as a two-sine liquid surface (defaults A=8px, λ=240px, 500ms, from the bottom), covers the screen, and data-theme flips the instant coverage completes; site-level uses startViewTransition + an in-document SVG clipPath rewritten per frame, demo-level uses a persistent overlay path, with all three degradation tiers in place."
     },
+    "scene": {
+      "zh": "波浪涌入:点击「换肤」,新主题以双正弦液面涌起——主波 A=8px、次波 3/8 叠加,角速比 1:1.618 拍效应防循环感;λ=240px 定波峰密度,rAF 逐帧重写 path d;500ms 漫过顶缘瞬间翻转 data-theme,波幅归零。切换 direction=down/left/right:同一 η(x,t) 换轴,顶部灌下或侧面漫开;prefers-reduced-motion 时直切主题。",
+      "en": "A wave-flood demo: the whole stage sits in the old theme; clicking 're-skin' surges the new theme upward as a two-sine liquid surface — primary A=8px with the secondary layered at 3/8, an angular-speed ratio of 1:1.618 beating against mechanical looping; λ=240px sets crest density as rAF rewrites the surface path d each frame; the instant the surface crosses the top edge at 500ms, data-theme flips and wave amplitude is forced to zero for a calm settle. Flicking direction to down / left / right re-samples the same η(x,t) along another axis, pouring from the top or spreading sideways; under prefers-reduced-motion the wave is cancelled entirely for a hard cut. Done."
+    },
+    "interface": {
+      "zh": "栈:站点级走 startViewTransition(Chrome/Edge 111 / Safari 18 / Firefox 144)+ 文档内 SVG clipPath 逐帧改 d;demo 级走 rAF + SVG path + 常驻 overlay,不依赖该 API、全浏览器可用;url() 引用的 clip-path 不可 CSS 插值,液面必须逐帧 JS 重写;三层降级:无 VT 直切 / prefers-reduced-motion 瞬时完成 / ready reject 或 resize catch 落直切。",
+      "en": "Stack: site-level startViewTransition (Chrome/Edge 111 / Safari 18 / Firefox 144) + an in-document SVG clipPath rewritten per frame; demo-level rides rAF + SVG path + a persistent overlay with no dependency on that API, working everywhere; a url() clip-path reference cannot be CSS-interpolated, so the surface must be JS-rewritten each frame; three degradation tiers: no VT → direct switch / prefers-reduced-motion → instant / ready rejection or resize → caught, falls back to direct switch."
+    },
     "acceptance": [
       { "zh": "rAF 逐帧重写液面 path d:波数 k=2π/λ,主次波角速比 1:1.618(拍效应),采样连折线闭合;绝不用 CSS transition 插值 url() clip-path", "en": "rAF rewrites the surface path d every frame: wavenumber k=2π/λ, primary/secondary angular-speed ratio 1:1.618 (beat effect), sampled polyline closed at the corners; never CSS-interpolate a url() clip-path" },
       { "zh": "振幅/波长/时长/方向严格取参数快照值;data-fx-duration 与实际动画时长一致,reduced-motion 下为 0", "en": "Amplitude/wavelength/duration/direction come strictly from the parameter snapshot; data-fx-duration matches the real animation duration and is 0 under reduced motion" },

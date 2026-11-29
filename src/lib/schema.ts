@@ -1,5 +1,6 @@
 import { z } from "astro:schema";
 import { CATEGORIES, SUBGROUPS, SYSTEMS, type EntrySchema, type Param } from "./types";
+import { isTechniqueId } from "../data/techniques";
 
 export const categoryIdSchema = z.enum(CATEGORIES.map((c) => c.id) as [string, ...string[]]);
 export const systemIdSchema = z.enum(SYSTEMS.map((s) => s.id) as [string, ...string[]]);
@@ -61,6 +62,29 @@ export const entrySchemaZod = z.object({
   category: categoryIdSchema,
   /** 子分组(仅 category="components" 条目使用;值域六子分组 id) */
   subgroup: subgroupIdSchema.optional(),
+  /**
+   * 技法标注(22 号调研 §7 R2-3;可选,缺失合法):每个值必须命中封闭词表
+   * src/data/techniques.ts TECHNIQUES 的 id——zod 构建期即拒非法值
+   * (scripts/verify-entries.mjs 同源双重校验)。本批机制批不给条目填数据。
+   */
+  techniques: z
+    .array(z.string().min(1).refine(isTechniqueId, {
+      message: "unknown technique id — must be a closed-vocabulary id from src/data/techniques.ts (TECHNIQUES)",
+    }))
+    .optional(),
+  /**
+   * 参数皮肤预设(22 号调研 §7 R2-4;可选,缺失合法):name 双语 +
+   * values 键值对(键 = schema.params[].name;键是否命中本条目参数由
+   * scripts/verify-entries.mjs 逐条校验——zod 层看不到跨字段上下文)。
+   */
+  presets: z
+    .array(
+      z.object({
+        name: localizedText,
+        values: z.record(z.string(), z.unknown()),
+      }),
+    )
+    .optional(),
   system: systemIdSchema,
   star: z.number().int().min(1).max(3),
   tagline: localizedText,

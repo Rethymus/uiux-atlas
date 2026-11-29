@@ -1,4 +1,10 @@
 import type { EntrySchema, Locale, SnapshotItem } from "./types";
+// 相对导入且显式 .ts 扩展(不用 @/ 别名):本模块会被 scripts/verify-prompt-test.mjs
+// 以 node --experimental-strip-types 直接 import 做新旧产物对比——裸 node 解析不了
+// tsconfig 路径别名,ESM 也必须显式扩展名(store.ts 的 "./types" 是纯 type 导入,
+// strip 后整句擦除无需解析,与此不同);astro tsconfig base 已开
+// allowImportingTsExtensions,vite 侧同样可解析。
+import { techniqueName } from "../data/techniques.ts";
 
 /**
  * 把条目元数据 + 参数快照浓缩成可丢给 AI agent 一比一复刻的结构化 prompt。
@@ -14,9 +20,31 @@ import type { EntrySchema, Locale, SnapshotItem } from "./types";
  *   ④ 接口 Interface — promptTemplate.interface(或 browserSupport.note 提炼)+
  *                    RM 声明 + Done when(把场景剧本逐条演一遍)。
  *
+ * 技法清单(22 号调研 §7 R2-3;可选):schema.techniques 非空时,在「验收要点」
+ * 之后、「CSS 变量映射」之前附「技法清单」段(值已由封闭词表校验,未知 id
+ * 防御性跳过);缺失/为空整段跳过,产物与升级前逐字节一致(向后兼容)。
+ *
  * 兼容纪律:scene 缺失的条目走 buildLegacyPrompt(原实现逐字节保留),
  * 产物与升级前完全一致;仅 scene 条目进入四层路径。
  */
+
+/**
+ * 技法清单段(R2-3):techniques 缺失/为空 → [](整段跳过);
+ * 每行 `- {双语名} ({id})`,读屏/agent 均可检索。
+ */
+function techniquesSection(schema: EntrySchema, locale: Locale): string[] {
+  const ids = schema.techniques ?? [];
+  if (ids.length === 0) return [];
+  const zh = locale === "zh";
+  const items = ids
+    .map((id) => {
+      const name = techniqueName(id, locale);
+      return name === null ? null : `- ${name} (${id})`;
+    })
+    .filter((line): line is string => line !== null);
+  if (items.length === 0) return [];
+  return [zh ? "## 技法清单(Techniques)" : "## Techniques", "", ...items];
+}
 export function buildPrompt(
   schema: EntrySchema,
   snapshot: SnapshotItem[],
@@ -51,6 +79,9 @@ function buildLegacyPrompt(
     .filter((p) => p.cssVar)
     .map((p) => `- ${p.name} → ${p.cssVar}`);
 
+  // 技法清单(可选;缺失/为空 = 不附,产物与升级前逐字节一致)
+  const techLines = techniquesSection(schema, locale);
+
   const lines: string[] = [
     zh ? "## 目标" : "## Goal",
     "",
@@ -70,6 +101,11 @@ function buildLegacyPrompt(
     "",
     ...acceptance,
   ];
+
+  // 技法清单(可选;缺失/为空 = 不附,产物与升级前逐字节一致)
+  if (techLines.length > 0) {
+    lines.push("", ...techLines);
+  }
 
   if (cssVarHints.length > 0) {
     lines.push(
@@ -271,6 +307,12 @@ function buildScenePrompt(
       "",
       ...cssVarHints,
     );
+  }
+
+  // 技法清单(可选;缺失/为空 = 不附,产物与升级前逐字节一致)
+  const techLines = techniquesSection(schema, locale);
+  if (techLines.length > 0) {
+    lines.push("", ...techLines);
   }
 
   // ④ 接口:显式 interface 字段优先,缺省从 browserSupport.note + RM 声明提炼

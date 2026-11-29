@@ -26,6 +26,19 @@ export const ui = {
     list: {
       filterSystem: "来源体系",
       filterStar: "参数化程度",
+      /** 第三过滤维(22 号报告 §7 R2-3):按技法(封闭词表 src/data/techniques.ts;
+          条目尚未标注 techniques 时下拉只有「全部」,自然空转不报错) */
+      filterTechnique: "按技法",
+      /** 关键词搜索(22 号报告 §7 R2-5):匹配 id / 双语名 / 别名 / 一句话简介,
+          大小写不敏感,与既有三维过滤 AND 组合 */
+      filterSearch: "搜索",
+      filterSearchPlaceholder: "如:毛玻璃、glass、backdrop",
+      /** 排序(22 号报告 §7 R2-5):相关度=默认(策展序;有关键词时按命中层级),
+          名称=本站语言字典序,星级=参数化程度降序 */
+      filterSort: "排序",
+      sortRelevance: "相关度",
+      sortName: "名称",
+      sortStar: "星级",
       all: "全部",
       star3: "★★★ 全参数化",
       star2: "★★ 部分参数化",
@@ -45,6 +58,30 @@ export const ui = {
       promptVerifying: "验证中",
       promptUnverified: "未验证",
       promptBadgeHint: "复刻验证状态:机检 n/n 命中 · 日期 · 方法链(scripts/verify-prompt-test.mjs)",
+      /** 参数皮肤预设(22 号报告 §7 R2-4;机制批:chip 行/按预设产出随 schema.presets 数据出现) */
+      presets: "参数皮肤预设",
+      presetApplyHint: "点击整组应用该预设参数",
+      /** 复刻 Prompt 折叠 FAQ(22 号报告 §7 R2-5;机制批,四问口径见 docs/faq.md):
+          「未验证」一问如实声明——未跑复刻夹具 ≠ 效果差 */
+      faqHeading: "复刻 Prompt 常见问题",
+      faqQ1: "为什么要用 Prompt 复刻,而不是直接抄代码?",
+      faqA1:
+        "每条复刻 Prompt 都是结构化规格:参数快照(可直接写成 CSS 变量)+ 目标 + 验收要点,任何 AI agent、任何技术栈都能照做;本站示例代码只是其中一种 React 实现。抄代码得到一份固定实现,复制 Prompt 得到的是可迁移、可校验的效果规格。",
+      faqQ2: "复刻出来不像,怎么办?",
+      faqA2:
+        "逐条对照 Prompt 里的参数快照与验收要点排查:先确认 agent 是否原样采用了每个数值(模糊半径、时长、缓动函数最容易被改写),再把「验收要点」当核对清单逐条要求 agent 自检。也可以用「分享参数链接」回本站打开同一参数状态对照。仍不理想时,微调 agent 侧参数直到验收要点逐条命中,而不是重写整段描述。",
+      faqQ3: "参数面板和 Prompt 是什么关系?",
+      faqA3:
+        "Prompt 由当前参数快照实时生成:你在面板上改的每个值都会写进下一次复制的 Prompt,「复制复刻 Prompt」复制到的永远是当前调节结果;选择预设篇则复制该预设的确定性快照(同预设恒同文)。所以正确顺序是:先调参,再复制。",
+      faqQ4: "徽章「未验证」意味着什么?",
+      faqA4:
+        "如实状态:「未验证」表示该条目的复刻 Prompt 还没有跑过机检复刻夹具(scripts/verify-prompt-test.mjs 逐条对照 n/n),仅此而已——它不代表效果差或不能用;「已验证 n/n」表示机检逐条命中,方法链可在徽章悬停提示里复跑。",
+      /** PromptExport 按预设产出(R2-4):默认篇 + 每预设篇;默认篇 = 当前调节快照 */
+      promptDefaultVariant: "默认",
+      /** EntryCard 微元数据徽章(22 号报告 §7 R2-4):「N 参数 · N 预设 · 已验证」短词 */
+      statParams: "参数",
+      statPresets: "预设",
+      statBadgeHint: "参数个数 · 预设数 · 复刻验证状态(数据源 out/prompt-test/report.json,未跑如实显示未验证)",
       shareLink: "分享参数链接",
       openV0: "在 v0 打开",
       openV0Hint: "在 v0 打开复刻 Prompt(新窗口打开,自动预填) · Open replication prompt in v0 (new tab, prefilled)",
@@ -59,6 +96,8 @@ export const ui = {
       aliases: "别名",
       officialDefault: "官方默认",
       paramEffectHint: "改动即时生效",
+      /** 闲置自动导览 RM 降级说明(调研 22§7 R2-2;RM 全停时的一行静态说明,显隐纯 CSS) */
+      tourNoteRm: "自动导览已在减少动态效果下停用",
       /** 同分类「上一条 / 下一条」分页器(spec §4.3 底部导航;核对清单 entry-prev-next-pager) */
       pagerPrev: "上一条",
       pagerNext: "下一条",
@@ -242,6 +281,20 @@ export const ui = {
     list: {
       filterSystem: "Source system",
       filterStar: "Parameterization",
+      /** Third filter dimension (22 §7 R2-3): by technique (closed vocabulary
+          src/data/techniques.ts; inert "All"-only dropdown until entries carry data) */
+      filterTechnique: "By technique",
+      /** Keyword search (22 §7 R2-5): matches id / bilingual names / aliases /
+          tagline, case-insensitive, AND-combined with the three filter dimensions */
+      filterSearch: "Search",
+      filterSearchPlaceholder: "e.g. glass, backdrop,毛玻璃",
+      /** Sort (22 §7 R2-5): relevance = default (curated order; match tiers when
+          a keyword is set), name = dictionary order in the page language,
+          star = parameterization descending */
+      filterSort: "Sort",
+      sortRelevance: "Relevance",
+      sortName: "Name",
+      sortStar: "Rating",
       all: "All",
       star3: "★★★ Fully tunable",
       star2: "★★ Partially tunable",
@@ -261,6 +314,31 @@ export const ui = {
       promptVerifying: "Verifying",
       promptUnverified: "Unverified",
       promptBadgeHint: "Replication verification status: machine-checked n/n hits · date · method chain (scripts/verify-prompt-test.mjs)",
+      /** Parameter presets (22 §7 R2-4; mechanism batch: chip row / per-preset prompts appear once schema.presets data lands) */
+      presets: "Parameter presets",
+      presetApplyHint: "Click to apply this preset's parameters as a whole",
+      /** Collapsible replication-prompt FAQ (22 §7 R2-5; mechanism batch, wording
+          contract in docs/faq.md): the "Unverified" answer states plainly that the
+          fixture was not run — it does not mean the effect is poor */
+      faqHeading: "Replication prompt FAQ",
+      faqQ1: "Why replicate via a prompt instead of copying the code?",
+      faqA1:
+        "Every replication prompt here is a structured spec: a parameter snapshot (writable straight into CSS variables) plus a goal and acceptance criteria that any AI agent on any stack can follow. The demo code on this site is only one React implementation of it. Copying code yields one fixed implementation; copying the prompt yields a portable, checkable spec of the effect.",
+      faqQ2: "The replica doesn't look right — what now?",
+      faqA2:
+        "Go through the parameter snapshot and acceptance criteria in the prompt line by line: first check the agent kept every value verbatim (blur radii, durations and easing functions are the most commonly rewritten), then use the acceptance criteria as a checklist and ask the agent to self-check each one. You can also open the same parameter state here via the share-parameter link. If it is still off, tune the agent-side parameters until every criterion passes instead of rewriting the whole description.",
+      faqQ3: "How do the parameters relate to the prompt?",
+      faqA3:
+        "The prompt is generated live from the current parameter snapshot: every value you change in the panel is written into the next prompt you copy, so \"Copy replication prompt\" always reflects your current tuning; picking a preset chip copies that preset's deterministic snapshot instead (same preset, same text). The right order is: tune first, then copy.",
+      faqQ4: "What does the \"Unverified\" badge mean?",
+      faqA4:
+        "Plainly: it means this entry's replication prompt has not been run through the machine-checked replication fixture (scripts/verify-prompt-test.mjs compares n/n criteria) — nothing more. It does not mean the effect is poor or unusable; \"Verified n/n\" means the machine check passed every criterion, and the hover tooltip carries the method chain so anyone can re-run it.",
+      /** PromptExport per-preset output (R2-4): default variant + one per preset; default = live snapshot */
+      promptDefaultVariant: "Default",
+      /** EntryCard micro-metadata badge (22 §7 R2-4): "N params · N presets · Verified" short words */
+      statParams: "params",
+      statPresets: "presets",
+      statBadgeHint: "Parameter count · preset count · replication verification status (source out/prompt-test/report.json, unverified stays truthful)",
       shareLink: "Share parameter link",
       openV0: "Open in v0",
       openV0Hint: "Open the replication prompt in v0 (new tab, prefilled) · 在 v0 打开复刻 Prompt(新窗口打开,自动预填)",
@@ -275,6 +353,8 @@ export const ui = {
       aliases: "Aliases",
       officialDefault: "official default",
       paramEffectHint: "changes apply instantly",
+      /** Idle auto-tour RM degradation note (research 22 §7 R2-2; one static line shown under reduced motion, toggle is pure CSS) */
+      tourNoteRm: "Auto-tour is disabled under reduced motion",
       /** Same-category prev/next pager (spec §4.3 bottom nav; checklist entry-prev-next-pager) */
       pagerPrev: "Previous",
       pagerNext: "Next",

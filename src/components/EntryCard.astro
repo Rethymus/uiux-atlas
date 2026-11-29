@@ -2,6 +2,7 @@
 import type { EntryMeta, Locale } from "@/lib/types";
 import { SYSTEMS } from "@/lib/types";
 import { displayName } from "@/lib/displayName";
+import { t } from "@/i18n/ui";
 
 interface Props {
   entry: EntryMeta;
@@ -28,6 +29,18 @@ const starLabel =
   locale === "en" ? `Parameterization ${entry.star}/3` : `参数化 ${entry.star}/3`;
 // §6-9 共享元素过渡:动态赋名 card-<slug> 防重名;「/」不是合法 custom-ident 字符,替换为 -
 const viewTransitionName = `card-${entry.slug.replaceAll("/", "-")}`;
+
+// 微元数据徽章(22 号报告 §7 R2-4):「N 参数 · N 预设 · 已验证」。
+// 数据全部构建期内联(metas.ts:参数/预设数同源直算;验证态读
+// out/prompt-test/report.json,缺记录如实「未验证」,不虚报)。
+const dict = t(locale);
+const verificationLabel =
+  entry.verification.state === "verified"
+    ? dict.entry.promptVerified
+    : entry.verification.state === "verifying"
+      ? dict.entry.promptVerifying
+      : dict.entry.promptUnverified;
+const statText = `${entry.paramCount} ${dict.entry.statParams} · ${entry.presetCount} ${dict.entry.statPresets} · ${verificationLabel}`;
 ---
 
 {/* Card(spec §3):标题 --step-1/600 → tagline 两行截断 → meta Chip×2;reveal 为 §6-4 入场钩子 */}
@@ -43,6 +56,11 @@ const viewTransitionName = `card-${entry.slug.replaceAll("/", "-")}`;
     <span class="chip">{systemLabel}</span>
     <span class="chip chip-star" aria-label={starLabel}>
       <span class="stars" aria-hidden="true">{"★".repeat(entry.star)}</span>
+    </span>
+    {/* 微元数据徽章:数字 mono/tabular-nums;文本本身即完整可读内容
+        (N 参数 · N 预设 · 验证态),title 带数据源说明(与条目页三态徽章同口径) */}
+    <span class="chip chip-stat" title={dict.entry.statBadgeHint}>
+      {statText}
     </span>
   </span>
   {

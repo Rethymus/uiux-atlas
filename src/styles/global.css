@@ -1924,6 +1924,15 @@ html {
   color: var(--accent);
   letter-spacing: 0.08em;
 }
+/* EntryCard 微元数据徽章(22 号报告 §7 R2-4):「N 参数 · N 预设 · 已验证」。
+   比 chip 再小一号的 tertiary mono 读数;数字 tabular-nums 同源直算(metas.ts),
+   验证态缺记录如实「未验证」 */
+.chip-stat {
+  font-family: var(--font-mono);
+  font-size: var(--step--1);
+  color: var(--text-faint);
+  font-variant-numeric: tabular-nums;
+}
 
 /* 可点 Chip(过滤器项):hover fill-1 + border-strong;选中 accent-dim/accent/text
    (spec §3 Chip;hover 只动 color/background/border-color,过渡 --dur-1) */
@@ -2113,6 +2122,57 @@ html {
   color: var(--text-faint);
   font-variant-numeric: tabular-nums;
 }
+/* 「按技法」下拉(22 号调研 §7 R2-3 第三过滤维):原生 <select>(196 条词表
+   远超 chip 行容量),视觉对齐 .fchip 基线(同字号/边框/圆角/内距);
+   弹出列表交原生(移动端张力、RM 天然安全、键盘/读屏零成本);
+   焦点环由全局 :focus-visible 规则承担,不覆盖不移除 */
+.filter-select {
+  appearance: none;
+  font-family: inherit;
+  font-size: var(--step--1);
+  letter-spacing: 0.01em;
+  color: var(--text-dim);
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  padding: var(--space-1) var(--space-3);
+  max-inline-size: 100%;
+  cursor: pointer;
+}
+.filter-select:hover {
+  border-color: var(--border-strong);
+  background: var(--fill-1);
+}
+.filter-select option {
+  color: var(--text);
+  background: var(--bg);
+}
+/* 关键词搜索输入(22 号报告 §7 R2-5):视觉对齐 .filter-select 基线(同字号/
+   边框/圆角/内距),宽度收敛到 ~24ch 防止挤占 chip 行;type="search" 原生清空钮;
+   焦点环由全局 :focus-visible 规则承担,不覆盖不移除 */
+.filter-search-input {
+  font-family: inherit;
+  font-size: var(--step--1);
+  letter-spacing: 0.01em;
+  color: var(--text-dim);
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  padding: var(--space-1) var(--space-3);
+  inline-size: 24ch;
+  max-inline-size: 100%;
+  caret-color: var(--accent);
+}
+.filter-search-input::placeholder {
+  color: var(--text-ghost);
+}
+.filter-search-input:hover {
+  border-color: var(--border-strong);
+  background: var(--fill-1);
+}
+.filter-search-input:focus {
+  border-color: var(--border-strong);
+}
 /* 移动(<640):两行分组,每组一行、Chip 横向滑动(spec §7;总高 ≤104px) */
 @media (max-width: 639px) {
   .filter-bar {
@@ -2126,6 +2186,12 @@ html {
   }
   .filter-group {
     min-width: 0;
+  }
+  /* R2-5:移动档搜索框占满整行(label 后剩余宽度),不产生横向滚动 */
+  .filter-search-input {
+    flex: 1;
+    inline-size: auto;
+    min-inline-size: 0;
   }
   .filter-chips {
     flex: 1;
@@ -3008,6 +3074,23 @@ html {
   border-color: var(--accent);
   color: var(--text);
 }
+/* ── 闲置自动导览 RM 降级说明行(调研 22§7 R2-2;机制见 src/lib/demo-tour.ts)──
+   直出静态、零 JS 依赖:ParamPanel SSR 里恒有这行 <p data-tour-note>,默认整行
+   不占观感(display:none);prefers-reduced-motion: reduce 时显一行说明——自动
+   导览在该偏好下全停,此行即「为什么参数面板完全静止」的解释。显隐纯 CSS 媒体
+   查询,禁 JS 也照常工作。 */
+.param-tour-note {
+  display: none;
+  margin: 0 0 var(--space-1);
+  font-size: var(--step--1);
+  line-height: 1.6;
+  color: var(--text-faint);
+}
+@media (prefers-reduced-motion: reduce) {
+  .param-tour-note {
+    display: block;
+  }
+}
 /* 分组标题(几何/色彩/动效/阴影;--step--1 大写 + 0.08em,同 .section-title)
    v2.6 增补:标题移入 <summary>(.param-group-head),外距由 .param-group 承担 */
 .param-group-title {
@@ -3749,6 +3832,29 @@ a.btn-ghost {
 .prompt-badge[data-state="unverified"] {
   color: var(--text-faint);
 }
+/* ── 参数皮肤预设(22 号报告 §7 R2-4;机制批,数据延后下一批)──
+   WorkbenchPanel 预设 chip 行(.preset-row)+ PromptExport 按预设产出切换行
+   (.prompt-presets):同一套 label + .fchip 组合;label 与 param-group-title
+   同款小标(--step--1 大写小标纪律见 spec §3) */
+.preset-row,
+.prompt-presets {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+  min-width: 0;
+}
+.prompt-presets {
+  margin-top: var(--space-3);
+  margin-bottom: 0;
+}
+.preset-row-label {
+  font-size: var(--step--1);
+  letter-spacing: 0.01em;
+  color: var(--text-faint);
+  flex: none;
+}
 /* 「查看 Prompt」渐变长出(spec §6-13,02 §7.2 工艺):代码不是硬切,
    从面板 surface 渐显长出;代码底比容器深一档 = --bg-elev 双底色分层 */
 .prompt-reveal {
@@ -3784,6 +3890,60 @@ a.btn-ghost {
   color: var(--text-dim);
   max-height: 320px;
   overflow: auto;
+}
+
+/* ── 复刻 Prompt 折叠 FAQ(22 号报告 §7 R2-5;机制批)──
+   原生 <details>/<summary>:零 JS、键盘/读屏零成本、RM 天然安全;
+   开合指示符用 ▸/▾ 双编码(CSS 三角不承载唯一语义);问答密度同正文小字 */
+.prompt-faq {
+  margin-top: var(--space-3);
+  border-top: 1px solid var(--border);
+  min-width: 0;
+}
+.prompt-faq summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) 0 var(--space-1);
+  font-size: var(--step--1);
+  font-weight: 500;
+  color: var(--text-dim);
+  cursor: pointer;
+  list-style: none;
+  transition: color var(--dur-1) var(--ease-standard);
+}
+.prompt-faq summary::-webkit-details-marker {
+  display: none;
+}
+.prompt-faq summary:hover {
+  color: var(--text);
+}
+.prompt-faq summary::before {
+  content: "▸";
+  flex: none;
+  font-size: var(--step--1);
+  color: var(--text-faint);
+  transition: transform var(--dur-1) var(--ease-standard);
+}
+.prompt-faq[open] summary::before {
+  transform: rotate(90deg);
+}
+.prompt-faq-body {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-2) 0 var(--space-1);
+}
+.prompt-faq-q {
+  margin: 0;
+  font-size: var(--step--1);
+  font-weight: 600;
+  color: var(--text);
+}
+.prompt-faq-a {
+  margin: var(--space-1) 0 0;
+  font-size: var(--step--1);
+  line-height: 1.7;
+  color: var(--text-dim);
 }
 
 /* ── 条目页移动端(spec §4.3 移动 / §7 矩阵):
