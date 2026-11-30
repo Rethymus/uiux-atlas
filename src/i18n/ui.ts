@@ -5,7 +5,8 @@ export const ui = {
   zh: {
     siteName: "UI/UX 设计全解图集",
     siteTagline: "可交互实例 · 代码拆解 · 参数实时调节 · 一键复刻 Prompt",
-    nav: { home: "首页", atlas: "图集", resources: "资源", skip: "跳到主内容" },
+    /* mobile-9:移动档「全部分类」小钮文案(常驻于横滑导航右缘,链到首页 bento) */
+    nav: { home: "首页", atlas: "图集", resources: "资源", skip: "跳到主内容", allCategories: "全部分类 ›" },
     home: {
       heroTitle: "现代前端 UI/UX 设计全解",
       heroSub:
@@ -32,7 +33,10 @@ export const ui = {
       /** 关键词搜索(22 号报告 §7 R2-5):匹配 id / 双语名 / 别名 / 一句话简介,
           大小写不敏感,与既有三维过滤 AND 组合 */
       filterSearch: "搜索",
-      filterSearchPlaceholder: "如:毛玻璃、glass、backdrop",
+      /* dark-3(视觉精修 R5·dark):占位符本身是示例查询词,24ch 输入框装不下
+          CJK 为主的长示例(全角字符宽 ≈ 2ch),「backdrop」曾被截断在词中间失去
+          示范作用——缩短到 24ch 内(如:毛玻璃、backdrop ≈ 20ch),保住中英混合示范 */
+      filterSearchPlaceholder: "如:毛玻璃、backdrop",
       /** 排序(22 号报告 §7 R2-5):相关度=默认(策展序;有关键词时按命中层级),
           名称=本站语言字典序,星级=参数化程度降序 */
       filterSort: "排序",
@@ -178,25 +182,39 @@ export const ui = {
     recipes: {
       navLabel: "设计配方",
       title: "设计配方",
+      /* mobile-8/newpages-10(视觉精修 R5):导语删除两处面向访客不该出现的
+         内部开发用语——仓库文件路径 + 「逐份填充」待办指令、「16 号调研」内部编号;
+         数据来源已由页面计数与页尾出处行承担 */
       intro:
-        "把既有条目组合成完整方案的配方层:每份配方声明它组合哪些条目、为何这样组合(引用 16 号组合配方调研),并给出一键复刻的组合式 Prompt(目标 → 逐组件参数快照 → 逐组件验收要点)。以注册表数据为准(src/data/recipes.ts),逐份填充。",
+        "把既有条目组合成完整方案的配方层:每份配方声明它组合哪些条目、为何这样组合,并给出一键复刻的组合式 Prompt(目标 → 逐组件参数快照 → 逐组件验收要点)。",
       countLabel: "份配方",
-      entryCta: "进入配方 →",
+      /* dark-1/mobile-7/newpages-5(视觉精修 R5):CTA 文案不再内嵌「→」——
+         模板已渲染 .recipe-cta-arrow span(承担 hover 提亮动画),文案里再带一枚
+         曾渲染成「进入配方 → →」双箭头。文案规范:按钮/CTA 文案不得内嵌图标字形,
+         图标一律由模板层 span 承担(en 同规) */
+      entryCta: "进入配方",
       combinesLabel: "组合条目",
       combinesCountSuffix: "个条目",
       rationaleTitle: "组合依据",
       promptTitle: "组合式复刻 Prompt",
       draftBadge: "撰写中",
       homeEntry: "设计配方 →",
+      /* newpages-4(视觉精修 R5·newpages):配方详情页尾「下一步学什么」互链面板
+         (容器工艺同条目页 .next-panel;理由句 {n} 占位由页面插值) */
+      relatedHint: "同族配方与所属路径,读完即可继续",
+      reasonShared: "共享 {n} 个组合条目",
+      reasonPath: "路径步骤引用本配方",
     },
     /** 学习路径层(/paths/ 与 /en/paths/):把条目与配方编排成有序学习路线;架构逐字对照 recipes 层 */
     paths: {
       navLabel: "学习路径",
       title: "学习路径",
+      /* mobile-8 同修:删除「以注册表数据为准…逐条填充」内部指令句(同 recipes.intro) */
       intro:
-        "把既有条目与配方编排成有序学习路线的路径层:每条路径写明目标人群、学完能做什么、按序引用哪些条目/配方(每步附「为什么现在学」),并以完成自测判据收尾(勾选进度保存在本浏览器)。以注册表数据为准(src/data/paths.ts),逐条填充。",
+        "把既有条目与配方编排成有序学习路线的路径层:每条路径写明目标人群、学完能做什么、按序引用哪些条目/配方(每步附「为什么现在学」),并以完成自测判据收尾(勾选进度保存在本浏览器)。",
       countLabel: "条路径",
-      entryCta: "进入路径 →",
+      /* dark-1 同修:箭头由模板 .recipe-cta-arrow 承担(见 recipes.entryCta 注) */
+      entryCta: "进入路径",
       audienceLabel: "目标人群",
       stepsLabel: "路径步骤",
       stepsCountSuffix: "步",
@@ -207,13 +225,20 @@ export const ui = {
       progressLabel: "已完成",
       draftBadge: "撰写中",
       homeEntry: "学习路径 →",
+      /* newpages-4 同构:路径详情页尾互链面板(同族路径 + 用得上这套步骤的配方) */
+      relatedHint: "同族路径与用得上这套步骤的配方",
+      reasonShared: "共享 {n} 个步骤目标",
+      reasonRecipe: "配方组合了本路径的步骤条目",
     },
     /** 知识图谱页(/graph/ 与 /en/graph/):站内条目关系网络(19 号调研 §4.3 信息层级) */
     graph: {
       navLabel: "知识图谱",
       title: "知识图谱",
+      /* newpages-6(视觉精修 R5·newpages):简介不再硬编码条目数(曾与页头动态
+         计数「225 个条目」同屏矛盾)——{n} 由 GraphView.astro 按构建期 entryCount
+         插值,两处数字永远同源 */
       intro:
-        "站内条目的关系网络:214 个条目按十分类成簇,配方与路径作为资源外节点挂在簇区之下;连线只画「配方 combines」「路径 steps」与「精选关系」三类高置信子集。静态 SVG 构建期生成——同一份数据永远长同一张图,零 JS、无动画(reduced-motion 天然安全);每个节点可悬停、可点、可 Tab,页尾附按关系类型分组的文本版关系清单。",
+        "站内条目的关系网络:{n} 个条目按十分类成簇,配方与路径作为资源外节点挂在簇区之下;连线只画「配方 combines」「路径 steps」与「精选关系」三类高置信子集。静态 SVG 构建期生成——同一份数据永远长同一张图,零 JS、无动画(reduced-motion 天然安全);每个节点可悬停、可点、可 Tab,页尾附按关系类型分组的文本版关系清单。",
       countLabel: "个条目",
       edgeCountLabel: "条关系",
       legendTitle: "图例",
@@ -261,7 +286,8 @@ export const ui = {
   en: {
     siteName: "UI/UX Design Atlas",
     siteTagline: "Interactive examples · Code breakdown · Live parameter tuning · One-click replication prompt",
-    nav: { home: "Home", atlas: "Atlas", resources: "Resources", skip: "Skip to content" },
+    /* mobile-9: persistent "all categories" pill on the mobile nav rail */
+    nav: { home: "Home", atlas: "Atlas", resources: "Resources", skip: "Skip to content", allCategories: "All categories ›" },
     home: {
       heroTitle: "Modern Frontend UI/UX, Fully Explained",
       heroSub:
@@ -287,7 +313,8 @@ export const ui = {
       /** Keyword search (22 §7 R2-5): matches id / bilingual names / aliases /
           tagline, case-insensitive, AND-combined with the three filter dimensions */
       filterSearch: "Search",
-      filterSearchPlaceholder: "e.g. glass, backdrop,毛玻璃",
+      /* dark-3: same 24ch budget as zh — trimmed to fit without mid-word truncation */
+      filterSearchPlaceholder: "e.g. glass, backdrop",
       /** Sort (22 §7 R2-5): relevance = default (curated order; match tiers when
           a keyword is set), name = dictionary order in the page language,
           star = parameterization descending */
@@ -435,25 +462,34 @@ export const ui = {
     recipes: {
       navLabel: "Recipes",
       title: "Design recipes",
+      /* mobile-8: dropped the registry-filling instruction sentence and the internal
+         dossier number — visitor-facing copy only */
       intro:
-        "The recipes layer: ready-made compositions of existing entries — each recipe declares which entries it combines and why (citing the research dossier 16 on composition recipes), plus a one-click composite replication prompt (goal → per-component parameter snapshots → per-component acceptance criteria). Data-driven from the registry (src/data/recipes.ts), filled in batch by batch.",
+        "The recipes layer: ready-made compositions of existing entries — each recipe declares which entries it combines and why, plus a one-click composite replication prompt (goal → per-component parameter snapshots → per-component acceptance criteria).",
       countLabel: "recipes",
-      entryCta: "Open recipe →",
+      /* dark-1: arrow glyph moved to the .recipe-cta-arrow span (see zh recipes.entryCta) */
+      entryCta: "Open recipe",
       combinesLabel: "Combines",
       combinesCountSuffix: "entries",
       rationaleTitle: "Why these combine",
       promptTitle: "Composite replication prompt",
       draftBadge: "In writing",
       homeEntry: "Design recipes →",
+      /* newpages-4: recipe-detail related panel (same .next-panel craft as entry pages) */
+      relatedHint: "Related recipes and the paths that use this one",
+      reasonShared: "shares {n} combined entries",
+      reasonPath: "this path steps through this recipe",
     },
     /** Learning paths layer (/paths/ and /en/paths/): ordered routes through entries and recipes; architecture mirrors the recipes layer */
     paths: {
       navLabel: "Learning paths",
       title: "Learning paths",
+      /* mobile-8: dropped the registry-filling instruction sentence (same as recipes.intro) */
       intro:
-        "The paths layer: ordered learning routes through existing entries and recipes — each path states who it is for, what you can do when you finish, which entries/recipes it cites in order (each step with a \"why now\" note), and closes with a self-check list (progress is saved in your browser). Data-driven from the registry (src/data/paths.ts), filled in batch by batch.",
+        "The paths layer: ordered learning routes through existing entries and recipes — each path states who it is for, what you can do when you finish, which entries/recipes it cites in order (each step with a \"why now\" note), and closes with a self-check list (progress is saved in your browser).",
       countLabel: "paths",
-      entryCta: "Open path →",
+      /* dark-1: arrow glyph moved to the .recipe-cta-arrow span (see zh recipes.entryCta) */
+      entryCta: "Open path",
       audienceLabel: "Who it's for",
       stepsLabel: "Path steps",
       stepsCountSuffix: "steps",
@@ -464,13 +500,18 @@ export const ui = {
       progressLabel: "Done",
       draftBadge: "In writing",
       homeEntry: "Learning paths →",
+      /* newpages-4: path-detail related panel (sibling paths + recipes built on these steps) */
+      relatedHint: "Related paths and recipes built on these steps",
+      reasonShared: "shares {n} step targets",
+      reasonRecipe: "combines entries from this path",
     },
     /** Knowledge graph page (/graph/ and /en/graph/): the entry relation network (research 19 §4.3 hierarchy) */
     graph: {
       navLabel: "Graph",
       title: "Knowledge graph",
+      /* newpages-6: {n} interpolated with the build-time entry count (see zh graph.intro) */
       intro:
-        "The site's entry relation network: 214 entries clustered into the ten categories, with recipes and paths hanging below as resource nodes; edges draw only the high-confidence subset of recipe combines, path steps and curated relations. The static SVG is generated at build time — the same data always yields the same graph, zero JS, no animation (naturally reduced-motion safe); every node is hoverable, clickable and tabbable, and the text relation list grouped by relation type sits at the bottom.",
+        "The site's entry relation network: {n} entries clustered into the ten categories, with recipes and paths hanging below as resource nodes; edges draw only the high-confidence subset of recipe combines, path steps and curated relations. The static SVG is generated at build time — the same data always yields the same graph, zero JS, no animation (naturally reduced-motion safe); every node is hoverable, clickable and tabbable, and the text relation list grouped by relation type sits at the bottom.",
       countLabel: "entries",
       edgeCountLabel: "relations",
       legendTitle: "Legend",

@@ -1,12 +1,12 @@
 ---
 import Base from "@/layouts/Base.astro";
-import { PATH_IDS, assertPathsValid, type LearningPath, type PathStep } from "@/data/paths";
+import { PATHS, PATH_IDS, assertPathsValid, isPublishedPath, type LearningPath, type PathStep } from "@/data/paths";
 import { RECIPES, isPublished as isPublishedRecipe } from "@/data/recipes";
 import { listEntryMetas } from "@/lib/metas";
 import { displayName, secondaryName } from "@/lib/displayName";
 import type { Locale } from "@/lib/types";
 import { t } from "@/i18n/ui";
-import { entryUrl, pathsUrl, recipeUrl, resourcesUrl } from "@/lib/urls";
+import { entryUrl, pathUrl, pathsUrl, recipeUrl, resourcesUrl } from "@/lib/urls";
 
 interface Props {
   locale: Locale;
@@ -45,6 +45,46 @@ const kindBadge = (s: PathStep): string => s.kind.toUpperCase();
 const pathName = locale === "zh" ? path.nameZh : path.name;
 const pathNameEn = secondaryName(path, locale);
 const altUrl = pathsUrl(locale === "en" ? "zh" : "en");
+
+/* ── newpages-4(视觉精修 R5·newpages):路径详情页尾「下一步学什么」互链
+   (容器工艺同条目页 .next-panel;不挂 data-next-panel/data-next-source——
+   那是条目页产物门禁标记)。① 同族路径 = 共享 ≥1 步骤目标的其他已发布路径
+   (≤2);② 相关配方 = 组合了本路径步骤条目的已发布配方(≤1);
+   合计 ≤3,不足如实不凑数。 ── */
+const stepTargetOf = (s: PathStep): string =>
+  s.kind === "entry" ? `${s.category}/${s.slug}` : `recipe:${s.slug}`;
+const selfTargets = new Set(path.steps.map(stepTargetOf));
+const siblingPaths = PATHS.filter(isPublishedPath)
+  .filter((p) => p.id !== path.id)
+  .map((p) => ({
+    path: p,
+    shared: p.steps.filter((s) => selfTargets.has(stepTargetOf(s))).length,
+  }))
+  .filter((x) => x.shared > 0)
+  .sort((a, b) => b.shared - a.shared)
+  .slice(0, 2);
+const relatedRecipesForPath = RECIPES.filter(isPublishedRecipe)
+  .map((r) => ({
+    recipe: r,
+    hits: r.combines.filter((c) => selfTargets.has(`${c.category}/${c.slug}`)).length,
+  }))
+  .filter((x) => x.hits > 0)
+  .sort((a, b) => b.hits - a.hits)
+  .slice(0, 1);
+const relatedItems = [
+  ...siblingPaths.map((x) => ({
+    type: dict.entry.nextTypePath,
+    href: pathUrl(locale, x.path.id),
+    title: locale === "zh" ? x.path.nameZh : x.path.name,
+    reason: paths.reasonShared.replace("{n}", String(x.shared)),
+  })),
+  ...relatedRecipesForPath.map((x) => ({
+    type: dict.entry.nextTypeRecipe,
+    href: recipeUrl(locale, x.recipe.id),
+    title: locale === "zh" ? x.recipe.nameZh : x.recipe.name,
+    reason: paths.reasonRecipe,
+  })),
+];
 ---
 
 <Base locale={locale} title={pathName} description={path.outcome[locale]} altUrl={altUrl} activeNav="paths">
@@ -80,10 +120,17 @@ const altUrl = pathsUrl(locale === "en" ? "zh" : "en");
       <span class="trend-note-value">{path.audience[locale]}</span>
     </p>
 
-    {/* ── 路径步骤(有序):每步 = mono 序号 + ENTRY/RECIPE 徽标 + 条目/配方链接
-        (站内地址一律 entryUrl/recipeUrl = withBase)+「为什么现在学」一句话 ── */}
-    <h2 class="section-title">{paths.stepsLabel}</h2>
-    <ol class="path-steps">
+    {/* ── 路径步骤(有序)+ 完成自测区:light-04(视觉精修 R5·浅色)——
+        ≥1200px 起改为「步骤主列 + 自测 sticky 右栏」双栏 grid(340px 右栏,
+        对齐条目页 workbench 的双栏节奏),消解 1440 视口下整页钳在 ~720px 左列、
+        右侧 ~500px 全程空白的半页空洞;<1200px 回落单列,DOM 顺序不变
+        (步骤 → 自测),阅读顺序与焦点顺序两档一致 ── */}
+    <div class="path-layout">
+      <div class="path-main">
+        {/* 路径步骤(有序):每步 = mono 序号 + ENTRY/RECIPE 徽标 + 条目/配方链接
+            (站内地址一律 entryUrl/recipeUrl = withBase)+「为什么现在学」一句话 */}
+        <h2 class="section-title">{paths.stepsLabel}</h2>
+        <ol class="path-steps">
       {
         path.steps.map((s, i) => {
           const ref = stepRef(s);
@@ -113,38 +160,63 @@ const altUrl = pathsUrl(locale === "en" ? "zh" : "en");
           );
         })
       }
-    </ol>
-
-    {/* ── 完成自测区:勾选进度 = 纯脚本(localStorage;零依赖,无岛屿,
-            路径页岛屿数与资源/趋势页同级 = 仅 Base 的命令面板)。无 JS 时
-            勾选框原生可用、内容完整可达(spec §8 ②),进度行静态兜底 ── */}
-    <h2 class="section-title">{paths.checklistTitle}</h2>
-    <section class="path-checklist" data-path-checklist data-path-id={path.id}>
-      <p class="path-checklist-hint">{paths.checklistHint}</p>
-      <div class="path-checklist-head">
-        <p class="path-checklist-progress" role="status">
-          {paths.progressLabel}
-          <span class="list-count-num">
-            <span data-path-progress>0</span> / {path.checklist.length}
-          </span>
-        </p>
-        <button type="button" class="path-checklist-reset" data-path-reset>
-          {paths.checklistReset}
-        </button>
+        </ol>
       </div>
-      <ul class="path-checklist-items">
-        {
-          path.checklist.map((c, i) => (
-            <li class="path-check-item">
-              <label>
-                <input type="checkbox" data-path-check={i} />
-                <span class="path-check-text">{c[locale]}</span>
-              </label>
-            </li>
-          ))
-        }
-      </ul>
-    </section>
+      <aside class="path-side">
+        {/* 完成自测区:勾选进度 = 纯脚本(localStorage;零依赖,无岛屿,
+            路径页岛屿数与资源/趋势页同级 = 仅 Base 的命令面板)。无 JS 时
+            勾选框原生可用、内容完整可达(spec §8 ②),进度行静态兜底 */}
+        <h2 class="section-title">{paths.checklistTitle}</h2>
+        <section class="path-checklist" data-path-checklist data-path-id={path.id}>
+          <p class="path-checklist-hint">{paths.checklistHint}</p>
+          <div class="path-checklist-head">
+            <p class="path-checklist-progress" role="status">
+              {paths.progressLabel}
+              <span class="list-count-num">
+                <span data-path-progress>0</span> / {path.checklist.length}
+              </span>
+            </p>
+            <button type="button" class="path-checklist-reset" data-path-reset>
+              {paths.checklistReset}
+            </button>
+          </div>
+          <ul class="path-checklist-items">
+            {
+              path.checklist.map((c, i) => (
+                <li class="path-check-item">
+                  <label>
+                    <input type="checkbox" data-path-check={i} />
+                    <span class="path-check-text">{c[locale]}</span>
+                  </label>
+                </li>
+              ))
+            }
+          </ul>
+        </section>
+      </aside>
+    </div>
+
+    {/* ── newpages-4: 页尾「下一步学什么」互链面板(① 同族路径 ② 相关配方,≤3 条、不足不凑数;容器工艺同条目页 .next-panel——不挂 data-next-panel,那是条目页产物门禁标记,合法域不同) ── */}
+    {
+      relatedItems.length > 0 && (
+        <aside class="next-panel path-related">
+          <h2 class="next-panel-title">{dict.entry.nextTitle}</h2>
+          <p class="next-panel-hint">{paths.relatedHint}</p>
+          <ol class="next-panel-list">
+            {relatedItems.map((item) => (
+              <li class="next-panel-item">
+                <span class="chip next-panel-chip">{item.type}</span>
+                <a class="next-panel-link" href={item.href}>
+                  {item.title}
+                </a>
+                <p class="next-panel-reason">{item.reason}</p>
+              </li>
+            ))}
+          </ol>
+        </aside>
+      )
+    }
+
 
     {/* 页尾互链:回流「授人之渔」资源页(配方详情页同法) */}
     <p class="home-res-link">

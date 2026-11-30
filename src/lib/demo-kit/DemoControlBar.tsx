@@ -219,12 +219,22 @@ const barCss = `
   background: var(--surface); color: var(--text-dim);
 }
 .dkc-bar:focus-within { border-color: var(--accent); }
+/* dark-6(视觉精修 R5·dark):控制条全部按钮曾高 30px、无 44px 触控热区,
+   低于全站 spec §7 触控纪律;移动端操作播放/拖 scrub 时易误触。
+   处方 = spec §7 伪元素扩边(::after inset:-7px,30+14=44px),视觉尺寸不动;
+   ::after 是透明命中层,不遮挡既有 focus-visible 环(outline 画在元素自身)。
+   .dkc-scrub 是替换元素(input),伪元素不渲染——按 spec §3 滑杆的
+   「元素高 44px + margin-block 负值」处方处理(布局占位仍 30px,条形高度不变) */
 .dkc-btn, .dkc-speed, .dkc-rec {
   appearance: none; border: 1px solid var(--border); border-radius: 8px;
   background: var(--surface-2); color: var(--text-dim);
   min-width: 34px; height: 30px; padding: 0 10px;
   font: inherit; font-size: 13px; cursor: pointer;
   display: inline-flex; align-items: center; justify-content: center;
+  position: relative;
+}
+.dkc-btn::after, .dkc-speed::after, .dkc-rec::after {
+  content: ""; position: absolute; inset: -7px;
 }
 .dkc-btn { font-size: 11px; letter-spacing: 0.05em; }
 .dkc-btn:hover, .dkc-speed:hover, .dkc-rec:hover { color: var(--text); border-color: var(--accent); }
@@ -236,7 +246,7 @@ const barCss = `
 }
 .dkc-speeds { display: inline-flex; gap: 4px; }
 .dkc-speed { min-width: 40px; font-variant-numeric: tabular-nums; }
-.dkc-scrub { flex: 1 1 140px; min-width: 120px; accent-color: var(--accent); height: 30px; }
+.dkc-scrub { flex: 1 1 140px; min-width: 120px; accent-color: var(--accent); height: 44px; margin-block: -7px; }
 .dkc-step {
   font-family: var(--font-mono, ui-monospace, monospace);
   font-size: 12px; font-variant-numeric: tabular-nums;

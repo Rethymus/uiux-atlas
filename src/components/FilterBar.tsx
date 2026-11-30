@@ -427,26 +427,31 @@ export default function FilterBar({ entries, locale }: FilterBarProps) {
             </div>
           </div>
           {/* 第三过滤维「按技法」(22 号调研 §7 R2-3):下拉(词表 196 条远超
-              chip 行容量);选项 = 本分类实际命中的词表条目 + 计数。条目尚未
-              标注 techniques 时只剩「全部」,自然空转(数据填充延后下一批)。 */}
-          <div className="filter-group">
-            <label className="filter-label" htmlFor="filter-technique-select">
-              {dict.list.filterTechnique}
-            </label>
-            <select
-              id="filter-technique-select"
-              className="filter-select"
-              value={technique}
-              onChange={(e) => setTechnique(e.target.value)}
-            >
-              <option value="all">{dict.list.all}</option>
-              {presentTechniques.map((tech) => (
-                <option key={tech.id} value={tech.id}>
-                  {locale === "en" ? tech.en : tech.zh} ({techniqueCounts.get(tech.id) ?? 0})
-                </option>
-              ))}
-            </select>
-          </div>
+              chip 行容量);选项 = 本分类实际命中的词表条目 + 计数。
+              mobile-2(视觉精修 R5·移动端):条目无 techniques 数据时整个组
+              不渲染(VD-07 零值策略从「不渲染死 chip」推广到「不渲染死组」——
+              此前只剩「全部」的整行仍渲染,360px 下吃掉一整行停靠高度)。
+              presentTechniques 由 entries prop 直算,SSR 与客户端一致,无水合差 */}
+          {presentTechniques.length > 0 && (
+            <div className="filter-group">
+              <label className="filter-label" htmlFor="filter-technique-select">
+                {dict.list.filterTechnique}
+              </label>
+              <select
+                id="filter-technique-select"
+                className="filter-select"
+                value={technique}
+                onChange={(e) => setTechnique(e.target.value)}
+              >
+                <option value="all">{dict.list.all}</option>
+                {presentTechniques.map((tech) => (
+                  <option key={tech.id} value={tech.id}>
+                    {locale === "en" ? tech.en : tech.zh} ({techniqueCounts.get(tech.id) ?? 0})
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
           {/* 排序下拉(22 号报告 §7 R2-5):相关度(默认,策展序/命中层级)·
               名称 · 星级;默认态不写 URL query(与三维过滤同法) */}
           <div className="filter-group">

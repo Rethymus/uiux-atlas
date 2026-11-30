@@ -124,7 +124,9 @@ const edgeRow = (e: GraphEdge) => {
       <span class="list-count-num">{entryCount}</span> {g.countLabel} · <span class="list-count-num">{edgeCount}</span> {g.edgeCountLabel}
     </p>
   </header>
-  <p class="res-intro">{g.intro}</p>
+  {/* newpages-6:简介 {n} 占位按构建期 entryCount 插值——与页头动态计数同源,
+      不再出现「页头 225 vs 简介 214」的同屏矛盾 */}
+  <p class="res-intro">{g.intro.replace("{n}", String(entryCount))}</p>
 
   {/* L2 图例条(固定):配方组合实线 / 路径步骤短划 / 精选四枚举线型+箭头
       (19 号调研 §3.3-4:线型编码不依赖颜色,色盲安全;gv-02:requires =
@@ -132,11 +134,11 @@ const edgeRow = (e: GraphEdge) => {
       swatch 与图内边同宽同 α,「图例 = 实渲染」)。高亮/淡出不触碰本条 */}
   <div class="graph-legend" role="list" aria-label={g.legendTitle}>
     <span class="graph-legend-item" role="listitem">
-      <svg class="graph-legend-swatch" viewBox="0 0 28 8" aria-hidden="true"><line x1="1" y1="4" x2="27" y2="4" class="gl-line gl-recipe" /></svg>
+      <svg class="graph-legend-swatch" viewBox="0 0 28 8" preserveAspectRatio="none" aria-hidden="true"><line x1="1" y1="4" x2="27" y2="4" class="gl-line gl-recipe" /></svg>
       {g.legendRecipe} <span class="graph-legend-count">{countOf("recipe")}</span>
     </span>
     <span class="graph-legend-item" role="listitem">
-      <svg class="graph-legend-swatch" viewBox="0 0 28 8" aria-hidden="true"><line x1="1" y1="4" x2="27" y2="4" class="gl-line gl-path" /></svg>
+      <svg class="graph-legend-swatch" viewBox="0 0 28 8" preserveAspectRatio="none" aria-hidden="true"><line x1="1" y1="4" x2="27" y2="4" class="gl-line gl-path" /></svg>
       {g.legendPath} <span class="graph-legend-count">{countOf("path")}</span>
     </span>
     {(["requires", "extends", "pairs-with", "contrasts"] as const).map((k) => {
@@ -148,7 +150,7 @@ const edgeRow = (e: GraphEdge) => {
       } as const;
       return (
         <span class="graph-legend-item" role="listitem">
-          <svg class="graph-legend-swatch" viewBox="0 0 28 8" aria-hidden="true">
+          <svg class="graph-legend-swatch" viewBox="0 0 28 8" preserveAspectRatio="none" aria-hidden="true">
             {k === "requires" || k === "extends" ? (
               <>
                 <line x1="1" y1="4" x2="19" y2="4" class={`gl-line gl-${k}`} />
@@ -248,7 +250,8 @@ const edgeRow = (e: GraphEdge) => {
           {g.bandLabel}
         </text>
       </g>
-      {/* 节点层:214 条目圆点(分类语义色)+ 资源外节点(accent);
+      {/* 节点层:条目圆点(分类语义色;newpages-6:注释条目数不再硬编码,数字以
+          entryCount 为准)+ 资源外节点(accent);
           每个节点 = 原生 <a>(可点、可 Tab、可聚焦)+ <title>(悬停提示,WCAG 原生
           tooltip);首圆 = 不可见命中圆(gv-04:hr 来自布局——网格 pitch 26 → r12、
           带行 pitch 118 → r20,不与相邻节点重叠);--node-cat 仅注入条目节点

@@ -47,11 +47,23 @@ const css = `
 }
 .tst-page-title { margin: 0; font-size: 13px; color: var(--text-faint); }
 .tst-btns { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+/* dark-4(视觉精修 R5·dark):触发按钮随站点主题(--surface-2 底 / --text 字)——
+   曾硬编码 #fff + rgba(0,0,0,.88)(AntD 浅色默认),在暗色页里是全视口最亮的
+   元素、比 hero 和舞台内容都抢眼。几何尺寸(padding 7px 14px / 13px 字)保持
+   AntD 复刻不动;提示卡片(.tst-card)是被复刻的产物,保留 antd 浅色白底以
+   忠实原样式,由 .tst-hint 文案说明。hover 用全站交互语义 --accent(spec §2.1
+   「全站可交互语义只有 --accent 一个蓝」;antd 蓝 #1677ff 只保留在被复刻卡片内) */
 .tst-btn {
   border: 1px solid var(--border); border-radius: 8px; padding: 7px 14px;
-  font-size: 13px; cursor: pointer; background: #fff; color: rgba(0, 0, 0, 0.88);
+  font-size: 13px; cursor: pointer; background: var(--surface-2); color: var(--text);
+  position: relative;
 }
-.tst-btn:hover { border-color: #1677ff; color: #1677ff; }
+/* dark-7(视觉精修 R5·dark):360 档该页的主要交互元素实高 ≈35px,低于全站
+   §7 44px 触控纪律——::after 扩边处方(35+10=45px),视觉尺寸不动 */
+.tst-btn::after {
+  content: ""; position: absolute; inset: -5px;
+}
+.tst-btn:hover { border-color: var(--accent); color: var(--accent); }
 .tst-hint { margin: 0; font-size: 12px; color: var(--text-faint); }
 .tst-stack {
   position: absolute; inset: 0; z-index: 20;
@@ -232,6 +244,15 @@ export default function Demo({ entryId, schema }: DemoProps) {
   }, [toasts.length]);
 
   const isTop = placement.startsWith("top");
+  /* mobile-11(视觉精修 R5·移动端):说明行曾中英逐句同义重复(「 · 」拼接),
+     360px 下折 4 行挤占演示面板——本组件是 client-only 岛屿(DemoHost 挂载后
+     才渲染),按页面 lang 单语渲染即可,无 SSR 水合不一致问题。dark-4 同批:
+     说明里补一句「卡片为 antd 浅色默认样式」,解释白底卡片不随站点主题 */
+  const hintIsEn =
+    typeof document !== "undefined" && document.documentElement.lang.startsWith("en");
+  const hint = hintIsEn
+    ? "Click to fire, Esc clears all; the entrance spring is driven by panel stiffness/damping. Toast cards keep AntD's light default style — they are the replicated artifact, not site chrome."
+    : "点按钮触发,Esc 清空全部;入场弹簧由面板 stiffness/damping 驱动。提示卡片为 antd 浅色默认样式——它是被复刻的产物,不随站点主题。";
 
   return (
     <DemoStage entryId={entryId} schema={schema}>
@@ -244,10 +265,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
             </button>
           ))}
         </div>
-        <p className="tst-hint">
-          点按钮触发,Esc 清空全部;入场弹簧由面板 stiffness/damping 驱动 · Click to fire, Esc clears
-          all; the entrance spring is driven by panel stiffness/damping
-        </p>
+        <p className="tst-hint">{hint}</p>
       </div>
       <div className="tst-stack" data-placement={placement}>
         {toasts.map((t) => (

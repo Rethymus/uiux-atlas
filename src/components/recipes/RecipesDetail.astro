@@ -21,14 +21,15 @@ const RECIPE_DEMOS = {
   OnboardingJourney,
   AnalyticsTable,
 } as const;
-import { RECIPE_IDS, assertRecipesValid, type PublishedRecipe } from "@/data/recipes";
+import { RECIPE_IDS, RECIPES, assertRecipesValid, isPublished, type PublishedRecipe } from "@/data/recipes";
+import { PATHS, isPublishedPath } from "@/data/paths";
 import { getCollection } from "astro:content";
 import { listEntryMetas } from "@/lib/metas";
 import { secondaryName } from "@/lib/displayName";
 import { buildRecipePrompt, type RecipePromptComponent } from "@/lib/recipePrompt";
 import type { EntrySchema, Locale } from "@/lib/types";
 import { t } from "@/i18n/ui";
-import { entryUrl, recipeUrl, recipesUrl, resourcesUrl } from "@/lib/urls";
+import { entryUrl, pathUrl, recipeUrl, recipesUrl, resourcesUrl } from "@/lib/urls";
 
 interface Props {
   locale: Locale;
@@ -80,6 +81,66 @@ if (!(recipe.demo in RECIPE_DEMOS)) {
 const recipeName = locale === "zh" ? recipe.nameZh : recipe.name;
 const recipeNameEn = secondaryName(recipe, locale);
 const altUrl = recipesUrl(locale === "en" ? "zh" : "en");
+
+/* ── dark-9/light-07/newpages-7(视觉精修 R5):组合依据段构建期 URL 自动链接化。
+   rationale 里的 http(s) URL 曾按纯文本直出——不可点、无 mono 样式、行尾硬断词。
+   这里把段落切成「文本 | URL」片段数组:URL 渲染为 <a class="res-intro-link">
+   (mono + accent + overflow-wrap:anywhere,样式见 global.css),文本原样保留。
+   URL 收尾标点安全剥离:数据里 URL 后均跟空白,此处仅防御性处理无空格直跟
+   右括号/标点的形态(左括号配平的不剥)。 ── */
+type RationalePart = string | { url: string };
+const linkifyRationale = (text: string): RationalePart[] => {
+  const parts: RationalePart[] = [];
+  const re = /https?:\/\/[^\s]+/g;
+  let last = 0;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(text)) !== null) {
+    let url = m[0];
+    while (
+      /[).,;、;;。!?"'」』]$/.test(url) &&
+      (url.endsWith(")") ? (url.match(/\(/g) ?? []).length < (url.match(/\)/g) ?? []).length : true)
+    ) {
+      url = url.slice(0, -1);
+    }
+    if (m.index > last) parts.push(text.slice(last, m.index));
+    parts.push({ url });
+    last = m.index + m[0].length;
+  }
+  if (last < text.length) parts.push(text.slice(last));
+  return parts;
+};
+const rationaleParts = linkifyRationale(recipe.rationale[locale]);
+
+/* ── newpages-4(视觉精修 R5·newpages):配方详情页尾「下一步学什么」互链
+   (容器工艺同条目页 .next-panel;不挂 data-next-panel/data-next-source——
+   那是条目页产物门禁标记,合法域不同)。① 同族配方 = 共享 ≥1 组合条目的
+   其他已发布配方(按共享数降序,≤2);② 所属路径 = 步骤引用本配方的
+   已发布路径(≤1);合计 ≤3,不足如实不凑数(条目页同纪律)。 ── */
+const combineSetOf = (r: PublishedRecipe) => new Set(r.combines.map((c) => `${c.category}/${c.slug}`));
+const selfCombines = combineSetOf(recipe);
+const relatedRecipes = RECIPES.filter(isPublished)
+  .filter((r) => r.id !== recipe.id)
+  .map((r) => ({ recipe: r, shared: [...combineSetOf(r)].filter((s) => selfCombines.has(s)).length }))
+  .filter((x) => x.shared > 0)
+  .sort((a, b) => b.shared - a.shared)
+  .slice(0, 2);
+const relatedPaths = PATHS.filter(isPublishedPath)
+  .filter((p) => p.steps.some((s) => s.kind === "recipe" && s.slug === recipe.id))
+  .slice(0, 1);
+const relatedItems = [
+  ...relatedRecipes.map((x) => ({
+    type: dict.entry.nextTypeRecipe,
+    href: recipeUrl(locale, x.recipe.id),
+    title: locale === "zh" ? x.recipe.nameZh : x.recipe.name,
+    reason: recipes.reasonShared.replace("{n}", String(x.shared)),
+  })),
+  ...relatedPaths.map((p) => ({
+    type: dict.entry.nextTypePath,
+    href: pathUrl(locale, p.id),
+    title: locale === "zh" ? p.nameZh : p.name,
+    reason: recipes.reasonPath,
+  })),
+];
 ---
 
 <Base locale={locale} title={recipeName} description={recipe.tagline[locale]} altUrl={altUrl} activeNav="recipes">
@@ -123,17 +184,31 @@ const altUrl = recipesUrl(locale === "en" ? "zh" : "en");
     </div>
 
     {/* ── 组合依据段(引用 16 号组合配方调研):正文 + 出处键值行
-        (复用趋势页键值行工艺 .trend-note/.trend-source,mono 路径可换行) ── */}
+        (复用趋势页键值行工艺 .trend-note/.trend-source,mono 路径可换行)。
+        dark-9/light-07/newpages-7:URL 已在 frontmatter 链接化(<a> mono 引用),
+        段落挂 .res-intro--links 承担 overflow-wrap:anywhere 断行 ── */}
     <h2 class="section-title">{recipes.rationaleTitle}</h2>
-    <p class="res-intro">{recipe.rationale[locale]}</p>
+    <p class="res-intro res-intro--links">
+      {rationaleParts.map((part) =>
+        typeof part === "string" ? (
+          part
+        ) : (
+          <a class="res-intro-link" href={part.url} target="_blank" rel="noopener noreferrer">
+            {part.url}
+          </a>
+        ),
+      )}
+    </p>
     <p class="trend-note">
       <span class="trend-note-label">{dict.trends.sourceLabel}</span>
       <span class="trend-source-path">{recipe.source}</span>
     </p>
 
     {/* ── demo 岛屿:演示面板骨架复用条目页 .demo-panel/.demo-panel-head/.demo-stage-wrap;
-        GlassCardPro 内部自带 .demo-stage 舞台(铭牌 + 全站聚光脚本照常命中) ── */}
-    <h2 class="section-title">{dict.entry.demo}</h2>
+        GlassCardPro 内部自带 .demo-stage 舞台(铭牌 + 全站聚光脚本照常命中)。
+        light-10(视觉精修 R5·浅色):曾在此重复渲染 section-title「实例演示」,
+        与下方 .demo-panel-head 首格同屏两行同词条——删去,面板头已承担该标签
+        (骨架与条目页逐字同源,条目页亦无 section-title) ── */}
     <div class="demo-panel recipe-demo-panel">
       <div class="demo-panel-head">
         <span>{dict.entry.demo}</span>
@@ -155,6 +230,29 @@ const altUrl = recipesUrl(locale === "en" ? "zh" : "en");
         「复制复刻 Prompt」文案 = dict.entry.copyPrompt(与条目页逐字同源) ── */}
     <h2 class="section-title">{recipes.promptTitle}</h2>
     <RecipePromptExport client:visible prompt={prompt} locale={locale} />
+
+    {/* ── newpages-4:页尾「下一步学什么」互链面板(① 同族配方 ② 所属路径,
+        ≤3 条、不足不凑数;容器工艺同条目页 .next-panel——surface+border+radius-l,
+        面板不可点 → 无 hover 态,链接行 hover 提亮 + 44px 热区全部随类继承) ── */}
+    {
+      relatedItems.length > 0 && (
+        <aside class="next-panel recipe-related">
+          <h2 class="next-panel-title">{dict.entry.nextTitle}</h2>
+          <p class="next-panel-hint">{recipes.relatedHint}</p>
+          <ol class="next-panel-list">
+            {relatedItems.map((item) => (
+              <li class="next-panel-item">
+                <span class="chip next-panel-chip">{item.type}</span>
+                <a class="next-panel-link" href={item.href}>
+                  {item.title}
+                </a>
+                <p class="next-panel-reason">{item.reason}</p>
+              </li>
+            ))}
+          </ol>
+        </aside>
+      )
+    }
 
     {/* 页尾互链:回流「授人以渔」资源页(趋势列表页同法) */}
     <p class="home-res-link">

@@ -46,6 +46,13 @@ const css = `
 .lqr-stage {
   position: absolute; inset: 0; overflow: hidden;
   font-size: 12px;
+  /* light-02/light-05(视觉精修 R5·浅色):舞台改 flex 纵向布局取代「head 与 page
+     双 absolute」——旧构图里 .lqr-head(absolute,无高度约束)的双语注释第 2–4 行
+     被 .lqr-page 卡片(top = plate+96px,DOM 靠后)直接盖住截断;现在 head/page/
+     soundbar 全部静态流式,注释永不裁切,音效条也不再悬浮压住卡片底边
+     (light-05:作舞台底部独立工具行,折行时自然撑高,无需按行数预留) */
+  display: flex; flex-direction: column; gap: 8px;
+  padding: calc(var(--plate-h, 40px) + 8px) 16px 12px;
   --lq-bg: #0b0e13;          /* spec §2.1 --bg 深色 */
   --lq-bg-elev: #10141b;     /* --bg-elev */
   --lq-surface: #161b23;     /* --surface */
@@ -82,7 +89,6 @@ const css = `
   --lq-accent-dim: rgba(26, 105, 210, 0.1);
 }
 .lqr-head {
-  position: absolute; left: 16px; right: 130px; top: calc(var(--plate-h, 40px) + 8px); z-index: 1;
   display: flex; flex-direction: column; gap: 6px; align-items: flex-start; pointer-events: none;
 }
 .lqr-title { margin: 0; font-size: 16px; font-weight: 650; letter-spacing: 0.02em; }
@@ -90,7 +96,7 @@ const css = `
 .lqr-chip { padding: 1px 10px; border-radius: 999px; border: 1px solid var(--lq-border); background: var(--lq-surface); }
 .lqr-note { max-width: 520px; margin: 0; font-size: 12px; line-height: 1.5; color: var(--lq-text-dim); text-align: left; }
 .lqr-page {
-  position: absolute; left: 16px; right: 16px; top: calc(var(--plate-h, 40px) + 96px); bottom: 12px; z-index: 1;
+  flex: 1 1 0; min-height: 0;
   display: grid; gap: 8px;
   grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr);
   grid-template-rows: minmax(0, 1.1fr) minmax(0, 1fr);
@@ -122,10 +128,12 @@ const css = `
 .lqr-toggle:hover { background: var(--lq-fill-1); }
 .lqr-toggle:focus-visible { outline: 2px solid var(--lq-accent); outline-offset: 2px; }
 .lqr-soundbar {
-  position: absolute; right: 12px; bottom: 12px; z-index: 3;
+  /* light-05:舞台底部独立工具行(flex 流内 align-self:end),不再悬浮压在
+     Card B/C 底边上;360px 档折成两行时自然向下撑高,卡片网格随之收缩 */
+  align-self: flex-end;
   display: flex; align-items: center; flex-wrap: wrap; gap: 6px;
   border: 1px solid var(--lq-border); border-radius: 12px;
-  background: var(--lq-bg-elev); padding: 8px 10px; max-width: min(420px, 60%);
+  background: var(--lq-bg-elev); padding: 8px 10px; max-width: 100%;
 }
 .lqr-soundbar .lqr-sb-label { color: var(--lq-text-faint); font-size: 12px; }
 .lqr-sbtn {
@@ -140,7 +148,6 @@ const css = `
 @media (max-width: 760px) {
   .lqr-page { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; grid-auto-rows: minmax(96px, auto); }
   .lqr-form { grid-column: auto; }
-  .lqr-head { right: 120px; }
 }
 `;
 
@@ -272,11 +279,10 @@ export default function Demo({ entryId, schema }: DemoProps) {
             <span className="lqr-chip">data-fx-theme = {theme}</span>
           </div>
           <p className="lqr-note">
-            新主题像液体一样从按钮下方流出:液柱 → 飞溅 → 波浪液面上涨 → 覆盖全舞台;液体经过处
-            卡片、文字、边框与图表即刻切到新主题,未覆盖处保持原主题。表单里随便输入,切换后内容原样保留。/
-            The new theme pours out from under the button: column → splash → rising wave surface; wherever the
-            liquid passes, cards, text, borders and charts switch — untouched areas keep the old theme, and
-            anything you type here survives the reveal.
+            液柱 → 飞溅 → 波浪液面上涨:液体经过处卡片、文字、边框与图表即刻切到新主题,
+            未覆盖处保持原主题;表单里随便输入,切换后内容原样保留。/ Column → splash → rising
+            wave: cards, text, borders and charts switch as the liquid passes, untouched areas keep
+            the old theme — anything you type here survives the reveal.
           </p>
         </div>
 

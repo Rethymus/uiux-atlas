@@ -58,7 +58,11 @@ const M = { top: 14, right: 10, bottom: 26, left: 30 };
 const Y_MAX = 100;
 
 const css = `
-.cb-stage { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 8px; padding: 16px 18px 10px; }
+/* readme-1(视觉精修 R5·readme):工具栏曾从 padding-top 16px 起排,与左上舞台
+   铭牌「● Colorblind-Safe Palette」(top 12px + ~24px 高)同带,居中的 tab 行
+   左端压进铭牌右缘、「正常」二字被盖住一半。顶距提到 52px(≥ 铭牌占位 36px
+   + 裕量,同 oklch-conversion 的 light-03 处方),tab 行整行落到铭牌带之下 */
+.cb-stage { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 8px; padding: 52px 18px 10px; }
 .cb-toolbar { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
 .cb-toolbar button {
   border: 1px solid var(--border);

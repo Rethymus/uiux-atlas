@@ -40,21 +40,30 @@ const REF_CHIPS: { hex: string; zh: string; en: string }[] = [
 ];
 
 const css = `
-.ok-stage { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 2px; padding: 30px 14px 10px; overflow: hidden; }
+/* light-03(视觉精修 R5·浅色):曾 position:absolute + inset:0 + 顶距 30px——
+   顶距小于舞台铭牌占位(plate 12px + ~24px 高 ≈ 36px),首行「sRGB 8bit」的
+   条纹带顶端钻进铭牌下缘;且 inset:0 绕过了 .demo-stage 的 flex 居中与定高,
+   ~190px 内容顶置、「反向链」以下 ~320px 全是空网格纸。现改静态块 + 定宽,
+   由 .demo-stage 既有 flex 居中把「内容 + 底注」作为整体垂直居中(与命令面板
+   等同页型的居中构图一致);顶距 52px ≥ 铭牌占位 + 裕量 */
+.ok-stage { display: flex; flex-direction: column; gap: 2px; padding: 52px 16px 12px; inline-size: min(100%, 640px); margin-inline: auto; }
 .ok-row {
   display: grid; grid-template-columns: 128px 1fr 22px; align-items: center; gap: 8px;
-  padding: 3px 8px; border-radius: 8px; min-height: 0;
+  padding: 2px 8px; border-radius: 8px; min-height: 0;
 }
 .ok-row:nth-child(odd) { background: color-mix(in srgb, var(--border) 16%, transparent); }
-.ok-name { font-size: 11px; color: var(--text-dim); white-space: nowrap; }
-.ok-vals { font-size: 11px; color: var(--text); font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+/* light-09(视觉精修 R5·浅色):三处 11px 曾低于本站纪律「faint/meta ≥12px」
+   (global.css --text-faint 注释明示)——统一提到 var(--step--1)(12–13px),
+   行 padding 3px→2px 抵消表格增高 */
+.ok-name { font-size: var(--step--1); color: var(--text-dim); white-space: nowrap; }
+.ok-vals { font-size: var(--step--1); color: var(--text); font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .ok-chip { width: 20px; height: 14px; border-radius: 4px; border: 1px solid var(--border); justify-self: end; }
-.ok-foot { margin-top: auto; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 11px; color: var(--text-faint); font-variant-numeric: tabular-nums; }
+.ok-foot { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: var(--step--1); color: var(--text-faint); font-variant-numeric: tabular-nums; }
 .ok-tag { padding: 1px 9px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); }
 .ok-chips { display: flex; gap: 4px; }
 .ok-chips button {
   border: 1px solid var(--border); border-radius: 999px; background: transparent;
-  padding: 2px 10px; font-size: 11px; cursor: pointer; color: var(--text-dim);
+  padding: 2px 10px; font-size: var(--step--1); cursor: pointer; color: var(--text-dim);
 }
 .ok-chips button[aria-pressed="true"] { background: var(--accent); border-color: transparent; color: var(--bg); }
 .ok-stage { animation: ok-in 0.4s ease-out both; }

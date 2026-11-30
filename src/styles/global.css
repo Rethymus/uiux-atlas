@@ -749,6 +749,18 @@ html {
   color: var(--text);
   background: var(--seg-thumb); /* v2.1:选中浮起面 token(浅色=白) */
 }
+/* mobile-9/reg-1(视觉精修 R5 二轮):导航行容器——桌面 display:contents(容器
+   不生成盒,.site-nav 仍直接参与 .site-header-inner 的 flex 排版,行为与包一层
+   之前逐像素一致);<640 变 flex 行,导航(flex:1)与「全部分类 ›」钮(flex:none)
+   共享第二行——钮在流内,永不叠压任何导航项(reg-1:第一轮 absolute 覆盖方案
+   曾压住第 4 项只露半个「色」字) */
+.site-nav-row {
+  display: contents;
+}
+/* mobile-9:移动档专用的「全部分类 ›」小钮(见 <640 块);桌面档恒隐藏 */
+.site-nav-all {
+  display: none;
+}
 /* <640:导航变横向滑动 chips(spec §7);VD-01 后横滑 + 渐隐 mask 已上提为
    .site-nav 全档通用,这里只保留移动档更紧的 header 内距/间距与更急的渐隐。
    VR-01(视觉评审·浅色与移动端):360px 下单行 flex 把 11 枚链接挤成 ~14px
@@ -770,14 +782,53 @@ html {
   .brand {
     height: 60px;
   }
-  .site-nav {
+  /* reg-1/reg-3-1(视觉精修 R5 二轮):第二行 = 导航(flex:1)+「全部分类」钮
+     (flex:none)共享的 flex 行——钮在流内,静止态与滚动中都永不叠压任何导航项
+     (第一轮 absolute 方案曾把第 4 项压成半个「色」字);wrapper 占满第二行
+     (order:9 + flex-basis 100%,VR-01 两行 header 结构不变),--header-h 104
+     = 60 + 44 仍成立 */
+  .site-nav-row {
+    display: flex;
     order: 9;
     flex: 0 0 100%;
+    align-items: center;
+    gap: var(--space-3);
     height: 44px;
+    min-width: 0;
+  }
+  .site-nav {
+    flex: 1 1 auto;
+    height: auto;
     align-items: center;
     margin-left: 0;
-    -webkit-mask-image: linear-gradient(90deg, #000 88%, transparent);
-    mask-image: linear-gradient(90deg, #000 88%, transparent);
+    /* reg-3-1:行尾 16px 渐隐——裁切边缘的导航项以淡出收尾,不再出现「硬切
+       半个字」的渲染毛刺观感(窄行内已无 SJ-01 式「纯空白预留带」的可能:
+       内容恒溢出,任何带宽的渐隐都会落在字形上,取最小带宽把影响收敛到边缘);
+       「可滑/更多」的主动线索由右侧常驻「全部分类 ›」钮承担 */
+    -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - var(--space-4)), transparent);
+    mask-image: linear-gradient(90deg, #000 calc(100% - var(--space-4)), transparent);
+  }
+  /* mobile-9(视觉精修 R5·移动端;reg-1 改 in-flow):「全部分类 ›」常驻小钮,
+     与导航同行(flex:none),高 44px 满触控;不放进 .site-nav——check-layout
+     vd01 把页头 nav 锁定 11 枚链接 */
+  .site-nav-all {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    height: 44px;
+    padding: 0 var(--space-2);
+    font-size: var(--step--1);
+    font-weight: 500;
+    color: var(--text-dim);
+    background: var(--mat-fallback);
+    border: 1px solid var(--mat-hairline);
+    border-radius: var(--radius-s);
+    white-space: nowrap;
+  }
+  .site-nav-all:hover {
+    color: var(--text);
+    text-decoration: none;
+    border-color: var(--border-strong);
   }
 }
 /* 语言切换:胶囊链钮(spec §4 语言切换) */
@@ -1817,6 +1868,22 @@ html {
   flex-wrap: wrap;
   margin-top: auto;
 }
+/* light-08(视觉精修 R5·浅色;第二轮修正):两行结构改挂 .entry-meta--stack 修饰类,
+   只作用于 EntryCard 的 meta(体系+星级一行、chip-stat 恒第二行,同排卡片行高一致);
+   资源卡(.res-card)复用裸 .entry-meta 作 tags 行,回归单行 flex-wrap——
+   第一轮直接改基类曾把资源卡的 Android/Token 等标签竖排堆叠(修后回归) */
+.entry-card .entry-meta--stack {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+}
+.entry-meta--stack .entry-meta-main {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  flex-wrap: wrap;
+  min-width: 0;
+}
 /* vd-01(视觉评审·桌面深浅):分组网格(components 分类 subgroup 独立成网)
    组内卡片数非 3 倍数时孤卡落单——「基础 Basic (4)」排 3+1,第 4 卡独占第二行
    左 1/3 宽、右侧 2/3 空白,组间节奏断裂。CategoryView 对组内条目计数,
@@ -1941,7 +2008,9 @@ html {
   position: relative;
   display: inline-flex;
   align-items: center;
-  gap: var(--space-1);
+  /* mobile-10(视觉精修 R5·移动端):名称与计数间距 --space-1→--space-2——
+     「Material 3」等以数字结尾的来源名曾与紧邻的 mono 计数连读成「Material 3 1」 */
+  gap: var(--space-2);
   border: 1px solid var(--border);
   background: transparent;
   color: var(--text-dim);
@@ -1979,12 +2048,21 @@ html {
   position: absolute;
   inset: -6px;
 }
-/* chip 收录计数(httpster 标签计数工艺,spec §6-15;mono tabular-nums) */
+/* chip 收录计数(httpster 标签计数工艺,spec §6-15;mono tabular-nums)。
+   mobile-10:计数统一括号式「名称 (计数)」——与「按技法」下拉既有的
+   「名称 (计数)」option 格式对齐(FilterBar.tsx),数字结尾的来源名
+   (Material 3 / Apple HIG 3)不再与计数连读产生歧义 */
 .fchip-count {
   font-family: var(--font-mono);
   font-size: var(--step--1);
   font-variant-numeric: tabular-nums;
   color: var(--text-faint);
+}
+.fchip-count::before {
+  content: "(";
+}
+.fchip-count::after {
+  content: ")";
 }
 .fchip[aria-pressed="true"] .fchip-count {
   color: inherit;
@@ -2107,16 +2185,23 @@ html {
    flex 子项时装不下就孤行右对齐独占第二行(动效页 33/33 条),chip 少则又与
    chip 同行(交互法则页),同族页面结果计数垂直位置漂移。计数贴着
    「参数化程度」组右侧、永不孤行;<640 由 display:contents 拆回原两行分组 */
+/* dark-2(视觉精修 R5·dark):margin-left:auto 曾把整个 filter-tail 推向右缘——
+   「参数化程度+按技法+排序+计数」在窄一档的桌面上整体换行后仍贴右,
+   第二行左半段留大空洞、行首标签与第一行的左对齐节奏错位。改为:tail 本体
+   flex-grow 左流(换行后从容器左缘起排,行 2 标签与行 1 左对齐),
+   「结果计数」单独 margin-left:auto 吃掉行内富余贴右缘——单行装得下时与旧
+   margin-left:auto 逐像素同观,换行时不再产生空洞;<640 由 display:contents
+   拆包,计数行 margin 回 0 保持原左对齐(见下方移动档块) */
 .filter-tail {
   display: flex;
   align-items: center;
   gap: var(--space-5);
-  margin-left: auto;
+  flex: 1 1 auto;
   min-width: 0;
 }
 /* 结果计数行(mono 元数据纪律;aria-live 由 FilterBar 挂) */
 .filter-count {
-  margin: 0;
+  margin: 0 0 0 auto;
   font-family: var(--font-mono);
   font-size: var(--step--1);
   color: var(--text-faint);
@@ -2126,6 +2211,10 @@ html {
    远超 chip 行容量),视觉对齐 .fchip 基线(同字号/边框/圆角/内距);
    弹出列表交原生(移动端张力、RM 天然安全、键盘/读屏零成本);
    焦点环由全局 :focus-visible 规则承担,不覆盖不移除 */
+/* mobile-6(视觉精修 R5·移动端):appearance:none 曾把下拉剥成与静态 chip 无法
+   区分的药丸,没有任何「可点开」暗示。补 8px caret:伪元素在 <select>(替换元素)
+   上不渲染,故用 background 的 conic-gradient 三角(色取 --text-faint,随主题换值),
+   padding-right 预留 ~24px 防文字压箭头;hover 边框变色已有,叠加后即完整可供性 */
 .filter-select {
   appearance: none;
   font-family: inherit;
@@ -2135,9 +2224,13 @@ html {
   background: transparent;
   border: 1px solid var(--border);
   border-radius: var(--radius-pill);
-  padding: var(--space-1) var(--space-3);
+  padding: var(--space-1) var(--space-6) var(--space-1) var(--space-3);
   max-inline-size: 100%;
   cursor: pointer;
+  background-image: conic-gradient(from -30deg at 50% 71%, var(--text-faint) 60deg, transparent 0deg);
+  background-repeat: no-repeat;
+  background-position: right var(--space-3) center;
+  background-size: 8px 6px;
 }
 .filter-select:hover {
   border-color: var(--border-strong);
@@ -2193,21 +2286,31 @@ html {
     inline-size: auto;
     min-inline-size: 0;
   }
+  /* mobile-1(视觉精修 R5·移动端):chip 行换用 SJ-01「预留渐隐带」处方——
+     旧 mask(92% 起渐隐)曾把「Material 3」的计数 1 吞进渐隐带、末枚 ★★☆
+     chip 字形被切断;现在右端 padding-right 永远留白、mask 实心段收在
+     calc(100% − --space-8),渐隐只落在预留空白内,末 chip 可完整滚出渐隐带
+     (scroll-padding-right 同带宽,与 .site-nav 同一工艺) */
   .filter-chips {
     flex: 1;
     overflow-x: auto;
     scrollbar-width: none;
-    padding: var(--space-1) 0;
-    -webkit-mask-image: linear-gradient(90deg, #000 92%, transparent);
-    mask-image: linear-gradient(90deg, #000 92%, transparent);
+    padding: var(--space-1) var(--space-8) var(--space-1) 0;
+    scroll-padding-right: var(--space-8);
+    -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - var(--space-8)), transparent);
+    mask-image: linear-gradient(90deg, #000 calc(100% - var(--space-8)), transparent);
   }
   .filter-chips::-webkit-scrollbar {
     display: none;
   }
   /* dd-05:移动档拆包——filter-tail 退化为 contents,第二组与计数回到
-     「每组一行、计数独立成行」的原布局(列向 stretch 约束不破) */
+     「每组一行、计数独立行」的原布局(列向 stretch 约束不破);
+     dark-2 把计数行改为 margin-left:auto 贴右,移动档拆包后回 0 保持左对齐 */
   .filter-tail {
     display: contents;
+  }
+  .filter-count {
+    margin-left: 0;
   }
 }
 .list-empty {
@@ -2346,8 +2449,23 @@ html {
 .entry-head .entry-tagline {
   color: var(--text-dim);
   font-size: var(--step-0);
+  /* newpages-8(视觉精修 R5·newpages):1440px 下 tagline 曾满幅 ~1190px 排行,
+     而同站 recipes/paths/graph 简介均 72ch 上限——补齐同一 measure 纪律 */
+  max-width: 72ch;
   margin: 0 0 var(--space-2);
   min-width: 0;
+}
+/* mobile-5(视觉精修 R5·移动端):aliases 行 nowrap+ellipsis 曾在 360px 从单词
+   中间截断;触屏无悬停,title 属性救不了后半段——<640 改两行 clamp
+   (工艺同 .entry-card .entry-tagline),完整词条的 title 保留 */
+@media (max-width: 639px) {
+  .entry-aliases {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    -webkit-box-orient: vertical;
+    white-space: normal;
+  }
 }
 .entry-head .entry-meta-row {
   display: flex;
@@ -4104,6 +4222,23 @@ a.btn-ghost {
   max-width: 72ch;
   margin: 0 0 var(--space-8);
 }
+/* dark-9/light-07/newpages-7(视觉精修 R5):配方「组合依据」段内的裸 URL 曾按
+   纯文本渲染——不可点、无 mono 样式、行尾硬断词(human-/interface-guidelines 式
+   断裂)。链接化由 RecipesDetail.astro 构建期完成;此处给长 URL 断行规则与
+   mono 引用样式:URL 一律可点(accent,hover 提亮,站内正文链接惯例)、
+   overflow-wrap:anywhere 止住词中硬断,字号收到 caption 档防 URL 喧宾夺主 */
+.res-intro--links {
+  overflow-wrap: anywhere;
+}
+.res-intro .res-intro-link {
+  font-family: var(--font-mono);
+  font-size: var(--step--1);
+  letter-spacing: 0;
+  overflow-wrap: anywhere;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--accent) 45%, transparent);
+  text-underline-offset: 2px;
+}
 .res-group + .res-group {
   margin-top: var(--space-8);
 }
@@ -4659,6 +4794,31 @@ a.path-card-link:hover {
   max-width: 720px;
   min-width: 0;
 }
+/* light-04(视觉精修 R5·浅色):≥1200px 路径详情页双栏化——「完成自测区」提为
+   右侧 sticky aside(340px,对齐条目页 workbench 的 minmax(0,1fr)+340px 双栏
+   节奏),1440 视口下整页不再钳在 72ch 左列、右侧 ~500px 全程空白;
+   <1200px 回落单列(.path-layout 为普通块,DOM 顺序 = 步骤 → 自测不变)。
+   sticky top 与 sticky 过滤栏同源(--header-h + 一组间距);自测卡解除 720px
+   上限以吃满右栏,内部行高不变 */
+.path-layout {
+  display: block;
+}
+@media (min-width: 1200px) {
+  .path-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 340px;
+    gap: var(--space-4);
+    align-items: start;
+  }
+  .path-side {
+    position: sticky;
+    top: calc(var(--header-h) + var(--space-4));
+  }
+  .path-side .path-checklist {
+    max-width: none;
+    margin-bottom: 0;
+  }
+}
 .path-checklist-hint {
   margin: 0;
   font-size: var(--step--1);
@@ -4789,11 +4949,16 @@ a.path-card-link:hover {
   flex: none;
   color: var(--text-dim);
 }
+/* dark-5/light-06/newpages-3(视觉精修 R5):标题链接静息色 --text-dim 曾与下方
+   理由句完全同灰,可交互标题读作次要说明文字——提到 --text(对 surface 14.71:1),
+   理由句保持 --text-dim 形成两级层次;hover 在提亮之上再加 accent 下划线
+   (站内链接惯例,同 .path-step-link:hover 的 accent-strong 语义);
+   44px 触控热区处方(inset -9px -4px)原样保留 */
 .next-panel-link {
   position: relative;
   display: inline-block;
   margin-left: var(--space-2);
-  color: var(--text-dim);
+  color: var(--text);
   font-size: var(--step-0);
   font-weight: 500;
   transition: color var(--dur-1) var(--ease-standard);
@@ -4808,7 +4973,7 @@ a.path-card-link:hover {
   inset: -9px -4px;
 }
 .next-panel-link:hover {
-  color: var(--text);
+  color: var(--accent-strong);
   text-decoration: underline;
 }
 .next-panel-reason {
@@ -4845,6 +5010,19 @@ a.path-card-link:hover {
   width: 28px;
   height: 8px;
   flex: none;
+}
+/* mobile-3(视觉精修 R5·移动端):360px 下 6 项 flex-wrap 曾排成 2/3/1 参差三行、
+   右列留白不对称——改两列 grid 等宽排布;线型样本 28→40px(svatch svg 带
+   preserveAspectRatio="none",非等比横向拉伸:虚线/点划段 1.43× 变长更可辨,
+   线高仍 1px、α0.3 与图内边同工艺不变) */
+@media (max-width: 639px) {
+  .graph-legend {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .graph-legend-swatch {
+    width: 40px;
+  }
 }
 /* gv-02:swatch 与图内边同工艺(1px、α 0.3)——「图例 = 实渲染」,不再
    2px 全透明度失真;语义由旁侧全透明度文字标签承担 */
@@ -4906,6 +5084,16 @@ a.path-card-link:hover {
   max-width: 960px;
   margin-inline: auto;
   min-width: 760px;
+}
+/* newpages-2(视觉精修 R5·newpages,high):360 视口下 760px 档把 976 宽 viewBox
+   压到 ≈0.78×,节点命中圆(r12)直径只剩 ≈18.7px,低于 WCAG 2.5.8 的 24px 下限。
+   ≤480px 档把 min-width 提到 976px(= 当前构建的 viewBox 宽,缩放 ≥1.0×):
+   命中直径恢复 ≥24px;横向滚动距离 760→976px 是横滚容器内既有语义的加深,
+   页尾文本版关系清单仍是完整兜底。viewBox 宽随条目数据增长时,此值需同步复核 */
+@media (max-width: 480px) {
+  .graph-svg {
+    min-width: 976px;
+  }
 }
 .graph-clust-box {
   fill: var(--surface);

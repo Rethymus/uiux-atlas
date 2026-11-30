@@ -2364,13 +2364,18 @@ export function layoutGraph(data: GraphData): GraphLayout {
     } else {
       const cols = Math.ceil(Math.sqrt((n * 16) / 9));
       const rows = Math.ceil(n / cols);
+      /* light-01/newpages-1(视觉精修 R5,high):网格分支局部坐标曾从 0 起排,
+         而 ② 的平移按「局部坐标中心在 0」处理(originX = x + cell.w/2)——
+         点云整体右移 (cols−1)·13、下移 (rows−1)·13,成片溢出簇框右/下缘
+         (实测 225 节点 83 个不被任何簇面板包含)。改为与环形分支同一
+         「中心在 0」约定:先居中再平移,w/h 公式(极值跨度)不变 */
       list.forEach((node, k) => {
         nodes.push({
           ...node,
           r: NODE_R,
           hr: NODE_HIT_R,
-          x: (k % cols) * GRID_PITCH,
-          y: Math.floor(k / cols) * GRID_PITCH,
+          x: ((k % cols) - (cols - 1) / 2) * GRID_PITCH,
+          y: (Math.floor(k / cols) - (rows - 1) / 2) * GRID_PITCH,
         });
       });
       w = (cols - 1) * GRID_PITCH + NODE_R * 2;

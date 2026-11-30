@@ -111,23 +111,36 @@ const ogLocaleAlt = locale === "zh" ? "en" : "zh_CN";
         <a class="brand" href={homeUrl(locale)}>
           <span class="brand-mark" aria-hidden="true">◍</span>{dict.siteName}
         </a>
-        <nav class="site-nav" aria-label={dict.nav.atlas}>
-          {
-            CATEGORIES.map((c) => (
-              <a href={catPath(c.id)} aria-current={activeCategory === c.id ? "true" : undefined}>
-                {locale === "en" ? c.en : c.zh}
-              </a>
-            ))
-          }
-          {/* 「资源」排在十分类之后;资源页标记当前(activeCategory 不覆盖它)。
-              hg-01(视觉评审·首页回归 r4):「设计配方」页头入口回退——本轮预期
-              「无新导航项」,第 12 枚链接在 1440 档撑破容器被渐隐 mask 裁成幽灵字;
-              配方页可达性由页脚导航(下方 site-footer-links)与首页入口行承载,
-              activeNav="recipes" 机制保留(资源页同机制) */}
-          <a href={resourcesUrl(locale)} aria-current={activeNav === "resources" ? "true" : undefined}>
-            {dict.nav.resources}
+        {/* reg-1/reg-3-1(视觉精修 R5 二轮):包一层 .site-nav-row(桌面 display:contents,
+            行为与直排完全一致;<640 变 flex 行,导航与「全部分类」钮共享第二行)——
+            第一轮的 absolute 覆盖方案曾让实底钮压住第 4 个导航项「色彩与主题」,
+            只露半个「色」字(孤儿字形);in-flow 后钮永不叠压任何导航项 */}
+        <div class="site-nav-row">
+          <nav class="site-nav" aria-label={dict.nav.atlas}>
+            {
+              CATEGORIES.map((c) => (
+                <a href={catPath(c.id)} aria-current={activeCategory === c.id ? "true" : undefined}>
+                  {locale === "en" ? c.en : c.zh}
+                </a>
+              ))
+            }
+            {/* 「资源」排在十分类之后;资源页标记当前(activeCategory 不覆盖它)。
+                hg-01(视觉评审·首页回归 r4):「设计配方」页头入口回退——本轮预期
+                「无新导航项」,第 12 枚链接在 1440 档撑破容器被渐隐 mask 裁成幽灵字;
+                配方页可达性由页脚导航(下方 site-footer-links)与首页入口行承载,
+                activeNav="recipes" 机制保留(资源页同机制) */}
+            <a href={resourcesUrl(locale)} aria-current={activeNav === "resources" ? "true" : undefined}>
+              {dict.nav.resources}
+            </a>
+          </nav>
+          {/* mobile-9(视觉精修 R5·移动端):十分类横滑导航在 360px 只露出 4 项,
+              滚动条隐藏——其余分类在导航层不可发现。补一枚移动档专用「全部分类 ›」
+              常驻小钮(<640 显示,桌面 display:none),链到首页 bento 十分类区;
+              不放进 .site-nav——check-layout vd01 把页头 nav 锁定 11 枚链接 */}
+          <a class="site-nav-all" href={homeUrl(locale)}>
+            {dict.nav.allCategories}
           </a>
-        </nav>
+        </div>
         <a class="lang-switch" href={altUrl} hreflang={locale === "zh" ? "en" : "zh-CN"} rel="alternate">
           {dict.langSwitch}
         </a>
