@@ -1,0 +1,153 @@
+{
+  "name": "Vertical Fader",
+  "nameZh": "垂直推子",
+  "aliases": ["垂直滑杆", "调音台推子", "Vertical Slider", "Mixer Fader", "Vertical Range"],
+  "category": "components",
+  "subgroup": "form",
+  "techniques": [
+    "writing-modes",
+    "logical-properties",
+    "css-custom-properties",
+    "aria-apg-patterns",
+    "reduced-motion-fallback"
+  ],
+  "system": "web-std",
+  "star": 3,
+  "tagline": {
+    "zh": "基于现行标准 writing-mode: vertical-lr + direction: rtl 的零 JS 原生垂直推子:顶端恒为最大值(HIG/WinUI 双规范一致),显式声明 aria-orientation=\"vertical\" 并隔离纵滚误触。",
+    "en": "A native vertical fader built on standard writing-mode: vertical-lr + direction: rtl: maximum sits at the top (matching both Apple HIG and WinUI), with explicit aria-orientation=\"vertical\" and touch-scroll isolation."
+  },
+  "origin": {
+    "zh": "垂直化标准取自 MDN <input type=\"range\"> 现行规范:采用 CSS writing-mode: vertical-lr 取代已非标准的 appearance: slider-vertical 与 Firefox orient=\"vertical\" 属性;叠加 direction: rtl 把 inline-start 落到底端、inline-end 落到顶端,落实 Apple HIG Sliders(「垂直滑杆最小值在下、最大值在上」)与 WinUI Slider(「最大值永远在顶」)双方一致的方向语义。WinUI 同时警示在可纵向滚动页面应慎用垂直滑杆以防手势冲突。轨道默认 4px 对齐 M3 v0.192 与 Ant Design v6.7.2(antd 同时提供 vertical/reverse API),无障碍遵循 W3C APG Slider 的 aria-orientation=\"vertical\" 与完整键位表。",
+    "en": "Verticalization follows the current MDN <input type=\"range\"> standard: CSS writing-mode: vertical-lr replaces the non-standard appearance: slider-vertical and Firefox's orient=\"vertical\", paired with direction: rtl so inline-start sits at the bottom and inline-end at the top — honoring both Apple HIG Sliders ('minimum at the bottom, maximum at the top') and WinUI Slider ('maximum always at the top'). WinUI also cautions against vertical sliders inside vertically scrolling pages to avoid gesture clashes. Default 4px track width matches M3 v0.192 and Ant Design v6.7.2 (which exposes vertical/reverse APIs), while accessibility follows W3C APG Slider with explicit aria-orientation=\"vertical\"."
+  },
+  "params": [
+    {
+      "type": "dimension",
+      "name": "faderLength",
+      "unit": "px",
+      "min": 120,
+      "max": 240,
+      "step": 20,
+      "default": 180,
+      "cssVar": "--vf-length",
+      "effect": {
+        "zh": "推子纵向行程长度(CSS 变量 --vf-length,120–240px 为演示基准范围,官方未规定固定像素长)。行程越长,单位像素对应的分贝分辨率越高,精调 0 dB 附近更从容;120px 紧凑省高但手滑易跳档。",
+        "en": "Vertical travel length of the fader (CSS var --vf-length; 120–240px is a demo baseline, not a published spec constant). Longer travel yields finer dB resolution per pixel around 0 dB; 120px saves height at coarser touch precision."
+      }
+    },
+    {
+      "type": "dimension",
+      "name": "trackWidth",
+      "unit": "px",
+      "min": 4,
+      "max": 10,
+      "step": 2,
+      "default": 4,
+      "cssVar": "--vf-track-w",
+      "effect": {
+        "zh": "垂直轨道槽宽度(CSS 变量 --vf-track-w)。默认 4px 对齐 Material 3 v0.192(active/inactive-track-height)与 Ant Design v6.7.2(railSize)官方值;调宽至 8–10px 更贴近硬件调音台凹槽观感,点击热区恒保 44px 宽。",
+        "en": "Vertical rail width (CSS var --vf-track-w). Default 4px matches Material 3 v0.192 and Ant Design v6.7.2 rail thickness; 8–10px evokes hardware console slots while the interactive hit column remains 44px wide."
+      }
+    },
+    {
+      "type": "enum",
+      "name": "writingMode",
+      "options": [
+        { "value": "vertical-lr", "label": { "zh": "vertical-lr(MDN 推荐)", "en": "vertical-lr (MDN standard)" } },
+        { "value": "vertical-rl", "label": { "zh": "vertical-rl(右起块轴)", "en": "vertical-rl (right-to-left block)" } }
+      ],
+      "default": "vertical-lr",
+      "cssVar": "--vf-writing-mode",
+      "effect": {
+        "zh": "原生 range 的 CSS writing-mode(CSS 变量 --vf-writing-mode)。默认 vertical-lr 逐字取自 MDN 现行垂直滑杆标准(调研 23a §2.6);可切 vertical-rl 对照不同块轴在双引擎下的表现。",
+        "en": "CSS writing-mode applied to the native range input (CSS var --vf-writing-mode). Default vertical-lr matches the current MDN vertical-slider standard verbatim (research 23a §2.6); toggle vertical-rl to compare block-axis behavior."
+      }
+    },
+    {
+      "type": "enum",
+      "name": "direction",
+      "options": [
+        { "value": "top-max", "label": { "zh": "顶大底小(direction: rtl)", "en": "Max on top (direction: rtl)" } },
+        { "value": "bottom-max", "label": { "zh": "顶小底大(默认 ltr 对照)", "en": "Max on bottom (bare ltr)" } }
+      ],
+      "default": "top-max",
+      "effect": {
+        "zh": "极值垂直朝向(JS 型参数)。默认 top-max 通过 direction: rtl 实现 Apple HIG 与 WinUI 一致的「最大值在顶、最小值在底」;切 bottom-max 对照仅写 writing-mode: vertical-lr 却遗漏 direction: rtl 时的常见反向踩坑。",
+        "en": "Vertical polarity (JS param). Default top-max applies direction: rtl so maximum sits at the top per Apple HIG and WinUI; bottom-max contrasts the common pitfall of setting bare writing-mode: vertical-lr without flipping direction."
+      }
+    },
+    {
+      "type": "enum",
+      "name": "showScale",
+      "options": [
+        { "value": "right", "label": { "zh": "右侧刻度", "en": "Ticks on right" } },
+        { "value": "left", "label": { "zh": "左侧刻度(RTL 镜像)", "en": "Ticks on left (RTL flip)" } },
+        { "value": "off", "label": { "zh": "隐藏刻度", "en": "Hide ticks" } }
+      ],
+      "default": "right",
+      "effect": {
+        "zh": "分贝刻度标签位置(JS 型参数,演示基准)。支持右侧、左侧(方便 RTL 文字方向布局翻转,呼应 WinUI 刻度文字方向提醒)与隐藏三档,刻度值始终随极值朝向同步上下翻转。",
+        "en": "Decibel scale placement (JS param, demo baseline). Switches between right, left (supporting RTL layout mirroring per WinUI guidance), and off, always mirroring tick order whenever polarity flips."
+      }
+    }
+  ],
+  "browserSupport": {
+    "note": {
+      "zh": "现代 Chromium、Firefox 与 Safari 均已支持 writing-mode: vertical-lr + direction: rtl 渲染原生垂直 <input type=\"range\">(MDN 现行标准)。旧式 appearance: slider-vertical 与 orient=\"vertical\" 属历史非标准写法,已废弃;跨引擎自定义伪轨道对齐仍存在细微差异,生产中常将原生 range 透明叠于自绘轨道之上以统一外观并保留完整原生语义。",
+      "en": "Modern Chromium, Firefox, and Safari support writing-mode: vertical-lr + direction: rtl on native <input type=\"range\"> (current MDN standard). Legacy appearance: slider-vertical and orient=\"vertical\" are non-standard and deprecated. Because cross-engine pseudo-track styling still has subtle quirks, overlaying a transparent native range atop a synchronized visual track guarantees identical rendering with full native semantics."
+    }
+  },
+  "fallback": {
+    "zh": "无 JS 时原生 <input type=\"range\"> 凭借纯 CSS writing-mode: vertical-lr 与 direction: rtl 仍可独立拖拽、键盘操作与表单提交,仅少动态电平读数与分贝文字格式化;prefers-reduced-motion: reduce 关闭推子帽按压缩放与电平色彩过渡,位置与分贝值即时更新。",
+    "en": "Without JS the native <input type=\"range\"> remains fully draggable, keyboard-operable, and submittable via pure CSS writing-mode: vertical-lr + direction: rtl, losing only formatted dB labels. Under prefers-reduced-motion: reduce, cap press scaling and level color transitions disable while position and readouts update immediately."
+  },
+  "scenarios": {
+    "use": [
+      { "zh": "多通道音频混音台与均衡器:多枚垂直推子并排紧凑排布,通道增益高低一目了然", "en": "Multi-channel audio mixers and EQs: parallel vertical faders pack densely and expose relative gain profiles at a glance" },
+      { "zh": "空间隐喻天然纵向的物理量:音量增益、温度计刻度、高度/海拔阈值调节", "en": "Quantities with a natural vertical metaphor: gain levels, thermometer scales, or altitude thresholds" },
+      { "zh": "数据可视化侧边阈值过滤轴:紧贴纵坐标轴并列调整上下裁剪线", "en": "Vertical threshold sliders seated right beside a chart's Y-axis" }
+    ],
+    "avoid": [
+      { "zh": "置于可纵向滚动的长页面中且未隔离手势——WinUI 明确警示易与页面滚动冲突,移动端长页优先改用横向滑杆", "en": "Inside vertically scrollable pages without touch isolation — WinUI warns of scroll-gesture clashes; prefer horizontal sliders on long mobile pages" },
+      { "zh": "仅写 writing-mode: vertical-lr 而不加 direction: rtl——导致「上小下大」违背 Apple HIG 与 WinUI 的垂直心智模型", "en": "Setting bare writing-mode: vertical-lr without direction: rtl — puts minimum at the top, breaking both Apple HIG and WinUI conventions" },
+      { "zh": "继续依赖已废弃的 -webkit-appearance: slider-vertical 或 Firefox 私有属性 orient=\"vertical\"", "en": "Relying on deprecated -webkit-appearance: slider-vertical or Firefox-only orient=\"vertical\"" }
+    ]
+  },
+  "a11y": {
+    "zh": "每条通道均为原生 <input type=\"range\"> 并显式声明 aria-orientation=\"vertical\"(W3C APG Slider 强制要求)、经 for/id 独立关联 <label> 提供可访问名,配合不含重复通道名的可读 aria-valuetext(如「−6 dB · 标准工作电平」);完整支持 APG 键位(↑/→ +1 dB、↓/← −1 dB、PageUp/PageDown ±6 dB、Home/End 跳 −48/+6 dB);通过 :focus-visible 兄弟选择器在推子帽上绘制独立 2px 实线焦点环并留足端点间距不遮挡标签与读数;推子列热区宽 44px 且设 touch-action: none 防误滚;prefers-reduced-motion: reduce 禁用过渡动画。",
+    "en": "Each channel is a native <input type=\"range\"> carrying explicit aria-orientation=\"vertical\" (required by W3C APG Slider), its own associated <label> (via for/id) for the accessible name, and non-redundant aria-valuetext (e.g. '−6 dB · Nominal'). Full APG keys work (Up/Right +1 dB, Down/Left −1 dB, PageUp/PageDown ±6 dB, Home/End to −48/+6 dB), with an independent 2px solid :focus-visible ring on the fader cap cleared from labels/readouts, a 44px hit column with touch-action: none, and zero transitions under prefers-reduced-motion: reduce."
+  },
+  "sources": [
+    "https://developer.mozilla.org/en-US/docs/Web/HTML/Element/input/range",
+    "https://learn.microsoft.com/en-us/windows/apps/design/controls/slider",
+    "https://developer.apple.com/design/human-interface-guidelines/sliders",
+    "https://www.w3.org/WAI/ARIA/apg/patterns/slider/"
+  ],
+  "promptTemplate": {
+    "goal": {
+      "zh": "复刻一个基于现行标准 writing-mode: vertical-lr + direction: rtl 的零依赖三通道调音台垂直推子:行程 180px、轨道 4px、44px 触控热区,遵循 HIG/WinUI 顶大底小规范并显式声明 aria-orientation=\"vertical\" 与完整 APG 键位。",
+      "en": "Replicate a zero-dependency three-channel mixer Vertical Fader built on writing-mode: vertical-lr + direction: rtl: 180px travel, 4px track, 44px hit column, honoring HIG/WinUI top-max polarity with explicit aria-orientation=\"vertical\" and full APG keys."
+    },
+    "scene": {
+      "zh": "三通道调音台并排立起三枚 180px 垂直推子(Vocal / Synth / Drums),4px 凹槽上分别停在 −6 dB、−12 dB 与 −3 dB,右侧标尺列出 +6 到 −48 dB。向上拖动主唱推子至 +2 dB,电平条自底向上越过 0 dB 转暖橙警示;切换 direction 为 bottom-max,对照裸 writing-mode: vertical-lr 缺少 direction: rtl 时的顶小底大反向效果;Tab 聚焦推子亮起 2px 独立环,按方向键 ±1 dB、PageUp/PageDown ±6 dB、Home/End 直达端点。",
+      "en": "Three 180px vertical console faders (Vocal, Synth, Drums) stand side by side on 4px slots at −6 dB, −12 dB, and −3 dB with a +6 to −48 dB scale on the right. Drag the Vocal fader upward to +2 dB: the bottom-up meter crosses 0 dB into amber headroom warning; toggle direction to bottom-max to contrast the inverted behavior of bare writing-mode: vertical-lr without direction: rtl; press Tab for a 2px focus ring and step via arrows (±1 dB), PageUp/PageDown (±6 dB), and Home/End."
+    },
+    "visualChecks": [
+      "top-max 模式下电平填充自底部向上生长,+6 dB 在顶端、−48 dB 在底端,与 HIG/WinUI 规范一致 / In top-max mode, level fill rises from the bottom with +6 dB at top and −48 dB at bottom per HIG/WinUI",
+      "切换 bottom-max 时刻度标尺与填充方向同步反转,直观暴露遗漏 direction: rtl 的常见坑 / Toggling bottom-max flips both ticks and fill direction together, demonstrating the bare vertical-lr polarity pitfall",
+      "原生 <input type=\"range\"> 实装 writing-mode: vertical-lr 与 44px 触控列宽,键盘聚焦在推子帽呈现独立 2px 实线环 / Native <input type=\"range\"> carries writing-mode: vertical-lr inside a 44px touch column with an independent 2px :focus-visible ring on the cap"
+    ],
+    "acceptance": [
+      { "zh": "原生 <input type=\"range\"> 使用现行标准 CSS writing-mode(--vf-writing-mode 默认 vertical-lr)+ direction: rtl 实现顶大底小,禁用已废弃的 slider-vertical / orient", "en": "Native <input type=\"range\"> uses standard CSS writing-mode (--vf-writing-mode default vertical-lr) + direction: rtl for top-max polarity, avoiding deprecated slider-vertical / orient" },
+      { "zh": "行程长度(--vf-length 默认 180px)与轨道宽(--vf-track-w 默认 4px,对齐 M3/antd)实时响应参数面板注入", "en": "Fader length (--vf-length default 180px) and track width (--vf-track-w default 4px, matching M3/antd) respond live to parameter panel updates" },
+      { "zh": "每条通道声明 aria-orientation=\"vertical\"、独立关联 <label>(for/id)与分贝含义 aria-valuetext,支持 ↑/→ +1、↓/← −1、PageUp/PageDown ±6、Home/End", "en": "Each channel declares aria-orientation=\"vertical\", an associated <label> (for/id), and dB aria-valuetext, supporting Up/Right +1, Down/Left −1, PageUp/PageDown ±6, and Home/End" },
+      { "zh": "触控命中列宽 ≥44px 且设置 touch-action: none 防纵滚误触;键盘聚焦经 :focus-visible 亮起独立实线环", "en": "Touch hit column is ≥44px wide with touch-action: none against scroll clashes; keyboard focus lights an independent solid :focus-visible ring" },
+      { "zh": "零第三方库;prefers-reduced-motion: reduce 关闭推子帽与填充过渡动画,保留全部拖拽与读数", "en": "Zero third-party libraries; prefers-reduced-motion: reduce disables cap and fill transitions while preserving full drag and readouts" }
+    ],
+    "interface": {
+      "zh": "栈:React + 原生 <input type=\"range\">(CSS writing-mode: vertical-lr + direction: rtl) + CSS 自定义属性(--vf-length / --vf-track-w / --vf-writing-mode),零第三方库。无 JS 时原生垂直 range 仍可直接拖拽、键盘步进与提交;prefers-reduced-motion: reduce 关闭按压缩放与色彩过渡,即时更新位置与 dB 读数。Done when:完成三通道上下拖拽过 0 dB、top-max/bottom-max 极性切换、方向键与 PageUp/PageDown/Home/End 步进及 reduced-motion 核验。",
+      "en": "Stack: React + native <input type=\"range\"> (CSS writing-mode: vertical-lr + direction: rtl) + CSS custom properties (--vf-length / --vf-track-w / --vf-writing-mode), zero third-party libs. Without JS the native vertical range still drags, steps via keyboard, and submits; under prefers-reduced-motion: reduce, disable press scaling and color transitions with instant position and dB updates. Done when: dragging across 0 dB, flipping top-max/bottom-max polarity, arrow/PageUp/PageDown/Home/End keys, and reduced-motion checks all pass."
+    }
+  }
+}

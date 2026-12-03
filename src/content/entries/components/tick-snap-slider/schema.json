@@ -1,0 +1,238 @@
+{
+  "name": "Tick Snap & Segmented Slider",
+  "nameZh": "刻度吸附/分段滑杆",
+  "aliases": [
+    "刻度吸附滑杆",
+    "分段滑杆",
+    "离散滑杆",
+    "graduated slider",
+    "stepped slider",
+    "segmented slider"
+  ],
+  "category": "components",
+  "subgroup": "form",
+  "techniques": [
+    "css-custom-properties",
+    "aria-apg-patterns",
+    "keyboard-navigation",
+    "tabular-numbers",
+    "reduced-motion-fallback"
+  ],
+  "system": "fluent",
+  "star": 3,
+  "tagline": {
+    "zh": "离散刻度吸附与分段轨道滑杆:按 WinUI「≤10 档必显刻度、末步必对齐 max」规则渲染 M3 2px@0.38 刻度或 watchOS 分段色块,支持等距 dots 与非等距 marks(step=null)两种合法落点。",
+    "en": "Discrete tick-snapping and segmented slider: follows WinUI's 'show ticks at ≤10 snap points and align the last step with max' rules across M3 2px@0.38 ticks or watchOS-style segments, supporting uniform dots and irregular marks (step=null)."
+  },
+  "origin": {
+    "zh": "步进与刻度显隐规则取自 Microsoft WinUI Slider 官方指南(「指定步进时最后一步必须对齐 max」「200px 轨道 200 个 snap 点可不显示刻度,只剩 10 个 snap 点时必须显示」「值域 ≥4 个可选值才用滑杆,否则用 radio」);刻度像素锚定 Material 3(material-web v0.192 _md-comp-slider.scss:104-116 with-tick-marks-container-size: 2px、不透明度 0.38,4px 轨道与 20px 拇指)与 Ant Design v6.7.2(dotSize: 8px、dots 仅停刻度、step=null + marks 仅保留合法标尺点);分段色块形态呼应 Apple HIG Sliders(macOS 刻度与 watchOS 离散步进滑杆)。明确与站内 components/stepper(流程步骤导航)划界:本条目是离散取值控件。",
+    "en": "Step and tick visibility rules come from Microsoft WinUI Slider guidelines ('the final snap point must align with max', 'ticks are optional at 200 points on a 200px track but mandatory at ≤10 snap points', 'use a slider for ≥4 options, otherwise radio buttons'); tick geometry anchors to Material 3 (material-web v0.192 _md-comp-slider.scss:104-116 with-tick-marks-container-size: 2px at 0.38 opacity, 4px track, 20px handle) and Ant Design v6.7.2 (dotSize: 8px, dots stop-only snapping, step=null + marks restricting legal values); segmented blocks echo Apple HIG Sliders (macOS tick marks and watchOS discrete stepped bars). Clearly distinct from components/stepper (workflow navigation): this entry is a discrete value selector."
+  },
+  "params": [
+    {
+      "type": "number",
+      "name": "steps",
+      "min": 3,
+      "max": 20,
+      "step": 1,
+      "default": 6,
+      "effect": {
+        "zh": "JS 型参数(等距 dots 模式下的停靠档位数 N,产生 N−1 个区间,末档严格落在 max=100% 对齐 WinUI 末步规则)。默认 6 档(≤10 自动显刻度);调到 11 以上在 ticks=auto 下刻度自动隐去,直观演示 WinUI 10 点阈值;调到 3 时提示 WinUI「<4 选项建议改用 Radio」。",
+        "en": "JS-type param (snap-stop count N in uniform dots mode, yielding N−1 intervals with the last stop strictly aligned to max=100% per WinUI). Default 6 (≤10 shows ticks automatically); past 10 ticks auto-hide under ticks=auto to demonstrate WinUI's 10-point threshold; at 3 a WinUI note suggests radio buttons for <4 choices."
+      }
+    },
+    {
+      "type": "enum",
+      "name": "ticks",
+      "options": [
+        {
+          "value": "auto",
+          "label": {
+            "zh": "自动 auto (≤10 显)",
+            "en": "Auto (show ≤10)"
+          }
+        },
+        {
+          "value": "show",
+          "label": {
+            "zh": "强制显示 show",
+            "en": "Always show"
+          }
+        },
+        {
+          "value": "hide",
+          "label": {
+            "zh": "隐藏刻度 hide",
+            "en": "Hide ticks"
+          }
+        }
+      ],
+      "default": "auto",
+      "effect": {
+        "zh": "JS 型参数(控制刻度显隐策略)。auto 严格执行 WinUI 官方 10 点阈值(合法落点数 ≤10 显示、>10 隐藏);show/hide 允许对比视觉密度差异。",
+        "en": "JS-type param (controls tick visibility policy). auto strictly enforces WinUI's official 10-point threshold (visible when legal stops ≤10, hidden above 10); show/hide allow direct density comparison."
+      }
+    },
+    {
+      "type": "enum",
+      "name": "variant",
+      "options": [
+        {
+          "value": "ticked",
+          "label": {
+            "zh": "刻度轨道 ticked (M3)",
+            "en": "Ticked track (M3)"
+          }
+        },
+        {
+          "value": "segmented",
+          "label": {
+            "zh": "分段色块 segmented (watchOS)",
+            "en": "Segmented blocks (watchOS)"
+          }
+        }
+      ],
+      "default": "ticked",
+      "effect": {
+        "zh": "JS 型参数(切轨道形态)。ticked 复刻 Material 3 4px 连续轨道 + 2px@0.38 刻度点(活跃端点可选 8px AntD dot 高亮);segmented 用独立色块（等距 dots 等宽、非等距 marks 按档位跨度比例分配）隔断轨道,呈现 watchOS 离散步进滑杆语义。",
+        "en": "JS-type param (switches track morphology). ticked reproduces Material 3's 4px track with 2px@0.38 ticks (and 8px AntD-style active dots); segmented splits the rail into discrete blocks echoing watchOS stepped sliders."
+      }
+    },
+    {
+      "type": "enum",
+      "name": "snapMode",
+      "options": [
+        {
+          "value": "dots",
+          "label": {
+            "zh": "等距刻度 dots",
+            "en": "Uniform dots"
+          }
+        },
+        {
+          "value": "marks",
+          "label": {
+            "zh": "非等距标尺 step=null",
+            "en": "Custom marks (step=null)"
+          }
+        }
+      ],
+      "default": "dots",
+      "effect": {
+        "zh": "JS 型参数(对齐 Ant Design dots 与 step=null + marks 两种离散语义)。dots 按 steps 均分并吸附最近档位;marks 仅允许停靠非等距合法标尺(0/15/35/65/100 对应 5 档画质),拖拽与方向键均按合法集合跳档。",
+        "en": "JS-type param (mirrors Ant Design's dots vs step=null + marks semantics). dots evenly divides the range into steps stops; marks restricts stops strictly to irregular keys (0/15/35/65/100 for 5 quality tiers) for both dragging and keyboard arrows."
+      }
+    },
+    {
+      "type": "number",
+      "name": "pulseScale",
+      "min": 1,
+      "max": 1.2,
+      "step": 0.02,
+      "default": 1.08,
+      "cssVar": "--ts-pulse-scale",
+      "effect": {
+        "zh": "吸附瞬间拇指微脉冲倍率(CSS 变量 --ts-pulse-scale,时长 80ms;演示值,未证实,来自 23a §5-2 吸附咔哒语义)。1.00 = 关闭形变脉冲;prefers-reduced-motion: reduce 下自动降级为瞬时变色。",
+        "en": "Snap-moment thumb pulse scale (CSS var --ts-pulse-scale, 80ms; demo value, unverified, from 23a §5-2). 1.00 disables scale pulse; prefers-reduced-motion: reduce replaces it with instant color feedback."
+      }
+    }
+  ],
+  "browserSupport": {
+    "note": {
+      "zh": "基于原生 <input type=\"range\"> 与纯 CSS 刻度/分段层(radial-gradient/flex),全现代浏览器 Baseline 可用;吸附逻辑与非等距 marks 跳档为纯标准 JS 事件,零第三方库依赖。",
+      "en": "Built on native <input type=\"range\"> plus pure-CSS tick/segment layers, Baseline across modern browsers; snapping and irregular-marks stepping use plain standard JS events with zero dependencies."
+    },
+    "baseline": "Widely available"
+  },
+  "fallback": {
+    "zh": "禁用 JS 时通过 @media (scripting: none) 隐藏自定义装饰层并还原原生 <input type=\"range\"> 外观:可整除 (max−min) 的等距模式(如默认 6 档即 step=20)由原生 step 保证离散步进与表单提交,仅失非等距 marks 跳档与吸附脉冲;prefers-reduced-motion: reduce 时关闭 80ms 拇指脉冲与过渡,改用瞬时边框高亮标识档位切换。",
+    "en": "With JS disabled, @media (scripting: none) hides the custom visual overlay and restores native <input type=\"range\"> chrome: uniform modes dividing (max−min) cleanly (such as default 6 stops = step 20) retain native discrete stepping and form values, losing only irregular marks snapping and the snap pulse; under prefers-reduced-motion: reduce the 80ms thumb pulse and transitions stop in favor of instant border highlights on stop changes."
+  },
+  "scenarios": {
+    "use": [
+      {
+        "zh": "明确分档的离散参数:画质(360p–4K)、字号档位、音量 10 档、评分 0–10(WinUI 建议 ≥4 档再用滑杆)",
+        "en": "Discrete stepped settings: video quality (360p–4K), font-size tiers, 10-step volume, or 0–10 ratings (WinUI: use sliders for ≥4 choices)"
+      },
+      {
+        "zh": "非等距合法值选择(AntD step=null + marks):如重试延迟 0s/15s/35s/65s/100s 或非线性画质码率档",
+        "en": "Non-uniform legal values (AntD step=null + marks): e.g. non-linear bitrate or backoff tiers where intermediate values are invalid"
+      },
+      {
+        "zh": "需要空间连续感又必须防止落入非法中间值的配置面板",
+        "en": "Control panels needing spatial ordering while preventing invalid in-between values"
+      }
+    ],
+    "avoid": [
+      {
+        "zh": "线性流程导航(下单→支付→审核)——那是 components/stepper(Steps)的职责,不要把流程做成滑杆",
+        "en": "Multi-step workflows (Order → Pay → Review) — that belongs to components/stepper, not a value slider"
+      },
+      {
+        "zh": "仅 2–3 个离散选项——WinUI 官方指南建议改用 Radio Group 或 Segmented Control,滑杆拖拽成本反而更高",
+        "en": "Only 2–3 options — WinUI advises radio buttons instead since dragging adds unnecessary friction"
+      },
+      {
+        "zh": "步进无法整除 (max − min) 导致末档够不到 max——违反 WinUI「最后一步必须对齐 max」规范",
+        "en": "Step sizes that do not divide (max − min) cleanly, leaving max unreachable — violates WinUI's max-alignment rule"
+      },
+      {
+        "zh": "在 200px 窄轨道上强行画上百个刻度点——刻度会糊成噪点线,应遵循 WinUI ≤10 档显示阈值",
+        "en": "Drawing dozens of ticks on a 200px rail — they merge into visual noise; obey WinUI's ≤10 visibility threshold"
+      }
+    ]
+  },
+  "a11y": {
+    "zh": "原生 <input type=\"range\"> 保持单一 Tab 停靠点(底部视觉标尺为 aria-hidden 纯指针快捷标签,不含嵌套 button 以免违反 MDN aria-hidden 规则),实现完整 APG Slider 键位(←/↓ 上一合法档、→/↑ 下一合法档、PageUp/PageDown 跨 2 档、Home 首档、End 末档——在非等距 marks 模式下同样逐档精确跳转);aria-valuetext 播报人类可读档位含义(如「高清 1080p（65% · 第 4 / 5 档）」);独立 2px :focus-visible 焦点环清晰不遮挡刻度;input 高度 44px 保住触屏命中区(WCAG 2.5.8 工程建议);prefers-reduced-motion: reduce 禁用 80ms 缩放脉冲保留即时颜色反馈。",
+    "en": "Native <input type=\"range\"> stays the single Tab stop (bottom scale labels are aria-hidden pointer shortcuts with no nested buttons to honor MDN's aria-hidden rule) with full APG Slider keys (←/↓ previous legal stop, →/↑ next legal stop, PageUp/PageDown ±2 stops, Home first stop, End last stop — working identically across irregular marks); aria-valuetext speaks human-readable tier meaning (e.g. 'HD 1080p (65%, stop 4 of 5)'); an independent 2px :focus-visible ring never obscures ticks; 44px input height secures touch hits (WCAG 2.5.8 engineering recommendation); prefers-reduced-motion: reduce disables the 80ms scale pulse and keeps instant color feedback."
+  },
+  "sources": [
+    "https://learn.microsoft.com/en-us/windows/apps/design/controls/slider",
+    "https://ant.design/components/slider",
+    "https://raw.githubusercontent.com/material-components/material-web/main/tokens/versions/v0_192/_md-comp-slider.scss",
+    "https://developer.apple.com/design/human-interface-guidelines/sliders",
+    "https://www.w3.org/WAI/ARIA/apg/patterns/slider/",
+    "https://developer.mozilla.org/en-US/docs/Web/CSS/@media/prefers-reduced-motion"
+  ],
+  "promptTemplate": {
+    "goal": {
+      "zh": "复刻一个刻度吸附/分段滑杆:支持等距 dots(遵循 WinUI 末步对齐 max 与 ≤10 档自动显刻度阈值)与非等距 marks(step=null 仅停合法档位),可在 M3 2px@0.38 刻度轨道与 watchOS 分段色块间切换,吸附瞬间触发 1.08 轻脉冲。",
+      "en": "Replicate a tick-snapping and segmented slider: supports uniform dots (honoring WinUI's max-alignment and ≤10 auto-tick threshold) and irregular marks (step=null legal stops only), switchable between M3 2px@0.38 ticks and watchOS-style segments with a 1.08 snap pulse."
+    },
+    "scene": {
+      "zh": "刻度吸附滑杆演示台:4px 轨道均分 6 档(末档锁死 100% max),点缀 M3 2px@0.38 刻度。横拖 20px 拇指:跨档即吸附并触发 80ms 1.08× 微脉冲;steps 调到 12,auto 按 WinUI 10 点阈值自动隐藏刻度;切 variant=segmented 转独立色块;切 snapMode=marks,拖动与方向键仅在 0/15/35/65/100 五档精确跳停。Done。",
+      "en": "A tick-snap and segmented slider stage: a 4px rail divides into 6 uniform stops (0%–100% with the final stop locked to max) dotted with M3 2px ticks at 0.38 opacity. Drag the 20px thumb across the rail — each crossing snaps cleanly to the nearest stop with an 80ms 1.08× micro-pulse; raise steps to 12 and ticks=auto hides ticks per WinUI's 10-point rule; switch variant to segmented for discrete blocks; toggle snapMode to marks so pointer drags and Arrow keys jump strictly across the irregular 0/15/35/65/100 quality tiers. Done."
+    },
+    "visualChecks": [
+      "dots 模式下末档恒等于 max(100%),ticks=auto 在 steps≤10 显示刻度、steps>10 自动隐藏(WinUI 官方规则) / In dots mode the final stop always equals max (100%), and ticks=auto shows ticks at steps≤10 and hides them above 10 (WinUI)",
+      "ticked 变体呈现 M3 2px@0.38 刻度与 4px 轨道,segmented 变体拆为独立间隙色块 / ticked renders M3 2px@0.38 ticks on a 4px track; segmented splits into gapped discrete blocks",
+      "marks 模式下拖拽与方向键只停靠 0/15/35/65/100 五个合法点,aria-valuetext 同步播报画质档位 / In marks mode drags and arrows land strictly on 0/15/35/65/100 with matching aria-valuetext"
+    ],
+    "acceptance": [
+      {
+        "zh": "严格满足 WinUI 两条硬规则:所有等距档位末步精确对齐 max;ticks=auto 在合法点数 ≤10 显示、>10 隐藏;steps<4 时给出改用 Radio 提示",
+        "en": "Enforce WinUI's rules: final stop aligns strictly with max, ticks=auto shows ticks at ≤10 stops and hides above 10, and steps<4 surfaces a radio-button note"
+      },
+      {
+        "zh": "ticks 几何对齐 M3 2px@0.38 规格(material-web v0.192),分段变体以独立色块（等距 dots 等宽、非等距 marks 按档位跨度比例分配）渲染已选/未选段",
+        "en": "Tick marks follow M3's 2px at 0.38 opacity spec (material-web v0.192); segmented variant renders discrete active/inactive blocks"
+      },
+      {
+        "zh": "支持 dots 等距吸附与 marks(step=null)非等距合法点集合两种模式,指针拖拽与 APG 键位行为完全一致",
+        "en": "Supports both uniform dots and irregular marks (step=null) with identical snapping across pointer drags and APG keyboard keys"
+      },
+      {
+        "zh": "单一 Tab 停靠点(<input type=\"range\"> 44px 命中区 + 独立 2px :focus-visible 环),可读 aria-valuetext 同步档位含义",
+        "en": "Single Tab stop (<input type=\"range\"> with 44px hit height and independent 2px :focus-visible ring) plus human-readable aria-valuetext"
+      },
+      {
+        "zh": "prefers-reduced-motion: reduce 时停用 80ms 缩放脉冲,保留瞬时档位高亮反馈",
+        "en": "Under prefers-reduced-motion: reduce disable the 80ms scale pulse and retain instant stop-change highlight"
+      }
+    ],
+    "interface": {
+      "zh": "栈:原生 <input type=\"range\"> + 纯 CSS 刻度/分段层 + 零依赖离散吸附函数(支持等距与非等距 marks)。禁用 JS 时等距模式由原生 step 兜底;prefers-reduced-motion: reduce 关闭 80ms 脉冲缩放动画,改用瞬时颜色/描边反馈。Done when:核对末步对齐 max、验证 steps 6→12 的 WinUI 10 点显隐切换、切 ticked/segmented、切 marks 用方向键逐档跳转并走通 reduced-motion 路径。",
+      "en": "Stack: native <input type=\"range\"> + pure-CSS tick/segment layers + zero-dependency discrete snapping (uniform and irregular marks). Without JS, uniform mode falls back to native step; prefers-reduced-motion: reduce removes the 80ms pulse animation for instant color/border feedback. Done when: last stop aligns with max, steps 6→12 flips WinUI's 10-point auto-ticks, ticked/segmented and irregular marks work via pointer and Arrow keys, and reduced-motion passes."
+    }
+  }
+}

@@ -1,0 +1,142 @@
+## 结构与 DOM
+
+双柄区间滑杆采用 Ana Tudor 经典双层 `<input type="range">` 叠放结构:两枚原生 range 共用同一个 `min="100" max="1000"` 几何坐标系,外层视觉轨道与中段平移层仅承担展示与整体拖拽,辅助技术看到的是两个顺序恒定的原生滑杆:
+
+```html
+<div class="mtr-control" role="group" aria-label="酒店价格区间">
+  <div class="mtr-rail" aria-hidden="true"></div>
+  <div class="mtr-fill" style="left: 17.8%; width: 53.3%" aria-hidden="true"></div>
+
+  <!-- Tab 序恒定:永远先最低价柄、后最高价柄(APG Multi-Thumb 规则 1) -->
+  <input
+    type="range"
+    class="mtr-input mtr-input-low"
+    min="100"
+    max="1000"
+    step="10"
+    value="260"
+    aria-label="最低价"
+    aria-valuemin="100"
+    aria-valuemax="700"
+    aria-valuenow="260"
+    aria-valuetext="最低价 ¥260(可用上限 ¥700)"
+  />
+  <input
+    type="range"
+    class="mtr-input mtr-input-high"
+    min="100"
+    max="1000"
+    step="10"
+    value="740"
+    aria-label="最高价"
+    aria-valuemin="300"
+    aria-valuemax="1000"
+    aria-valuenow="740"
+    aria-valuetext="最高价 ¥740(可用下限 ¥300)"
+  />
+  <div class="mtr-thumb mtr-thumb-low" style="left: 17.8%" aria-hidden="true"></div>
+  <div class="mtr-thumb mtr-thumb-high" style="left: 71.1%" aria-hidden="true"></div>
+</div>
+```
+
+关键点:
+
+- **Tab 顺序恒定**:无论怎么拖动,DOM 中低柄始终在高柄之前(W3C APG Multi-Thumb 原文第一条)。
+- **互不越过 + 动态互锁 ARIA 与 HTML-AAM 边界**:双层原生 `<input type="range">` 需保持相同 `min="100" max="1000"` 以防几何比例错位,交互钳制保证 `low ≤ high − minGap` 并同步更新依赖侧 `aria-valuemin`/`aria-valuemax` 与 `aria-valuetext`。按 HTML-AAM / ARIA in HTML 规范,原生宿主属性 `min`/`max` 优先级高于 `aria-valuemin`/`aria-valuemax`,故本方案依赖 `aria-valuetext` 明确播报实时可用范围;若生产需零冲突地完全由 ARIA 边界驱动读屏,可改用两个自定义 `role="slider"` 节点。
+- **pointer-events 穿透与双端防死锁**:整条 `<input type="range">` 设 `pointer-events: none` 并左右各外扩 `20px`(对齐 `40px` 隐形拇指半径,消除两端热区与视觉圆柄 20px 错位),仅在伪拇指重新开启 `pointer-events: auto`;贴近左右两极时对称调整 `z-index` 防止重叠死锁,始终不改 DOM 顺序。
+
+## 样式与参数
+
+```css
+.mtr-rail {
+  height: var(--mtr-track-h, 4px);               /* M3 v0.192 / antd v6.7.2 同值 4px */
+  border-radius: 999px;
+  background: var(--fill-3, rgba(233, 237, 243, 0.16));
+}
+.mtr-input {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -20px;                                   /* 外扩半个 40px 热区,使原生拇指中心对齐 [0, W] */
+  width: calc(100% + 40px);
+  pointer-events: none;
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+}
+/* 供应商伪元素必须拆写,逗号合并会导致整条规则在另一引擎被丢弃(CSS-Tricks 核实) */
+.mtr-input::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  pointer-events: auto;
+  width: 40px;                                    /* M3 state-layer-size 40px 隐形触控热区 */
+  height: 40px;
+  border-radius: 50%;
+  background: transparent;
+  cursor: grab;
+}
+.mtr-input::-moz-range-thumb {
+  pointer-events: auto;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: grab;
+}
+.mtr-thumb {
+  width: var(--mtr-thumb-size, 20px);             /* M3 v0.192 handle 20×20px */
+  height: var(--mtr-thumb-size, 20px);
+  border-radius: 50%;
+  background: #1677ff;                            /* antd handleActiveColor */
+  transition: transform 0.2s ease, box-shadow 0.2s ease; /* antd motionDurationMid 0.2s */
+}
+.mtr-thumb[data-overlap="true"] {
+  box-shadow: 0 0 0 var(--mtr-overlap-outline, 1px) #ffffff; /* M3 with-overlap-handle-outline-width 1px */
+}
+.mtr-input-low:focus-visible ~ .mtr-thumb-low,
+.mtr-input-high:focus-visible ~ .mtr-thumb-high {
+  outline: 2px solid var(--accent, #6db2ff);
+  outline-offset: 3px;
+}
+```
+
+数值出处:
+
+- **轨道高 `4px`**:同时命中 Material 3 v0.192(`_md-comp-slider.scss` `active-track-height` / `inactive-track-height`)与 Ant Design v6.7.2(`railSize`),调研 23a §2.1/§2.2。
+- **视觉拇指 `20×20px`、热区/状态层 `40px`、交叠描边 `1px`**:逐值取自 Material 3 v0.192 `_md-comp-slider.scss`(`handle-width`/`handle-height`、`state-layer-size`、`with-overlap-handle-outline-width`,调研 23a §2.1)。
+- **主色 `#1677ff`、激活外环 `rgba(22,119,255,0.2)` 与过渡时长 `0.2s`**:取自 Ant Design v6.7.2 Slider Design Token(`handleActiveColor`、`handleActiveOutlineColor`、`motionDurationMid`,调研 23a §2.2)。
+- **价格区间 `¥100–¥1000`、步进 `¥10`、默认 `minGap: 40`**:演示基准(社区常见值,APG 仅指定酒店价格区间题材而未限定具体币种或最小间距)。
+
+## 动效与交互
+
+- **中段整体拖动(`draggableTrack`)**:对齐 Ant Design v6.7.2 `range.draggableTrack` 语义。按住两柄之间的蓝色激活区并通过 `setPointerCapture` 捕获指针,按指针横向位移同步平移 `low` 与 `high`,保持 `span = high − low` 恒定,触碰 `100` 或 `1000` 两端时自动贴边止停。
+- **贴合交叠描边**:当两柄圆心距离收窄至接近 `thumbSize` 时自动进入 `data-overlap="true"`,在两枚圆柄外圈描出 `var(--mtr-overlap-outline, 1px)` 白色隔离边,视觉上仍清晰可辨是两个独立手柄。
+- **APG Multi-Thumb 键盘契约(双柄各自独立支持)**:
+
+| 按键 | 最低价柄(Low) | 最高价柄(High) |
+| --- | --- | --- |
+| `Tab` / `Shift+Tab` | 永远先聚焦低柄,再进高柄(顺序恒定) | 紧随低柄之后 |
+| `ArrowRight` / `ArrowUp` | `+10`(受限于 `high − minGap`) | `+10`(上限 `1000`) |
+| `ArrowLeft` / `ArrowDown` | `−10`(下限 `100`) | `−10`(受限于 `low + minGap`) |
+| `PageUp` / `PageDown` | `±50`(钳制在动态区间内) | `±50`(钳制在动态区间内) |
+| `Home` / `End` | 跳 `100` / 贴 `high − minGap` | 贴 `low + minGap` / 跳 `1000` |
+
+- **`prefers-reduced-motion: reduce` 降级**:取消拇指 hover/active 缩放与状态层 0.2s 过渡,保留高对比焦点环、实时填充长度与交叠描边。
+
+## 真实产品案例
+
+- **W3C APG Multi-Thumb Slider 官方示例**:以酒店每晚价格区间作为标准教学样板,明确规范「Tab 顺序恒定、两柄互不越过、依赖侧 `aria-valuemin`/`aria-valuemax` 实时刷新」三条核心契约(调研 23a §2.5)。
+- **Ant Design v6.7.2 Range Slider**:官方文档提供 `range.draggableTrack`(拖动高亮区整段平移)与 `range.editable`(动态增删多柄)高阶 API,视觉 token 固定 `railSize: 4` 与 `motionDurationMid: 0.2s`(调研 23a §2.2)。
+- **Material 3 Slider 双柄交叠规范**:`material-web` v0.192 自动生成 token 文件专门设置 `with-overlap-handle-outline-width: 1px`(on-primary),解决区间滑杆两端靠拢时视觉粘连的痛点(调研 23a §2.1)。
+
+## 参数敏感度
+
+| 参数 | 调大会… | 调小会… |
+| --- | --- | --- |
+| `trackHeight` | 10–12px 像槽道进度条,中段平移更容易点中,但视觉偏重 | 4px 轻盈克制(M3/antd 基准),依赖外包 40px 隐形热区保证触控命中 |
+| `thumbSize` | 24–28px 辨识度强、适合大屏触控,但两柄更早发生视觉交叠 | 12px 贴近 antd 默认(10/12px)显得精巧,更需要状态层光圈补足视觉反馈 |
+| `minGap` | 200 元强约束可防用户误选无结果窄区间,但会削弱精细筛选自由度 | 0 元允许选出单点价位并展现 M3 1px 交叠描边,需靠智能 `z-index` 防死锁 |
+| `draggableTrack` | `on` 让固定预算跨度的用户一拖即扫全区间,不必交替调两柄 | `off` 可避免窄区间内误把点柄操作触发成整段平移 |
+| `overlapOutline` | 2–3px 隔离感极强,两柄重合时像双环徽章 | 0px 贴合瞬间两枚同色拇指会彻底融成一颗圆点,丢失双柄线索 |
+
+经验区间:电商/酒店筛选用 `trackHeight: 4px`、`thumbSize: 20px`(40px 热区)、`overlapOutline: 1px`、`draggableTrack: on`;若区间跨度超过 100 步,建议在滑杆上方并排提供两个数字输入框用于精确直输。

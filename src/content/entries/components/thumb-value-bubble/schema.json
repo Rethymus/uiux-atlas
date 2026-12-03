@@ -1,0 +1,246 @@
+{
+  "name": "Thumb-Following Value Bubble",
+  "nameZh": "拇指跟随数值气泡",
+  "aliases": [
+    "滑杆数值气泡",
+    "value label",
+    "slider tooltip",
+    "thumb output bubble",
+    "scrubbing tooltip"
+  ],
+  "category": "components",
+  "subgroup": "form",
+  "techniques": [
+    "css-custom-properties",
+    "tooltip",
+    "tabular-numbers",
+    "aria-apg-patterns",
+    "reduced-motion-fallback"
+  ],
+  "system": "m3",
+  "star": 3,
+  "tagline": {
+    "zh": "拖拽时浮在拇指正上方的数值气泡:同一归一化变量 --val 经 calc() 精准追踪拇指中心,把被手指遮挡的当前值抬到视线内,并同步映射为可读 aria-valuetext。",
+    "en": "A floating value bubble anchored directly above the thumb while dragging: one normalized --val variable tracks the thumb center via calc(), lifting finger-occluded values into view and syncing human-readable aria-valuetext."
+  },
+  "origin": {
+    "zh": "形态与高度锚定 Material 3 Slider value label(material-web v0.192 _md-comp-slider.scss:66-69 label-container-height: 28px、主色底 + on-primary 字、20px 拇指与 4px 轨道);显隐与格式化语义对照 Ant Design v6.7.2 Slider tooltip(tooltip.open 控制显示时机、tooltip.formatter 自定义文案且返回 null 隐藏、motionDurationMid: 0.2s);交互动机取自 Microsoft WinUI Slider 官方文档(「拖动中拇指被手指遮住,考虑用值标签等其它方式呈现当前值」);定位公式出自 Ana Tudor《Sliding nightmare》(同一 --val 经 calc() 驱动 <output> 气泡水平坐标);可读播报遵循 WAI-ARIA APG Slider aria-valuetext(如秒数→「1分30秒」)。",
+    "en": "Form and height anchor to Material 3 Slider's value label (material-web v0.192 _md-comp-slider.scss:66-69 label-container-height: 28px, primary fill + on-primary text, 20px handle, 4px track); visibility and formatting mirror Ant Design v6.7.2 Slider tooltip (tooltip.open, tooltip.formatter returning null to hide, motionDurationMid: 0.2s); the interaction rationale comes from Microsoft WinUI Slider guidelines ('the thumb is covered by the user's finger during scrubbing — show the value in a tooltip or label'); the positioning math follows Ana Tudor's 'Sliding nightmare' (the same --val driving <output> via calc()); accessible readouts follow WAI-ARIA APG Slider aria-valuetext (e.g. seconds → '1m 30s')."
+  },
+  "params": [
+    {
+      "type": "enum",
+      "name": "visibility",
+      "options": [
+        {
+          "value": "drag",
+          "label": {
+            "zh": "拖拽/聚焦 drag",
+            "en": "On drag / focus"
+          }
+        },
+        {
+          "value": "hover",
+          "label": {
+            "zh": "悬停或拖拽 hover",
+            "en": "On hover or drag"
+          }
+        },
+        {
+          "value": "always",
+          "label": {
+            "zh": "常驻显示 always",
+            "en": "Always visible"
+          }
+        }
+      ],
+      "default": "always",
+      "effect": {
+        "zh": "JS 型参数(demo 订阅后控制气泡可见态)。对齐 Ant Design tooltip.open 与 M3 value label 语义:生产默认通常为 drag(按压拖拽或键盘聚焦时显现,避免多滑杆互挡);演示台默认取 always 便于首帧直接观察 28px 气泡与高度参数变化(演示默认,非官方默认)。",
+        "en": "JS-type param (demo subscribes to toggle bubble visibility). Mirrors Ant Design tooltip.open and M3 value-label semantics: production usually defaults to drag (showing on drag or keyboard focus to avoid overlap); the stage defaults to always so the 28px bubble and height changes are visible on first paint (demo default, not official)."
+      }
+    },
+    {
+      "type": "dimension",
+      "name": "bubbleHeight",
+      "unit": "px",
+      "min": 22,
+      "max": 36,
+      "step": 2,
+      "default": 28,
+      "cssVar": "--tvb-bubble-h",
+      "effect": {
+        "zh": "气泡容器高度(CSS 变量 --tvb-bubble-h)。默认 28px = Material 3 官方 token label-container-height(material-web v0.192 _md-comp-slider.scss:66-69);增高到 34–36px 可容纳更大字号用于远距或触屏 scrub 读数。",
+        "en": "Bubble container height (CSS var --tvb-bubble-h). Default 28px = Material 3's official token label-container-height (material-web v0.192 _md-comp-slider.scss:66-69); raising to 34–36px accommodates larger scrub typography."
+      }
+    },
+    {
+      "type": "enum",
+      "name": "placement",
+      "options": [
+        {
+          "value": "top",
+          "label": {
+            "zh": "上方 top(防手遮)",
+            "en": "Top (finger-clear)"
+          }
+        },
+        {
+          "value": "bottom",
+          "label": {
+            "zh": "下方 bottom",
+            "en": "Bottom"
+          }
+        }
+      ],
+      "default": "top",
+      "effect": {
+        "zh": "JS 型参数(demo 订阅后切 data-placement 并翻转 clip-path 尖角方向)。默认 top 避开触屏手指遮挡(WinUI scrub 语义);紧贴容器顶边时可切 bottom 防裁切。",
+        "en": "JS-type param (demo toggles data-placement and flips the clip-path pointer). Default top stays clear of fingers on touch screens (WinUI scrubbing rationale); bottom avoids clipping near a top container edge."
+      }
+    },
+    {
+      "type": "enum",
+      "name": "format",
+      "options": [
+        {
+          "value": "time",
+          "label": {
+            "zh": "时间码 (m:ss)",
+            "en": "Timecode (m:ss)"
+          }
+        },
+        {
+          "value": "percent",
+          "label": {
+            "zh": "百分比 (%)",
+            "en": "Percent (%)"
+          }
+        },
+        {
+          "value": "temp",
+          "label": {
+            "zh": "温度 (°C)",
+            "en": "Temperature (°C)"
+          }
+        }
+      ],
+      "default": "time",
+      "effect": {
+        "zh": "JS 型参数(对应 Ant Design tooltip.formatter 与 APG aria-valuetext)。默认 time 把 0–180 秒映射为「1:30」视觉读数与「1分30秒」aria-valuetext(APG 官方示例同款语义);可切换百分比与 16–30°C 温度刻度。",
+        "en": "JS-type param (mirrors Ant Design tooltip.formatter and APG aria-valuetext). Default time maps 0–180s to '1:30' visually and '1m 30s' in aria-valuetext (matching APG's canonical example); also switches to percent and 16–30°C temperature."
+      }
+    },
+    {
+      "type": "color",
+      "name": "fillColor",
+      "format": "hex",
+      "default": "#1677ff",
+      "presets": [
+        "#1677ff",
+        "#6750a4",
+        "#0f766e",
+        "#dc2626"
+      ],
+      "cssVar": "--tvb-accent",
+      "effect": {
+        "zh": "轨道填充、拇指与气泡基底主色(CSS 变量 --tvb-accent)。默认 #1677ff 取 Ant Design v6.7.2 handleActiveColor;注意 12px 白字直配 #1677ff 对比度仅 4.10:1(不足 WCAG 1.4.3 AA 4.5:1),demo 气泡底经 color-mix 压暗 18% 至 #1262d1(5.69:1)以满足 AA 清晰可读。",
+        "en": "Active track, thumb, and bubble base accent (CSS var --tvb-accent). Default #1677ff is Ant Design v6.7.2 handleActiveColor; because 12px white text on raw #1677ff scores only 4.10:1 (below WCAG 1.4.3 AA 4.5:1), the demo darkens the bubble surface by 18% via color-mix to #1262d1 (5.69:1) to clear AA."
+      }
+    }
+  ],
+  "browserSupport": {
+    "note": {
+      "zh": "基于原生 <input type=\"range\"> + <output> + CSS calc() + clip-path: polygon() 与 font-variant-numeric: tabular-nums,全现代浏览器 Baseline 可用;不依赖 CSS Anchor Positioning 或任何第三方定位库。",
+      "en": "Built on native <input type=\"range\"> + <output> + CSS calc() + clip-path: polygon() and font-variant-numeric: tabular-nums — Baseline across modern browsers with zero dependency on Anchor Positioning or JS positioning libraries."
+    },
+    "baseline": "Widely available"
+  },
+  "fallback": {
+    "zh": "禁用 JS 时 --val 无法实时跟随拇指:表单仍具备原生拖动、键盘操作与默认数值回显,气泡可退化为静态角落读数;prefers-reduced-motion: reduce 时气泡绝不消失(数值本身是核心信息),仅关闭 0.2s 缩放/淡入过渡改为直接显隐。",
+    "en": "With JS disabled --val stops tracking the thumb: native dragging and keyboard entry stay intact and the readout can fall back to a static corner label; under prefers-reduced-motion: reduce the bubble never disappears (the value itself is essential info) — only the 0.2s scale/opacity transition drops for instant show/hide."
+  },
+  "scenarios": {
+    "use": [
+      {
+        "zh": "移动端与触屏滑杆:拖动时手指覆盖拇指,上方 28px 气泡将当前值抬出遮挡区(WinUI 官方动机)",
+        "en": "Mobile and touch sliders: when a finger covers the thumb during scrubbing, a 28px bubble above lifts the live value into clear view (WinUI guideline)"
+      },
+      {
+        "zh": "原始数值不直观的场景:媒体时间轴(90s→1:30)、色温(K)、亮度档位等需要 formatter 与 aria-valuetext 同步翻译",
+        "en": "Non-self-explanatory raw values: media timecodes (90s → 1:30), color temperature (K), or brightness steps needing synchronized formatter + aria-valuetext"
+      },
+      {
+        "zh": "需要精确停靠某数值但页面不放常驻输入框的紧凑工具条或参数控制区",
+        "en": "Compact toolbars or parameter decks needing precise landing without a permanent numeric input box"
+      }
+    ],
+    "avoid": [
+      {
+        "zh": "极窄纵向空间的列表项内直接常驻(always)多个气泡——相邻行的气泡会互相遮挡标签",
+        "en": "Setting visibility=always across tightly stacked sliders — bubbles collide with labels above"
+      },
+      {
+        "zh": "在气泡里塞入交互按钮或长段帮助文——气泡属于只读瞬态值标签(Tooltip 语义),不进 Tab 序",
+        "en": "Stuffing interactive buttons or paragraphs into the bubble — it is a read-only transient value label outside the Tab order"
+      },
+      {
+        "zh": "未对数值加 tabular-nums——气泡在 0:59→1:00 或 99→100 切换时横向抖动,且未补偿半个拇指宽度会导致两端偏移",
+        "en": "Omitting tabular-nums or half-thumb offset math — the bubble jitters horizontally as digits change and drifts off-center at 0% and 100%"
+      }
+    ]
+  },
+  "a11y": {
+    "zh": "原生 <input type=\"range\"> 承载完整 APG Slider 键位(←/↓ 减步、→/↑ 加步、Home/End 端点、PageUp/PageDown 大步进)与动态 aria-valuetext(如「1分30秒 / 共 3分00秒」);气泡 <output> 标记 aria-hidden=\"true\" 且不进入 Tab 序,避免读屏同时朗读输入框与气泡造成双重播报;键盘聚焦(:focus-visible)时同样唤出气泡并保持独立 2px 焦点环;input 高度 44px 保障触屏命中区(WCAG 2.5.8 工程建议);prefers-reduced-motion: reduce 下气泡不消失,只是取消缩放与淡入过渡。",
+    "en": "Native <input type=\"range\"> carries full APG Slider keys (←/↓ step down, →/↑ step up, Home/End bounds, PageUp/PageDown large step) and dynamic aria-valuetext (e.g. '1m 30s of 3m 00s'); the visual <output> bubble carries aria-hidden=\"true\" and stays out of the Tab order to prevent duplicate screen-reader speech; keyboard focus (:focus-visible) also reveals the bubble alongside an independent 2px focus ring; 44px input height secures touch hits (WCAG 2.5.8 engineering recommendation); under prefers-reduced-motion: reduce the bubble stays visible without scale or fade animation."
+  },
+  "sources": [
+    "https://raw.githubusercontent.com/material-components/material-web/main/tokens/versions/v0_192/_md-comp-slider.scss",
+    "https://ant.design/components/slider",
+    "https://learn.microsoft.com/en-us/windows/apps/design/controls/slider",
+    "https://www.w3.org/WAI/ARIA/apg/patterns/slider/",
+    "https://developer.mozilla.org/en-US/docs/Web/HTML/Element/input/range",
+    "https://developer.mozilla.org/en-US/docs/Web/CSS/@media/prefers-reduced-motion"
+  ],
+  "promptTemplate": {
+    "goal": {
+      "zh": "复刻一个带拇指跟随数值气泡的滑杆:28px 高主色气泡经同一 --val 变量的 calc() 公式严格对准 20px 拇指中心,支持 drag/hover/always 显隐、上下方位翻转与时间码/百分比/温度格式化,同步更新 aria-valuetext。",
+      "en": "Replicate a slider with a thumb-following value bubble: a 28px accent bubble tracks the 20px thumb center via the same --val calc() formula, supporting drag/hover/always visibility, top/bottom placement, and timecode/percent/temperature formatting synced to aria-valuetext."
+    },
+    "scene": {
+      "zh": "数值气泡跟随演示台:4px 轨道与 20px 拇指嵌在 44px 命中区内停于 90 秒,28px 高主色气泡浮于上方显示 1:30。按住拖到 135 秒:气泡下尖角锁定拇指圆心,tabular-nums 平滑翻到 2:15 不抖宽;切 visibility=drag 仅拖拽/聚焦显现(0.2s);切 placement=bottom 尖角翻至顶边;Tab 聚焦亮 2px 焦点环,方向键与 PageUp 步进。Done。",
+      "en": "A thumb-following value bubble stage: a 4px track and 20px thumb sit inside a 44px touch-target input resting at 90s with a 28px accent bubble floating above reading 1:30. Press and drag toward 135s — the bottom pointer stays locked to the thumb center while tabular-nums updates smoothly to 2:15 with zero width jitter; flip visibility to drag for 0.2s active-only reveal; switch placement to bottom to flip the pointer to the top edge; Tab focus lights the 2px focus ring while Arrow keys and PageUp step cleanly. Done."
+    },
+    "visualChecks": [
+      "气泡高度默认 28px(M3 label-container-height),从 0% 拖至 100% 尖角始终对准 20px 拇指圆心不漂移 / Default 28px bubble height (M3 label-container-height), pointer locked to the 20px thumb center from 0% to 100%",
+      "数值文本采用 tabular-nums,0:59→1:00 或 99%→100% 宽度稳定不跳动 / tabular-nums keeps bubble width steady across digit transitions",
+      "visibility=drag 时仅在按压拖拽或键盘聚焦可见,always 时常驻 / visibility=drag shows on active drag or focus; always stays visible"
+    ],
+    "acceptance": [
+      {
+        "zh": "气泡水平坐标使用半拇指补偿公式 left: calc(var(--tvb-thumb)/2 + (100% - var(--tvb-thumb)) * var(--val)) + translateX(-50%),端点无偏移",
+        "en": "Horizontal position uses the half-thumb compensation formula left: calc(var(--tvb-thumb)/2 + (100% - var(--tvb-thumb)) * var(--val)) with translateX(-50%), zero drift at 0%/100%"
+      },
+      {
+        "zh": "气泡高默认 28px(M3 token),含 clip-path: polygon() 尖角且随 placement=top/bottom 自动翻转",
+        "en": "Default 28px bubble height (M3 token) with a clip-path: polygon() pointer flipping automatically between top and bottom"
+      },
+      {
+        "zh": "formatter 格式化文案同步写入 <input> 的 aria-valuetext,视觉 <output> 标 aria-hidden 防双重播报",
+        "en": "Formatted text syncs to <input> aria-valuetext while visual <output> carries aria-hidden to prevent duplicate speech"
+      },
+      {
+        "zh": "支持 APG Slider 全键位(←/↓、→/↑、PageUp/PageDown、Home/End)、独立 2px :focus-visible 焦点环与 44px 命中区",
+        "en": "Full APG Slider keys (←/↓, →/↑, PageUp/PageDown, Home/End), independent 2px :focus-visible ring, and 44px hit height"
+      },
+      {
+        "zh": "prefers-reduced-motion: reduce 下气泡不消失,仅取消缩放/淡入过渡动画改为瞬时显隐",
+        "en": "Under prefers-reduced-motion: reduce the bubble never disappears — scale and opacity transitions collapse to instant show/hide"
+      }
+    ],
+    "interface": {
+      "zh": "栈:原生 <input type=\"range\"> + 关联 <output> + CSS calc()/clip-path/tabular-nums(零第三方定位库)。禁用 JS 时保留原生滑杆输入与键盘可达;prefers-reduced-motion: reduce 保留气泡信息本体,仅关闭 0.2s 缩放/淡入过渡。Done when:拖拽 0–100% 校验两端尖角居中、切换 drag/hover/always 与 top/bottom、切 time/percent/temp 核对 aria-valuetext、走通键盘与 reduced-motion 路径。",
+      "en": "Stack: native <input type=\"range\"> + linked <output> + CSS calc()/clip-path/tabular-nums (zero positioning libraries). Without JS, native dragging and keyboard input still work; prefers-reduced-motion: reduce preserves the bubble itself and drops only the 0.2s scale/fade transition. Done when: dragging 0–100% stays centered at both ends, drag/hover/always and top/bottom toggle cleanly, time/percent/temp sync aria-valuetext, and keyboard + reduced-motion paths pass."
+    }
+  }
+}

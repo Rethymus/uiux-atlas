@@ -1,0 +1,94 @@
+## Structure & DOM
+
+The spec slider keeps a native `<input type="range">` as the single source of keyboard and assistive semantics, while `data-spec="m3|antd"` switches the visual layers (track, ticks, state layer, handle, and 28px value label):
+
+```html
+<div class="ms-stage" data-spec="m3" data-disabled="false">
+  <div class="ms-track-wrap">
+    <div class="ms-rail"></div>
+    <div class="ms-fill" style="width: calc(10px + (100% - 20px) * 0.6)"></div>
+    <div class="ms-ticks" aria-hidden="true"></div>
+    <div class="ms-thumb-anchor" style="left: calc(10px + (100% - 20px) * 0.6)" aria-hidden="true">
+      <div class="ms-label">60</div>
+      <div class="ms-state-layer"></div>
+      <div class="ms-handle"></div>
+    </div>
+    <input
+      type="range"
+      min="0"
+      max="100"
+      step="10"
+      value="60"
+      aria-label="Material 3 spec slider"
+      aria-valuetext="60% (Material 3 v0.192 spec)"
+    />
+  </div>
+</div>
+```
+
+Key points:
+
+- The visual handle, 40px state layer, and 28px label carry `aria-hidden="true"` so screen readers announce only the native slider;
+- The transparent `<input type="range">` spans the full 40px height, matching M3's `state-layer-size: 40px` while exceeding WCAG 2.5.8's ≥24px engineering guidance;
+- The fill bar, ticks, thumb anchor, and native thumb share the same spec radius (10px for M3, 5px for antd) so endpoints align cleanly.
+
+## Styling & Parameters
+
+The CSS mirrors `material-web` v0.192 `_md-comp-slider.scss` alongside Ant Design 6.7.2 Design Tokens, animating only `transform` and `opacity`:
+
+```css
+/* Material 3 v0.192 official tokens */
+.ms-stage[data-spec="m3"] .ms-rail,
+.ms-stage[data-spec="m3"] .ms-fill { height: 4px; }
+.ms-stage[data-spec="m3"] .ms-handle { width: 20px; height: 20px; border-radius: 50%; }
+.ms-stage[data-spec="m3"] .ms-state-layer { width: 40px; height: 40px; border-radius: 50%; }
+.ms-stage[data-spec="m3"] .ms-label { height: 28px; min-width: 28px; }
+.ms-stage[data-spec="m3"] .ms-tick { width: 2px; height: 2px; opacity: 0.38; }
+
+/* Ant Design 6.7.2 official tokens (10px -> 12px via scale(1.2), transform only) */
+.ms-stage[data-spec="antd"] .ms-handle {
+  width: 10px; height: 10px; background: #fff; border: 2px solid var(--ms-primary);
+  transition: transform 0.2s ease;
+}
+.ms-stage[data-spec="antd"][data-disabled="false"][data-hover="true"] .ms-handle {
+  transform: scale(1.2);
+}
+.ms-stage[data-spec="antd"] .ms-tick { width: 8px; height: 8px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ms-state-layer,
+  .ms-handle,
+  .ms-label {
+    transition: none;
+  }
+}
+```
+
+Where the numbers come from:
+
+- **Material 3 v0.192** (`material-web/tokens/versions/v0_192/_md-comp-slider.scss`): `active-track-height` / `inactive-track-height` = **4px**; `handle-width` / `handle-height` = **20px × 20px**; `state-layer-size` = **40px**; `label-container-height` = **28px** (scss:66-69); `with-tick-marks-container-size` = **2px** at **0.38** opacity (scss:104-116); disabled opacities active **0.38** / inactive **0.12** / handle **0.38**;
+- **State-layer opacity note**: hover **8%** / pressed·focus **12%** are extrapolated from `md-sys-state` (the slider scss references the map rather than hardcoding literals);
+- **Ant Design 6.7.2** (`ant.design/components/slider`): `railSize` = **4px**, `railBg` = `rgba(0,0,0,0.04)` / `railHoverBg` = `rgba(0,0,0,0.06)`, `handleSize` / `handleSizeHover` = **10 / 12px**, `dotSize` = **8px**, `motionDurationMid` = **0.2s**;
+- **Unconfirmed note**: Material 3 Expressive (2025) redesign values could not be verified from static docs and are intentionally omitted.
+
+## Motion & Interaction
+
+- **State-layer & label feedback**: in M3 mode, hovering shows the 40px state layer at 8% primary opacity, while pressing or keyboard focus deepens it to 12% and reveals the 28px value label; in antd mode, hover/focus/press scales the hollow handle by `1.2` (10→12px) with a 20% primary halo and shows the tooltip;
+- **Keyboard & APG keys**: supports `Left/Down` (-step), `Right/Up` (+step), `Home/End` (min/max), and `PageUp/PageDown` (large step), with an independent `:focus-visible` ring;
+- **Reduced-motion fallback**: under `prefers-reduced-motion: reduce`, label, handle, and state-layer transitions are removed so feedback switches instantly without animation.
+
+## Real-world examples
+
+- **Google Material Web (`@material/web`)**: directly generates all pixel and opacity tokens above from `v0_192/_md-comp-slider.scss`;
+- **Ant Design 6.7.2 Slider**: enterprise web standard pairing a 4px rail with a 10/12px hollow handle and 8px dots for compact desktop forms.
+
+## Parameter Sensitivity
+
+| Parameter | Turning it up… / Switching to… | Turning it down… / Switching to… |
+| --- | --- | --- |
+| `spec` | `m3` offers generous touch ergonomics (20px handle + 40px state layer) | `antd` keeps dense desktop forms compact (10/12px hollow handle) |
+| `primaryColor` | Drives fill, handle, state layer, halo, and label background; maintain contrast with white label text | Very light hues make 2px@0.38 ticks and 8% state layers hard to perceive |
+| `ticks` | `on` clarifies discrete steps, though dense steps can clutter the track | `off` keeps the rail clean for continuous ranges |
+| `disabled` | `on` locks interaction and exposes official disabled opacities | `off` restores full pointer and keyboard control |
+
+Working ranges: prefer M3's 20px/40px ergonomics on touch screens, and antd's 10→12px profile on dense desktop forms while still providing a ≥24px outer hit area.

@@ -18,6 +18,13 @@
 //   ⑤ 内置 node:http 静态服务器按 astro.config.mjs 的 base(/uiux-atlas)伺服 dist,
 //      随机端口,不走网络;
 //   ⑥ 每次运行全新临时浏览器 profile(mkdtemp),无历史状态泄漏。
+//   可选第七步(调用方按需,不传则整步不触发,行为与从前逐字节一致):
+//      pageDef.scrollY = 非负数(px)——「先滚动到指定位置再截」,给首屏视口外的区域
+//      (条目页「下一步学什么」面板、配方/路径页尾互链面板)取证;超出页面可滚动
+//      范围时浏览器自行落到页底。滚动会把 loading="lazy" 资源拉进加载距离,故滚动后
+//      等网络重新空闲;视口抖动的 +1px 相位会把贴底的滚动位临时钳掉 1px(实测本机
+//      Edge 在视口复原后自行弹回),抖动后仍复核一次并按需复位作兜底,保证同一清单项
+//      每次落在同一文档位。
 //
 // Edge 启动方式(Windows 实测,Edg/158.0.4370.33):msedge.exe 是启动器外壳——
 // puppeteer.launch() 会在 ~200ms 内观察到进程 exit 0(真正的浏览器作为独立子进程
@@ -235,14 +242,21 @@ export async function closeEdge(browser, profileDir, endpointPort) {
   console.error(`shot:WARN — Edge 调试端口 ${endpointPort} 关闭后仍可达,headless 进程可能残留`);
 }
 
-// ── 单页确定性截图(pageDef:{ rel, theme, width?, height?, … };
-//    width/height 缺省 1440×900,即常规基线视口,行为与抽取前逐字节一致)──
+// ── 单页确定性截图(pageDef:{ rel, theme, width?, height?, scrollY? };
+//    width/height 缺省 1440×900,即常规基线视口,行为与抽取前逐字节一致;
+//    scrollY 缺省 = 不滚动)──
 export async function capturePage(browser, origin, base, pageDef) {
   const viewport = {
     width: pageDef.width ?? DESKTOP_VIEWPORT.width,
     height: pageDef.height ?? DESKTOP_VIEWPORT.height,
     deviceScaleFactor: 1,
   };
+  // 可选固定滚动位(px,文档纵向绝对位;缺省不滚动)。类型在这里就把关:
+  // 清单里写成字符串/"bottom" 之类的值不会被静默当成 0
+  const hasScrollY = pageDef.scrollY !== undefined && pageDef.scrollY !== null;
+  if (hasScrollY && (typeof pageDef.scrollY !== "number" || !Number.isFinite(pageDef.scrollY) || pageDef.scrollY < 0)) {
+    throw new Error(`capturePage:scrollY 须为非负有限数(px),收到:${JSON.stringify(pageDef.scrollY)}(${pageDef.rel})`);
+  }
   const page = await browser.newPage();
   await page.setViewport(viewport);
   await page.emulateMediaFeatures([
@@ -266,8 +280,12 @@ export async function capturePage(browser, origin, base, pageDef) {
   // 线落在留白/图内而非交互控件正中(如 360 条目页曾把背景切换 tab 行从纵向正中
   // 切平)。滚动在字体就绪后、视口抖动前一次性执行;sticky 头部照常吸顶,RM 已
   // 模拟(无入场动画),scrollY 固定 → 帧确定性不破(与 viewport 抖动同一确定性配方)
-  if (pageDef.scrollY) {
-    await page.evaluate((y) => window.scrollTo(0, y), pageDef.scrollY);
+  let scrollY = 0;
+  if (hasScrollY) {
+    await page.evaluate((y) => window.scrollTo({ top: y, behavior: "instant" }), pageDef.scrollY);
+    // 滚动会把 loading="lazy" 资源拉进加载距离:等网络重新空闲再走固定沉降,
+    // 截帧不抢在它们到齐之前(超时则照常继续,由固定沉降兜底)
+    await page.waitForNetworkIdle({ idleTime: 100, timeout: NAV_TIMEOUT_MS }).catch(() => {});
     await new Promise((r) => setTimeout(r, SETTLE_MS / 2));
   }
   // 视口抖动:±1px 往返强制终态完整重排 + 全量重栅,消除「加载期
@@ -276,9 +294,23 @@ export async function capturePage(browser, origin, base, pageDef) {
   await page.setViewport({ ...viewport, height: viewport.height + 1 });
   await page.setViewport({ ...viewport });
   await new Promise((r) => setTimeout(r, SETTLE_MS / 4));
+  if (hasScrollY) {
+    // 抖动的 +1px 会改变可滚动上限:贴底滚动位在该相位被钳掉 1px(实测 1884→1883,
+    // 本机 Edge 视口复原后自行弹回 1884)——这里复核并按需复位,作为不依赖引擎
+    // 自恢复的兜底,同一清单项每次落在同一文档位
+    const moved = await page.evaluate((y) => {
+      if (Math.abs(window.scrollY - y) > 0.5) {
+        window.scrollTo({ top: y, behavior: "instant" });
+        return true;
+      }
+      return false;
+    }, pageDef.scrollY);
+    if (moved) await new Promise((r) => setTimeout(r, SETTLE_MS / 4));
+    scrollY = await page.evaluate(() => window.scrollY);
+  }
   const png = await page.screenshot({ type: "png" });
   await page.close();
-  return { png, url, ms: Date.now() - t0 };
+  return { png, url, ms: Date.now() - t0, scrollY };
 }
 
 // ── 像素对比(任意通道不等即计一次变化)──

@@ -1,0 +1,103 @@
+## 结构与 DOM
+
+原生 `::-webkit-slider-thumb` 在跨引擎下无法稳定承载高频 JS 弹簧缩放，因此果冻拇指采用**「真原生控件垫底 + 纯装饰视觉层浮顶」**双层结构：
+
+```html
+<div class="jt-shell" data-surface="glass" data-active="true" style="--val: 0.56">
+  <div class="jt-track" aria-hidden="true">
+    <div class="jt-fill"></div>
+  </div>
+  <!-- 视觉形变层: 纯装饰, 不拦截事件也不进读屏树 -->
+  <span class="jt-thumb" aria-hidden="true" style="--sx: 1.12; --sy: 0.89"></span>
+  <!-- 真交互层: 保留 100% 原生拖拽、触屏、表单值与 APG 键位 -->
+  <input
+    id="jt-demo-range"
+    class="jt-range"
+    type="range"
+    min="0"
+    max="100"
+    step="1"
+    value="56"
+    aria-valuetext="强度 56%（阻尼比 ζ = 0.50）"
+  />
+</div>
+```
+
+关键点：
+
+- 原生 `<input type="range">` 的拇指与轨道设为透明，但自身仍占满整个 `44px` 命中高度；所有指针拖拽、触屏滚动竞争、表单提交、键盘方向键与读屏角色都由浏览器原生接管；
+- `.jt-thumb` 标记 `aria-hidden="true"` 且 `pointer-events: none`，位置沿用半拇指补偿公式 `left: calc(var(--jt-thumb-w) / 2 + (100% - var(--jt-thumb-w)) * var(--val))`，只通过 GPU 合成属性 `transform: translate(-50%, -50%) scale(var(--sx), var(--sy))` 形变。
+
+## 样式与参数
+
+弹性形变由速度激励 + 半隐式欧拉弹簧积分驱动（与站内 `motion/spring-integrator` 同源公式）：
+
+```ts
+// 4ms 固定子步半隐式欧拉(与 motion/spring-integrator 同源), 单帧 dt 封顶防掉帧爆炸
+const SUB_DT = 0.004;
+let remain = Math.min(frameDt, 0.032);
+while (remain > 0) {
+  const dt = Math.min(remain, SUB_DT);
+  const acc = -stiffness * (stretch - targetStretch) - damping * velocity;
+  velocity += acc * dt;         // 先更新速度
+  stretch += velocity * dt;     // 再用新速度推位置
+  remain -= dt;
+}
+const sx = 1 + stretch;
+const sy = 1 / sx; // 面积近似守恒: 横向拉长即纵向压扁
+```
+
+激活态玻璃近似样式：
+
+```css
+.jt-shell[data-surface="glass"][data-active="true"] .jt-thumb {
+  background: rgba(255, 255, 255, 0.24);
+  backdrop-filter: blur(8px) saturate(1.8);
+  -webkit-backdrop-filter: blur(8px) saturate(1.8);
+  border: 1px solid rgba(255, 255, 255, 0.75);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.8),
+    0 6px 18px rgba(0, 0, 0, 0.2);
+}
+```
+
+数值出处与诚实标注：
+
+- `stiffness: 100`、`damping: 10`、`mass: 1`：官方实盘值，取自 Motion（`motion-dom@14.14.0` `spring.mjs`）出厂弹簧，与站内 `motion/spring-integrator` 一致（阻尼比 `ζ = c / (2√(km)) = 0.50`，阶跃过冲 `16.3%`；临界阻尼 `c = 20` 即 `ζ = 1.00`；前庭友好档 `c ≥ 16` 即 `ζ ≥ 0.80`）；按路线图 §1.5-1 修正，不采用未溯源的 170/26；
+- 激活态材质语义：Apple HIG *Materials* 原文明言内容层中的瞬态控件（点名滑杆与开关）在激活时呈现 Liquid Glass 外观以强调交互性，并建议 clear 变体置于亮内容上时叠 `35%` 暗色压暗层；
+- `maxStretch: 0.15`（`scaleX` 上限 `1.15`、`scaleY ≈ 0.87`）、拇指基础直径 `26px`、轨道 `6px` 与 `backdrop-filter: blur(8px) saturate(1.8)`：**均为演示值 / 社区常见值，未证实**——Apple 未公布 Liquid Glass 的模糊/折射/形变像素数，Web 端也无法原生复现 iOS 26 实时透镜折射，此处仅为模糊加高光近似。
+
+## 动效与交互
+
+- **APG Slider 完整键位表**：
+
+| 按键 | 行为 |
+| --- | --- |
+| `ArrowRight` / `ArrowUp` | 递增 1% |
+| `ArrowLeft` / `ArrowDown` | 递减 1% |
+| `PageUp` / `PageDown` | 大步进 ±10% |
+| `Home` / `End` | 跳至 `0%` / `100%` |
+
+上述所有键盘调值键在非减动效模式下都会注入一个带上限夹断的微型速度冲量（防长按无限累加越出包络框），让纯键盘用户同样能观察到当前 `k/c` 下的弹簧回弹手感；`prefers-reduced-motion: reduce` 时彻底静止。
+
+- **单 rAF 自动停帧**：只在拖拽激励或弹簧尚未静止（`|stretch - target| ≥ 0.0005` 或 `|velocity| ≥ 0.0005`）时运行单条 `requestAnimationFrame`，静止后立即停止循环，闲置 CPU 占用为零；
+- **独立焦点环**：`:focus-visible` 施加在 `.jt-shell`（或 `.jt-range`）外围 `2px` 实线环，绝不随视觉拇指挤压变形；触屏命中区由 `44px` 高度的原生 `<input>` 完整承接（WCAG 2.5.8 工程建议）；
+- **`aria-valuetext`**：实时播报当前数值与当前弹簧手感摘要（如「强度 56% · 欠阻尼回弹」）；
+- **`prefers-reduced-motion: reduce` 降级**：JS 监听媒体查询并在 `reduce` 时彻底关闭 rAF 弹簧形变，强制 `scaleX = 1, scaleY = 1`，拖动/按压改由即时边框加粗与主色填充传达激活态（形变 → 变色）。
+
+## 真实产品案例
+
+- **Apple iOS 26 / HIG Materials 滑杆激活态**：Apple HIG *Materials* 官方文档明文指出，位于内容层的瞬态交互控件——明确点名**滑杆（sliders）与开关（toggles）**——在被用户激活时呈现 Liquid Glass 外观，以强化直接操纵反馈。
+- **Motion（`motion-dom@14.14.0`）物理弹簧基线**：本条目的回弹数学与默认参数（`stiffness: 100`、`damping: 10`、`mass: 1`、`ζ = 0.5`）直接复用经源码核实并收录于站内 `motion/spring-integrator` 的工业基线。
+- **未证实说明**：调研 23a 未能检索到可采信的第三方「jelly thumb」网络前作，Material 3 Expressive 2025 滑杆形变数值亦未获一手核实，故本节不列未证实产品。
+
+## 参数敏感度
+
+| 参数 | 调大会… | 调小会… |
+| --- | --- | --- |
+| `maxStretch` | 0.20–0.25 视觉夸张、游戏/创意氛围浓，但拇指变形幅度大会降低对精确落点的空间判断 | 0.05–0.08 克制细腻，适合偏实用工具的轻触感，不易分散注意力 |
+| `stiffness` | 200–300 回弹极脆、整定快，但如果同步不提高 `damping`，阻尼比 `ζ` 会下降、抖动次数变多 | 40–60 节奏缓慢黏滞，像在浓糖浆里松手 |
+| `damping` | 20（`ζ=1.0`）最快归位且零过冲；≥16（`ζ≥0.8`）兼顾弹性与前庭舒适 | 4–6（`ζ≈0.2–0.3`）松手后反复弹跳数次，不适合精确调参控件 |
+| `surface` | `glass` 在彩色/图案底纹上形成清晰的激活态对比，但在纯白平底上折射/模糊存在感弱 | `solid` 对比度稳定，不受底图复杂度影响 |
+
+经验区间：工具型滑杆推荐 `maxStretch: 0.10–0.15`、`stiffness: 100`、`damping: 16–20`（`ζ = 0.8–1.0`）；需要鲜明果冻回弹演示时使用 Motion 出厂默认 `100 / 10`（`ζ = 0.5`）。

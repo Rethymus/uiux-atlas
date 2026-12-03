@@ -1,0 +1,130 @@
+{
+  "name": "Haptic Click Slider",
+  "nameZh": "触觉样脉冲与咔哒",
+  "aliases": ["触觉咔哒滑杆", "Haptic Detent Slider", "Vibrate Slider", "步进触觉反馈"],
+  "category": "components",
+  "subgroup": "form",
+  "techniques": [
+    "haptics-vibration",
+    "press-feedback",
+    "aria-apg-patterns",
+    "reduced-motion-fallback"
+  ],
+  "system": "web-std",
+  "star": 3,
+  "tagline": {
+    "zh": "滑杆跨越每个离散刻度时触发三级触觉降级链：硬件 navigator.vibrate(5) → 拇指 1.08× 视觉脉冲 + 可选短音咔哒 → 减动效下静态高对比落点。",
+    "en": "Fires a three-tier feedback chain on every discrete detent crossing: hardware navigator.vibrate(5) -> 1.08x visual thumb pulse + optional click tone -> static high-contrast detent under reduced motion."
+  },
+  "origin": {
+    "zh": "站内 motion/haptics-web 已收录 navigator.vibrate 原语，本条目专注将其绑定到滑杆离散吸附事件并落地三级降级矩阵。规范依据来自 MDN《Navigator.vibrate》（需 sticky user activation、非 Baseline、BCD safari=false）与 Microsoft WinUI《Slider》（Windows 音量控制 beep 先例、≤10 个 snap 点必显刻度、≥4 可选值才用滑杆）。5ms 振动、1.08×/80ms 视觉脉冲与 12ms 短音为社区演示基准，MDN 未给推荐毫秒值（见设计调研 23a §1.2/§2.4/§2.6/§3 候选 11）。",
+    "en": "The site's motion/haptics-web already covers the navigator.vibrate primitive; this entry focuses on binding it to discrete slider detents with a three-tier fallback matrix. Grounded in MDN 'Navigator.vibrate' (sticky user activation, non-Baseline, BCD safari=false) and Microsoft WinUI 'Slider' (Windows volume beep precedent, show ticks at <=10 snap points, >=4 choices for sliders). The 5ms pulse, 1.08x/80ms visual pop, and 12ms click are community demo baselines with no official millisecond spec (design study 23a §1.2/§2.4/§2.6/§3 candidate 11)."
+  },
+  "params": [
+    {
+      "type": "number",
+      "name": "steps",
+      "min": 4,
+      "max": 16,
+      "step": 1,
+      "default": 10,
+      "effect": {
+        "zh": "JS 型离散 snap 点数（取值 1..steps，共 steps 个落点）。默认 10 档对齐 WinUI「≤10 个 snap 点必显刻度」阈值（>10 时自动隐藏刻度），下限 4 对齐「≥4 个可选值才用滑杆」规范。",
+        "en": "JS-typed discrete snap point count (values 1..steps). Default 10 aligns with WinUI's rule to display ticks at <=10 snap points (auto-hidden above 10); minimum 4 aligns with the >=4 choices rule."
+      }
+    },
+    {
+      "type": "dimension",
+      "name": "vibrateMs",
+      "unit": "ms",
+      "min": 5,
+      "max": 20,
+      "step": 1,
+      "default": 5,
+      "effect": {
+        "zh": "JS 型单次过点振动时长（社区演示基准 5ms，MDN 未给推荐值）。仅在支持 navigator.vibrate 且已满足 sticky user activation 的设备上触发。",
+        "en": "JS-typed per-detent vibration duration (community demo baseline 5ms; MDN gives no recommended value). Fires only on devices supporting navigator.vibrate after sticky user activation."
+      }
+    },
+    {
+      "type": "number",
+      "name": "pulseScale",
+      "min": 1.02,
+      "max": 1.2,
+      "step": 0.02,
+      "default": 1.08,
+      "cssVar": "--hc-pulse-scale",
+      "effect": {
+        "zh": "过刻度瞬间拇指视觉脉冲峰值倍率（社区演示基准 1.08，持续 80ms）。作为不支持硬件振动设备（如桌面端、iOS Safari）的第二级视觉代偿。",
+        "en": "Peak scale of the 80ms visual thumb pulse on each detent crossing (community demo baseline 1.08). Serves as the tier-2 fallback on desktop and iOS Safari where vibrate is unavailable."
+      }
+    },
+    {
+      "type": "enum",
+      "name": "sound",
+      "options": [
+        { "value": "off", "label": { "zh": "静音 Off", "en": "Muted" } },
+        { "value": "on", "label": { "zh": "短音咔哒 Click", "en": "Audio click" } }
+      ],
+      "default": "off",
+      "effect": {
+        "zh": "可选 Web Audio 12ms 极短咔哒音（默认关闭，呼应 WinUI 音量控制 beep 先例）。零外部音频文件，由 OscillatorNode 实时合成。",
+        "en": "Optional 12ms Web Audio short click tone (off by default, echoing WinUI's volume beep precedent). Zero external audio files — synthesized live via OscillatorNode."
+      }
+    }
+  ],
+  "browserSupport": {
+    "note": {
+      "zh": "navigator.vibrate 非 Baseline（Android Chrome/Firefox 支持，iOS Safari 与多数桌面浏览器不支持或静默忽略），且必须由用户手势满足 sticky user activation 后方可调用。视觉脉冲与原生 range 全浏览器可用。",
+      "en": "navigator.vibrate is not Baseline (supported on Android Chrome/Firefox; unsupported or no-op on iOS Safari and most desktop browsers) and requires sticky user activation. The visual pulse and native range work in all browsers."
+    }
+  },
+  "fallback": {
+    "zh": "严格执行三级降级链：① 支持硬件振动且非减动效时调用 navigator.vibrate(vibrateMs)；② 不支持振动时由 80ms 拇指视觉脉冲 + 刻度高亮承接；③ prefers-reduced-motion: reduce 下停用振动与缩放脉冲，仅保留静态高对比刻度落点与清晰读数。",
+    "en": "Follows a strict three-tier fallback chain: (1) navigator.vibrate(vibrateMs) when supported and motion is allowed; (2) 80ms visual thumb pulse + tick highlight when vibration is unavailable; (3) under prefers-reduced-motion: reduce, both vibration and scale pulse stop, leaving a high-contrast static detent and readout."
+  },
+  "scenarios": {
+    "use": [
+      { "zh": "移动端离散档位调节（音量、震动强度、滤镜档位、播放倍速）", "en": "Mobile discrete step controls (volume, intensity, filter levels, playback speed)" },
+      { "zh": "需要明确「卡进刻度」机械手感的自定义工具面板与音频推子", "en": "Creative tool panels and audio faders that benefit from crisp mechanical detent feedback" }
+    ],
+    "avoid": [
+      { "zh": "高密度连续取值（如 0–1000 无步进），过密触发会导致振动马达连成一片嗡鸣", "en": "Fine continuous ranges (e.g. 0-1000) where rapid crossings blur hardware vibrations into a buzz" },
+      { "zh": "在页面加载或非用户交互回调里调用 navigator.vibrate（违反 sticky user activation）", "en": "Calling navigator.vibrate on load or outside user gestures (blocked by sticky user activation)" }
+    ]
+  },
+  "a11y": {
+    "zh": "基于原生 <input type=\"range\"> 完整支持 APG Slider 键位（←/↓ 减一档、→/↑ 加一档、Home/End 跳端点、PageUp/PageDown 跨步），键盘切档同样触发视觉脉冲与 aria-valuetext 播报（如“第 5 档，共 10 档”）；独立 :focus-visible 焦点环；外层命中区 ≥24px（WCAG 2.5.8 工程建议）；prefers-reduced-motion 统一收敛振动与动画。",
+    "en": "Built on native <input type=\"range\"> with full APG Slider keys (Left/Down -1, Right/Up +1, Home/End extremes, PageUp/PageDown jump); keyboard stepping also triggers visual feedback and aria-valuetext (e.g. 'Step 5 of 10'); independent :focus-visible ring; >=24px hit target (WCAG 2.5.8 engineering guidance); prefers-reduced-motion silences both vibration and scale pulse."
+  },
+  "sources": [
+    "https://developer.mozilla.org/en-US/docs/Web/API/Navigator/vibrate",
+    "https://learn.microsoft.com/en-us/windows/apps/design/controls/slider",
+    "https://www.w3.org/WAI/ARIA/apg/patterns/slider/"
+  ],
+  "promptTemplate": {
+    "goal": {
+      "zh": "复刻一个触觉样脉冲与咔哒滑杆：离散刻度吸附，每次跨档触发三级降级链（vibrate 5ms → 80ms 1.08× 视觉脉冲 + 可选 12ms 短音 → 减动效静态高亮）。",
+      "en": "Replicate a haptic-click discrete slider: crossing each detent fires a three-tier feedback chain (5ms vibrate -> 80ms 1.08x visual pulse + optional 12ms click -> static highlight under reduced motion)."
+    },
+    "scene": {
+      "zh": "浅色卡片中央是一条 10 档离散滑杆，轨道下方排列等距刻度点，上方显示当前档位与硬件振动、视觉脉冲、减动效三枚状态徽章。拖动拇指跨档时，支持设备触发 5ms 短振，同时拇指执行 80ms 的 1→1.08→1 脉冲并点亮对应刻度；开启短音伴随 12ms 咔哒声。方向键切档同步更新 aria-valuetext。",
+      "en": "Centered on a light card sits a 10-step discrete slider with evenly spaced tick marks below the track and a step readout plus three status badges (vibrate, visual pulse, reduced motion) above. Dragging across detents fires a 5ms hardware vibration where supported, an 80ms 1->1.08->1 thumb pulse, and a tick highlight; enabling click adds a 12ms synthesized beep. Arrow keys update aria-valuetext."
+    },
+    "visualChecks": [
+      "每次跨越离散档位时拇指触发一次 80ms 脉冲（1→1.08→1）且轨道下方对应刻度高亮 / Each detent crossing triggers an 80ms thumb pulse (1->1.08->1) and highlights the tick below the track",
+      "舞台明确展示三枚状态徽章（硬件振动、视觉脉冲、减动效状态） / Stage clearly displays three status badges (vibrate support, visual pulse, reduced motion)",
+      "键盘聚焦时呈现独立 :focus-visible 焦点环，轨道命中区高度 ≥24px / Keyboard focus renders an independent :focus-visible ring with a >=24px hit area"
+    ],
+    "interface": {
+      "zh": "技术栈：纯 React + 原生 <input type=\"range\"> + navigator.vibrate + Web Audio API，零第三方库。无障碍与减动效：支持 APG Slider 键位与 aria-valuetext；在 prefers-reduced-motion: reduce 下禁止振动与缩放脉冲，仅保留静态高对比落点。Done when：跨档脉冲、三枚降级状态徽章、可选 12ms 咔哒音、键盘操作与 reduced-motion 降级均正常。",
+      "en": "Stack: plain React + native <input type=\"range\"> + navigator.vibrate + Web Audio API, zero third-party libraries. A11y & reduced motion: APG Slider keys and aria-valuetext; under prefers-reduced-motion: reduce, suppress vibration and scale pulse while keeping a high-contrast static detent. Done when: detent pulse, three fallback badges, optional 12ms click sound, keyboard stepping, and reduced-motion fallback all work."
+    },
+    "acceptance": [
+      { "zh": "仅在档位真正变化时触发一次反馈，避免同档位 pointermove 重复振动", "en": "Fires feedback only when the discrete step actually changes, avoiding repeated triggers on the same step" },
+      { "zh": "对 navigator.vibrate 做能力探测与异常兜底，在 iOS Safari / 桌面端无报错并自动落到视觉脉冲", "en": "Feature-detects navigator.vibrate safely so iOS Safari and desktop browsers fall back to visual pulse without errors" },
+      { "zh": "支持 APG Slider 键位、aria-valuetext 与独立 :focus-visible 焦点环", "en": "Supports APG Slider keys, aria-valuetext, and an independent :focus-visible ring" },
+      { "zh": "prefers-reduced-motion: reduce 下停用振动与缩放脉冲，保留静态选中态", "en": "Disables vibration and scale pulse under prefers-reduced-motion: reduce while keeping the static active state" }
+    ]
+  }
+}

@@ -1,0 +1,106 @@
+## 结构与 DOM
+
+数值气泡不是独立弹窗，而是直接绑定在原生 `<input type="range">` 上方的瞬态读数 `<output>`。它与滑杆共享同一个外层相对定位容器和归一化变量 `--val`：
+
+```html
+<div class="tvb-track-wrap" style="--val: 0.5">
+  <output class="tvb-bubble" for="tvb-scrub" aria-hidden="true">1:30</output>
+  <input
+    id="tvb-scrub"
+    type="range"
+    min="0"
+    max="180"
+    step="1"
+    value="90"
+    aria-valuetext="1分30秒（共 3分00秒）"
+  />
+</div>
+```
+
+关键点：
+
+- `<input type="range">` 是唯一可聚焦元素，承载全部键位与读屏语义；
+- 气泡 `<output>` 设 `pointer-events: none` 与 `aria-hidden="true"`，既不拦截指针，也不与 `<input>` 的 `aria-valuetext` 产生双重播报；
+- 为什么一定要做半拇指补偿？原生 range 的拇指中心不是从 `0%` 滑到 `100%`，而是从 `thumb/2` 滑到 `100% - thumb/2`——若直接写 `left: calc(var(--val) * 100%)`，两端会出现半个拇指（`10px`）的错位。
+
+## 样式与参数
+
+水平跟随与尖角造型全部交给纯 CSS，零 `getBoundingClientRect()` 测量：
+
+```css
+.tvb-track-wrap {
+  position: relative;
+  --tvb-thumb: 20px; /* Material 3 handle-width */
+}
+
+.tvb-bubble {
+  position: absolute;
+  bottom: calc(100% + 4px);
+  /* Ana Tudor 补偿公式: 0% 对齐 thumb/2, 100% 对齐 100% - thumb/2 */
+  left: calc(var(--tvb-thumb) / 2 + (100% - var(--tvb-thumb)) * var(--val, 0.5));
+  translate: -50% 0;
+  height: var(--tvb-bubble-h, 28px); /* Material 3 label-container-height */
+  padding: 0 10px;
+  border-radius: 999px;
+  /* 白字直配 #1677ff 仅 4.10:1(<4.5:1 AA), 压暗 18% 至 #1262d1 达 5.69:1 */
+  background: color-mix(in srgb, var(--tvb-accent, #1677ff) 82%, #000000);
+  color: #ffffff;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+  transition: opacity 0.2s ease, transform 0.2s ease; /* AntD motionDurationMid */
+}
+
+.tvb-bubble::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: calc(100% - 1px);
+  translate: -50% 0;
+  width: 10px;
+  height: 6px;
+  background: inherit;
+  clip-path: polygon(50% 100%, 0 0, 100% 0);
+}
+```
+
+数值出处：
+
+- `bubbleHeight: 28px`：Material 3 官方 token `label-container-height: 28px`（`material-web` v0.192 `_md-comp-slider.scss:66-69`，主色底 + `on-primary` 字色）；
+- 轨道 `4px`、拇指 `20px`：Material 3 `active/inactive-track-height: 4px`、`handle-height/width: 20px`；
+- 显隐过渡 `0.2s` 与默认主色 `#1677ff`：Ant Design v6.7.2 `motionDurationMid: 0.2s` 与 `handleActiveColor: #1677ff`；**对比度注意**：12px 白色文字直配 `#1677ff` 仅 `4.10:1`（未达 WCAG 1.4.3 AA `4.5:1`），演示气泡底压暗 `18%` 至 `#1262d1`（`5.69:1`）以守住 AA 可读性；
+- `visibility`（`drag` / `hover` / `always`）与 `format` 格式化函数：对应 Ant Design `tooltip.open` 与 `tooltip.formatter` 语义；
+- 尖角尺寸 `10×6px` 与 `bottom` 下方变体为演示值（未证实官方规范）。
+
+## 动效与交互
+
+- **APG Slider 键位表与焦点同步**：
+
+| 按键 | 行为 |
+| --- | --- |
+| `ArrowRight` / `ArrowUp` | 递增 1 个 step（时间码 +1 秒 / 百分比 +1% / 温度 +0.5°C） |
+| `ArrowLeft` / `ArrowDown` | 递减 1 个 step（时间码 -1 秒 / 百分比 -1% / 温度 -0.5°C） |
+| `PageUp` / `PageDown` | 大步进（本演示显式绑定 ±15 秒 / ±10% / ±2°C） |
+| `Home` / `End` | 跳至最小值 / 最大值 |
+
+- **键盘聚焦同步显隐**：在生产推荐的 `visibility="drag"` 档下（本演示台默认 `always` 便于首帧直接观察 28px 气泡与高度参数），除鼠标/触屏按压拖拽外，仅键盘聚焦（`:focus-visible`）才会保持气泡展开并亮起独立 `2px` 焦点环；鼠标点击拖拽松手后即刻收起，不因获得 DOM 焦点而卡住常开；
+- **触屏防遮挡与 44px 命中区**：WinUI 文档指出拖动时手指会挡住拇指，将气泡置于上方 `top` 恰好把读数抬出指肚；同时 `<input>` 高度 `44px` 保障触屏命中区（遵循 WCAG 2.5.8 工程建议与 M3 `state-layer-size: 40px` 同向）；
+- **`aria-valuetext` 语义格式化**：当 `format="time"` 时，裸数值 `90` 被格式化为气泡内的 `1:30` 与读屏可读的「1分30秒（共 3分00秒）」，对齐 WAI-ARIA APG Slider 官方示例；
+- **`prefers-reduced-motion: reduce` 降级**：数值气泡属于信息本体，**绝不因减动效而隐藏**；在 `reduce` 下仅取消 `opacity` / `transform` 的 `0.2s` 缩放弹出动画，改为立即显现与消失。
+
+## 真实产品案例
+
+- **Material 3 Slider Value Label（`material-web` v0.192）**：官方 token 文件明确定义 `label-container-height: 28px`，采用主色容器与 `on-primary` 文本浮于 `20px` 拇指正上方，在拖拽/激活态出现。
+- **Ant Design Slider Tooltip（v6.7.2）**：原生内建拇指跟随气泡，通过 `tooltip.open` 显式控制始终显示/按交互显示，通过 `tooltip.formatter` 格式化读数（返回 `null` 即隐藏），沿用 `0.2s` 全局动效时长。
+- **Windows / WinUI Slider**：微软 Fluent/WinUI Slider 设计指南专门阐述了 scrubbing 场景下「手指遮挡拇指」的问题，明确推荐用上方值标签（value tooltip）实时反馈当前值。
+
+## 参数敏感度
+
+| 参数 | 调大会… | 调小会… |
+| --- | --- | --- |
+| `bubbleHeight` | 34–36px 可配更大字号提升远距/触屏读数舒适度，但需给滑杆上方留出更多垂直安全边距 | 22–24px 更紧凑，但带冒号/单位的字符串（如 `2:15`、`24.5°C`）上下内边距吃紧 |
+| `visibility` | `always` 一眼可见当前值，适合单滑杆主控区；但多条滑杆纵向紧排时会互相挡住上方标签 | `drag` 默认克制清爽，依赖拖拽/聚焦即时唤出，零视觉噪声 |
+| `placement` | `top` 避开手指与鼠标指针遮挡，是触屏首选 | `bottom` 适合滑杆贴近弹窗顶边时避免溢出裁切，但触屏手掌易挡住下方气泡 |
+| `format` | 语义化格式（如 `1:30`、`22.5°C`）大幅降低认知换算，必须同步写进 `aria-valuetext` | 裸百分比紧凑，但失去业务量纲上下文 |
+| `fillColor` | 高饱和主色配白字对比强烈；若换浅色（如亮黄/淡蓝）需同步切深色字保障 WCAG 1.4.3 ≥4.5:1 | 柔和色在浅底上降低压迫感，但需复核白字可读性 |
+
+经验区间：绝大多数滑杆采用 `visibility: "drag"` + `bubbleHeight: 28px`（M3 官方值）+ `placement: "top"`；媒体播放条和温控器务必启用 `formatter` 并同步 `aria-valuetext` 与 `tabular-nums`。

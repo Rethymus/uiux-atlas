@@ -1,0 +1,93 @@
+## Structure & DOM
+
+Scrub Zoom combines a live preview area, a tabular-nums `<output>` readout, and a native `<input type="range">` so built-in keyboard and assistive semantics remain intact:
+
+```html
+<div class="sz-stage">
+  <div class="sz-preview" aria-hidden="true">
+    <div class="sz-tile" style="transform: scale(0.583)">56</div>
+  </div>
+  <output class="sz-readout" for="sz-range">56 px</output>
+  <div class="sz-track-hit">
+    <input
+      id="sz-range"
+      type="range"
+      min="24"
+      max="96"
+      step="1"
+      value="56"
+      aria-label="Icon size"
+      aria-valuetext="Icon size 56 px, 44%"
+    />
+  </div>
+</div>
+```
+
+Key points:
+
+- The preview tile keeps a fixed `96x96px` layout box and scales via `transform: scale(value / 96)` with `aria-hidden="true"`, avoiding layout reflow;
+- Placing `<output>` above the track keeps the value clear of a finger covering the thumb during touch scrubbing (WinUI guidance);
+- `.sz-track-hit` ensures a ≥24px vertical hit target (WCAG 2.5.8 engineering guidance) while the visual track stays 4px tall.
+
+## Styling & Parameters
+
+Lock the readout to `font-variant-numeric: tabular-nums` so digit changes never shift horizontal width, and animate only `transform: scale()` instead of `font-size`:
+
+```css
+.sz-readout {
+  font-variant-numeric: tabular-nums;
+  transform: scale(var(--sz-scale, 1));
+  transform-origin: center bottom;
+  transition: transform var(--sz-settle, 150ms) cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.sz-stage[data-dragging="true"] .sz-readout {
+  transition: transform 60ms linear;
+}
+
+.sz-range:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sz-readout {
+    transform: none;
+    transition: none;
+  }
+  .sz-stage[data-dragging="true"] .sz-readout,
+  .sz-stage[data-focused="true"] .sz-readout {
+    outline: 2px solid #2563eb;
+    outline-offset: 2px;
+  }
+}
+```
+
+Where the numbers come from:
+
+- **Interaction rationale**: Apple HIG *Sliders* live feedback (Dock icons resizing live as you drag the Size slider) and WinUI *Slider* scrubbing occlusion guidance;
+- **Velocity zoom parameters**: `v = |Δval| / (Δt / 50ms)`, `gain = 0.25`, `maxScale = 1.6` (`1 + 0.6`), and `settleMs = 150ms` are **community demo baselines with no official constant** (design study 23a §3 candidate 10);
+- **Hit target**: ≥24×24 CSS px follows WCAG 2.5.8 engineering guidance (Understanding Note 1 treats a slider as one spatial target rather than a hard SC failure).
+
+## Motion & Interaction
+
+- **Velocity mapping & pause settle**: on each `input` event, compute `dt = max(now - lastTime, 16)` and `dv = |val - lastVal|`, then map `v = dv / (dt / 50)` to `scale = 1 + min(v * gain, maxScale - 1)`. In `velocity` mode, pausing movement for 140ms settles `scale` back to `1x` even while the pointer stays down;
+- **Constant mode**: setting `mode = constant` holds `maxScale` throughout the drag and settles back to `1x` over `settleMs` on release (with a window-level `pointerup` fallback);
+- **Keyboard & APG keys**: native range handles `Left/Down` (-1), `Right/Up` (+1), and `Home/End` (min/max); the demo adds `PageUp/PageDown` (±10) and updates `aria-valuetext` on every change;
+- **Reduced-motion fallback**: under `prefers-reduced-motion: reduce`, both JS and CSS lock `scale` to `1x` and switch to a high-contrast border highlight during scrubbing or keyboard focus.
+
+## Real-world examples
+
+- **macOS System Settings · Desktop & Dock (Size slider)**: cited directly in Apple HIG *Sliders* — dragging the Size slider resizes Dock icons live for immediate visual feedback;
+- **Windows / WinUI Slider guidance**: Microsoft's WinUI *Slider* documentation highlights finger occlusion during touch scrubbing and recommends surfacing the current value outside the thumb.
+
+## Parameter Sensitivity
+
+| Parameter | Turning it up… | Turning it down… |
+| --- | --- | --- |
+| `gain` | Hits peak zoom on light drags, making slow fine-tuning feel twitchy | Requires very fast scrubs to zoom, feeling close to a static slider |
+| `maxScale` | Improves distant legibility, but >1.8x risks crowding the preview above | Keeps expansion restrained; steadier on desktop, less helpful on touch |
+| `settleMs` | Softens the release settle, but feels sluggish during rapid re-drags | Snaps back immediately; below 80ms can look abrupt |
+| `mode` | `constant` holds steady legibility on touch; `velocity` settles on pause | Pair either mode with `tabular-nums` to prevent width jitter |
+
+Working ranges: `gain` around `0.2–0.35`, `maxScale` around `1.4–1.6`, and `settleMs` around `120–180ms`; prefer `velocity` on desktop and `constant` on touch.

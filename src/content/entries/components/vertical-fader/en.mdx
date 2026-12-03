@@ -1,0 +1,114 @@
+## Structure & DOM
+
+A vertical fader uses a native `<input type="range">` as its sole interactive and accessible control, declaring `aria-orientation="vertical"` and rotating its axis with standard CSS writing modes. To eliminate cross-engine pseudo-track quirks, the visual rail, level meter, and sculpted fader cap follow the input as `aria-hidden="true"` presentation layers, with `:focus-visible ~` driving an independent focus ring:
+
+```html
+<div class="vf-channel">
+  <label class="vf-label" for="vf-vocal">Vocal</label>
+  <div class="vf-slot" data-polarity="top-max">
+    <input
+      id="vf-vocal"
+      type="range"
+      class="vf-input"
+      min="-48"
+      max="6"
+      step="1"
+      value="-6"
+      aria-orientation="vertical"
+      aria-valuetext="−6 dB · Nominal"
+    />
+    <div class="vf-rail" aria-hidden="true">
+      <div class="vf-fill" style="height: 77.8%"></div>
+    </div>
+    <div class="vf-cap" style="bottom: 77.8%" aria-hidden="true"></div>
+  </div>
+  <output class="vf-db" for="vf-vocal">-6 dB</output>
+</div>
+```
+
+Key points:
+
+- **Drop deprecated non-standard hacks**: avoid `-webkit-appearance: slider-vertical` and Firefox's `orient="vertical"`; use standard CSS `writing-mode: vertical-lr` per current MDN `<input type="range">` docs (research 23a §2.6).
+- **Do not omit `direction: rtl`**: under `writing-mode: vertical-lr`, `inline-start` defaults to the top — leaving minimum on top and maximum at the bottom. Pairing `direction: rtl` anchors min at the bottom and max at the top, matching both Apple HIG and WinUI.
+- **44px touch column + `touch-action: none`**: the input spans a full 44px width (aligning with WCAG 2.2 SC 2.5.8 engineering guidance and 2.5.5 AAA touch sizing) and sets `touch-action: none` to prevent vertical scroll hijacking (WinUI caution).
+
+## Styling & Parameters
+
+```css
+.vf-slot {
+  position: relative;
+  width: 44px;                                     /* 44px touch hit column */
+  height: var(--vf-length, 180px);                 /* fader travel (120–240px demo baseline) */
+}
+.vf-input {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -14px;                                        /* extends half the 28px hit thumb to align [0, L] */
+  width: 100%;
+  height: calc(100% + 28px);
+  margin: 0;
+  writing-mode: var(--vf-writing-mode, vertical-lr); /* current MDN vertical standard */
+  direction: rtl;                                    /* max at top: HIG / WinUI consensus */
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+  touch-action: none;
+  cursor: ns-resize;
+}
+.vf-slot[data-polarity="bottom-max"] .vf-input {
+  direction: ltr;                                    /* control group: bare vertical-lr pitfall */
+}
+.vf-rail {
+  width: var(--vf-track-w, 4px);                     /* M3 v0.192 & antd v6.7.2 both 4px */
+  height: 100%;
+  border-radius: 999px;
+}
+.vf-input:focus {
+  outline: none;
+}
+.vf-input:focus-visible ~ .vf-cap {
+  outline: 2px solid #0958d9;
+  outline-offset: 3px;
+}
+```
+
+Where the numbers come from (and what is demo-derived):
+
+- **`writing-mode: vertical-lr`**: the current standard vertical-range recipe documented by MDN (research 23a §2.6).
+- **Top-max polarity (`direction: rtl`)**: unanimous across Apple HIG Sliders ("minimum at the bottom, maximum at the top") and WinUI Slider ("maximum always at the top"), research 23a §2.3/§2.4.
+- **Default `4px` track width**: identical across Material 3 v0.192 (`active/inactive-track-height`) and Ant Design v6.7.2 (`railSize`), research 23a §2.1/§2.2.
+- **Length `120–240px` (default `180px`), `−48` to `+6 dB` range, and `28×16px` cap**: demo baselines (common audio-console proportions; no platform spec fixes pixel fader height or dB bounds).
+
+## Motion & Interaction
+
+- **Headroom level zones**: pushing past `0 dB` shifts the level fill to amber (`#f59e0b`) and at `+4 dB` and above to red (`#ef4444`), paired with `tabular-nums` dB readouts and semantic `aria-valuetext` (mute / nominal / headroom warning / clip risk) so status never relies on color alone.
+- **Bare `vertical-lr` pitfall comparison**: switching `direction="bottom-max"` sets `direction: ltr` and flips both ticks and fill top-down, illustrating why forgetting `direction: rtl` breaks user expectations.
+- **APG Slider vertical keyboard map**:
+
+| Key | Behavior |
+| --- | --- |
+| `ArrowUp` / `ArrowRight` | `+1 dB` (always toward max) |
+| `ArrowDown` / `ArrowLeft` | `−1 dB` (always toward min) |
+| `PageUp` / `PageDown` | `±6 dB` coarse step |
+| `Home` / `End` | Jump to `−48 dB` (min) / `+6 dB` (max) |
+
+- **`prefers-reduced-motion: reduce`**: removes cap press scaling and level color transitions while updating fader position and dB values instantaneously.
+
+## Real-world examples
+
+- **MDN `<input type="range">` vertical standard**: MDN officially recommends CSS `writing-mode: vertical-lr` in place of deprecated `appearance: slider-vertical` and `orient="vertical"` (research 23a §2.6).
+- **Apple HIG Sliders & WinUI Slider polarity consensus**: both platform guides mandate max-at-top vertical orientation, and WinUI explicitly warns that vertical sliders inside vertically scrolling surfaces invite scroll conflicts (research 23a §2.3/§2.4).
+- **Ant Design v6.7.2 Slider `vertical` mode**: exposes `vertical` and `reverse` props alongside the 4px rail token and keyboard support for ready-made vertical faders (research 23a §2.2).
+
+## Parameter Sensitivity
+
+| Parameter | Turning it up… | Turning it down… |
+| --- | --- | --- |
+| `faderLength` | 240px gives ~4.4px per dB for effortless fine trims near `0 dB`, at higher vertical footprint | 120px fits compact toolbars, though a tiny thumb nudge jumps 2–3 dB |
+| `trackWidth` | 8–10px adds hardware-slot presence and bold meter visibility | 4px aligns with M3/antd proportions, relying on the 44px hit column for touch comfort |
+| `writingMode` | `vertical-rl` renders vertically too, differing mainly in block-flow alignment conventions | `vertical-lr` matches MDN's documented standard directly with the broadest test coverage |
+| `direction` | `top-max` (`rtl`) matches the HIG/WinUI mental model where dragging up raises level | `bottom-max` (`ltr`) inverts drag direction — useful only for pitfall demos or top-down progress axes |
+| `showScale` | `left` mirrors cleanly for RTL layouts; `right` suits standard LTR consoles | `off` cleans visual density but removes the `0 dB` anchor unless paired with a numeric readout |
+
+Working range: audio and threshold consoles settle cleanly around `faderLength: 160–200px`, `trackWidth: 4–6px`, and `writingMode: vertical-lr` + `direction: rtl` (max at top); avoid vertical faders inside long vertically scrolling mobile pages.

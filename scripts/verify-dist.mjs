@@ -49,7 +49,10 @@ const EXPECTED = {
   // stepper / timeline / upload-states)+ 命令面板条目(command-palette,站点全站
   // Ctrl+K 的组件本体)+ AI 界面子分组 6 条(ai-streaming-response / ai-generative-ui /
   // ai-thinking-indicator / ai-suggestion-chips / ai-streaming-table / ai-answer-states)
-  // 共 37 个(与 scripts/verify-entries.mjs 的 COMPONENT_SLUGS 同一清单,
+  // + 滑杆与拖拽控件族 11 条(slider-fill / thumb-value-bubble / jelly-thumb /
+  // tick-snap-slider / wheel-picker / multi-thumb-range / vertical-fader / arc-dial /
+  // scrub-zoom / haptic-click-slider / m3-slider-spec)
+  // 共 48 个(与 scripts/verify-entries.mjs 的 COMPONENT_SLUGS 同一清单,
   // 子分组序 basic/form/feedback/data/navigation/other/ai)——
   // 缺失检查并入常规逐条全检。
   components: [
@@ -63,6 +66,9 @@ const EXPECTED = {
     "command-palette",
     "ai-streaming-response", "ai-generative-ui", "ai-thinking-indicator",
     "ai-suggestion-chips", "ai-streaming-table", "ai-answer-states",
+    "slider-fill", "thumb-value-bubble", "jelly-thumb", "tick-snap-slider",
+    "wheel-picker", "multi-thumb-range", "vertical-fader", "arc-dial",
+    "scrub-zoom", "haptic-click-slider", "m3-slider-spec",
   ],
   // 第八/第九分类 icons(图标体系,8+4=12 slug)与 dataviz(数据可视化,8+3+1=12 slug)——
   // icons 二批 b22(icon-font-vs-svg / icon-button / favicon-stack / icon-system-design)

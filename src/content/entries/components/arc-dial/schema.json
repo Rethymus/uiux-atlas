@@ -1,0 +1,153 @@
+{
+  "name": "Arc Dial",
+  "nameZh": "环形/弧形拨盘",
+  "aliases": ["环形滑杆", "旋钮", "Circular Slider", "Rotary Knob", "Radial Dial"],
+  "category": "components",
+  "subgroup": "form",
+  "techniques": [
+    "aria-apg-patterns",
+    "keyboard-navigation",
+    "fitts-law",
+    "tabular-numbers",
+    "reduced-motion-fallback"
+  ],
+  "system": "apple",
+  "star": 3,
+  "tagline": {
+    "zh": "极坐标角度映射的 SVG 弧形拨盘:用 stroke-dasharray 画开口 270° 或整圆 360° 进度弧,atan2(dy,dx) 承接绕心拖拽并防死区跳变,同时支持无限循环与 APG Slider 键盘步进。",
+    "en": "A polar-mapped SVG arc dial: renders a 270° open arc or 360° full ring via stroke-dasharray, maps pointer drags with atan2(dy,dx) while guarding against dead-zone jumps, and supports infinite wrapping plus APG Slider keys."
+  },
+  "origin": {
+    "zh": "平台语义取自 Apple HIG Sliders 原文:macOS 支持圆形滑杆(circular sliders),专用于「循环或无限的值,如 0–360° 旋转」。消费级交互先例为 Nest Learning Thermostat(Wikipedia 实查:2011-10-25 发布,标志性操作为 rotating ring / spinning of its control wheel)。环上刻度点尺寸沿用 Material 3 v0.192(_md-comp-slider.scss:with-tick-marks-container-size 2px,不透明度 0.38),键盘与 ARIA 遵循 W3C APG Slider。270° 开口角、84px 半径、10px 线宽与 15° 步进均为演示基准(社区常见仪表比例,官方未公布固定像素值)。",
+    "en": "Platform semantics come from Apple HIG Sliders, which defines macOS circular sliders for cyclic or unbounded values such as 0–360° rotation. The landmark consumer precedent is the Nest Learning Thermostat (Wikipedia verified: released 2011-10-25, featuring a 'rotating ring / spinning of its control wheel'). Ring tick marks reuse Material 3 v0.192 (_md-comp-slider.scss: 2px diameter at 0.38 opacity), while keyboard and ARIA follow W3C APG Slider. The 270° sweep, 84px radius, 10px stroke, and 15° step are demo baselines (common dial proportions, not published platform constants)."
+  },
+  "params": [
+    {
+      "type": "enum",
+      "name": "sweepAngle",
+      "options": [
+        { "value": "270", "label": { "zh": "270° 开口弧(恒温/仪表)", "en": "270° open arc (thermostat)" } },
+        { "value": "360", "label": { "zh": "360° 全圆(色相/旋转)", "en": "360° full ring (hue/rotation)" } }
+      ],
+      "default": "270",
+      "effect": {
+        "zh": "拨盘总扫掠角度(JS 型参数)。270° 在底部留 90° 开口(演示基准,适合有界温控与音频旋钮,进入死区不跳变);360° 呼应 Apple HIG「0–360° 循环旋转」,从 12 点钟方向顺时针环绕整圈。",
+        "en": "Total angular sweep of the dial (JS param). 270° leaves a 90° bottom opening (demo baseline for bounded thermostats/knobs with dead-zone jump guards); 360° matches Apple HIG's 0–360° circular rotation starting clockwise from 12 o'clock."
+      }
+    },
+    {
+      "type": "dimension",
+      "name": "radius",
+      "unit": "px",
+      "min": 64,
+      "max": 104,
+      "step": 8,
+      "default": 84,
+      "cssVar": "--ad-radius",
+      "effect": {
+        "zh": "拨盘弧轨半径(CSS/JS 双通道 --ad-radius,默认 84px 为演示基准)。更大半径拉长弧周长、提高手指绕圈拖拽的角度精度,并保证整环与 44px 手柄热区远大于 WCAG 2.5.8 24px 工程建议。",
+        "en": "Track radius of the arc dial (CSS/JS --ad-radius; default 84px is a demo baseline). Larger radii lengthen arc circumference for finer angular drag precision and keep both the ring and 44px handle target well above WCAG 2.5.8's 24px guidance."
+      }
+    },
+    {
+      "type": "enum",
+      "name": "stepDeg",
+      "options": [
+        { "value": "15", "label": { "zh": "15° 档位(刻度吸附)", "en": "15° detents" } },
+        { "value": "5", "label": { "zh": "5° 精细步进", "en": "5° fine steps" } },
+        { "value": "1", "label": { "zh": "1° 连续无级", "en": "1° continuous" } }
+      ],
+      "default": "15",
+      "effect": {
+        "zh": "角度步进粒度(JS 型参数,默认 15° 为调研 23a §3 候选 8 演示基准:270° 对应 18 档、360° 对应 24 档)。调到 1° 可体验连续顺滑角度映射,15° 档配合环上 M3 2px 刻度点提供清晰定位锚。",
+        "en": "Angular snap increment (JS param; default 15° is the research 23a §3 candidate-8 demo baseline: 18 stops over 270° or 24 over 360°). Lower to 1° for continuous adjustment; 15° aligns crisply with the M3 2px ring ticks."
+      }
+    },
+    {
+      "type": "enum",
+      "name": "wrapMode",
+      "options": [
+        { "value": "clamp", "label": { "zh": "限位 Clamp(防过零跳变)", "en": "Clamp (anti-jump ends)" } },
+        { "value": "loop", "label": { "zh": "循环 Loop(角度取模)", "en": "Loop (modulo wrap)" } }
+      ],
+      "default": "clamp",
+      "effect": {
+        "zh": "越界处理模式(JS 型参数)。clamp 在起止端硬限位并屏蔽底部死区跨零突变;loop 按总扫掠角取模回绕,搭配 360° 整圆即 Apple HIG 所述的循环角度旋钮。",
+        "en": "Boundary handling (JS param). Clamp locks both ends and prevents sudden zero-crossing jumps across the bottom gap; loop wraps modulo the sweep, realizing Apple HIG's cyclic circular slider when paired with 360°."
+      }
+    },
+    {
+      "type": "dimension",
+      "name": "strokeWidth",
+      "unit": "px",
+      "min": 6,
+      "max": 16,
+      "step": 2,
+      "default": 10,
+      "cssVar": "--ad-stroke-w",
+      "effect": {
+        "zh": "SVG 弧形轨道线宽(CSS 变量 --ad-stroke-w,默认 10px 为演示基准)。调粗更像实体恒温器外环、视觉存在感更强;调细至 6px 则偏精密音频插件旋钮风格。",
+        "en": "SVG arc track stroke width (CSS var --ad-stroke-w; default 10px is a demo baseline). Thicker strokes read like a physical thermostat ring; thinner 6px strokes evoke precision audio plugin dials."
+      }
+    }
+  ],
+  "browserSupport": {
+    "note": {
+      "zh": "内联 SVG stroke-dasharray / stroke-linecap、Pointer Events(setPointerCapture)与 Math.atan2 在全部现代浏览器全面 Baseline。需注意 Web 指针无法复刻实体转环(如 Nest)的机械阻尼与无限惯性扭矩,触控屏绕小圆拖动易被指尖遮挡(中心实时大号数字读数与外扩拖拽半径可部分缓解)。",
+      "en": "Inline SVG stroke-dasharray / stroke-linecap, Pointer Events (setPointerCapture), and Math.atan2 are Baseline across all modern browsers. Note that web pointers cannot reproduce physical detent resistance (like Nest's metal ring), and single-finger circular dragging on small radii suffers finger occlusion (mitigated by large centered numeric readouts and pulling outward while captured)."
+    }
+  },
+  "fallback": {
+    "zh": "无 JS 时退化为原生 <input type=\"range\" min=\"0\" max=\"270\" step=\"15\"> 或 <input type=\"number\"> 角度输入,保证表单与无障碍不中断;prefers-reduced-motion: reduce 关闭描边色过渡、跨步刻度半径脉冲(1→2px)与手柄光晕缩放过渡,拖拽与按键均即时重绘并保留全部刻度与数字读数。",
+    "en": "Without JS degrade to a native <input type=\"range\" min=\"0\" max=\"270\" step=\"15\"> or <input type=\"number\"> angle field so forms and assistive tech stay intact. Under prefers-reduced-motion: reduce, disable stroke-color transitions, tick-radius pulses (1→2px), and handle-halo scaling transitions while redrawing geometry and readouts immediately."
+  },
+  "scenarios": {
+    "use": [
+      { "zh": "循环或周期角度值:色相环(0–360°)、图像旋转角度、指南针方位角(Apple HIG 点名场景)", "en": "Cyclic or periodic angles: hue wheels (0–360°), image rotation, compass headings (explicit Apple HIG use cases)" },
+      { "zh": "消费级硬件映射控件:智能恒温器(Nest 先例)、音量/声像旋钮、定时器仪表盘", "en": "Hardware-inspired controls: smart thermostats (Nest precedent), gain/pan knobs, radial timers" },
+      { "zh": "桌面紧凑面板高密度排布多个单参旋钮(如合成器滤波截止频率与共鸣度)", "en": "Dense desktop control racks packing many single-parameter knobs (e.g. synth filter cutoff and resonance)" }
+    ],
+    "avoid": [
+      { "zh": "移动端窄屏或单手拇指主任务——绕圆划动比直线滑动精度低、易遮挡中心值,优先改用线性滑杆", "en": "Primary narrow-mobile one-handed tasks — circular tracing is less precise and more finger-occluded than linear sliders" },
+      { "zh": "多区间范围或高跨度精确数值(如 1–10000 元)——用双柄滑杆或数字输入框替代", "en": "Multi-bound ranges or wide-span exact numbers (e.g. ¥1–¥10,000) — use a range slider or numeric field instead" },
+      { "zh": "忽略底部开口死区防跳变——未做死区保护时,指针稍偏过底部即从最大值瞬间弹回最小值", "en": "Skipping bottom dead-zone jump protection — without it, dragging slightly past max snaps straight to min" }
+    ]
+  },
+  "a11y": {
+    "zh": "拨盘主体承载 role=\"slider\"、tabindex=\"0\"、aria-valuemin/max/now 与可读 aria-valuetext(270° 模式下播报「23.0°C · 135° · 50%」,360° 模式下播报「135° 旋转角」);严格挂接 W3C APG Slider 键位(←/↓ 减 1 步、→/↑ 加 1 步、PageUp/PageDown ±3 步、Home/End 跳端点);:focus-visible 渲染独立 3px 实线外环;圆弧手柄配 44px 不可见触控捕获圆且整环半径 64–104px,远超 WCAG 2.2 SC 2.5.8 24×24px 工程建议;中心读数采用 tabular-nums 防宽跳动;prefers-reduced-motion: reduce 关闭过渡与脉冲。",
+    "en": "The dial carries role=\"slider\", tabindex=\"0\", aria-valuemin/max/now, and semantic aria-valuetext ('23.0°C · 135° · 50%' in 270° mode; '135° rotation' in 360° mode). It implements W3C APG Slider keys (Left/Down −1 step, Right/Up +1 step, PageUp/PageDown ±3 steps, Home/End endpoints) with an independent 3px solid :focus-visible ring. A 44px invisible handle capture circle on a 64–104px ring comfortably exceeds WCAG 2.2 SC 2.5.8's 24×24px guidance; centered readouts use tabular-nums to prevent jitter, and prefers-reduced-motion: reduce disables transitions and pulses."
+  },
+  "sources": [
+    "https://developer.apple.com/design/human-interface-guidelines/sliders",
+    "https://en.wikipedia.org/wiki/Nest_Learning_Thermostat",
+    "https://www.w3.org/WAI/ARIA/apg/patterns/slider/",
+    "https://raw.githubusercontent.com/material-components/material-web/main/tokens/versions/v0_192/_md-comp-slider.scss",
+    "https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html"
+  ],
+  "promptTemplate": {
+    "goal": {
+      "zh": "复刻一个零依赖 SVG 环形/弧形拨盘(Arc Dial):默认 270° 开口弧、半径 84px、线宽 10px 与 15° 步进,环上布排 M3 2px 刻度点,通过 setPointerCapture + atan2(dy,dx) 承接绕心拖拽并防死区跳变,支持 360° 循环模式与完整 APG Slider 键位。",
+      "en": "Replicate a zero-dependency SVG Arc Dial: 270° open arc, 84px radius, 10px stroke, 15° detents, M3 2px ring ticks, setPointerCapture + atan2(dy,dx) polar dragging with dead-zone jump guards, 360° loop mode, and full APG Slider keys."
+    },
+    "scene": {
+      "zh": "舞台中央立起半径 84px、线宽 10px 的 270° 弧形拨盘,环周排布 2px 刻度点,手柄停在 135° 并以等宽数字报出 23.0°C。顺时针拖向 270° 末端,进度弧展开且跨过底部死区仍锁住 270° 不反跳 0°;切 360° 与 loop 无缝绕圈;Tab 亮起 3px 环,方向键 15°、PgUp/Dn 45°、Home/End 跳端点。",
+      "en": "An 84px-radius, 10px-stroke 270° arc dial sits center stage lined with 2px ticks, its handle resting at 135° while tabular numerals read 23.0°C. Drag the handle clockwise toward 270°: the active stroke-dasharray arc extends smoothly and stays locked at 270° across the bottom 90° dead zone instead of snapping back to 0°; switch sweepAngle to 360 and wrapMode to loop to spin seamlessly past 360°; press Tab for a 3px focus ring and step 15° with arrows, 45° with PageUp/PageDown, or jump via Home/End."
+    },
+    "visualChecks": [
+      "270° 模式下底部保留对称 90° 开口,指针划入死区不会发生 270°↔0° 瞬间跳变 / In 270° mode a symmetric 90° bottom gap stays open and dragging into the dead zone never flips 270° ↔ 0°",
+      "环上等距排布 M3 规格 2px@0.38 刻度点,中心等宽数字(tabular-nums)在拖拽时不发生水平抖动 / M3-spec 2px@0.38 ticks space evenly around the arc while centered tabular numerals stay rock-steady during drag",
+      "切换 360° + loop 模式后进度弧自 12 点钟起顺时针无缝回绕,独立 3px :focus-visible 外环清晰可见 / In 360° + loop mode the arc wraps seamlessly from 12 o'clock with a crisp independent 3px :focus-visible ring"
+    ],
+    "acceptance": [
+      { "zh": "SVG 进度弧由 stroke-dasharray 精确按周长 C=2πr 换算,半径(--ad-radius 默认 84px)与线宽(--ad-stroke-w 默认 10px)实时联动重绘", "en": "SVG progress arc maps exactly via stroke-dasharray against C=2πr, redrawing live when --ad-radius (default 84px) or --ad-stroke-w (default 10px) changes" },
+      { "zh": "指针拖拽走 setPointerCapture + Math.atan2(dy,dx),270° clamp 模式具备底部死区防跳变保护,360° loop 模式支持取模无缝循环", "en": "Pointer drag uses setPointerCapture + Math.atan2(dy,dx) with bottom dead-zone anti-jump protection in 270° clamp mode and modulo wrap in 360° loop mode" },
+      { "zh": "刻度点采用 Material 3 v0.192 的 2px / opacity 0.38 规格沿弧排布,支持 1°/5°/15° 三档步进与中心 tabular-nums 实时读数", "en": "Ticks follow Material 3 v0.192 (2px, opacity 0.38) around the arc, supporting 1°/5°/15° steps and live centered tabular-nums readouts" },
+      { "zh": "拨盘主体承担 role=\"slider\"、可读 aria-valuetext、完整 APG Slider 键位(方向键/PageUp/PageDown/Home/End)、44px 手柄热区与独立 3px :focus-visible 环", "en": "Dial exposes role=\"slider\", readable aria-valuetext, full APG Slider keys (arrows/PageUp/PageDown/Home/End), a 44px handle target, and an independent 3px :focus-visible ring" },
+      { "zh": "零第三方库;prefers-reduced-motion: reduce 关闭描边色过渡、刻度半径脉冲与手柄光晕缩放过渡,保持全部角度交互与读数", "en": "Zero third-party libraries; prefers-reduced-motion: reduce disables stroke-color transitions, tick-radius pulses, and handle-halo scaling while retaining full interaction and readouts" }
+    ],
+    "interface": {
+      "zh": "栈:React + 内联 SVG(stroke-dasharray 弧轨 + 2px M3 刻度点) + Pointer Events(setPointerCapture + atan2),零第三方库;--ad-radius 与 --ad-stroke-w 经 CSS 变量同步注入。无 JS 退化为原生 <input type=\"range\"> 角度滑杆;prefers-reduced-motion: reduce 关闭描边色过渡、刻度脉冲放大与手柄光晕缩放并即时重绘。Done when:完成 270° 跨死区防跳变验证、360° loop 无缝回绕、15°/5°/1° 步进切换、APG 键盘全键位与 reduced-motion 核验。",
+      "en": "Stack: React + inline SVG (stroke-dasharray arc + 2px M3 ticks) + Pointer Events (setPointerCapture + atan2), zero third-party libs; --ad-radius and --ad-stroke-w inject as CSS variables. Without JS, degrade to a native <input type=\"range\"> angle slider; under prefers-reduced-motion: reduce, disable stroke-color transitions, tick-radius pulses, and halo scaling for instant redraws. Done when: 270° dead-zone guard, 360° loop wrapping, 15°/5°/1° snapping, full APG keyboard keys, and reduced-motion checks all pass."
+    }
+  }
+}

@@ -1,0 +1,83 @@
+## 结构与 DOM
+
+站内 `motion/haptics-web` 已收录 `navigator.vibrate` 原语，本条目专注将其绑定到滑杆离散吸附事件并落地三级降级矩阵。DOM 以原生离散 `<input type="range" min="1" max="10" step="1">` 为核心，轨道下方排列等距刻度点，上方放置三枚状态徽章（硬件振动、视觉脉冲、减动效）：
+
+```html
+<div class="hc-stage">
+  <div class="hc-badges" aria-live="polite">
+    <span>vibrate: 降级</span>
+    <span>pulse: 80ms</span>
+    <span>RM: 关</span>
+  </div>
+  <div class="hc-track-wrap">
+    <input
+      type="range"
+      min="1"
+      max="10"
+      step="1"
+      value="5"
+      aria-label="音量档位"
+      aria-valuetext="第 5 档，共 10 档（44%）"
+    />
+  </div>
+  <div class="hc-ticks" aria-hidden="true"></div>
+</div>
+```
+
+关键点：
+
+- 刻度点与脉冲指示层标记 `aria-hidden="true"`，由原生 range 与 `aria-valuetext` 承担全部辅助技术语义；
+- 仅在 `nextStep !== prevStep` 时触发反馈，防止同一档位内多次 `pointermove` 造成连振；
+- 取值 `1..steps` 共 `steps` 个 snap 点：当 `steps ≤ 10` 时显示轨道下方刻度点，`> 10` 时自动隐藏以对齐 WinUI 官方规则。
+
+## 样式与参数
+
+脉冲动画采用 80ms 关键帧，只操作 `transform: scale()`；轨道填充宽度与视觉拇指均使用 `calc(10px + (100% - 20px) * ratio)` 与原生 20px thumb 严格对齐：
+
+```css
+@keyframes hc-pop {
+  0%   { transform: translate(-50%, -50%) scale(1); }
+  45%  { transform: translate(-50%, -50%) scale(var(--hc-pulse-scale, 1.08)); }
+  100% { transform: translate(-50%, -50%) scale(1); }
+}
+
+.hc-thumb-vis.is-pulsing {
+  animation: hc-pop 80ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hc-thumb-vis.is-pulsing {
+    animation: none;
+  }
+}
+```
+
+数值出处：
+
+- **Vibration API 约束**：MDN《Navigator.vibrate》明确需 sticky user activation、非 Baseline、iOS Safari 无效（BCD `safari=false`）；原语详解见站内 `motion/haptics-web`；
+- **音频先例与刻度阈值**：WinUI《Slider》原文提及 Windows 音量控制以 beep 提示档位，并规定 `≤10` 个 snap 点必须显示刻度、值域 `≥4` 个可选值才用滑杆；
+- **脉冲与振动时长**：`vibrateMs = 5ms`、`pulseScale = 1.08`、脉冲时长 `80ms` 与 Web Audio `12ms` 短音均为**社区常见演示基准，未证实官方数值**（设计调研 23a §3 候选 11）。
+
+## 动效与交互
+
+- **三级降级链**：
+  1. **硬件触觉**：满足 `!reducedMotion && typeof navigator.vibrate === "function"` 时在用户手势上下文内调用 `navigator.vibrate(vibrateMs)`；
+  2. **视觉脉冲 + 可选短音**：所有支持动画的浏览器在过点时触发 80ms 拇指微脉冲与刻度高亮；若用户主动开启 `sound = on`，用 Web Audio `OscillatorNode` 合成 `12ms` 极短咔哒音（组件卸载时关闭 `AudioContext`）；
+  3. **减动效降级**：监听 `prefers-reduced-motion: reduce`，生效时同时停用硬件振动与视觉缩放脉冲，只保留静态高对比刻度落点与清晰读数。
+- **键盘与 APG 键位**：支持 `←/↓` 减 1 档、`→/↑` 加 1 档、`Home/End` 跳端点、`PageUp/PageDown` 跨 2 档，聚焦时显示独立 `:focus-visible` 焦点环。
+
+## 真实产品案例
+
+- **Windows 音量控制滑杆**：Microsoft WinUI《Slider》文档明确记录的先例——切换或松手时通过短促 beep 提示所选档位，使视觉之外增加听觉确认；
+- **Android Chrome 网页步进控件**：在支持 `navigator.vibrate` 的 Android 设备上，离散滑杆常配合 5–10ms 短脉冲模拟机械棘轮手感。
+
+## 参数敏感度
+
+| 参数 | 调大会… | 调小会… |
+| --- | --- | --- |
+| `steps` | 超过 10 档自动隐藏刻度点，快速拖动时触发频率升高、振动易连成一片 | 档位稀疏、每次咔哒更分明，少于 4 档应改用单选框 |
+| `vibrateMs` | 15–20ms 震感更重，快速滑动时容易滞后发闷 | 5ms 接近清脆机械滴答，部分老旧马达可能感知偏弱 |
+| `pulseScale` | 1.15–1.20 视觉弹跳明显，适合展示型控件但工具栏里显浮夸 | 1.04–1.08 克制耐看，作为无振动设备的视觉代偿恰到好处 |
+| `sound` | `on` 提供 12ms 听觉确认，但公共场所或高频调节容易打扰用户 | `off` 默认静音，由用户按需主动开启更符合 Web 礼仪 |
+
+经验区间：`steps` 取 `6–10`，`vibrateMs` 取 `5–8ms`，`pulseScale` 取 `1.06–1.10`，`sound` 默认 `off`。

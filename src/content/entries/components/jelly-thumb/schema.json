@@ -1,0 +1,188 @@
+{
+  "name": "Jelly Thumb Slider",
+  "nameZh": "果冻拇指(拖拽形变+弹簧回弹)",
+  "aliases": [
+    "果冻拇指",
+    "挤压拉伸滑块",
+    "squash and stretch thumb",
+    "spring slider thumb",
+    "liquid glass thumb"
+  ],
+  "category": "components",
+  "subgroup": "form",
+  "techniques": [
+    "spring-physics",
+    "spring-integrator",
+    "press-feedback",
+    "liquid-glass",
+    "reduced-motion-fallback"
+  ],
+  "system": "apple",
+  "star": 3,
+  "tagline": {
+    "zh": "拖拽激活时拇指沿拖动轴挤压拉伸、松手按半隐式欧拉弹簧回弹;激活态可选叠加 Liquid Glass 近似材质,减动效下退回纯变色反馈。",
+    "en": "The thumb squashes and stretches along the drag axis while active and rebounds on a semi-implicit Euler spring on release — optionally shifting into a Liquid Glass web approximation while dragged, or dropping to instant color feedback under reduced motion."
+  },
+  "origin": {
+    "zh": "激活即形态响应的语义锚定 Apple HIG Materials 原文(「内容层中带瞬态交互的控件——如滑杆与开关——在被人激活时呈现 Liquid Glass 外观,以强调其交互性」,clear 变体在明亮内容上建议叠 35% 暗色压暗层);弹簧内核直接复用站内 motion/spring-integrator 的半隐式欧拉积分器与 Motion(motion-dom@14.14.0 spring.mjs)出厂默认值 k=100、c=10、m=1(ζ=0.5、过冲 16.3%,按路线图 §1.5-1 修正,不采用未溯源的 170/26);最大拉伸量 0.15 与 Web 端 backdrop-filter 近似参数均为演示值/社区常见值(未证实),23a 调研亦注明 Material 3 Expressive 2025 滑杆形变数值与外部「jelly thumb」前作均未证实。",
+    "en": "The activation-response semantics anchor to Apple HIG Materials ('transient interactive controls in the content layer — such as sliders and toggles — take on the Liquid Glass appearance while actively interacted with', recommending a 35% dark dimming layer under clear glass over bright backdrops); the rebound core reuses the semi-implicit Euler integrator and Motion (motion-dom@14.14.0 spring.mjs) factory defaults k=100, c=10, m=1 (ζ=0.5, 16.3% overshoot, aligned with motion/spring-integrator per roadmap §1.5-1); the 0.15 stretch cap and Web backdrop-filter parameters are demo/community values (unverified), as 23a notes neither M3 Expressive 2025 slider numbers nor third-party 'jelly thumb' prior art could be verified."
+  },
+  "params": [
+    {
+      "type": "number",
+      "name": "maxStretch",
+      "min": 0.05,
+      "max": 0.25,
+      "step": 0.01,
+      "default": 0.15,
+      "cssVar": "--jt-stretch-max",
+      "effect": {
+        "zh": "水平最大拉伸比例(演示值/社区常见值,未证实;Apple HIG 未公布具体形变数值)。默认 0.15 时面积近似守恒:scaleX=1+s 达 1.15、scaleY=1/scaleX≈0.87;调高更有果冻弹性但超过 0.20 易显夸张。",
+        "en": "Maximum horizontal stretch ratio (demo/community value, unverified — Apple HIG publishes no deformation numbers). At default 0.15, area-preserving scale reaches scaleX=1.15 and scaleY=1/scaleX≈0.87; past 0.20 it starts feeling cartoonish."
+      }
+    },
+    {
+      "type": "number",
+      "name": "stiffness",
+      "min": 40,
+      "max": 300,
+      "step": 10,
+      "default": 100,
+      "effect": {
+        "zh": "JS 型参数(半隐式欧拉弹簧刚度 k,N/m)。默认 100 取 Motion(motion-dom@14.14.0 spring.mjs)出厂值并与站内 motion/spring-integrator 对齐(路线图 §1.5-1);调高回弹更急促、固有频率 ω₀=√k 增大。",
+        "en": "JS-type param (semi-implicit Euler stiffness k, N/m). Default 100 is Motion's factory value (motion-dom@14.14.0 spring.mjs), aligned with motion/spring-integrator (roadmap §1.5-1); higher k quickens rebound tempo via ω₀=√k."
+      }
+    },
+    {
+      "type": "number",
+      "name": "damping",
+      "min": 4,
+      "max": 40,
+      "step": 1,
+      "default": 10,
+      "effect": {
+        "zh": "JS 型参数(弹簧阻尼 c,N·s/m)。默认 10 配 k=100、m=1 为 Motion 出厂手感(ζ=0.5、过冲 16.3%);调至 20 达临界阻尼(ζ=1.0 无过冲),≥16(ζ≥0.8)为前庭友好档。",
+        "en": "JS-type param (spring damping c, N·s/m). Default 10 with k=100, m=1 gives Motion's factory feel (ζ=0.5, 16.3% overshoot); 20 reaches critical damping (ζ=1.0, zero rebound); ≥16 (ζ≥0.8) stays vestibular-safe."
+      }
+    },
+    {
+      "type": "enum",
+      "name": "surface",
+      "options": [
+        {
+          "value": "glass",
+          "label": {
+            "zh": "液态玻璃近似 glass",
+            "en": "Liquid Glass approx"
+          }
+        },
+        {
+          "value": "solid",
+          "label": {
+            "zh": "实体主色 solid",
+            "en": "Solid accent"
+          }
+        }
+      ],
+      "default": "glass",
+      "effect": {
+        "zh": "JS 型参数(切换拇指激活态材质)。glass 在拖拽激活时启用 backdrop-filter: blur(8px) saturate(1.8) + 1px 高光描边近似 Apple HIG 滑杆激活态 Liquid Glass 语义(Web 近似,非原生玻璃折射);solid 保持高对比实色拇指。",
+        "en": "JS-type param (toggles active thumb surface). glass activates backdrop-filter: blur(8px) saturate(1.8) + a 1px specular rim as a Web approximation of Apple HIG's Liquid Glass active-slider semantics (not native refraction); solid stays an opaque accent thumb."
+      }
+    }
+  ],
+  "browserSupport": {
+    "note": {
+      "zh": "底层为原生 <input type=\"range\"> + 覆盖视觉拇指的 CSS transform(scale)与单 rAF 数值积分,全现代浏览器 Baseline 可用;surface=glass 的 backdrop-filter 为 Baseline,但 Apple 原生 Liquid Glass 折射材质仅存在于 Apple 26+ 系统平台,Web 端仅为模糊与高光近似。",
+      "en": "Built on a native <input type=\"range\"> with a GPU transform-only visual thumb and single-rAF integration — Baseline across modern browsers; backdrop-filter in surface=glass is Baseline, while native Apple Liquid Glass refraction exists only on Apple 26+ platforms (Web renders a blur + highlight approximation)."
+    },
+    "baseline": "Widely available"
+  },
+  "fallback": {
+    "zh": "禁用 JS 时视觉层退化为静态居中圆钮或直接透出原生 range 拇指,拖拽与键盘调值照常工作;不支持 backdrop-filter 时 surface=glass 退化为半透明实底加高对比描边;prefers-reduced-motion: reduce 时彻底停用弹簧形变与 rAF 循环(scale 恒 1,1),按压与拖拽改为即时变色与加粗边框反馈。",
+    "en": "With JS disabled the thumb falls back to static rendering or native range chrome while drag and keyboard controls remain functional; without backdrop-filter, surface=glass degrades to a translucent solid with crisp border; under prefers-reduced-motion: reduce the spring rAF loop stops completely (scale locked to 1,1) and drag/press switches to instant color and border feedback."
+  },
+  "scenarios": {
+    "use": [
+      {
+        "zh": "强调触感与直接操纵感的创意工具、音频/光影面板或媒体调节滑杆",
+        "en": "Creative tools, audio/lighting decks, or media controls where tactile direct manipulation adds clarity"
+      },
+      {
+        "zh": "需要明确区分「静止态」与「激活拖拽态」的单条焦点滑杆(Apple HIG 激活即强化交互语义)",
+        "en": "Hero sliders needing clear visual distinction between resting and actively dragged states (Apple HIG active-emphasis semantics)"
+      },
+      {
+        "zh": "配合 motion/spring-integrator 展示阻尼比 ζ 对控件回弹手感的影响",
+        "en": "Demonstrating how damping ratio ζ shapes physical control feel alongside motion/spring-integrator"
+      }
+    ],
+    "avoid": [
+      {
+        "zh": "高密度数据表单或高频批量调节面板——持续形变与过冲会制造视觉干扰(HIG 提示高频操作克制动效)",
+        "en": "Dense forms or high-frequency batch controls — repeated squash-and-stretch overshoot creates visual fatigue"
+      },
+      {
+        "zh": "低阻尼(ζ<0.4)配超大拉伸(>0.25)——松手后来回晃动时间过长,削弱精确停靠信心",
+        "en": "Low damping (ζ<0.4) with excessive stretch (>0.25) — prolonged ringing undermines confidence in where the value landed"
+      },
+      {
+        "zh": "用 div 冒充滑杆丢弃原生 <input type=\"range\">——会丢失原生表单提交、触屏手势与读屏默认角色",
+        "en": "Replacing <input type=\"range\"> with a bare div — forfeits native form values, touch gestures, and implicit slider semantics"
+      }
+    ]
+  },
+  "a11y": {
+    "zh": "底层保留真实可聚焦的原生 <input type=\"range\">(44px 触屏命中区、完整 APG Slider 键位 ←/↓/→/↑/Home/End/PageUp/PageDown、可读 aria-valuetext),叠加形变拇指标记 aria-hidden=\"true\" 且 pointer-events:none;独立 2px :focus-visible 焦点环画在外层轨道框上,绝不随拇指挤压拉伸变形;prefers-reduced-motion: reduce 时停用弹簧形变改为即时变色(同时前庭敏感场景推荐将 damping 调至 ≥16 即 ζ≥0.8)。",
+    "en": "Keeps a real focusable native <input type=\"range\"> underneath (44px touch height, full APG Slider keys ←/↓/→/↑/Home/End/PageUp/PageDown, readable aria-valuetext) while the deforming visual thumb carries aria-hidden=\"true\" and pointer-events:none; an independent 2px :focus-visible ring renders on the track shell without distorting with the thumb; under prefers-reduced-motion: reduce, deformation disables in favor of instant color feedback (and ζ≥0.8, damping≥16, is advised for vestibular-safe defaults)."
+  },
+  "sources": [
+    "https://developer.apple.com/design/human-interface-guidelines/materials",
+    "https://developer.apple.com/design/human-interface-guidelines/sliders",
+    "https://motion.dev/docs/react-transitions",
+    "https://en.wikipedia.org/wiki/Semi-implicit_Euler_method",
+    "https://developer.mozilla.org/en-US/docs/Web/CSS/@media/prefers-reduced-motion",
+    "https://www.w3.org/WAI/ARIA/apg/patterns/slider/"
+  ],
+  "promptTemplate": {
+    "goal": {
+      "zh": "复刻一个果冻拇指滑杆:底层保留原生 <input type=\"range\"> 与 44px 命中区,上层视觉拇指按拖拽速度沿水平轴挤压拉伸(默认上限 0.15,面积守恒 scaleY=1/scaleX),松手以半隐式欧拉弹簧(Motion 出厂 k=100、c=10、ζ=0.5)回弹,激活态可选玻璃近似材质。",
+      "en": "Replicate a jelly-thumb slider: keep a native <input type=\"range\"> with a 44px hit height underneath while an overlay visual thumb stretches along the drag axis by velocity (default cap 0.15, area-preserving scaleY=1/scaleX), rebounds via a semi-implicit Euler spring (Motion factory k=100, c=10, ζ=0.5), and supports an active glass-approximation surface."
+    },
+    "scene": {
+      "zh": "果冻拇指演示台:6px 轨道横跨色带底纹,44px 命中区上覆 26px 拇指与虚线形变包络,默认停于 56%,弹簧取 Motion 出厂 k=100、c=10(ζ=0.50)。快拖至 82%:拇指拉长至 1.15×0.87 并切入玻璃高光态;松手半隐式欧拉弹簧过冲回弹后停帧;点 Flick 或按方向键与 PageUp 操作,2px 焦点环不变形;减动效退为纯变色。Done。",
+      "en": "A jelly-thumb slider stage: a 6px track spans a tinted stripe backdrop with a 26px visual thumb and dashed stretch envelope over a 44px native hit area resting at 56%, spring tuned to Motion's factory k=100, c=10 (ζ=0.50). Drag quickly to 82% — velocity stretches the thumb to 1.15×0.87 while activating the glass rim; release and the semi-implicit Euler spring overshoots and settles cleanly; tap Flick or press Arrow keys and PageUp while an independent 2px focus ring stays undistorted; reduced motion swaps deformation for instant color. Done."
+    },
+    "visualChecks": [
+      "快拖时拇指水平拉长、纵向面积守恒压扁(scaleX 最高 1+maxStretch、scaleY=1/scaleX),松手经半隐式欧拉弹簧回弹并自动停帧 / Fast drag stretches horizontally and squashes vertically (scaleY=1/scaleX), rebounding via semi-implicit Euler and stopping rAF when settled",
+      "k=100、c=10 默认读数 ζ=0.50(Motion 出厂值),调 c=20 读数 ζ=1.00 无过冲 / Default k=100, c=10 reads ζ=0.50 (Motion default); c=20 reads ζ=1.00 with zero overshoot",
+      "surface=glass 激活态呈现模糊与 1px 高光近似,prefers-reduced-motion 下形变归零仅变色 / surface=glass shows blur + 1px rim when active; prefers-reduced-motion locks scale to 1 and uses color only"
+    ],
+    "acceptance": [
+      {
+        "zh": "底层保留真实原生 <input type=\"range\">(44px 命中区、aria-valuetext、APG 全键位),视觉形变层 aria-hidden=\"true\" 且 pointer-events:none",
+        "en": "Real native <input type=\"range\"> underneath (44px hit height, aria-valuetext, full APG keys); visual thumb carries aria-hidden=\"true\" and pointer-events:none"
+      },
+      {
+        "zh": "弹簧默认 k=100、c=10、m=1(Motion 出厂值,与 motion/spring-integrator 一致),采用 4ms 固定子步半隐式欧拉积分且静止自动停 rAF",
+        "en": "Default spring k=100, c=10, m=1 (Motion factory default matching motion/spring-integrator), using 4ms sub-stepped semi-implicit Euler and stopping rAF once settled"
+      },
+      {
+        "zh": "只用 GPU transform: scale(sx, sy) 实现挤压拉伸(面积守恒 sy=1/sx),不触发布局重排",
+        "en": "Animate squash-and-stretch strictly via GPU transform: scale(sx, sy) (area-preserving sy=1/sx) with zero layout thrash"
+      },
+      {
+        "zh": "独立 2px :focus-visible 焦点环不随拇指形变;如实标注 maxStretch=0.15 与 Web 玻璃模糊为演示近似值",
+        "en": "Independent 2px :focus-visible ring never distorts with thumb stretch; maxStretch=0.15 and Web glass blur are honestly documented as demo approximations"
+      },
+      {
+        "zh": "prefers-reduced-motion: reduce 时停用 rAF 与形变(scale 恒 1,1),改用即时高对比变色反馈",
+        "en": "Under prefers-reduced-motion: reduce, stop rAF and lock scale to (1,1), falling back to instant color feedback"
+      }
+    ],
+    "interface": {
+      "zh": "栈:原生 <input type=\"range\"> + 绝对定位视觉拇指(transform: scale)+ 零依赖半隐式欧拉单 rAF 积分器(4ms 子步,单帧 dt 封顶防爆炸)+ 可选 backdrop-filter 玻璃近似。禁用 JS 时保留原生滑杆输入;prefers-reduced-motion: reduce 停用弹簧形变与 rAF,保留即时变色与焦点环反馈。Done when:快拖观察拉伸与回弹停帧、把 damping 从 10 调到 20 验证 ζ 0.50→1.00、切换 glass/solid、走通键盘与 reduced-motion 路径。",
+      "en": "Stack: native <input type=\"range\"> + positioned visual thumb (transform: scale) + zero-dependency semi-implicit Euler single-rAF integrator (4ms sub-steps, clamped frame dt) + optional backdrop-filter glass approximation. Without JS, native range input remains usable; prefers-reduced-motion: reduce disables spring deformation and rAF while preserving instant color and focus-ring feedback. Done when: fast drag stretches and settles with zero idle frames, damping 10→20 shifts ζ from 0.50 to 1.00, glass/solid switch cleanly, and keyboard + reduced-motion paths pass."
+    }
+  }
+}

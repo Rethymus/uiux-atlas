@@ -1,0 +1,110 @@
+## Structure & DOM
+
+A wheel picker funnels assistive semantics onto a single vertical viewport carrying `role="slider"`, while its visual stack splits into three layers — the 3D cylindrical drum, the centered highlight band, and top/bottom edge-fade masks. Decorative drum items carry `aria-hidden="true"` so screen readers do not announce dozens of rotated or clipped rows:
+
+```html
+<div class="wp-shell">
+  <div
+    class="wp-viewport"
+    role="slider"
+    tabindex="0"
+    aria-label="Minute wheel picker"
+    aria-orientation="vertical"
+    aria-valuemin="0"
+    aria-valuemax="3"
+    aria-valuenow="1"
+    aria-valuetext="15 min (stop 2 of 4)"
+  >
+    <div class="wp-highlight" aria-hidden="true"></div>
+    <div class="wp-drum" aria-hidden="true">
+      <div class="wp-item">00 min</div>
+      <div class="wp-item is-active">15 min</div>
+      <div class="wp-item">30 min</div>
+    </div>
+    <div class="wp-mask wp-mask-top" aria-hidden="true"></div>
+    <div class="wp-mask wp-mask-bottom" aria-hidden="true"></div>
+  </div>
+  <output class="wp-readout" aria-live="polite">00:15</output>
+</div>
+```
+
+Key points:
+
+- **Single tab stop + APG Slider keys**: keyboard focus lands once on `.wp-viewport` instead of forcing Tab traversal across 60 minute rows; `.wp-drum` carries `aria-hidden="true"` and holds non-interactive `<div>` slots only (never placing focusable controls inside an `aria-hidden` subtree — neighbor taps compute row offset on the viewport).
+- **Human-readable value text**: `aria-valuetext` reports `"15 min (stop 2 of 4)"` rather than a bare index `1` (W3C APG Slider pattern).
+- **Touch hit area**: rows default to 40px (range 32–48px) inside a full 200px+ draggable viewport, following WCAG 2.2 SC 2.5.8 engineering guidance (Understanding Note 1 treats spatial value controls as one target; 44px+ aligns with SC 2.5.5 AAA).
+
+## Styling & Parameters
+
+Cylindrical projection converts each row's continuous offset from the active position `y` into an X-axis rotation `θ`, then pushes it outward along Z by radius `R` onto the cylinder surface:
+
+```css
+.wp-viewport {
+  position: relative;
+  height: calc(var(--wp-item-h, 40px) * var(--wp-rows, 5));
+  perspective: 900px;
+  touch-action: none;          /* prevents vertical page scroll during wheel drag */
+}
+.wp-viewport:focus-visible {
+  outline: 2px solid #1677ff;
+  outline-offset: 3px;
+}
+.wp-drum {
+  transform-style: preserve-3d;
+}
+.wp-item {
+  position: absolute;
+  height: var(--wp-item-h, 40px);
+  backface-visibility: hidden;
+  /* Per-row JS transform: rotateX(-offset * 20deg) translateZ(R), R = itemH / (2 * tan(10deg)) */
+}
+.wp-mask {
+  background: linear-gradient(
+    to bottom,
+    color-mix(in srgb, #ffffff calc(var(--wp-mask-opacity, 0.8) * 100%), transparent),
+    transparent
+  );
+  pointer-events: none;
+}
+```
+
+Where the numbers come from (and what is unverified):
+
+- **Default 15-minute interval (00/15/30/45)**: directly from Apple HIG Pickers, which recommends a minute interval that divides evenly into 60 (such as quarter-hours) to keep scrolling brisk (research 23a §2.3).
+- **Cylinder formula `θ = (i − y) × 20°` and `R = itemH / (2·tan 10°)`**: seats adjacent rows edge-to-edge on the cylinder (`2R·tan(10°) = itemH`); a common community geometric derivation and demo baseline — Apple does not publish `UIPickerView`'s internal radius or pitch angle.
+- **Row height `40px` (`32–48px`), `visibleRows: 5` (`3/5/7`), and `maskOpacity: 0.8`**: demo baselines (common community values, not published platform constants); `44px+` aligns with WCAG 2.2 SC 2.5.5 AAA touch sizing.
+- **Decay constant `τ = 325ms`**: demo baseline adapted from the exponential inertia model (`motion/inertia-gesture`); Apple's native `UIScrollView` deceleration curve constant was not verified in research 23a and is not claimed as official.
+
+## Motion & Interaction
+
+- **Direct drag + exponential inertial snap**: `pointerdown` captures the pointer via `setPointerCapture` so `y` tracks 1:1 during drag. On release, recent pointer velocity feeds a single `requestAnimationFrame` loop with `v *= exp(-dt / 325)` decay, rounding the projected landing onto the nearest integer stop for crisp centering.
+- **Infinite loop vs clamped ends**: `loop="on"` renders a modular window around the active index so 45 wraps cleanly into 00; `loop="off"` applies soft rubber-band resistance past 00 or max and returns smoothly within `[0, max]`.
+- **Wheel and neighbor click**: mouse wheel notches step ±1 stop; clicking any visible row above or below the center line animates straight to that stop.
+- **APG Slider keyboard map**:
+
+| Key | Behavior |
+| --- | --- |
+| `ArrowUp` / `ArrowRight` | Next stop (wraps when `loop=on`) |
+| `ArrowDown` / `ArrowLeft` | Previous stop (wraps when `loop=on`) |
+| `PageUp` / `PageDown` | Jump ±3 stops |
+| `Home` / `End` | Jump to first (`00 min`) or last stop |
+
+- **`prefers-reduced-motion: reduce`**: disables 3D `rotateX` tilt and inertial coasting, rendering a flat centered list where drag release, clicks, and keys snap immediately while preserving highlight lines and readouts.
+- **Platform boundaries**: browsers cannot reproduce iOS Core Haptics ratchet ticks (Safari does not support `navigator.vibrate`) or hardware Digital Crown detent events.
+
+## Real-world examples
+
+- **Apple iOS / iPadOS system Wheels Picker**: Apple HIG Pickers defines Wheels as scrolling drums that must also accept built-in and external keyboard input, recommends divisors of 60 for minute wheels (0/15/30/45), and pairs watchOS picking with the Digital Crown (research 23a §2.3).
+- **ncdai/react-wheel-picker**: verified via GitHub API on 2026-11-29 at 785★ with Vercel OSS Program backing, described verbatim as an "iOS-like wheel picker with smooth inertia scrolling and infinite loop" (research 23a §3 candidate 5).
+
+## Parameter Sensitivity
+
+| Parameter | Turning it up… | Turning it down… |
+| --- | --- | --- |
+| `itemHeight` | 44–48px gives roomier touch hits and a larger cylinder radius `R` with flatter curvature, at the cost of taller chrome | 32px saves height and steepens curvature, making direct neighbor taps easier to miss |
+| `visibleRows` | 7 rows expose more surrounding context for 1-minute lists, though outer rows compress near ±60° | 3 rows keep bottom sheets compact with minimal look-ahead |
+| `minuteStep` | 15 min yields just 4 stops — one flick lands on target, matching HIG's divisor-of-60 advice | 1 min exposes 60 stops, showcasing inertial coasting while demanding careful damping to land on exact ticks |
+| `loop` | `on` eliminates end-of-scale backtracking for cyclic domains (45 → 00 in one step) | `off` reinforces physical limits for bounded scales like age or tier |
+| `maskOpacity` | 0.95 spotlights the center slot like a magnifying lens but nearly hides outer rows | 0.4 keeps every row legible at the expense of cylindrical depth and focal contrast |
+
+Working range: for clock/reminder pickers start at `itemHeight: 40–44px`, `visibleRows: 5`, `minuteStep: 15` or `5`, and `loop: on`; beyond ~24 unordered options, switch to a searchable combobox.

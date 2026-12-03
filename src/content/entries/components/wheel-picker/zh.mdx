@@ -1,0 +1,110 @@
+## 结构与 DOM
+
+拾取轮把交互语义收口在一个带 `role="slider"` 的垂直视口上,内部由「3D 圆柱鼓面 + 中央高亮槽 + 上下渐隐遮罩」三层组成,装饰层一律 `aria-hidden="true"`,避免读屏把所有不可见或半透明圆柱项当成冗长列表逐条朗读:
+
+```html
+<div class="wp-shell">
+  <div
+    class="wp-viewport"
+    role="slider"
+    tabindex="0"
+    aria-label="分钟拾取轮"
+    aria-orientation="vertical"
+    aria-valuemin="0"
+    aria-valuemax="3"
+    aria-valuenow="1"
+    aria-valuetext="15 分(第 2/4 档)"
+  >
+    <div class="wp-highlight" aria-hidden="true"></div>
+    <div class="wp-drum" aria-hidden="true">
+      <div class="wp-item">00 分</div>
+      <div class="wp-item is-active">15 分</div>
+      <div class="wp-item">30 分</div>
+    </div>
+    <div class="wp-mask wp-mask-top" aria-hidden="true"></div>
+    <div class="wp-mask wp-mask-bottom" aria-hidden="true"></div>
+  </div>
+  <output class="wp-readout" aria-live="polite">00:15</output>
+</div>
+```
+
+关键点:
+
+- **单焦点入口 + APG Slider 键位**:键盘焦点只落在 `.wp-viewport` 一处,避免用户按 Tab 穿行几十个分钟项;`.wp-drum` 设为 `aria-hidden="true"` 且内部只放纯展示 `<div>`,不在隐藏子树内放置交互元素(点击邻项由视口统一换算相对偏移)。
+- **语义读数可读**:`aria-valuetext` 输出「`15 分(第 2/4 档)`」而非裸索引 `1`,读屏用户听到即懂当前值与进度(W3C APG Slider 规范)。
+- **触屏热区**:单行槽位默认 40px(范围 32–48px),外加整块 200px+ 视口均响应上下拖动,符合 WCAG 2.2 SC 2.5.8 工程建议(Understanding Note 1 明确空间选值类滑杆整条计一个 target,44px+ 档进一步对齐 SC 2.5.5 AAA 触控建议)。
+
+## 样式与参数
+
+圆柱投影把每个槽位相对当前连续位置 `y` 的偏移量映射为绕 X 轴的倾角 `θ`,再沿 Z 轴外推到半径 `R` 处贴合圆柱表面:
+
+```css
+.wp-viewport {
+  position: relative;
+  height: calc(var(--wp-item-h, 40px) * var(--wp-rows, 5));
+  perspective: 900px;
+  touch-action: none;          /* 阻止移动端拖动滚轮时触发页面纵向滚动 */
+}
+.wp-viewport:focus-visible {
+  outline: 2px solid #1677ff;
+  outline-offset: 3px;
+}
+.wp-drum {
+  transform-style: preserve-3d;
+}
+.wp-item {
+  position: absolute;
+  height: var(--wp-item-h, 40px);
+  backface-visibility: hidden;
+  /* JS 逐项写入: rotateX(-offset * 20deg) translateZ(R), R = itemH / (2 * tan(10deg)) */
+}
+.wp-mask {
+  background: linear-gradient(
+    to bottom,
+    color-mix(in srgb, #ffffff calc(var(--wp-mask-opacity, 0.8) * 100%), transparent),
+    transparent
+  );
+  pointer-events: none;
+}
+```
+
+数值出处与诚实标注:
+
+- **分钟粒度默认 15 分(00/15/30/45)**:逐字取自 Apple HIG Pickers 原文——建议分钟轮取能整除 60 的间隔(如一刻钟),减少 60 档长滚的扫读成本(调研 23a §2.3)。
+- **圆柱投影公式 `θ = (i − y) × 20°` 与 `R = itemH / (2·tan 10°)`**:相邻两项在柱面上刚好边对边相切(`2R·tan(20°/2) = itemH`),属社区常见几何推导与演示基准(Apple 未公开 `UIPickerView` 内部半径与倾角常量)。
+- **行高 `40px`(范围 `32–48px`)、可见行数 `5`(3/5/7)与遮罩浓度 `0.8`**:均为演示基准(社区常见值,未证实为官方硬数);其中 `44px` 以上档位兼顾 WCAG 2.2 SC 2.5.5 AAA 触控目标建议。
+- **惯性衰减常数 `τ = 325ms`**:演示基准(参考站内 `motion/inertia-gesture` 指数衰减模型,Apple `UIScrollView` 原生减速常量在本次调研未证实,不冒充官方值)。
+
+## 动效与交互
+
+- **跟手拖拽 + 指数惯性吸附**:`pointerdown` 调用 `setPointerCapture` 锁定指针,拖拽阶段 1:1 实时写连续偏移 `y`;松手时按最后几帧采样的指针速度估算初速,沿单条 `requestAnimationFrame` 做 `v *= exp(-dt / 325)` 指数衰减,并把理想停点四舍五入到最近整数槽位做平滑吸附。
+- **无限循环 vs 端点限位**:`loop="on"` 时对索引取模渲染中心 ±半视口内的虚拟槽位,45 分继续上拨无缝进入 00 分;`loop="off"` 时在两端施加柔和橡胶阻力并在释放后回弹回 `[0, max]`。
+- **滚轮与邻项点击**:桌面端滚轮每次平滑步进 ±1 档;直接点击中心上方或下方的可见邻项,滚轮自动滚向并锁定该项。
+- **APG Slider 键盘契约**:
+
+| 按键 | 行为 |
+| --- | --- |
+| `ArrowUp` / `ArrowRight` | 前进 1 档(`loop=on` 首尾回绕) |
+| `ArrowDown` / `ArrowLeft` | 后退 1 档(`loop=on` 首尾回绕) |
+| `PageUp` / `PageDown` | 快速跨 3 档 |
+| `Home` / `End` | 直接跳至首档(`00 分`)或末档 |
+
+- **`prefers-reduced-motion: reduce` 降级**:关闭 3D `rotateX` 透视旋转与释放后的惯性滑行,滚轮切换为平面居中列表,拖拽释放/点击/按键均即时切到目标档位,选中高亮线与读数等价保留。
+- **平台能力边界(如实说明)**:Web 端无法复刻 iOS 原生 Core Haptics 滚轮逐格微震动(Safari 不支持 `navigator.vibrate`),也无法读取 Apple Watch Digital Crown 的硬件棘轮事件。
+
+## 真实产品案例
+
+- **Apple iOS / iPadOS 系统 Wheels Picker**:Apple HIG Pickers 原文明示 Wheels 是一组可同时接受触摸滚动与内建/外接键盘输入的滚轮,时间选择器建议采用能整除 60 的分钟间隔(如 0/15/30/45),在 watchOS 上则交由 Digital Crown 转动选值(调研 23a §2.3)。
+- **ncdai/react-wheel-picker**:GitHub API(2026-11-29)实查 785★ 并获 Vercel OSS Program 支持,其官方定位即 "iOS-like wheel picker with smooth inertia scrolling and infinite loop",验证了 3D 圆柱排布 + 惯性滚动 + 无限循环在 Web 表单生态中的成熟需求(调研 23a §3 候选 5)。
+
+## 参数敏感度
+
+| 参数 | 调大会… | 调小会… |
+| --- | --- | --- |
+| `itemHeight` | 44–48px 触控命中更稳,圆柱半径 `R` 同步增大、曲率更平缓,但整轮占高变大 | 32px 紧凑省高度,曲率变陡,手指直接点按邻项更易误触 |
+| `visibleRows` | 7 行前后预览多,适合 1 分长列表定位;上下外缘项已接近 ±60° 透视压缩 | 3 行结构极简适合弹层底部,但几乎看不到更远邻项 |
+| `minuteStep` | 15 分仅 4 档,轻轻一拨即到目标,最符合 HIG 整除 60 建议 | 1 分展开 60 档,最能体会惯性甩动价值,但精确停单格更考验减速阻尼 |
+| `loop` | `on` 消除周期数据的端点折返成本(45→00 一步到位) | `off` 给有明确上下界的序数(如年龄、档位)提供心理边界 |
+| `maskOpacity` | 0.95 让中心槽像被凸透镜单独托出,但远处邻项几乎隐没 | 0.4 上下选项全清,但削弱了圆柱纵深和中心行视觉权重 |
+
+经验区间:时间/闹钟分钟首选 `itemHeight: 40–44px`、`visibleRows: 5`、`minuteStep: 15` 或 `5`、`loop: on`;超过 24 档的无序选项改用可搜索 Combobox 而非滚轮。

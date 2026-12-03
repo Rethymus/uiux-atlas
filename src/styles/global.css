@@ -2619,6 +2619,20 @@ html {
   }
 }
 
+/* toast 条目演示触发钮(.tst-btn;遗留收口·dark-7):条目自带的 ::after 透明扩边
+   (inset -5px)只让 35px 视觉高度拿到 ≈43px 命中区(::after 以 padding box 为
+   包含块,1px 边框两侧各占 1px;实测 43.5px),而 ≤899px 单栏档即触控档,要求
+   实高 ≥44px(spec §7)——在此补 min-height(按约束不改条目文件:条目自身的样式串
+   仍留在 Demo 组件内;本规则只设 min-height 一个属性,与条目规则无属性冲突,
+   后注入的条目 <style> 不会覆盖它)。::after 扩边保留不动:桌面档(≥900px)视觉
+   仍 35px、命中区 ≈43px(不在本次点名范围,未动);触控档实高 44px、命中区
+   ≈52px;360 档两行钮行距 54px = 44 + 10,上下各 4px 扩边不相接、不重叠 */
+@media (max-width: 899px) {
+  .tst-btn {
+    min-height: 44px;
+  }
+}
+
 /* 舞台铭牌:左上角胶囊,mono 小字 + 分类色点;demo 侧右上工具/左下说明已约定占用,
    左上为空档;hero 舞台已有 hero-stage-tag,铭牌让位 */
 .stage-plate {
@@ -3103,6 +3117,17 @@ html {
    「更厚的材质更不透明,对细笔画文本对比更好」语义取最厚档(09 §1.2),
    即官方吸顶 α(深 .88 / 浅 .92)+ thick blur 28px + 内高光 + separator α 边 */
 .param-panel {
+  /* M3 v0.192 官方滑杆 token 反哺(components/m3-slider-spec:
+     material-web/tokens/versions/v0_192/_md-comp-slider.scss, Apache-2.0):
+     active/inactive-track 4px、handle 20×20px、state-layer 40px(hover 8%/active·focus 12%)、
+     value label 28px、tick 2px@0.38、overlap outline 1px */
+  --pp-track-h: 4px;
+  --pp-handle-size: 20px;
+  --pp-state-layer: 40px;
+  --pp-label-h: 28px;
+  --pp-tick-size: 2px;
+  --pp-tick-opacity: 0.38;
+  --pp-overlap-outline: 1px;
   background: var(--mat-fallback);
   border: 1px solid var(--mat-hairline);
   border-radius: var(--radius-l);
@@ -3151,7 +3176,14 @@ html {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: var(--space-2);
   margin-bottom: var(--space-2);
+}
+.param-panel-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  flex-wrap: wrap;
 }
 .param-panel-title {
   font-size: var(--step--1);
@@ -3160,7 +3192,8 @@ html {
   text-transform: uppercase;
   color: var(--text-faint);
 }
-.param-reset {
+.param-reset,
+.param-filter-toggle {
   appearance: none;
   position: relative;
   border: 1px solid var(--border);
@@ -3177,20 +3210,32 @@ html {
     border-color var(--dur-1) var(--ease-standard),
     transform var(--dur-1) var(--ease-standard);
 }
-.param-reset:hover {
+.param-reset:hover,
+.param-filter-toggle:hover {
   color: var(--text);
   border-color: var(--border-strong);
   background: var(--fill-1);
 }
 /* 按压对(v2.6,09 §4):scale + alpha 状态层 */
-.param-reset:active {
+.param-reset:active,
+.param-filter-toggle:active {
   background: var(--fill-2);
   transform: scale(var(--press-scale));
 }
 /* dirty:有参数偏离默认时 Reset 转 --accent 边(spec §3 仪表台状态) */
 .param-reset.is-dirty {
-  border-color: var(--accent);
+  border-color: var(--pp-accent, var(--accent));
   color: var(--text);
+}
+.param-filter-toggle.is-active {
+  border-color: var(--pp-accent, var(--accent));
+  background: color-mix(in srgb, var(--pp-accent, var(--accent)) 14%, transparent);
+  color: var(--text);
+}
+.param-filter-toggle::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
 }
 /* ── 闲置自动导览 RM 降级说明行(调研 22§7 R2-2;机制见 src/lib/demo-tour.ts)──
    直出静态、零 JS 依赖:ParamPanel SSR 里恒有这行 <p data-tour-note>,默认整行
@@ -3296,9 +3341,10 @@ html {
   margin: var(--space-1) 0 var(--space-2);
   background: linear-gradient(
     90deg,
-    color-mix(in srgb, var(--accent) 45%, transparent) var(--p, 0%),
+    color-mix(in srgb, var(--pp-accent, var(--accent)) 45%, transparent) var(--p, 0%),
     var(--border) var(--p, 0%)
   );
+  transition: opacity var(--dur-1) var(--ease-standard);
 }
 /* dirty:参数偏离默认时值旁 2px 圆点(spec §3;只标头部读出行) */
 .param-value.is-dirty::after {
@@ -3471,6 +3517,361 @@ input[type="range"]:focus-visible {
   outline: var(--focus-ring-width) solid var(--focus-ring-color);
 }
 
+/* ── 参数面板 M3 v0.192 官方 token 滑杆升级(23a §4 全部 8 项;数值取 components/m3-slider-spec)──
+   作用范围限定在 .param-panel 内,全站其余滑杆(HeroGlassDemo/DemoControlBar/页脚音量)零回归。
+   ① --val 归一化填充注入(WebKit linear-gradient / Firefox ::-moz-range-progress,供应商规则分开书写);
+   ② accent-color 一行换肤跟随条目主色(--pp-accent,无主色回退 var(--accent));
+   ③ step 刻度点(WinUI ≤10 snap 阈值,M3 2px@0.38 圆点);
+   ④ 触屏目标补足(44px 主行 / 40px 紧凑色轴与阴影轴 ≥ M3 state-layer 40px ≥ WCAG 2.5.8 24px);
+   ⑤ aria-valuetext 自动生成 + APG PageUp/PageDown(组件层);
+   ⑥ 拖拽数值放大(M3 28px value label 气泡 + 速度型 1–1.6× scrub zoom,tabular-nums);
+   ⑦ prefers-reduced-motion: reduce 降级见文末 §9 同特异性靠后规则(取消缩放,换透明度反馈);
+   ⑧ params ≥ 6 双柄过滤(.pp-dual-filter,APG Multi-Thumb + M3 overlap 1px 描边)。 */
+.param-panel .pp-slider-wrap {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+}
+.param-panel input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  accent-color: var(--pp-accent, var(--accent));
+  width: 100%;
+  height: 44px; /* 44px 透明命中区(≥ M3 40px state-layer & WCAG 2.5.8 24px,对齐 WCAG 2.5.5 44px) */
+  margin: -6px 0; /* 布局占位 32px,与 .param-num 精确对齐 */
+  padding: 10px 0;
+  box-sizing: border-box;
+  position: relative;
+  z-index: 2;
+  background: transparent;
+  border-radius: var(--radius-s);
+  outline-offset: var(--focus-ring-offset);
+  touch-action: pan-y;
+  cursor: pointer;
+}
+.param-panel input[type="range"]:focus-visible {
+  outline: var(--focus-ring-width) solid var(--pp-accent, var(--focus-ring-color));
+  outline-offset: var(--focus-ring-offset);
+}
+.param-panel input[type="range"]:disabled {
+  cursor: not-allowed;
+}
+/* WebKit/Chromium 规则(独立书写,禁与 ::-moz-* 逗号合并) */
+.param-panel input[type="range"]::-webkit-slider-runnable-track {
+  height: var(--pp-track-h);
+  border-radius: var(--radius-pill);
+  background:
+    linear-gradient(var(--pp-accent, var(--accent)) 0 0)
+      0 / calc(var(--val, 0) * 100%) 100% no-repeat,
+    var(--fill-2);
+}
+.param-panel input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: var(--pp-handle-size);
+  height: var(--pp-handle-size);
+  margin-top: calc((var(--pp-handle-size) - var(--pp-track-h)) / -2); /* (20 - 4) / -2 = -8px */
+  border-radius: 50%;
+  border: 0;
+  background: var(--pp-accent, var(--accent));
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.28); /* M3 elevation level1 */
+  transition:
+    transform var(--dur-1) var(--ease-standard),
+    box-shadow var(--dur-1) var(--ease-standard),
+    opacity var(--dur-1) var(--ease-standard);
+}
+.param-panel input[type="range"]:hover::-webkit-slider-thumb {
+  transform: scale(1.06);
+  box-shadow:
+    0 1px 3px rgba(0, 0, 0, 0.28),
+    0 0 0 calc((var(--pp-state-layer) - var(--pp-handle-size)) / 2)
+      color-mix(in srgb, var(--pp-accent, var(--accent)) 8%, transparent); /* 40px @ 8% */
+}
+.param-panel input[type="range"]:active::-webkit-slider-thumb {
+  transform: scale(0.96);
+  box-shadow:
+    0 1px 3px rgba(0, 0, 0, 0.28),
+    0 0 0 calc((var(--pp-state-layer) - var(--pp-handle-size)) / 2)
+      color-mix(in srgb, var(--pp-accent, var(--accent)) 12%, transparent); /* 40px @ 12% */
+}
+.param-panel .pp-slider-wrap[data-snap-pulse="true"] input[type="range"]::-webkit-slider-thumb {
+  transform: scale(1.08);
+}
+.param-panel input[type="range"]:focus-visible::-webkit-slider-thumb {
+  transform: scale(1.06);
+  box-shadow:
+    0 0 0 2px var(--bg),
+    0 0 0 4px var(--pp-accent, var(--accent)),
+    0 0 0 calc((var(--pp-state-layer) - var(--pp-handle-size)) / 2)
+      color-mix(in srgb, var(--pp-accent, var(--accent)) 12%, transparent);
+}
+.param-panel input[type="range"]:disabled::-webkit-slider-runnable-track {
+  background:
+    linear-gradient(color-mix(in srgb, var(--text) 38%, transparent) 0 0)
+      0 / calc(var(--val, 0) * 100%) 100% no-repeat,
+    color-mix(in srgb, var(--text) 12%, transparent);
+}
+.param-panel input[type="range"]:disabled::-webkit-slider-thumb {
+  background: var(--text);
+  opacity: 0.38;
+  box-shadow: none;
+}
+/* Firefox 原生进度填充 + M3 拇指(独立书写) */
+.param-panel input[type="range"]::-moz-range-track {
+  height: var(--pp-track-h);
+  border-radius: var(--radius-pill);
+  background: var(--fill-2);
+}
+.param-panel input[type="range"]::-moz-range-progress {
+  height: var(--pp-track-h);
+  border-radius: var(--radius-pill);
+  background: var(--pp-accent, var(--accent));
+}
+.param-panel input[type="range"]::-moz-range-thumb {
+  width: var(--pp-handle-size);
+  height: var(--pp-handle-size);
+  border-radius: 50%;
+  border: 0;
+  background: var(--pp-accent, var(--accent));
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.28);
+  transition:
+    transform var(--dur-1) var(--ease-standard),
+    box-shadow var(--dur-1) var(--ease-standard),
+    opacity var(--dur-1) var(--ease-standard);
+}
+.param-panel input[type="range"]:hover::-moz-range-thumb {
+  transform: scale(1.06);
+  box-shadow:
+    0 1px 3px rgba(0, 0, 0, 0.28),
+    0 0 0 calc((var(--pp-state-layer) - var(--pp-handle-size)) / 2)
+      color-mix(in srgb, var(--pp-accent, var(--accent)) 8%, transparent);
+}
+.param-panel input[type="range"]:active::-moz-range-thumb {
+  transform: scale(0.96);
+  box-shadow:
+    0 1px 3px rgba(0, 0, 0, 0.28),
+    0 0 0 calc((var(--pp-state-layer) - var(--pp-handle-size)) / 2)
+      color-mix(in srgb, var(--pp-accent, var(--accent)) 12%, transparent);
+}
+.param-panel .pp-slider-wrap[data-snap-pulse="true"] input[type="range"]::-moz-range-thumb {
+  transform: scale(1.08);
+}
+.param-panel input[type="range"]:focus-visible::-moz-range-thumb {
+  transform: scale(1.06);
+  box-shadow:
+    0 0 0 2px var(--bg),
+    0 0 0 4px var(--pp-accent, var(--accent)),
+    0 0 0 calc((var(--pp-state-layer) - var(--pp-handle-size)) / 2)
+      color-mix(in srgb, var(--pp-accent, var(--accent)) 12%, transparent);
+}
+.param-panel input[type="range"]:disabled::-moz-range-track {
+  background: color-mix(in srgb, var(--text) 12%, transparent);
+}
+.param-panel input[type="range"]:disabled::-moz-range-progress {
+  background: color-mix(in srgb, var(--text) 38%, transparent);
+}
+.param-panel input[type="range"]:disabled::-moz-range-thumb {
+  background: var(--text);
+  opacity: 0.38;
+  box-shadow: none;
+}
+
+/* 23a §4-3 离散刻度点(WinUI ≤10 snap 点阈值;M3 v0.192 2px @ 0.38,端点对齐 10px 拇指半径) */
+.param-panel .pp-ticks {
+  position: absolute;
+  left: calc(var(--pp-handle-size) / 2);
+  right: calc(var(--pp-handle-size) / 2);
+  top: 50%;
+  height: var(--pp-track-h);
+  transform: translateY(-50%);
+  pointer-events: none;
+  z-index: 3;
+  transition: opacity var(--dur-1) var(--ease-standard);
+}
+.param-panel .pp-tick {
+  position: absolute;
+  top: 50%;
+  width: var(--pp-tick-size);
+  height: var(--pp-tick-size);
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  background: var(--text);
+  opacity: var(--pp-tick-opacity);
+}
+.param-panel .pp-tick[data-passed="true"] {
+  background: var(--pp-on-accent, var(--bg));
+  opacity: var(--pp-tick-opacity);
+}
+.param-panel .pp-tick[data-current="true"] {
+  opacity: 0;
+}
+
+/* 23a §4-6 拇指跟随数值放大气泡(M3 v0.192 28px label-container-height + 速度型 1–1.6× 缩放) */
+.param-panel .pp-bubble {
+  position: absolute;
+  bottom: calc(100% + 4px);
+  left: clamp(
+    22px,
+    calc(var(--pp-handle-size) / 2 + (100% - var(--pp-handle-size)) * var(--val, 0)),
+    calc(100% - 22px)
+  );
+  height: var(--pp-label-h);
+  min-width: var(--pp-label-h);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--pp-accent, var(--accent));
+  color: var(--pp-on-accent, var(--bg));
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  display: inline-grid;
+  place-items: center;
+  pointer-events: none;
+  z-index: 6;
+  box-shadow: var(--shadow-1);
+  transform-origin: center bottom;
+  opacity: 0;
+  transform: translateX(-50%) scale(0.85);
+  transition:
+    opacity var(--dur-1) var(--ease-standard),
+    transform var(--dur-1) var(--ease-standard);
+}
+.param-panel .pp-bubble::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  width: 6px;
+  height: 4px;
+  transform: translateX(-50%);
+  background: var(--pp-accent, var(--accent));
+  clip-path: polygon(50% 100%, 0 0, 100% 0);
+}
+.param-panel .pp-bubble[data-visible="true"] {
+  opacity: 1;
+  transform: translateX(-50%) scale(var(--pp-zoom, 1));
+}
+
+/* 23a §4-8 双柄范围过滤浏览条(params ≥ 6 可选开启;APG Multi-Thumb + M3 1px overlap outline) */
+.param-panel .pp-dual-filter {
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-m);
+  padding: var(--space-2) var(--space-3);
+  margin-bottom: var(--space-2);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.param-panel .pp-dual-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.param-panel .pp-dual-summary {
+  font-family: var(--font-mono);
+  font-size: var(--step--1);
+  color: var(--text-dim);
+  font-variant-numeric: tabular-nums;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.param-panel .pp-dual-reset {
+  appearance: none;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-dim);
+  font-size: var(--step--1);
+  font-family: inherit;
+  border-radius: var(--radius-pill);
+  padding: 2px var(--space-2);
+  cursor: pointer;
+  flex: none;
+}
+.param-panel .pp-dual-reset:hover {
+  color: var(--text);
+  border-color: var(--border-strong);
+  background: var(--fill-1);
+}
+.param-panel .pp-dual-wrap {
+  position: relative;
+  height: var(--pp-state-layer);
+  display: flex;
+  align-items: center;
+}
+.param-panel .pp-dual-rail {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: var(--pp-track-h);
+  border-radius: var(--radius-pill);
+  background: var(--fill-2);
+  pointer-events: none;
+  z-index: 1;
+}
+.param-panel .pp-dual-fill {
+  position: absolute;
+  left: calc(var(--pp-handle-size) / 2 + (100% - var(--pp-handle-size)) * var(--range-start, 0));
+  right: calc(var(--pp-handle-size) / 2 + (100% - var(--pp-handle-size)) * (1 - var(--range-end, 1)));
+  height: var(--pp-track-h);
+  border-radius: var(--radius-pill);
+  background: var(--pp-accent, var(--accent));
+  pointer-events: none;
+  z-index: 2;
+}
+.param-panel input[type="range"].pp-dual-input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: var(--pp-state-layer);
+  margin: 0;
+  padding: 0;
+  pointer-events: none;
+  background: transparent;
+}
+.param-panel input[type="range"].pp-dual-min {
+  z-index: 4;
+}
+.param-panel input[type="range"].pp-dual-max {
+  z-index: 5;
+}
+.param-panel input[type="range"].pp-dual-min[data-top="true"] {
+  z-index: 6;
+}
+.param-panel input[type="range"].pp-dual-input::-webkit-slider-runnable-track {
+  background: transparent;
+}
+.param-panel input[type="range"].pp-dual-input::-webkit-slider-thumb {
+  pointer-events: auto;
+}
+.param-panel input[type="range"].pp-dual-input[data-overlap="true"]::-webkit-slider-thumb {
+  box-shadow:
+    0 0 0 var(--pp-overlap-outline) var(--pp-on-accent, var(--bg)),
+    0 1px 3px rgba(0, 0, 0, 0.28);
+}
+.param-panel input[type="range"].pp-dual-input::-moz-range-track {
+  background: transparent;
+}
+.param-panel input[type="range"].pp-dual-input::-moz-range-progress {
+  background: transparent;
+}
+.param-panel input[type="range"].pp-dual-input::-moz-range-thumb {
+  pointer-events: auto;
+}
+.param-panel input[type="range"].pp-dual-input[data-overlap="true"]::-moz-range-thumb {
+  box-shadow:
+    0 0 0 var(--pp-overlap-outline) var(--pp-on-accent, var(--bg)),
+    0 1px 3px rgba(0, 0, 0, 0.28);
+}
+
 .enum-seg {
   display: flex;
   flex-wrap: wrap;
@@ -3512,7 +3913,7 @@ input[type="range"]:focus-visible {
 .color-sliders {
   display: grid;
   grid-template-columns: auto 1fr auto;
-  gap: var(--space-1) var(--space-2);
+  gap: var(--space-2);
   align-items: center;
 }
 .color-axis-label {
@@ -3531,6 +3932,12 @@ input[type="range"]:focus-visible {
 }
 .color-sliders input[type="range"] {
   min-width: 0;
+}
+.param-panel .color-sliders input[type="range"],
+.param-panel .shadow-layer input[type="range"] {
+  height: var(--pp-state-layer); /* 40px M3 state-layer 命中区,配合 8px 行距零重叠 */
+  margin: -4px 0;
+  padding: 8px 0;
 }
 input[type="color"] {
   width: 44px;
@@ -3587,7 +3994,7 @@ input[type="color"]:hover {
   padding: var(--space-2) var(--space-3);
   display: grid;
   grid-template-columns: auto 1fr auto;
-  gap: var(--space-1) var(--space-2);
+  gap: var(--space-2);
   align-items: center;
 }
 .shadow-remove {
@@ -5646,6 +6053,7 @@ a.nf-home:active {
   .theme-toggle:active,
   .hero-open:active,
   .param-reset:active,
+  .param-filter-toggle:active,
   .cc-toggle:active,
   /* 8c 返回/分页器:RM 下位移直达终态,色彩反馈保留 */
   .back-link:active,
@@ -5661,6 +6069,34 @@ a.nf-home:active {
   input[type="range"]::-webkit-slider-thumb,
   input[type="range"]::-moz-range-thumb {
     transform: none;
+  }
+  /* 23a §4-7 参数面板滑杆 RM 降级(MDN 同特异性靠后源序范式;供应商规则分开书写):
+     取消拇指缩放/刻度脉冲/气泡放大缩放,改为透明度状态反馈(前庭安全) */
+  .param-panel input[type="range"]:hover::-webkit-slider-thumb,
+  .param-panel input[type="range"]:focus-visible::-webkit-slider-thumb,
+  .param-panel .pp-slider-wrap[data-snap-pulse="true"] input[type="range"]::-webkit-slider-thumb {
+    transform: none;
+  }
+  .param-panel input[type="range"]:active::-webkit-slider-thumb {
+    transform: none;
+    opacity: 0.82;
+  }
+  .param-panel input[type="range"]:hover::-moz-range-thumb,
+  .param-panel input[type="range"]:focus-visible::-moz-range-thumb,
+  .param-panel .pp-slider-wrap[data-snap-pulse="true"] input[type="range"]::-moz-range-thumb {
+    transform: none;
+  }
+  .param-panel input[type="range"]:active::-moz-range-thumb {
+    transform: none;
+    opacity: 0.82;
+  }
+  .param-panel .pp-bubble,
+  .param-panel .pp-bubble[data-visible="true"] {
+    transform: translateX(-50%);
+  }
+  .param-panel .pp-slider-wrap[data-snap-pulse="true"] .pp-ticks,
+  .param-row[data-motion-param="true"]:has(input[type="range"]:active) .param-meter {
+    opacity: 0.65;
   }
   /* §6-4:入场直出终态 */
   .js-reveal {

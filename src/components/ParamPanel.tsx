@@ -35,13 +35,161 @@ const snapToStep = (raw: number, min: number, max: number, step: number): number
   clamp(Number((min + Math.round((raw - min) / step) * step).toFixed(4)), min, max);
 
 /**
- * 滑杆填充断点(spec §3「滑杆解剖」):--fill-percent = (值−min)/(max−min) × 100%,
- * 以内联 style 注入到 input[type=range],由 global.css 的 linear-gradient
- * 双色硬断点(accent → fill-2)消费。走 React 内联样式而非全局 input 事件监听:
- * 每次渲染与 store 值严格同步(Reset 等程序化改值也即时刷新,不会残留旧断点)。
+ * 滑杆归一化比例 --val(0–1)与百分比断点 --fill-percent(0%–100%):
+ * 依据设计调研 23a §4-1 与 components/m3-slider-spec 官方 token(4px 轨道 / 20px 拇指),
+ * 同步注入 --val 与 --fill-percent,由 global.css 的 linear-gradient / ::-moz-range-progress
+ * 消费。走 React 内联样式而非全局事件监听:Reset 等程序化改值即时刷新,零残留。
  */
-const fillPercent = (v: number, min: number, max: number): string =>
-  `${((max > min ? (v - min) / (max - min) : 0) * 100).toFixed(2)}%`;
+const normVal = (v: number, min: number, max: number): number =>
+  clamp01(max > min ? (v - min) / (max - min) : 0);
+
+const rangeVars = (v: number, min: number, max: number): CSSProperties => {
+  const n = normVal(v, min, max);
+  return {
+    "--val": n.toFixed(4),
+    "--fill-percent": `${(n * 100).toFixed(2)}%`,
+  } as CSSProperties;
+};
+
+/* ── 23a §4-2:accent-color 跟随条目主色参数(零 schema 改动)──
+   按主色语义优先级定位条目的 color 参数,经 parseColorInput + srgbToOklch 复核
+   透明度(α≥0.7)与明度/色度(避开纯黑/纯白/无彩灰),合格则注入 --pp-accent /
+   --pp-on-accent 驱动滑杆 accent-color、填充轨、20px M3 拇指与 28px 气泡;
+   无主色或低对比色回退全站 var(--accent)。 */
+const PRIMARY_COLOR_NAMES = new Set([
+  "primaryColor",
+  "accent",
+  "brand",
+  "fillColor",
+  "activeColor",
+  "glowColor",
+  "linkColor",
+  "source",
+  "thumb",
+  "candy",
+  "accentLight",
+  "accentDark",
+]);
+
+const NON_ACCENT_COLOR_NAMES = new Set([
+  "bg",
+  "background",
+  "track",
+  "border",
+  "fill",
+  "base",
+  "tint",
+  "contextGray",
+]);
+
+const srgbChannelToLinear = (c: number): number =>
+  c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+
+const relativeLuminance = (rgb01: [number, number, number]): number =>
+  0.2126 * srgbChannelToLinear(rgb01[0]) +
+  0.7152 * srgbChannelToLinear(rgb01[1]) +
+  0.0722 * srgbChannelToLinear(rgb01[2]);
+
+function resolveEntryAccent(
+  schema: EntrySchema,
+  store: ParamStore,
+): { accent: string; onAccent: string; sourceParam: string } | null {
+  const colorParams = schema.params.filter((p): p is ColorParam => p.type === "color");
+  if (colorParams.length === 0) return null;
+  const candidate =
+    colorParams.find((p) => PRIMARY_COLOR_NAMES.has(p.name)) ??
+    colorParams.find((p) => !NON_ACCENT_COLOR_NAMES.has(p.name));
+  if (!candidate) return null;
+  const raw = store.get(candidate.name);
+  if (typeof raw !== "string") return null;
+  const parsed = parseColorInput(raw);
+  if (!parsed.ok || parsed.alpha < 0.7) return null;
+  const { l, c } = srgbToOklch(parsed.rgb01[0], parsed.rgb01[1], parsed.rgb01[2]);
+  if (c < 0.04 || l < 0.25 || l > 0.88) return null;
+  const lum = relativeLuminance(parsed.rgb01);
+  return {
+    accent: rgb01ToHex(parsed.rgb01),
+    onAccent: lum > 0.19 ? "#0b0e13" : "#ffffff",
+    sourceParam: candidate.name,
+  };
+}
+
+/* ── 23a §4-3:step 刻度点计算(WinUI 官方阈值 ≤10 snap 点显刻度,末点对齐 max)── */
+const WINUI_TICK_THRESHOLD = 10;
+
+const calcSnapPoints = (min: number, max: number, step: number): number[] => {
+  if (!(step > 0) || !(max > min)) return [];
+  const intervals = Math.round((max - min) / step);
+  const count = intervals + 1;
+  if (count < 2 || count > WINUI_TICK_THRESHOLD) return [];
+  const pts: number[] = [];
+  for (let i = 0; i <= intervals; i++) {
+    const v = Number(Math.min(max, min + i * step).toFixed(4));
+    if (pts.length === 0 || pts[pts.length - 1] !== v) pts.push(v);
+  }
+  if (pts.length > 0 && pts[pts.length - 1] !== max) pts[pts.length - 1] = max;
+  return pts.length <= WINUI_TICK_THRESHOLD ? pts : [];
+};
+
+/* ── 23a §4-5:aria-valuetext 自动生成(effect 首句 + 序列化带单位数值,APG Slider)── */
+const extractEffectLead = (text: string, locale: Locale): string => {
+  const cleaned = text
+    .trim()
+    .replace(/^(?:JS\s*型(?:参数)?|JS-typed(?:\s+param(?:eter)?)?)[：:。.\s]*/i, "")
+    .trim();
+  if (!cleaned) return "";
+  const firstClause = cleaned.split(/[。；;：:—(（\n]|\.\s/)[0].trim();
+  if (!firstClause) return "";
+  const limit = locale === "zh" ? 24 : 40;
+  if (firstClause.length <= limit) return firstClause;
+  return locale === "zh"
+    ? firstClause.slice(0, limit)
+    : firstClause.slice(0, limit).replace(/\s+\S*$/, "") || firstClause.slice(0, limit);
+};
+
+const paramAriaValueText = (
+  param: DimensionParam | NumberParam,
+  value: number,
+  locale: Locale,
+): string => {
+  const formatted = serializeParamValue(param, value);
+  const lead = extractEffectLead(param.effect[locale] || param.effect.zh, locale);
+  if (!lead) return formatted;
+  return locale === "zh" ? `${formatted}（${lead}）` : `${formatted} (${lead})`;
+};
+
+/* ── 23a §4-7:回弹/脉冲/动效类参数识别(prefers-reduced-motion: reduce 换透明度反馈)── */
+const MOTION_FEEDBACK_NAMES = new Set([
+  "bounce",
+  "pulse",
+  "stiffness",
+  "damping",
+  "dampingFraction",
+  "zeta",
+  "mass",
+  "response",
+  "timeConstant",
+  "amp",
+  "lambda",
+  "lerp",
+  "power",
+  "duration",
+  "inDuration",
+  "outDuration",
+  "releaseDuration",
+  "delay",
+  "stagger",
+  "pressScale",
+  "initialScale",
+]);
+
+const isReducedMotion = (): boolean =>
+  typeof window !== "undefined" &&
+  typeof window.matchMedia === "function" &&
+  window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/* ── 23a §4-8:params ≥ 6 时可选双柄浏览过滤阈值 ── */
+const DUAL_FILTER_THRESHOLD = 6;
 
 interface ParamPanelProps {
   entryId: string;
@@ -324,7 +472,24 @@ export default function ParamPanel({ entryId, schema, locale }: ParamPanelProps)
   useEffect(() => tour.subscribe(setTourState), [tour]);
   const tourActive = tourState === "active";
 
-  const items = schema.params.map((p) => ({ p, kind: kindOf(p) }));
+  const totalParams = schema.params.length;
+  const supportsDualFilter = totalParams >= DUAL_FILTER_THRESHOLD;
+  const [dualFilterOpen, setDualFilterOpen] = useState(false);
+  const [filterRange, setFilterRange] = useState<[number, number]>([1, Math.max(1, totalParams)]);
+
+  useEffect(() => {
+    setDualFilterOpen(false);
+    setFilterRange([1, Math.max(1, totalParams)]);
+  }, [entryId, totalParams]);
+
+  const entryAccent = resolveEntryAccent(schema, store);
+  const filterPanelId = `pp-dual-filter-${entryId.replace(/[^a-z0-9_-]/gi, "-")}`;
+
+  const indexedItems = schema.params.map((p, idx) => ({ p, idx: idx + 1, kind: kindOf(p) }));
+  const visibleItems =
+    supportsDualFilter && dualFilterOpen
+      ? indexedItems.filter((it) => it.idx >= filterRange[0] && it.idx <= filterRange[1])
+      : indexedItems;
   const anyDirty = schema.params.some((p) => isDirty(p, store.get(p.name)));
 
   /* 分组折叠(ask 点名;spec §3 面板增补):同 kind 参数归并为一个组,原生
@@ -335,9 +500,9 @@ export default function ParamPanel({ entryId, schema, locale }: ParamPanelProps)
      schema 交错排参时(如 glassmorphism blur几何 → fill/border色彩 → radius几何),
      相邻判定会让同一标题重复渲染;此处维护已见 kind 表,每组标题只出现一次,
      组序 = kind 首次出现序,组内行保持 schema 原序。 */
-  const groups: { kind: ParamKind; items: typeof items }[] = [];
+  const groups: { kind: ParamKind; items: typeof visibleItems }[] = [];
   const groupIndex = new Map<ParamKind, number>();
-  for (const item of items) {
+  for (const item of visibleItems) {
     const idx = groupIndex.get(item.kind);
     if (idx !== undefined) groups[idx].items.push(item);
     else {
@@ -352,17 +517,59 @@ export default function ParamPanel({ entryId, schema, locale }: ParamPanelProps)
       aria-label={dict.entry.params}
       data-tour-active={tourActive ? "true" : undefined}
       data-tour-state={tourState}
+      data-accent-source={entryAccent?.sourceParam}
+      data-dual-filter={supportsDualFilter && dualFilterOpen ? "on" : undefined}
+      style={
+        entryAccent
+          ? ({
+              "--pp-accent": entryAccent.accent,
+              "--pp-on-accent": entryAccent.onAccent,
+            } as CSSProperties)
+          : undefined
+      }
     >
       <div className="param-panel-head">
         <span className="param-panel-title">{dict.entry.params}</span>
-        <button
-          type="button"
-          className={anyDirty ? "param-reset is-dirty" : "param-reset"}
-          onClick={() => store.reset()}
-        >
-          {dict.entry.resetAll}
-        </button>
+        <div className="param-panel-actions">
+          <button
+            type="button"
+            className={anyDirty ? "param-reset is-dirty" : "param-reset"}
+            onClick={() => store.reset()}
+          >
+            {dict.entry.resetAll}
+          </button>
+          {/* 23a §4-8:params ≥ 6 时提供可选双柄过滤浏览模式(默认关闭 = 单柄常规浏览);
+              使用 WAI-ARIA Disclosure(aria-expanded + aria-controls)而非 aria-pressed,
+              避免与枚举选项钮语义混淆 */}
+          {supportsDualFilter && (
+            <button
+              type="button"
+              className={dualFilterOpen ? "param-filter-toggle is-active" : "param-filter-toggle"}
+              aria-expanded={dualFilterOpen}
+              aria-controls={filterPanelId}
+              onClick={() => {
+                setDualFilterOpen((open) => {
+                  const next = !open;
+                  if (!next) setFilterRange([1, Math.max(1, totalParams)]);
+                  return next;
+                });
+              }}
+            >
+              {locale === "zh" ? "范围过滤" : "Range filter"}
+            </button>
+          )}
+        </div>
       </div>
+      {supportsDualFilter && dualFilterOpen && (
+        <DualParamFilter
+          id={filterPanelId}
+          params={schema.params}
+          minIdx={filterRange[0]}
+          maxIdx={filterRange[1]}
+          onChange={setFilterRange}
+          locale={locale}
+        />
+      )}
       {/* 闲置自动导览 RM 降级说明(22§7 R2-2):直出静态、零 JS 依赖——默认
           display:none,prefers-reduced-motion: reduce 时显一行(global.css)。
           机制在 RM 下全停,此行即「为什么页面完全静止」的解释。 */}
@@ -383,6 +590,7 @@ export default function ParamPanel({ entryId, schema, locale }: ParamPanelProps)
           {group.items.map(({ p }) => {
             const value = store.get(p.name);
             const dirty = isDirty(p, value);
+            const isMotionParam = schema.category === "motion" || MOTION_FEEDBACK_NAMES.has(p.name);
             // 迷你刻度条:当前值在 min–max 间的位置(仅数值型参数,spec §3 仪表台细节)
             const meter =
               p.type === "dimension" || p.type === "number"
@@ -398,6 +606,7 @@ export default function ParamPanel({ entryId, schema, locale }: ParamPanelProps)
               // (节点保留,aria-live 播报不中断;global.css .param-row.has-numbox)
               <div
                 className={p.type === "dimension" || p.type === "number" ? "param-row has-numbox" : "param-row"}
+                data-motion-param={isMotionParam ? "true" : undefined}
                 key={p.name}
               >
                 <div className="param-label-row">
@@ -444,6 +653,142 @@ export default function ParamPanel({ entryId, schema, locale }: ParamPanelProps)
         </details>
       ))}
     </section>
+  );
+}
+
+/* ---------- 23a §4-8:params ≥ 6 可选双柄过滤浏览模式(APG Multi-Thumb Slider) ---------- */
+
+/**
+ * 双柄参数范围过滤条(params ≥ 6 可选开启,默认关闭):
+ * - WAI-ARIA APG Multi-Thumb Slider 规范:两枚原生 <input type="range"> 共用 4px 轨道,
+ *   DOM/Tab 顺序恒定(min 始终在先、max 在后,不随拖拽交换);两柄互不越过;依赖侧的
+ *   aria-valuemin / aria-valuemax 随另一柄实时同步更新;
+ * - M3 v0.192 token(components/m3-slider-spec):4px 轨、20×20px 拇指、40px 状态层与
+ *   命中区、2px@0.38 刻度点、交叠时 with-overlap-handle-outline-width: 1px 描边;
+ * - 端点防死锁:两柄重叠在最右端(total)时仅提升 min 柄 z-index(不改 DOM/Tab 序),
+ *   指针向左拖拽永不卡死;仅过滤浏览视图,不改动 store 中任何参数值。
+ */
+function DualParamFilter({
+  id,
+  params,
+  minIdx,
+  maxIdx,
+  onChange,
+  locale,
+}: {
+  id: string;
+  params: Param[];
+  minIdx: number;
+  maxIdx: number;
+  onChange: (next: [number, number]) => void;
+  locale: Locale;
+}) {
+  const total = params.length;
+  const startFrac = total > 1 ? (minIdx - 1) / (total - 1) : 0;
+  const endFrac = total > 1 ? (maxIdx - 1) / (total - 1) : 1;
+  const isNarrowed = minIdx > 1 || maxIdx < total;
+  const overlap = minIdx === maxIdx;
+  const minParamName = params[minIdx - 1]?.name ?? `#${minIdx}`;
+  const maxParamName = params[maxIdx - 1]?.name ?? `#${maxIdx}`;
+  const shownCount = maxIdx - minIdx + 1;
+
+  return (
+    <div
+      id={id}
+      className="pp-dual-filter"
+      role="group"
+      aria-label={locale === "zh" ? "参数双柄范围过滤" : "Dual-thumb parameter range filter"}
+    >
+      <div className="pp-dual-head">
+        <span className="pp-dual-summary">
+          {locale === "zh"
+            ? `#${minIdx} ${minParamName} – #${maxIdx} ${maxParamName}（${shownCount}/${total}）`
+            : `#${minIdx} ${minParamName} – #${maxIdx} ${maxParamName} (${shownCount}/${total})`}
+        </span>
+        {isNarrowed && (
+          <button
+            type="button"
+            className="pp-dual-reset"
+            onClick={() => onChange([1, total])}
+          >
+            {locale === "zh" ? "全部" : "All"}
+          </button>
+        )}
+      </div>
+      <div
+        className="pp-dual-wrap"
+        style={
+          {
+            "--range-start": startFrac.toFixed(4),
+            "--range-end": endFrac.toFixed(4),
+          } as CSSProperties
+        }
+      >
+        <div className="pp-dual-rail" aria-hidden="true" />
+        <div className="pp-dual-fill" aria-hidden="true" />
+        {total <= WINUI_TICK_THRESHOLD && (
+          <div className="pp-ticks" aria-hidden="true">
+            {params.map((p, i) => {
+              const idx = i + 1;
+              const pct = total > 1 ? (i / (total - 1)) * 100 : 0;
+              return (
+                <span
+                  key={p.name}
+                  className="pp-tick"
+                  data-passed={idx >= minIdx && idx <= maxIdx ? "true" : "false"}
+                  style={{ left: `${pct.toFixed(2)}%` }}
+                />
+              );
+            })}
+          </div>
+        )}
+        <input
+          type="range"
+          className="pp-dual-input pp-dual-min"
+          min={1}
+          max={total}
+          step={1}
+          value={minIdx}
+          aria-valuemin={1}
+          aria-valuemax={maxIdx}
+          aria-valuenow={minIdx}
+          aria-label={locale === "zh" ? "起始参数序号" : "Start parameter index"}
+          aria-valuetext={
+            locale === "zh"
+              ? `第 ${minIdx} 项 ${minParamName}（共 ${total} 项）`
+              : `Item ${minIdx} ${minParamName} of ${total}`
+          }
+          data-overlap={overlap ? "true" : undefined}
+          data-top={overlap && minIdx === total ? "true" : undefined}
+          onChange={(e) => {
+            const nextMin = Math.min(Number(e.target.value), maxIdx);
+            onChange([clamp(nextMin, 1, total), maxIdx]);
+          }}
+        />
+        <input
+          type="range"
+          className="pp-dual-input pp-dual-max"
+          min={1}
+          max={total}
+          step={1}
+          value={maxIdx}
+          aria-valuemin={minIdx}
+          aria-valuemax={total}
+          aria-valuenow={maxIdx}
+          aria-label={locale === "zh" ? "结束参数序号" : "End parameter index"}
+          aria-valuetext={
+            locale === "zh"
+              ? `第 ${maxIdx} 项 ${maxParamName}（共 ${total} 项）`
+              : `Item ${maxIdx} ${maxParamName} of ${total}`
+          }
+          data-overlap={overlap ? "true" : undefined}
+          onChange={(e) => {
+            const nextMax = Math.max(Number(e.target.value), minIdx);
+            onChange([minIdx, clamp(nextMax, 1, total)]);
+          }}
+        />
+      </div>
+    </div>
   );
 }
 
@@ -511,7 +856,7 @@ function ParamControl({ param, store, locale }: { param: Param; store: ParamStor
       return <RangeControl param={param} store={store} locale={locale} />;
     case "color":
       return param.format === "oklch" ? (
-        <OklchControl param={param} store={store} />
+        <OklchControl param={param} store={store} locale={locale} />
       ) : (
         <HexControl param={param} store={store} />
       );
@@ -520,7 +865,7 @@ function ParamControl({ param, store, locale }: { param: Param; store: ParamStor
     case "enum":
       return <EnumControl param={param} store={store} locale={locale} />;
     case "shadow":
-      return <ShadowControl param={param} store={store} />;
+      return <ShadowControl param={param} store={store} locale={locale} />;
   }
 }
 
@@ -537,36 +882,150 @@ function RangeControl({
 }) {
   const value = store.get(param.name) as number;
   const label = paramAriaLabel(param, locale); // a11y-range-label-006:双语可读名
-  const commit = (raw: number) => {
+  const formattedValue = serializeParamValue(param, value);
+  const valueText = paramAriaValueText(param, value, locale); // 23a §4-5:effect + 单位自动生成
+  const snapPoints = calcSnapPoints(param.min, param.max, param.step); // 23a §4-3:WinUI ≤10 刻度阈值
+  const norm = normVal(value, param.min, param.max);
+
+  /* 23a §4-6 拖拽数值放大(候选 10 Scrub Zoom + M3 28px value label)与 §4-3/§4-7 刻度脉冲 */
+  const [dragging, setDragging] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const [zoom, setZoom] = useState(1);
+  const [snapPulse, setSnapPulse] = useState(false);
+  const lastSampleRef = useRef<{ val: number; t: number } | null>(null);
+  const zoomTimerRef = useRef<number | undefined>(undefined);
+  const snapTimerRef = useRef<number | undefined>(undefined);
+
+  useEffect(
+    () => () => {
+      window.clearTimeout(zoomTimerRef.current);
+      window.clearTimeout(snapTimerRef.current);
+    },
+    [],
+  );
+
+  const scheduleZoomReset = () => {
+    window.clearTimeout(zoomTimerRef.current);
+    zoomTimerRef.current = window.setTimeout(() => setZoom(1), 150); // 23a:205 松手/停顿 150ms 弹回
+  };
+
+  const triggerSnapPulse = () => {
+    setSnapPulse(true);
+    window.clearTimeout(snapTimerRef.current);
+    snapTimerRef.current = window.setTimeout(() => setSnapPulse(false), 120);
+  };
+
+  const commit = (raw: number, interactive = false) => {
     if (!Number.isFinite(raw)) return;
     // 键入路径同样 step 吸附(清单 slider-numberbox-linkage:与滑杆原生 snap /
     // ScrubName 手动 snap 同一契约);滑杆自身 onChange 值已原生对齐,此处为幂等
-    store.set(param.name, snapToStep(raw, param.min, param.max, param.step));
+    const next = snapToStep(raw, param.min, param.max, param.step);
+    if (interactive && snapPoints.length > 0 && next !== value) {
+      triggerSnapPulse();
+    }
+    if (interactive && dragging && param.max > param.min) {
+      const now = performance.now();
+      const prev = lastSampleRef.current;
+      if (prev && !isReducedMotion()) {
+        const dt = Math.max((now - prev.t) / 1000, 0.016);
+        const speed = Math.abs(next - prev.val) / (param.max - param.min) / dt;
+        const nextZoom = Number((1 + Math.min(speed * 0.25, 0.6)).toFixed(3)); // 上限 1.6×(23a:205,246)
+        setZoom(nextZoom);
+        scheduleZoomReset();
+      }
+      lastSampleRef.current = { val: next, t: now };
+    }
+    store.set(param.name, next);
   };
+
+  /* APG Slider 大步进(PageUp/PageDown,与 components/m3-slider-spec/demo/Demo.tsx 同法) */
+  const handleKeyDown = (e: ReactKeyboardEvent<HTMLInputElement>) => {
+    if (e.key !== "PageUp" && e.key !== "PageDown") return;
+    e.preventDefault();
+    const span = param.max - param.min;
+    const rawBig = Math.max(param.step, span / 10);
+    const bigStep = Math.max(param.step, Math.round(rawBig / param.step) * param.step);
+    const delta = e.key === "PageUp" ? bigStep : -bigStep;
+    commit(value + delta, true);
+  };
+
+  const endDrag = () => {
+    setDragging(false);
+    lastSampleRef.current = null;
+    scheduleZoomReset();
+  };
+
+  const showBubble = dragging || focused;
 
   return (
     <div className="slider-row">
-      <input
-        type="range"
-        min={param.min}
-        max={param.max}
-        step={param.step}
-        value={value}
-        aria-label={label}
-        style={
-          {
-            "--fill-percent": fillPercent(value, param.min, param.max), // spec §3 滑杆解剖:轨道填充断点
-          } as CSSProperties
-        }
-        onChange={(e) => commit(Number(e.target.value))}
-      />
+      <div
+        className="pp-slider-wrap"
+        data-dragging={dragging ? "true" : undefined}
+        data-focused={focused ? "true" : undefined}
+        data-snap-pulse={snapPulse ? "true" : undefined}
+        data-has-ticks={snapPoints.length > 0 ? "true" : undefined}
+      >
+        {snapPoints.length > 0 && (
+          <div className="pp-ticks" aria-hidden="true">
+            {snapPoints.map((pt) => (
+              <span
+                key={pt}
+                className="pp-tick"
+                data-passed={pt <= value ? "true" : "false"}
+                data-current={Math.abs(pt - value) < 1e-6 ? "true" : undefined}
+                style={{ left: `${(normVal(pt, param.min, param.max) * 100).toFixed(2)}%` }}
+              />
+            ))}
+          </div>
+        )}
+        {/* M3 v0.192 28px value label + 候选 10 拖拽速度放大气泡(aria-hidden防重复播报,
+            读屏通道由 input aria-valuetext + 行尾 aria-live="polite" 承担) */}
+        <output
+          className="pp-bubble"
+          aria-hidden="true"
+          data-visible={showBubble ? "true" : "false"}
+          data-zooming={zoom > 1.02 ? "true" : undefined}
+          style={
+            {
+              "--val": norm.toFixed(4),
+              "--pp-zoom": zoom,
+            } as CSSProperties
+          }
+        >
+          {formattedValue}
+        </output>
+        <input
+          type="range"
+          min={param.min}
+          max={param.max}
+          step={param.step}
+          value={value}
+          aria-label={label}
+          aria-valuetext={valueText}
+          style={rangeVars(value, param.min, param.max)}
+          onPointerDown={() => {
+            setDragging(true);
+            lastSampleRef.current = { val: value, t: performance.now() };
+          }}
+          onPointerUp={endDrag}
+          onPointerCancel={endDrag}
+          onFocus={() => setFocused(true)}
+          onBlur={() => {
+            setFocused(false);
+            endDrag();
+          }}
+          onKeyDown={handleKeyDown}
+          onChange={(e) => commit(Number(e.target.value), true)}
+        />
+      </div>
       <NumberBox
         value={value}
         min={param.min}
         max={param.max}
         step={param.step}
         label={label}
-        onCommit={commit}
+        onCommit={(raw) => commit(raw, false)}
       />
       <span className="param-unit">{param.unit ?? ""}</span>
     </div>
@@ -784,7 +1243,7 @@ function oklchPickerHex(parts: OklchParts): string {
   return rgb01ToHex(oklchToSrgb(parts.l / 100, parts.c, parts.h).rgb);
 }
 
-function OklchControl({ param, store }: { param: ColorParam; store: ParamStore }) {
+function OklchControl({ param, store, locale }: { param: ColorParam; store: ParamStore; locale: Locale }) {
   const value = store.get(param.name) as string;
   const parts = parseOklch(value);
   if (!parts) return null; // 非法默认值:仅显示原始字符串,不做滑杆编辑
@@ -808,11 +1267,52 @@ function OklchControl({ param, store }: { param: ColorParam; store: ParamStore }
     );
   };
 
-  const axes: { key: keyof OklchParts; label: string; min: number; max: number; step: number; digits: number }[] = [
-    { key: "l", label: "L", min: 0, max: 100, step: 0.5, digits: 1 },
-    { key: "c", label: "C", min: 0, max: 0.5, step: 0.005, digits: 3 },
-    { key: "h", label: "H", min: 0, max: 360, step: 1, digits: 1 },
-    { key: "a", label: "α", min: 0, max: 1, step: 0.01, digits: 2 },
+  const axes: {
+    key: keyof OklchParts;
+    label: string;
+    min: number;
+    max: number;
+    step: number;
+    digits: number;
+    valuetext: (v: number) => string;
+  }[] = [
+    {
+      key: "l",
+      label: "L",
+      min: 0,
+      max: 100,
+      step: 0.5,
+      digits: 1,
+      valuetext: (v) => (locale === "zh" ? `${v.toFixed(1)}%（明度）` : `${v.toFixed(1)}% (lightness)`),
+    },
+    {
+      key: "c",
+      label: "C",
+      min: 0,
+      max: 0.5,
+      step: 0.005,
+      digits: 3,
+      valuetext: (v) => (locale === "zh" ? `${v.toFixed(3)}（色度）` : `${v.toFixed(3)} (chroma)`),
+    },
+    {
+      key: "h",
+      label: "H",
+      min: 0,
+      max: 360,
+      step: 1,
+      digits: 1,
+      valuetext: (v) => (locale === "zh" ? `${v.toFixed(1)}°（色相）` : `${v.toFixed(1)}° (hue)`),
+    },
+    {
+      key: "a",
+      label: "α",
+      min: 0,
+      max: 1,
+      step: 0.01,
+      digits: 2,
+      valuetext: (v) =>
+        locale === "zh" ? `${Math.round(v * 100)}%（不透明度）` : `${Math.round(v * 100)}% (opacity)`,
+    },
   ];
 
   return (
@@ -841,11 +1341,8 @@ function OklchControl({ param, store }: { param: ColorParam; store: ParamStore }
               step={ax.step}
               value={parts[ax.key]}
               aria-label={`${param.name} ${ax.key}`}
-              style={
-                {
-                  "--fill-percent": fillPercent(parts[ax.key], ax.min, ax.max), // oklch 四轴同样生效
-                } as CSSProperties
-              }
+              aria-valuetext={ax.valuetext(parts[ax.key])}
+              style={rangeVars(parts[ax.key], ax.min, ax.max)}
               onChange={(e) => setPart(ax.key, Number(e.target.value))}
             />
             <span className="color-axis-val">{parts[ax.key].toFixed(ax.digits)}</span>
@@ -1139,7 +1636,14 @@ const SHADOW_RANGES = {
 
 type ShadowNumKey = keyof Pick<ShadowLayer, "x" | "y" | "blur" | "spread">;
 
-function ShadowControl({ param, store }: { param: ShadowParam; store: ParamStore }) {
+const SHADOW_AXIS_NAMES: Record<ShadowNumKey, { zh: string; en: string }> = {
+  x: { zh: "水平偏移", en: "offset X" },
+  y: { zh: "垂直偏移", en: "offset Y" },
+  blur: { zh: "模糊半径", en: "blur radius" },
+  spread: { zh: "扩展半径", en: "spread radius" },
+};
+
+function ShadowControl({ param, store, locale }: { param: ShadowParam; store: ParamStore; locale: Locale }) {
   const layers = store.get(param.name) as ShadowLayer[];
 
   const setNumeric = (i: number, key: ShadowNumKey, v: number) => {
@@ -1183,11 +1687,12 @@ function ShadowControl({ param, store }: { param: ShadowParam; store: ParamStore
                   step={SHADOW_RANGES[key].step}
                   value={layer[key]}
                   aria-label={`${param.name} #${i + 1} ${key}`}
-                  style={
-                    {
-                      "--fill-percent": fillPercent(layer[key], SHADOW_RANGES[key].min, SHADOW_RANGES[key].max), // shadow 层编辑器滑杆同样生效
-                    } as CSSProperties
+                  aria-valuetext={
+                    locale === "zh"
+                      ? `${layer[key]}px（阴影第 ${i + 1} 层${SHADOW_AXIS_NAMES[key].zh}）`
+                      : `${layer[key]}px (shadow layer ${i + 1} ${SHADOW_AXIS_NAMES[key].en})`
                   }
+                  style={rangeVars(layer[key], SHADOW_RANGES[key].min, SHADOW_RANGES[key].max)}
                   onChange={(e) => setNumeric(i, key, Number(e.target.value))}
                 />
                 <span className="color-axis-val">{layer[key]}</span>

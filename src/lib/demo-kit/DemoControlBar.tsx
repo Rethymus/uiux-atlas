@@ -211,20 +211,40 @@ export default function DemoControlBar(props: DemoControlBarProps) {
   );
 }
 
+/**
+ * 控制条样式(类名前缀 dkc-)。触控热区(dark-6 · 视觉精修 R5):按钮高 30px,按
+ * spec §7 用 ::after 伪元素扩出 44px 命中区,视觉尺寸不动;::after 是透明命中层,
+ * 不遮挡 focus-visible 环(outline 画在元素自身)。遗留收口 = elementFromPoint
+ * 逐像素命中实测后的四处修正(说明写在这里而不是样式串内,不随 <style> 下发):
+ * ① 纵向 -8px(原 -7px):绝对定位的 ::after 以 padding box 为包含块,-7px 被
+ *    1px 边框吃掉,可见盒外只扩出 6px(实测仅 42px 高,并非 44);-8px 才是可见
+ *    盒外各 7px、30+7+7=44px。
+ * ② 横向扩边由 7px 收为「相邻间距的一半」——速度钮间距仅 4px,四向各扩时后一个
+ *    钮的透明层盖住前一个钮可见右缘 3px(命中图显示 0.5× 右缘 3px 落到 1×);各取
+ *    一半时相邻热区不重叠、不侵入邻居可见盒(播放/回到起点 40px、速度钮 42px 宽,
+ *    受既有 8px/4px 间距所限;不加宽间距去凑 44)。
+ * ③ 行距 8 → 16px——换行档(360/390px)里下一行控件的透明层曾盖住上一行热区
+ *    下缘 6px(实测播放钮有效高度仅 38px、scrub 最矮 35px);行距 = 可见盒外上下
+ *    扩边之和(7+7)再加 1px 时相邻两行热区不重叠(引擎命中区上缘实测比几何值
+ *    多让约 1px,行距取 14 时下一行仍吃掉上一行下缘 1px)。列距仍 8px:换行
+ *    位置与条宽不变。
+ * ④ seed 输入框补热区——替换元素不渲染伪元素,由外层 label 承担扩边(label 无
+ *    边框,-7px 即 44px;点扩边 = 点 label = 聚焦输入框);输入框自身 z-index 提到
+ *    透明层之上,原生步进箭头仍可直接命中。
+ * .dkc-scrub 是替换元素(input),伪元素不渲染——44px 命中区由全站
+ * input[type="range"] 规则提供(global.css §3 滑杆解剖:height 44px + margin -6px 0,
+ * 布局占位 32px);该规则特异性 (0,1,1) 高于本类,原先写在样式串里的
+ * margin-block:-7px 从未生效,已删,不另写覆盖。
+ */
 const barCss = `
 .dkc-bar {
-  display: flex; align-items: center; flex-wrap: wrap; gap: 8px;
+  display: flex; align-items: center; flex-wrap: wrap;
+  column-gap: 8px; row-gap: 16px; /* 行距 = 可见盒外上下扩边之和 + 1px(见上方说明 ③) */
   width: 100%; margin-top: 10px; padding: 8px 10px;
   border: 1px solid var(--border); border-radius: 10px;
   background: var(--surface); color: var(--text-dim);
 }
 .dkc-bar:focus-within { border-color: var(--accent); }
-/* dark-6(视觉精修 R5·dark):控制条全部按钮曾高 30px、无 44px 触控热区,
-   低于全站 spec §7 触控纪律;移动端操作播放/拖 scrub 时易误触。
-   处方 = spec §7 伪元素扩边(::after inset:-7px,30+14=44px),视觉尺寸不动;
-   ::after 是透明命中层,不遮挡既有 focus-visible 环(outline 画在元素自身)。
-   .dkc-scrub 是替换元素(input),伪元素不渲染——按 spec §3 滑杆的
-   「元素高 44px + margin-block 负值」处方处理(布局占位仍 30px,条形高度不变) */
 .dkc-btn, .dkc-speed, .dkc-rec {
   appearance: none; border: 1px solid var(--border); border-radius: 8px;
   background: var(--surface-2); color: var(--text-dim);
@@ -233,9 +253,9 @@ const barCss = `
   display: inline-flex; align-items: center; justify-content: center;
   position: relative;
 }
-.dkc-btn::after, .dkc-speed::after, .dkc-rec::after {
-  content: ""; position: absolute; inset: -7px;
-}
+.dkc-btn::after { content: ""; position: absolute; inset: -8px -4px; } /* play↔rewind 间距 8px:各取一半 */
+.dkc-speed::after { content: ""; position: absolute; inset: -8px -2px; } /* 速度钮间距 4px:各取一半 */
+.dkc-rec::after { content: ""; position: absolute; inset: -8px -2px; } /* 2px 横向只为盖住圆角四角 */
 .dkc-btn { font-size: 11px; letter-spacing: 0.05em; }
 .dkc-btn:hover, .dkc-speed:hover, .dkc-rec:hover { color: var(--text); border-color: var(--accent); }
 .dkc-btn:focus-visible, .dkc-speed:focus-visible, .dkc-rec:focus-visible, .dkc-scrub:focus-visible, .dkc-seed-input:focus-visible {
@@ -246,18 +266,20 @@ const barCss = `
 }
 .dkc-speeds { display: inline-flex; gap: 4px; }
 .dkc-speed { min-width: 40px; font-variant-numeric: tabular-nums; }
-.dkc-scrub { flex: 1 1 140px; min-width: 120px; accent-color: var(--accent); height: 44px; margin-block: -7px; }
+.dkc-scrub { flex: 1 1 140px; min-width: 120px; accent-color: var(--accent); height: 44px; }
 .dkc-step {
   font-family: var(--font-mono, ui-monospace, monospace);
   font-size: 12px; font-variant-numeric: tabular-nums;
   color: var(--text-faint); min-width: 66px; text-align: center;
 }
-.dkc-seed { display: inline-flex; align-items: center; gap: 6px; }
+.dkc-seed { display: inline-flex; align-items: center; gap: 6px; position: relative; }
+.dkc-seed::after { content: ""; position: absolute; inset: -7px 0; }
 .dkc-seed-tag {
   font-family: var(--font-mono, ui-monospace, monospace);
   font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-faint);
 }
 .dkc-seed-input {
+  position: relative; z-index: 1; /* 盖在 .dkc-seed::after 之上:输入框本体与步进箭头直接可点 */
   width: 76px; height: 30px; padding: 0 8px;
   border: 1px solid var(--border); border-radius: 8px;
   background: var(--surface-2); color: var(--text);

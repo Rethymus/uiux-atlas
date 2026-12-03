@@ -1,0 +1,127 @@
+## Structure & DOM
+
+The discipline of a native slider is **zero extra track or thumb DOM**: a single semantic `<input type="range">` with an explicit `<label>` writes only one normalized ratio `--val` (`0–1`) inline, letting CSS own fill progress, tick marks, and vertical centering:
+
+```html
+<div class="sf-field" data-fill-style="solid" data-ticks="off">
+  <div class="sf-head">
+    <label for="sf-volume">Output Volume</label>
+    <output for="sf-volume">62%</output>
+  </div>
+  <input
+    id="sf-volume"
+    type="range"
+    min="0"
+    max="100"
+    step="1"
+    value="62"
+    aria-valuetext="Volume 62% (Medium-high)"
+    style="--val: 0.62"
+  />
+</div>
+```
+
+Key points:
+
+- Native `<input type="range">` implicitly provides `role="slider"` and `aria-valuenow` / `aria-valuemin` / `aria-valuemax` — no redundant explicit `role`;
+- `<label for="sf-volume">` names the control, while `aria-valuetext` carries the human-readable meaning; the visual `<output>` can carry `aria-hidden="true"` to avoid duplicate announcements;
+- Giving the `<input>` itself a `44px` height keeps the touch target generous while the painted track stays a crisp `4px`.
+
+## Styling & Parameters
+
+Cross-browser range styling obeys three hard rules (CSS-Tricks *Styling Cross-Browser Range Inputs* and Ana Tudor's *Sliding nightmare*):
+
+1. **Double `appearance: none`**: WebKit/Blink require `-webkit-appearance: none` on both the `<input>` and `::-webkit-slider-thumb`;
+2. **Never comma-merge vendor selectors**: combining `::-webkit-slider-thumb` and `::-moz-range-thumb` in one selector list makes each browser drop the entire rule on the unknown pseudo-element;
+3. **Single-variable fill injection + centering math**: WebKit lacks a native progress pseudo-element, so `background-size: calc(var(--val) * 100%) 100%` paints the active fill; Chrome aligns the thumb top with the track top, requiring `margin-top: calc((var(--sf-thumb) - var(--sf-track)) / -2)`; Firefox renders progress natively via `::-moz-range-progress` and auto-centers the thumb.
+
+```css
+.sf-input {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 44px; /* Touch target engineering recommendation (>24px WCAG 2.5.8 & 40px M3 state-layer) */
+  background: transparent;
+  accent-color: var(--sf-fill, #1677ff); /* Fallback & native baseline */
+}
+
+/* WebKit/Blink track: single-var --val fill injection */
+.sf-input::-webkit-slider-runnable-track {
+  height: var(--sf-track, 4px);
+  border-radius: 999px;
+  background:
+    linear-gradient(var(--sf-fill, #1677ff) 0 0) 0 / calc(var(--val, 0.5) * 100%) 100% no-repeat,
+    rgba(0, 0, 0, 0.08);
+}
+
+/* WebKit/Blink thumb: CSS-Tricks centering formula */
+.sf-input::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: var(--sf-thumb, 20px);
+  height: var(--sf-thumb, 20px);
+  border-radius: 50%;
+  background: var(--sf-fill, #1677ff);
+  margin-top: calc((var(--sf-thumb, 20px) - var(--sf-track, 4px)) / -2);
+}
+
+/* Firefox separate blocks: native progress pseudo-element */
+.sf-input::-moz-range-track {
+  height: var(--sf-track, 4px);
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.08);
+}
+.sf-input::-moz-range-progress {
+  height: var(--sf-track, 4px);
+  border-radius: 999px;
+  background: var(--sf-fill, #1677ff);
+}
+.sf-input::-moz-range-thumb {
+  width: var(--sf-thumb, 20px);
+  height: var(--sf-thumb, 20px);
+  border: 0;
+  border-radius: 50%;
+  background: var(--sf-fill, #1677ff);
+}
+```
+
+Where the numbers come from:
+
+- `trackHeight: 4px`: shared official value in Material 3 (`material-web` v0.192 `_md-comp-slider.scss` `active-track-height` / `inactive-track-height: 4px`) and Ant Design v6.7.2 (`railSize: 4`);
+- `thumbSize: 20px`: Material 3 `handle-height` / `handle-width: 20px`; `10px` aligns with Ant Design v6.7.2 `handleSize: 10` (`handleSizeHover: 12`);
+- `fillColor: #1677ff`: Ant Design v6.7.2 `handleActiveColor` (`#91caff` is its default `trackBg` / `handleColor`; `rgba(22, 119, 255, 0.2)` 20% is its **active-state** `handleActiveOutlineColor` matched on `:active` in the demo, while 16% on `:hover` is a softer demo tier);
+- Tick marks `2px` at `0.38` opacity: official Material 3 `with-tick-marks-container-size` values;
+- The `wave` stripe pitch and angle are demo values (unverified against any spec), illustrating pure-CSS `repeating-linear-gradient` clipped by `--val`.
+
+## Motion & Interaction
+
+- **WAI-ARIA APG Slider key map**:
+
+| Key | Behavior |
+| --- | --- |
+| `ArrowRight` / `ArrowUp` | Increment by 1 step (+1%) |
+| `ArrowLeft` / `ArrowDown` | Decrement by 1 step (-1%) |
+| `PageUp` / `PageDown` | Large jump (explicitly wired to ±10% in the demo) |
+| `Home` / `End` | Jump directly to min `0%` / max `100%` |
+
+- **Independent focus ring**: `:focus-visible` paints a `2px solid var(--sf-fill)` outline with `outline-offset: 4px` decoupled from hover halos and thumb transitions, remaining visible even in native `accent-color` mode;
+- **Touch target nuance**: WCAG 2.2 SC 2.5.8 specifies `24×24 CSS px` minimum target size (AAA 2.5.5 is `44×44px`), while Understanding 2.5.8 Note 1 clarifies that sliders are spatial controls counted as a single target; setting the `<input>` height to `44px` (aligned with M3's `40px` state-layer and WinUI's "large touch target") is therefore an **engineering recommendation** rather than a hard SC 2.5.8 failure;
+- **Live readout & `aria-valuetext`**: digits use `font-variant-numeric: tabular-nums` to stop column jitter, and `aria-valuetext` turns raw numbers into `"Volume 62% (Medium-high)"`;
+- **`prefers-reduced-motion: reduce`**: removes thumb transitions and active scaling and simplifies diagonal wave stripes into solid fill, keeping 0.38 ticks and instant focus-ring feedback intact.
+
+## Real-world examples
+
+- **Material 3 Slider (`material-web` v0.192)**: generated tokens set `active-track-height` / `inactive-track-height` to `4px`, handle to `20×20px` full-round, `state-layer-size` to `40px`, tick marks to `2px` at `0.38` opacity, and disabled opacities to `0.38` / `0.12`.
+- **Ant Design Slider (v6.7.2)**: Design Tokens specify `railSize: 4`, `handleSize: 10`, `handleSizeHover: 12`, `handleLineWidth: 2` (`2.5` on hover), `trackBg: #91caff`, `handleActiveColor: #1677ff`, `handleActiveOutlineColor: rgba(22,119,255,0.2)`, and `motionDurationMid: 0.2s`.
+- **UIUX Atlas Workbench Panel**: every entry's `params[]` numeric and dimension sliders ride native range controls (currently implemented in `ParamPanel` with `--fill-percent`, an `8px` track, and an `18px` thumb) and can directly adopt this `--val` fill-injection, 4px/20px M3 geometry, and `accent-color` fallback baseline.
+
+## Parameter Sensitivity
+
+| Parameter | Turning it up… | Turning it down… |
+| --- | --- | --- |
+| `trackHeight` | 12–16px reads like a media/volume capsule bar; if track height exceeds thumb diameter, the centering offset turns positive and swallows the thumb | 2–4px keeps forms light and calm, but thin tracks rely heavily on ≥3:1 non-text contrast against the surface |
+| `thumbSize` | 24–28px improves visibility and grip but consumes more inset margin at both ends of compact panels | 10px (AntD default) feels delicate and depends on the 44px input hit band and hover ring for touch confidence |
+| `fillColor` | Vivid accents separate active from inactive track immediately while needing ≥3:1 contrast (WCAG 1.4.11) | Pale tints such as `#91caff` feel softer on light cards but benefit from a deeper active color like `#1677ff` |
+| `fillStyle` | `wave` amplifies drag feedback visually, though stacking several wave sliders in one form adds clutter | `accent` costs one CSS line and matches native OS chrome, trading away custom track geometry and ticks |
+| `showTicks` | Exposes equal intervals clearly for quick spatial reference (best at ≤10 intervals) | Hiding ticks keeps free-form continuous adjustments uncluttered |
+
+Working ranges: `trackHeight: 4px` with `thumbSize: 20px` (M3) or `10px` (AntD inside a 44px hit band) covers most forms and parameter panels; reserve `wave` for single hero controls, and always pair custom styles with `accent-color` as a zero-JS fallback.

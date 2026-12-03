@@ -3,7 +3,13 @@
 // 用法:
 //   node scripts/shoot-audit.mjs <输出目录> <清单json>
 // 清单为 JSON 数组,每项:{ "name": "...-dark-1440", "rel": "recipes/index.html",
-//                           "theme": "dark", "width": 1440, "height": 900 }
+//                           "theme": "dark", "width": 1440, "height": 900,
+//                           "scrollY": 1884 }   ← scrollY 可选
+// scrollY(非负整数 px):「先滚动到指定文档纵向位再截」,给首屏视口外的页底区域取证
+//   (条目页「下一步学什么」面板、配方/路径页尾互链面板);不写 = 不滚动(首屏)。
+//   取值口径:面板文档顶 − 吸顶页头高 − 24px 留白;超出可滚动范围时落到页底。
+//   页面上方内容增减后面板文档位会漂移,评审时若截图没框到面板,重测该值即可
+//   (脚本不判定取景,只保证同一值每次落在同一文档位)。
 // 行为:逐项按共享确定性配方(scripts/lib/shot.mjs,与 check-visual 同源)截图,
 // 落 <输出目录>/<name>.png;结束后核对「实落 PNG 张数 == 清单条数」,不等则 exit 1
 // (漏拍/重名/多余文件都算不等,绝不交出张数对不上的评审产物)。
@@ -29,7 +35,7 @@ const dist = join(root, "dist");
 const BASE = readConfigBase(root);
 
 function usage() {
-  console.error("用法:node scripts/shoot-audit.mjs <输出目录> <清单json>(清单为 [{name, rel, theme, width, height}] 数组)");
+  console.error("用法:node scripts/shoot-audit.mjs <输出目录> <清单json>(清单为 [{name, rel, theme, width, height, scrollY?}] 数组;scrollY 可选,非负整数 px)");
 }
 
 // ── 参数与清单校验 ──
@@ -62,6 +68,10 @@ for (const [i, item] of manifest.entries()) {
   for (const k of ["name", "rel", "theme", "width", "height"]) if (typeof item[k] !== "string" && typeof item[k] !== "number") bad(`缺字段或类型不对:${k}`);
   if (!/^(dark|light)$/.test(item.theme)) bad(`theme 须为 dark|light,收到:${item.theme}`);
   if (!Number.isInteger(item.width) || item.width <= 0 || !Number.isInteger(item.height) || item.height <= 0) bad("width/height 须为正整数");
+  // scrollY 可选:写了就必须是非负整数(px);不写 = 首屏不滚动
+  if (item.scrollY !== undefined && (!Number.isInteger(item.scrollY) || item.scrollY < 0)) {
+    bad(`scrollY 可选,写了须为非负整数(px),收到:${JSON.stringify(item.scrollY)}`);
+  }
   if (!/^[a-z0-9][a-z0-9-]*$/i.test(item.name)) bad(`name 须为文件名安全串,收到:${item.name}`);
   if (seen.has(item.name)) bad(`name 重复:${item.name}(重名会互相覆盖,张数必然对不上)`);
   seen.add(item.name);
@@ -114,10 +124,12 @@ mkdirSync(outDir, { recursive: true });
 
 try {
   for (const [i, item] of manifest.entries()) {
-    const { png, url, ms } = await capturePage(browser, origin, BASE, item);
+    const { png, url, ms, scrollY } = await capturePage(browser, origin, BASE, item);
     const p = join(outDir, `${item.name}.png`);
     writeFileSync(p, png);
-    console.log(`  [shot ${i + 1}/${manifest.length}] ${item.name} ← ${url} (${png.length}B, ${ms}ms, ${sha256(png).slice(0, 8)})`);
+    // 带 scrollY 的项把实际落点一并打出:被浏览器钳到页底时实际值 < 清单值,评审一眼可见
+    const at = item.scrollY !== undefined ? ` @scrollY=${scrollY}` : "";
+    console.log(`  [shot ${i + 1}/${manifest.length}] ${item.name} ← ${url}${at} (${png.length}B, ${ms}ms, ${sha256(png).slice(0, 8)})`);
   }
 } catch (err) {
   await closeEdge(browser, profileDir, debugPort);

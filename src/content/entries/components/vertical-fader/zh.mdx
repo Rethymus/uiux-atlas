@@ -1,0 +1,114 @@
+## 结构与 DOM
+
+垂直推子以原生 `<input type="range">` 为唯一交互与无障碍载体,显式标注 `aria-orientation="vertical"`,并用 CSS 书写模式翻转轴向。为消除跨浏览器伪轨道对齐差异,视觉凹槽、电平填充条与物理推子帽紧随 `<input>` 之后作为纯装饰层(`aria-hidden="true"`),由 `:focus-visible ~` 兄弟选择器同步焦点环:
+
+```html
+<div class="vf-channel">
+  <label class="vf-label" for="vf-vocal">Vocal</label>
+  <div class="vf-slot" data-polarity="top-max">
+    <input
+      id="vf-vocal"
+      type="range"
+      class="vf-input"
+      min="-48"
+      max="6"
+      step="1"
+      value="-6"
+      aria-orientation="vertical"
+      aria-valuetext="−6 dB · 标准工作电平"
+    />
+    <div class="vf-rail" aria-hidden="true">
+      <div class="vf-fill" style="height: 77.8%"></div>
+    </div>
+    <div class="vf-cap" style="bottom: 77.8%" aria-hidden="true"></div>
+  </div>
+  <output class="vf-db" for="vf-vocal">-6 dB</output>
+</div>
+```
+
+关键点:
+
+- **摒弃废弃私有写法**:不再使用 `-webkit-appearance: slider-vertical` 或 Firefox 私有属性 `orient="vertical"`,全部走现行 CSS 标准 `writing-mode: vertical-lr`(MDN `<input type="range">` 官方现行文档,调研 23a §2.6)。
+- **`direction: rtl` 不可省略**:在 `writing-mode: vertical-lr` 下,行内起点(`inline-start`)默认位于顶部——裸写会导致「最小值在上、最大值在下」。叠加 `direction: rtl` 才能让最小值落在底部、最大值落在顶部,对齐 Apple HIG 与 WinUI 的一致规范。
+- **44px 触控热区 + `touch-action: none`**:整条 `<input>` 占满 44px 列宽(呼应 WCAG 2.2 SC 2.5.8 工程建议与 2.5.5 AAA 触屏目标),并声明 `touch-action: none` 隔离触摸拖动与页面纵向滚动(WinUI 官方警示)。
+
+## 样式与参数
+
+```css
+.vf-slot {
+  position: relative;
+  width: 44px;                                     /* 44px 触控热区列宽 */
+  height: var(--vf-length, 180px);                 /* 推子行程(120–240px 演示基准) */
+}
+.vf-input {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -14px;                                        /* 外扩半个 28px 伪拇指,消除端点 14px 偏移 */
+  width: 100%;
+  height: calc(100% + 28px);
+  margin: 0;
+  writing-mode: var(--vf-writing-mode, vertical-lr); /* MDN 现行垂直标准 */
+  direction: rtl;                                    /* 顶大底小:HIG / WinUI 双规范一致 */
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+  touch-action: none;
+  cursor: ns-resize;
+}
+.vf-slot[data-polarity="bottom-max"] .vf-input {
+  direction: ltr;                                    /* 对照组:裸 vertical-lr 缺 direction:rtl */
+}
+.vf-rail {
+  width: var(--vf-track-w, 4px);                     /* M3 v0.192 / antd v6.7.2 同值 4px */
+  height: 100%;
+  border-radius: 999px;
+}
+.vf-input:focus {
+  outline: none;
+}
+.vf-input:focus-visible ~ .vf-cap {
+  outline: 2px solid #0958d9;
+  outline-offset: 3px;
+}
+```
+
+数值出处与诚实标注:
+
+- **`writing-mode: vertical-lr`**:MDN `<input type="range">` 页面明确记载的现行标准垂直化写法(调研 23a §2.6)。
+- **顶大底小极性(`direction: rtl`)**:Apple HIG Sliders(「垂直滑杆最小值在下、最大值在上」)与 WinUI Slider(「最大值永远在顶」)双方一致规范(调研 23a §2.3/§2.4)。
+- **轨道宽默认 `4px`**:与 Material 3 v0.192(`active/inactive-track-height`)及 Ant Design v6.7.2(`railSize`)一致(调研 23a §2.1/§2.2)。
+- **行程 `120–240px`(默认 `180px`)、分贝域 `−48` 到 `+6 dB` 与推子帽 `28×16px`**:均为演示基准(社区调音台常见比例,官方规范未限定垂直推子的具体像素高度与分贝域)。
+
+## 动效与交互
+
+- **电平过载视觉分段**:推进至 `0 dB` 以上时电平条切为暖橙(`#f59e0b`)、逼近 `+4 dB` 以上转警示红(`#ef4444`),配合 `tabular-nums` 分贝读数与语义化 `aria-valuetext`(静音/工作电平/过载警示),不靠单一颜色传达状态。
+- **裸 `vertical-lr` 踩坑对照**:切换 `direction="bottom-max"` 后原生 range 切回 `direction: ltr`,刻度标尺与电平条同步翻成自顶向下生长,直观对比遗漏 `direction: rtl` 导致的反向操作错误。
+- **APG Slider 垂直键位表**:
+
+| 按键 | 行为 |
+| --- | --- |
+| `ArrowUp` / `ArrowRight` | `+1 dB`(永远增向最大值) |
+| `ArrowDown` / `ArrowLeft` | `−1 dB`(永远减向最小值) |
+| `PageUp` / `PageDown` | `±6 dB` 大步进 |
+| `Home` / `End` | 跳至 `−48 dB`(底端) / `+6 dB`(顶端) |
+
+- **`prefers-reduced-motion: reduce` 降级**:取消推子帽按压缩放与电平颜色平滑过渡,拖拽与键盘输入立即更新位置和分贝值。
+
+## 真实产品案例
+
+- **MDN `<input type="range">` 现行垂直标准**:MDN 官方文档明确把 `writing-mode: vertical-lr` 作为标准垂直滑杆方案,取代已非标准的 `appearance: slider-vertical` 与 `orient="vertical"`(调研 23a §2.6)。
+- **Apple HIG Sliders & WinUI Slider 方向共识**:两大系统文档均明确规定垂直滑杆最小值在底、最大值在顶;WinUI 并特别指出在可纵向滚动的容器中放垂直滑杆会引发滚动误触,应谨慎选型(调研 23a §2.3/§2.4)。
+- **Ant Design v6.7.2 Slider `vertical` 模式**:组件库层面提供 `vertical` 与 `reverse` API,与 4px 轨道 token 和键盘支持组成开箱可用的垂直推子形态(调研 23a §2.2)。
+
+## 参数敏感度
+
+| 参数 | 调大会… | 调小会… |
+| --- | --- | --- |
+| `faderLength` | 240px 每分贝对应约 4.4px,微调 `0 dB` 极顺手,但占高显著上升 | 120px 紧凑适合侧边栏,但单指轻滑就跨过 2–3 dB |
+| `trackWidth` | 8–10px 凹槽感强、电平色带更醒目,适合大屏调音台 | 4px 贴近 M3/antd 标准克制比例,需靠 44px 隐形列宽兜底触控命中 |
+| `writingMode` | `vertical-rl` 与 `vertical-lr` 在双引擎下均垂直展开,主要影响块轴对齐习惯 | `vertical-lr` 为 MDN 文档直接示例的推荐写法,兼容性测试最充分 |
+| `direction` | `top-max`(`rtl`)完全吻合 HIG/WinUI 的「上大下小」物理直觉 | `bottom-max`(`ltr`)造成向上拉反而音量变小,仅用于演示避坑或自顶向下进度轴 |
+| `showScale` | `left` 便于 RTL 界面镜像排布;`right` 符合 LTR 读序惯例 | `off` 画面极简但丢失 `0 dB` 零点锚,需靠数字读数补齐 |
+
+经验区间:音频/阈值面板常用 `faderLength: 160–200px`、`trackWidth: 4–6px`、`writingMode: vertical-lr` + `direction: rtl`(顶大底小);可纵向滚动的移动端页面尽量避免垂直推子。

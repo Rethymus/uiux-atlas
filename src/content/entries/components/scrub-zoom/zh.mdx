@@ -1,0 +1,93 @@
+## 结构与 DOM
+
+拖拽数值放大由「联动预览区 + 等宽数值读数 + 原生 range 滑杆」三部分组成，使用语义化的 `<output>` 关联滑杆，避免额外 div 模拟滑杆丢失原生键盘能力：
+
+```html
+<div class="sz-stage">
+  <div class="sz-preview" aria-hidden="true">
+    <div class="sz-tile" style="transform: scale(0.583)">56</div>
+  </div>
+  <output class="sz-readout" for="sz-range">56 px</output>
+  <div class="sz-track-hit">
+    <input
+      id="sz-range"
+      type="range"
+      min="24"
+      max="96"
+      step="1"
+      value="56"
+      aria-label="图标尺寸"
+      aria-valuetext="图标尺寸 56 像素，占 44%"
+    />
+  </div>
+</div>
+```
+
+关键点：
+
+- 预览方块固定 `96×96px` 基础盒尺寸，仅通过 `transform: scale(value / 96)` 渲染并标 `aria-hidden="true"`，避免触发布局重排；
+- `<output>` 位于轨道上方，触屏拖拽时远离手指落点，解决 WinUI 指出的「拇指被手指遮挡」问题；
+- 外层 `.sz-track-hit` 提供 ≥24px 垂直命中区（WCAG 2.5.8 工程建议），视觉轨道仍保持 4px 轻盈比例。
+
+## 样式与参数
+
+读数层锁定 `font-variant-numeric: tabular-nums` 防止数字变化时列宽跳动；缩放只动 `transform: scale()`，不改 `font-size`：
+
+```css
+.sz-readout {
+  font-variant-numeric: tabular-nums;
+  transform: scale(var(--sz-scale, 1));
+  transform-origin: center bottom;
+  transition: transform var(--sz-settle, 150ms) cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.sz-stage[data-dragging="true"] .sz-readout {
+  transition: transform 60ms linear;
+}
+
+.sz-range:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sz-readout {
+    transform: none;
+    transition: none;
+  }
+  .sz-stage[data-dragging="true"] .sz-readout,
+  .sz-stage[data-focused="true"] .sz-readout {
+    outline: 2px solid #2563eb;
+    outline-offset: 2px;
+  }
+}
+```
+
+数值出处：
+
+- **交互动机**：Apple HIG《Sliders》live feedback 原文（Dock 图标随 Size 滑杆实时缩放）与 WinUI《Slider》scrubbing 遮挡提示；
+- **速度放大参数**：`v = |Δval| / (Δt / 50ms)`、`gain = 0.25`、`maxScale = 1.6`（`1 + 0.6`）、`settleMs = 150ms` 均为**社区常见演示基准，未证实官方数值**（设计调研 23a §3 候选 10）；
+- **命中区**：≥24×24 CSS px 为 WCAG 2.5.8 工程建议（Understanding Note 1 注明滑杆整体算一个 target，不构成硬性 SC 失败判定）。
+
+## 动效与交互
+
+- **速度计算与停拖回落**：每次 `input` 事件记录 `dt = max(now - lastTime, 16)` 与 `dv = |val - lastVal|`，计算每 50ms 步速 `v = dv / (dt / 50)`，按 `scale = 1 + min(v * gain, maxScale - 1)` 映射到读数缩放；`mode = velocity` 下即使按住不放，只要停止移动 140ms 后也会自动回落到 `1×`；
+- **恒定模式**：切换 `mode = constant` 时，按住拖拽期间读数恒定保持 `maxScale`，松手（含移出轨道松手的全局 `pointerup` 兜底）后按 `settleMs` 弹回 `1×`；
+- **键盘与 APG 键位**：原生 range 自带 `←/↓` 减 1 步、`→/↑` 加 1 步、`Home/End` 跳端点，Demo 补充 `PageUp/PageDown` 每次跳 10 步，并同步更新 `aria-valuetext`；
+- **减动效降级**：在 `prefers-reduced-motion: reduce` 下 JS 与 CSS 双重锁定 `scale = 1×`，取消读数放大与过渡动画，拖拽或键盘聚焦时以高对比边框强调读数。
+
+## 真实产品案例
+
+- **macOS 系统设置 · 桌面与程序坞（Dock Size）**：Apple HIG《Sliders》原文举例——拖动 Size 滑杆时，屏幕底部的 Dock 图标实时同步缩放，提供即时的 live feedback；
+- **Windows / WinUI 滑杆规范**：WinUI《Slider》文档指出在触控 scrubbing 时手指会遮挡拇指，建议在轨道外侧用独立值标签实时呈现当前数值。
+
+## 参数敏感度
+
+| 参数 | 调大会… | 调小会… |
+| --- | --- | --- |
+| `gain` | 轻拖即触顶放大，反馈灵敏但慢速微调时读数容易频繁晃动 | 需要极快拖拽才明显放大，常规拖动手感接近静态滑杆 |
+| `maxScale` | 远距可读性更强，但超过 1.8× 容易压迫上方布局或遮挡预览区 | 放大克制，桌面端精细调参更稳重，移动端远读增益减弱 |
+| `settleMs` | 松手回弹更柔和有余韵，但连续点拖时显得拖沓 | 松手瞬间归位，干脆利落，过小（&lt;80ms）会显得生硬 |
+| `mode` | `constant` 按住即恒定放大，适合触屏远读；`velocity` 停拖自动回落更有物理层次 | 两者都应配合 `tabular-nums` 避免列宽抖动 |
+
+经验区间：`gain` 取 `0.2–0.35`，`maxScale` 取 `1.4–1.6`，`settleMs` 取 `120–180ms`；桌面端优先 `velocity`，移动端触控优先 `constant`。

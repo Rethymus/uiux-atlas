@@ -1,7 +1,10 @@
-// shadcn registry 生成器:37 条「前端部件」(components 分类:24 基础 + 二批 6
+// shadcn registry 生成器:48 条「前端部件」(components 分类:24 基础 + 二批 6
 // cascader/collapse-panel/rate-score/stepper/timeline/upload-states + command-palette
 // + AI 界面 6 ai-answer-states/ai-generative-ui/ai-streaming-response/
-// ai-streaming-table/ai-suggestion-chips/ai-thinking-indicator;
+// ai-streaming-table/ai-suggestion-chips/ai-thinking-indicator
+// + 滑杆与拖拽控件族 11 条 slider-fill/thumb-value-bubble/jelly-thumb/tick-snap-slider/
+// wheel-picker/multi-thumb-range/vertical-fader/arc-dial/scrub-zoom/
+// haptic-click-slider/m3-slider-spec;
 // 清单 mcp-registry-stale 三口径同步)的 demo 发布为
 // shadcn registry item JSON + registry index(JSON 数组),输出到 public/registry/
 // (Astro 约定 public/ 原样拷贝进 dist/,build 时随 dist 发布,静态托管即可拉取)。
@@ -148,8 +151,8 @@ for (const slug of slugs) {
   items.push(buildItem(schema, slug));
 }
 
-if (problems.length > 0 || items.length !== 37) {
-  problems.push(`期望 37 个部件条目,实际取到 ${items.length} 个(与 verify-entries.mjs 的 COMPONENT_SLUGS 口径应一致)`);
+if (problems.length > 0 || items.length !== 48) {
+  problems.push(`期望 48 个部件条目,实际取到 ${items.length} 个(与 verify-entries.mjs 的 COMPONENT_SLUGS 口径应一致)`);
   console.error(JSON.stringify({ problems }, null, 2));
   process.exit(1);
 }

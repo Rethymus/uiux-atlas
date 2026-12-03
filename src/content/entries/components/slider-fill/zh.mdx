@@ -1,0 +1,127 @@
+## 结构与 DOM
+
+原生滑杆的克制之处在于**零额外轨道/拇指 DOM**：只靠一个语义完整的 `<input type="range">` 与显式 `<label>`，把当前归一化比例写进单个行内变量 `--val`（区间 `0–1`），就能让 CSS 接管填充、刻度与居中几何：
+
+```html
+<div class="sf-field" data-fill-style="solid" data-ticks="off">
+  <div class="sf-head">
+    <label for="sf-volume">输出音量</label>
+    <output for="sf-volume">62%</output>
+  </div>
+  <input
+    id="sf-volume"
+    type="range"
+    min="0"
+    max="100"
+    step="1"
+    value="62"
+    aria-valuetext="音量 62%（中偏高）"
+    style="--val: 0.62"
+  />
+</div>
+```
+
+关键点：
+
+- 原生 `<input type="range">` 隐式具备 `role="slider"` 及 `aria-valuenow` / `aria-valuemin` / `aria-valuemax`，无需手写重复 `role`；
+- `<label for="sf-volume">` 显式关联字段名，`<output for="sf-volume">` 只做视觉读数（实际演示可加 `aria-hidden="true"` 防止与输入框双重播报），真正的语义文本放进 `aria-valuetext`；
+- 把 `<input>` 本身的高度设为 `44px`（外层视觉轨道仍是 `4px`），把触屏与指针命中区撑开而不污染视觉密度。
+
+## 样式与参数
+
+跨浏览器美化原生 range 有三条硬纪律（来源：CSS-Tricks《Styling Cross-Browser Range Inputs》与 Ana Tudor《Sliding nightmare》）：
+
+1. **双重 `appearance: none`**：WebKit/Blink 下 `input[type="range"]` 本体与 `::-webkit-slider-thumb` 都必须写 `-webkit-appearance: none`；
+2. **供应商选择器严禁逗号合并**：把 `::-webkit-slider-thumb` 和 `::-moz-range-thumb` 写在同一条逗号列表里，浏览器遇到不认识的伪元素会把整条规则直接丢弃；
+3. **单变量填充注入 + 居中公式**：WebKit 无原生进度伪元素，用 `linear-gradient` 的 `background-size: calc(var(--val) * 100%) 100%` 模拟填充；Chrome 下拇指顶边对齐轨道顶边，需用 `margin-top: calc((var(--sf-thumb) - var(--sf-track)) / -2)` 垂直居中；Firefox 则直接由 `::-moz-range-progress` 渲染填充且自动居中。
+
+```css
+.sf-input {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 44px; /* 工程建议触屏热区: 超过 24px(WCAG 2.5.8) 与 40px(M3 state-layer) */
+  background: transparent;
+  accent-color: var(--sf-fill, #1677ff); /* 兜底与原生基线 */
+}
+
+/* WebKit/Blink 轨道: 单变量 --val 注入填充比例 */
+.sf-input::-webkit-slider-runnable-track {
+  height: var(--sf-track, 4px);
+  border-radius: 999px;
+  background:
+    linear-gradient(var(--sf-fill, #1677ff) 0 0) 0 / calc(var(--val, 0.5) * 100%) 100% no-repeat,
+    rgba(0, 0, 0, 0.08);
+}
+
+/* WebKit/Blink 拇指: CSS-Tricks 居中公式 */
+.sf-input::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: var(--sf-thumb, 20px);
+  height: var(--sf-thumb, 20px);
+  border-radius: 50%;
+  background: var(--sf-fill, #1677ff);
+  margin-top: calc((var(--sf-thumb, 20px) - var(--sf-track, 4px)) / -2);
+}
+
+/* Firefox 独立分块: 原生进度伪元素, 免 JS 注入 */
+.sf-input::-moz-range-track {
+  height: var(--sf-track, 4px);
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.08);
+}
+.sf-input::-moz-range-progress {
+  height: var(--sf-track, 4px);
+  border-radius: 999px;
+  background: var(--sf-fill, #1677ff);
+}
+.sf-input::-moz-range-thumb {
+  width: var(--sf-thumb, 20px);
+  height: var(--sf-thumb, 20px);
+  border: 0;
+  border-radius: 50%;
+  background: var(--sf-fill, #1677ff);
+}
+```
+
+数值出处：
+
+- `trackHeight: 4px`：Material 3（`material-web` v0.192 `_md-comp-slider.scss` `active-track-height` / `inactive-track-height: 4px`）与 Ant Design v6.7.2（`railSize: 4`）共同官方值；
+- `thumbSize: 20px`：Material 3 `handle-height` / `handle-width: 20px`；调到 `10px` 对应 Ant Design v6.7.2 `handleSize: 10`（`handleSizeHover: 12`）；
+- `fillColor: #1677ff`：Ant Design v6.7.2 `handleActiveColor`（`#91caff` 为默认 `trackBg` / `handleColor`；`rgba(22, 119, 255, 0.2)` 20% 为其 **active 激活态**外环 `handleActiveOutlineColor`，demo 的 `:active` 光环即取 20%，`:hover` 的 16% 为演示轻柔档）；
+- 刻度层 `2px`、不透明度 `0.38`：Material 3 `_md-comp-slider.scss` `with-tick-marks-container-size` 官方值；
+- `wave` 波形填充样式的斜纹周期与角度为演示值（未证实官方规范），展示 `repeating-linear-gradient` 与 `--val` 截断的纯 CSS 组合。
+
+## 动效与交互
+
+- **APG Slider 完整键位表**（W3C WAI-ARIA APG Slider 模式）：
+
+| 按键 | 行为 |
+| --- | --- |
+| `ArrowRight` / `ArrowUp` | 递增 1 个 step（+1%） |
+| `ArrowLeft` / `ArrowDown` | 递减 1 个 step（-1%） |
+| `PageUp` / `PageDown` | 大步进增/减（本演示显式绑定 ±10%） |
+| `Home` / `End` | 立即跳至最小值 `0%` / 最大值 `100%` |
+
+- **独立焦点环**：`:focus-visible` 在 `<input>` 外圈绘出 `2px solid var(--sf-fill)` + `outline-offset: 4px`，独立于 hover 光晕与按压态，任何样式模式（含原生 `accent-color`）下都保持清晰可见；
+- **触屏命中区口径**：WCAG 2.2 SC 2.5.8 规定指针目标下限为 `24×24 CSS px`（AAA 2.5.5 为 `44×44px`），但 Understanding 2.5.8 Note 1 明确说明滑杆属于空间选值控件、整条轨道算作一个 target，因此把 `<input>` 高度撑到 `44px`（与 M3 `state-layer-size: 40px` 及 WinUI「large touch target」同向）是**工程建议**而非 SC 2.5.8 硬性失败判定；
+- **实时读数与 `aria-valuetext`**：数值文本带 `font-variant-numeric: tabular-nums` 防止列宽抖动，`aria-valuetext` 将裸数字翻译为「音量 62%（中偏高）」；
+- **`prefers-reduced-motion: reduce` 降级**：取消拇指过渡与按压缩放，并将静态斜纹简化为纯色填充（保留 0.38 刻度与即时焦点环反馈）。
+
+## 真实产品案例
+
+- **Material 3 Slider（`material-web` v0.192）**：自动生成 token 表规定 `active-track-height` / `inactive-track-height` 均为 `4px`、`handle` 为 `20×20px` 圆形、`state-layer-size` 为 `40px`、刻度为 `2px` 且不透明度 `0.38`，disabled 轨道不透明度 `0.38` / `0.12`。
+- **Ant Design Slider（v6.7.2）**：Design Token 表定义 `railSize: 4`、`handleSize: 10`、`handleSizeHover: 12`、`handleLineWidth: 2`（hover `2.5`）、`trackBg: #91caff`、`handleActiveColor: #1677ff`、`handleActiveOutlineColor: rgba(22,119,255,0.2)` 与全局 `motionDurationMid: 0.2s`。
+- **UIUX Atlas 参数面板**：本站每条目的 `params[]` 数值/尺寸参数均通过原生 range 驱动舞台（现行 `ParamPanel` 采用 `--fill-percent` 搭配 `8px` 轨道与 `18px` 拇指），本条目提供的 `--val` 填充注入、M3 `4px`/`20px` 规格与 `accent-color` 兜底可直接反哺参数面板基线。
+
+## 参数敏感度
+
+| 参数 | 调大会… | 调小会… |
+| --- | --- | --- |
+| `trackHeight` | 12–16px 视觉像媒体/音量胶囊条，填充存在感强；若轨道高度反超拇指直径，居中公式结果转正且拇指会隐入轨道内 | 2–4px 保持表单清爽克制，但极细轨道在浅色背景上更依赖非文本对比度（≥3:1） |
+| `thumbSize` | 24–28px 辨识度高、易抓握，但紧凑面板里占横向起止余量更多 | 10px（antd 默认）轻盈精致，必须依赖 44px 外层 input 高度和 hover 光环补足操作安全感 |
+| `fillColor` | 鲜明高饱和主色一眼分出已填/未填，同时须确保与底色及轨道底保持 ≥3:1 对比（WCAG 1.4.11） | 浅色调如 `#91caff` 视觉温和，但在亮底上需要深色边界或聚焦态深色（如 `#1677ff`）接管 |
+| `fillStyle` | `wave` 强化视觉识别与拖动跟手感，但高密度表单多条并排时视觉噪声高 | `accent` 零维护成本并随平台风格自动适配，但无法细调轨道圆角、刻度与波形 |
+| `showTicks` | 开启后直观提示等分刻度，适合 ≤10 档的参考标尺 | 关闭时画面更干净，适合连续无分档的自由微调 |
+
+经验区间：常规表单与工作台推荐 `trackHeight: 4px` + `thumbSize: 20px`（M3）或 `10px`（AntD 配 44px 命中区）；波形模式只放单条主控滑杆；需要零 JS 兜底时始终同时写上 `accent-color`。

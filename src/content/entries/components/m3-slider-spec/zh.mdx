@@ -1,0 +1,94 @@
+## 结构与 DOM
+
+规格滑杆以原生 `<input type="range">` 承载全部键盘与无障碍语义，外层通过 `data-spec="m3|antd"` 切换视觉层（轨道、刻度、状态层、拇指与 28px 数值气泡）：
+
+```html
+<div class="ms-stage" data-spec="m3" data-disabled="false">
+  <div class="ms-track-wrap">
+    <div class="ms-rail"></div>
+    <div class="ms-fill" style="width: calc(10px + (100% - 20px) * 0.6)"></div>
+    <div class="ms-ticks" aria-hidden="true"></div>
+    <div class="ms-thumb-anchor" style="left: calc(10px + (100% - 20px) * 0.6)" aria-hidden="true">
+      <div class="ms-label">60</div>
+      <div class="ms-state-layer"></div>
+      <div class="ms-handle"></div>
+    </div>
+    <input
+      type="range"
+      min="0"
+      max="100"
+      step="10"
+      value="60"
+      aria-label="Material 3 规格滑杆 / Material 3 spec slider"
+      aria-valuetext="60%（Material 3 v0.192 规格）"
+    />
+  </div>
+</div>
+```
+
+关键点：
+
+- 视觉拇指、40px 状态层与 28px 气泡均标 `aria-hidden="true"`，避免读屏重复播报；
+- 透明原生 `<input type="range">` 覆盖整条 40px 高区域，天然满足 M3 `state-layer-size: 40px` 与 WCAG 2.5.8 ≥24px 工程建议；
+- 填充条、刻度层、拇指锚点与原生 thumb 共享同一规格半径（M3 为 10px、antd 为 5px），消除端点错位。
+
+## 样式与参数
+
+以下 CSS 逐值对应 material-web v0.192 `_md-comp-slider.scss` 与 Ant Design 6.7.2 Design Token，且全部动效仅操作 `transform` 与 `opacity`：
+
+```css
+/* Material 3 v0.192 官方 token 复刻 */
+.ms-stage[data-spec="m3"] .ms-rail,
+.ms-stage[data-spec="m3"] .ms-fill { height: 4px; }
+.ms-stage[data-spec="m3"] .ms-handle { width: 20px; height: 20px; border-radius: 50%; }
+.ms-stage[data-spec="m3"] .ms-state-layer { width: 40px; height: 40px; border-radius: 50%; }
+.ms-stage[data-spec="m3"] .ms-label { height: 28px; min-width: 28px; }
+.ms-stage[data-spec="m3"] .ms-tick { width: 2px; height: 2px; opacity: 0.38; }
+
+/* Ant Design 6.7.2 官方 token 对照（以 scale(1.2) 实现 10px→12px，仅动 transform） */
+.ms-stage[data-spec="antd"] .ms-handle {
+  width: 10px; height: 10px; background: #fff; border: 2px solid var(--ms-primary);
+  transition: transform 0.2s ease;
+}
+.ms-stage[data-spec="antd"][data-disabled="false"][data-hover="true"] .ms-handle {
+  transform: scale(1.2);
+}
+.ms-stage[data-spec="antd"] .ms-tick { width: 8px; height: 8px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ms-state-layer,
+  .ms-handle,
+  .ms-label {
+    transition: none;
+  }
+}
+```
+
+数值出处（逐值标注）：
+
+- **Material 3 v0.192**（`material-web/tokens/versions/v0_192/_md-comp-slider.scss`）：`active-track-height` / `inactive-track-height` = **4px**；`handle-width` / `handle-height` = **20px × 20px**；`state-layer-size` = **40px**；`label-container-height` = **28px**（scss:66-69）；`with-tick-marks-container-size` = **2px**、不透明度 **0.38**（scss:104-116）；disabled 不透明度 active **0.38** / inactive **0.12** / handle **0.38**；
+- **状态层不透明度外推说明**：hover **8%** / pressed·focus **12%** 取自 `md-sys-state` 标准体系（`_md-comp-slider.scss` 中仅存 `map.get` 引用，未直接写出字面量，标注系外推）；
+- **Ant Design 6.7.2**（`ant.design/components/slider`）：`railSize` = **4px**、`railBg` = `rgba(0,0,0,0.04)` / `railHoverBg` = `rgba(0,0,0,0.06)`、`handleSize` / `handleSizeHover` = **10 / 12px**、`dotSize` = **8px**、`motionDurationMid` = **0.2s**；
+- **未证实说明**：Material 3 Expressive（2025）滑杆再设计数值未在官方静态页证实，本条目不引用。
+
+## 动效与交互
+
+- **状态层与气泡反馈**：M3 模式下悬停显现 40px 圆形 state layer（8% 主色），按下拖动或键盘聚焦时加深至 12% 并展开 28px 数值气泡；antd 模式下悬停/聚焦/按压将空心拇指 `scale(1.2)` 放大至 12px 并叠加 20% 主色外圈光环，同时展开数值提示；
+- **键盘与 APG 键位**：支持 `←/↓` 减 1 步、`→/↑` 加 1 步、`Home/End` 跳端点、`PageUp/PageDown` 大步进；焦点环通过 `:focus-visible` 独立渲染；
+- **减动效降级**：在 `prefers-reduced-motion: reduce` 下取消气泡、拇指与状态层的过渡动画，改为即时显隐，保留全部状态反馈。
+
+## 真实产品案例
+
+- **Google Material Web (`@material/web`)**：官方开源组件库直接由 `v0_192/_md-comp-slider.scss` 自动生成上述全部像素与不透明度 token；
+- **Ant Design 6.7.2 Slider**：企业级中后台高频滑杆规范，以 4px 轨道 + 10/12px 空心白底拇指 + 8px 刻度点形成与 M3 截然不同的轻量视觉语言。
+
+## 参数敏感度
+
+| 参数 | 调大会… / 切换为… | 调小会… / 切换为… |
+| --- | --- | --- |
+| `spec` | `m3` 触控目标宽大（20px 拇指 + 40px 状态层），适合移动端与触屏 | `antd` 视觉更紧凑（10/12px 空心拇指），适合桌面端高密度表单 |
+| `primaryColor` | 同步驱动填充轨、拇指、状态层、外圈光环与气泡底色，注意与白色气泡字的对比度 | 过浅主色会让 2px@0.38 刻度与 8% 状态层几乎不可见 |
+| `ticks` | `on` 直观标示离散档位，但步数过多时会显得细碎 | `off` 轨道纯净，适合连续取值 |
+| `disabled` | `on` 锁定交互并展示官方不透明度，便于核对禁用态对比度 | `off` 恢复正常拖拽与键盘操作 |
+
+经验区间：移动端优先 M3 20px/40px 规格，桌面端高密度面板可参考 antd 10→12px 规格并务必外补 ≥24px 命中区。

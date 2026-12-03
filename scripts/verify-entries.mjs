@@ -14,7 +14,10 @@ const entriesRoot = join(root, "src", "content", "entries");
 // + AI 界面子分组 6 条(ai-streaming-response / ai-generative-ui / ai-thinking-indicator /
 // ai-suggestion-chips / ai-streaming-table / ai-answer-states,subgroup="ai" 为第七值,
 // 与 src/lib/types.ts SUBGROUPS、src/i18n/ui.ts subgroups 同清单)。
-// 37 条已全部落地,均在下方 EXPECTED 缺失强制校验内(与其他分类同规则);
+// + 滑杆与拖拽控件族 11 条(v13b-slider-a/b/c,调研 23a:slider-fill / thumb-value-bubble /
+// jelly-thumb / tick-snap-slider / wheel-picker / multi-thumb-range / vertical-fader /
+// arc-dial / scrub-zoom / haptic-click-slider / m3-slider-spec,均属 form 子分组)。
+// 48 条已全部落地,均在下方 EXPECTED 缺失强制校验内(与其他分类同规则);
 // 条目级检查照常逐条全检(额外要求 subgroup ∈ 七值;nameZh 非空为全条目通用检查)。
 const COMPONENT_SLUGS = [
   "button", "icon", "tag", "typography",
@@ -27,6 +30,9 @@ const COMPONENT_SLUGS = [
   "command-palette",
   "ai-streaming-response", "ai-generative-ui", "ai-thinking-indicator",
   "ai-suggestion-chips", "ai-streaming-table", "ai-answer-states",
+  "slider-fill", "thumb-value-bubble", "jelly-thumb", "tick-snap-slider",
+  "wheel-picker", "multi-thumb-range", "vertical-fader", "arc-dial",
+  "scrub-zoom", "haptic-click-slider", "m3-slider-spec",
 ];
 
 // 第八/第九分类 icons(图标体系)与 dataviz(数据可视化)。

@@ -1,0 +1,152 @@
+{
+  "name": "Wheel Picker",
+  "nameZh": "拾取轮 Wheel Picker",
+  "aliases": ["滚轮选择器", "3D 滚轮", "iOS Wheel Picker", "Cylindrical Picker", "Scroll Wheel"],
+  "category": "components",
+  "subgroup": "form",
+  "techniques": [
+    "inertia-gesture",
+    "scroll-snap",
+    "aria-apg-patterns",
+    "keyboard-navigation",
+    "reduced-motion-fallback"
+  ],
+  "system": "apple",
+  "star": 3,
+  "tagline": {
+    "zh": "3D 圆柱排布的惯性滚轮拾取器:每项按 rotateX + translateZ 绕柱面展开,指针甩动经指数衰减吸附到中心高亮槽,同时承接 APG Slider 键盘路径。",
+    "en": "A 3D cylindrical inertia wheel picker: items arrange around a cylinder via rotateX + translateZ, pointer flicks decay exponentially to snap into the centered highlight slot, paired with full APG Slider keyboard access."
+  },
+  "origin": {
+    "zh": "原型来自 Apple HIG Pickers 的 Wheels 样式(原文要求「一组滚动轮,同时支持内建/外接键盘输入」,分钟粒度建议「能整除 60,如一刻钟 0/15/30/45」;watchOS 联动 Digital Crown 拨选)。Web 生态佐证为 ncdai/react-wheel-picker(GitHub API 2026-11-29 实查 785★,Vercel OSS Program 支持,描述为 iOS-like wheel picker with smooth inertia scrolling and infinite loop)。圆柱透视公式 θ=(i−y)×20°(i 为槽位索引,y=scrollPx/itemH 为连续索引)、R=itemH/(2·tan 10°) 与惯性衰减常数均为社区常见几何推导与演示基准(Apple 未公开 UIPickerView 内部半径与减速曲线常量)。",
+    "en": "Modeled on Apple HIG Pickers' Wheels style (specifying a set of scrolling wheels that also support built-in and external keyboard input, with minute intervals dividing evenly into 60 such as 0/15/30/45, and Digital Crown rotation on watchOS). Corroborated on the web by ncdai/react-wheel-picker (785★ via GitHub API on 2026-11-29, backed by Vercel OSS Program: 'iOS-like wheel picker with smooth inertia scrolling and infinite loop'). The cylindrical projection θ=(i−y)×20° (slot index i, continuous index y=scrollPx/itemH), R=itemH/(2·tan 10°), and exponential decay constant are common community derivations and demo baselines — Apple does not publish UIPickerView's internal radius or deceleration constants."
+  },
+  "params": [
+    {
+      "type": "dimension",
+      "name": "itemHeight",
+      "unit": "px",
+      "min": 32,
+      "max": 48,
+      "step": 4,
+      "default": 40,
+      "cssVar": "--wp-item-h",
+      "effect": {
+        "zh": "单行槽位高度(CSS/JS 双通道,默认 40px 为演示基准,社区常见 32–44px)。同步决定圆柱半径 R = itemHeight / (2·tan 10°);调至 44px 以上可对齐 WCAG 2.2 SC 2.5.5 AAA 触屏目标工程建议,调小则视口更紧凑但单行点按误差上升。",
+        "en": "Height of each wheel row (CSS/JS dual channel; default 40px is a demo baseline within the common 32–44px community range). Also drives cylinder radius R = itemHeight / (2·tan 10°); 44px+ aligns with the WCAG 2.2 SC 2.5.5 AAA touch-target engineering guideline, while smaller rows tighten the viewport at higher tap-error risk."
+      }
+    },
+    {
+      "type": "enum",
+      "name": "visibleRows",
+      "options": [
+        { "value": "3", "label": { "zh": "3 行紧凑", "en": "3 rows (compact)" } },
+        { "value": "5", "label": { "zh": "5 行标准", "en": "5 rows (standard)" } },
+        { "value": "7", "label": { "zh": "7 行宽视窗", "en": "7 rows (tall)" } }
+      ],
+      "default": "5",
+      "effect": {
+        "zh": "可见行数(JS 型参数,默认 5 为社区常见奇数档,未证实为 Apple 官方常量)。始终取奇数以保证中心选中槽上下对称:3 行省纵向空间但上下文少,7 行可预读更多邻项但边缘透视压扁更强。",
+        "en": "Visible row count (JS param; default 5 is a common odd community choice, not a published Apple constant). Always odd so the centered active slot stays symmetric: 3 rows save vertical space with minimal context, 7 rows preview more neighbors with stronger edge foreshortening."
+      }
+    },
+    {
+      "type": "enum",
+      "name": "minuteStep",
+      "options": [
+        { "value": "15", "label": { "zh": "15 分(一刻钟)", "en": "15 min (quarter hour)" } },
+        { "value": "5", "label": { "zh": "5 分(12 档)", "en": "5 min (12 stops)" } },
+        { "value": "1", "label": { "zh": "1 分(60 档)", "en": "1 min (60 stops)" } }
+      ],
+      "default": "15",
+      "effect": {
+        "zh": "分钟步进粒度(JS 型参数)。默认 15 分遵循 Apple HIG Pickers 关于分钟粒度应能整除 60(如一刻钟 0/15/30/45)的建议;切到 5 分或 1 分可体验长列表下惯性甩动与快速扫读的区别。",
+        "en": "Minute interval granularity (JS param). Default 15 min follows Apple HIG Pickers guidance to pick a minute interval dividing evenly into 60, such as 0/15/30/45; switching to 5 or 1 min contrasts inertia flicking across longer option sets."
+      }
+    },
+    {
+      "type": "enum",
+      "name": "loop",
+      "options": [
+        { "value": "on", "label": { "zh": "开 · 无限循环", "en": "On (infinite loop)" } },
+        { "value": "off", "label": { "zh": "关 · 端点限位", "en": "Off (clamped ends)" } }
+      ],
+      "default": "on",
+      "effect": {
+        "zh": "循环模式(JS 型参数,默认 on 呼应时钟分钟的周期属性与 react-wheel-picker 的 infinite loop 特性)。开启后 45→00 首尾无缝衔接;关闭则在 00 与最大刻度处阻尼止停,适合有明确起止边界的有序量。",
+        "en": "Looping mode (JS param; default on fits cyclic minutes and mirrors react-wheel-picker's infinite loop feature). When on, 45 wraps seamlessly into 00; when off, motion clamps cleanly at 00 and max for bounded scales."
+      }
+    },
+    {
+      "type": "number",
+      "name": "maskOpacity",
+      "min": 0.4,
+      "max": 0.95,
+      "step": 0.05,
+      "default": 0.8,
+      "cssVar": "--wp-mask-opacity",
+      "effect": {
+        "zh": "上下边缘渐隐遮罩浓度(CSS 变量型 --wp-mask-opacity,默认 0.8 为演示基准)。控制圆柱远离中心槽时的暗淡衰减程度,让视觉焦点锁定在中央高亮行,同时保持邻项仍可辨认预读。",
+        "en": "Edge-fade mask strength above and below the center slot (CSS var --wp-mask-opacity; default 0.8 is a demo baseline). Controls how strongly distant rows recede on the cylinder so focus locks onto the active row while neighbors stay legible."
+      }
+    }
+  ],
+  "browserSupport": {
+    "note": {
+      "zh": "CSS 3D transforms(perspective / rotateX / translateZ)与 Pointer Events(setPointerCapture)在现代桌面与移动浏览器全面 Baseline。Web 端无法复刻 iOS 原生 Core Haptics 棘轮微震动(Safari 不支持 navigator.vibrate),亦无原生 Digital Crown 物理阻力事件。",
+      "en": "CSS 3D transforms (perspective / rotateX / translateZ) and Pointer Events (setPointerCapture) are Baseline across modern desktop and mobile browsers. The web cannot replicate iOS Core Haptics ratchet ticks (Safari lacks navigator.vibrate) or native Digital Crown physical detent resistance."
+    }
+  },
+  "fallback": {
+    "zh": "无 JS 时退化为原生 <select> 下拉框(移动系统自带滚轮弹窗,键盘与表单提交开箱可用);prefers-reduced-motion: reduce 时关闭 3D 圆柱旋转与惯性滑行,改以平面居中高亮列表直接步进吸附,保留全部选项与当前值读数。",
+    "en": "Without JS degrade to a native <select> (mobile OSes present their system wheel sheet and keyboard/form submission works natively). Under prefers-reduced-motion: reduce, disable 3D cylindrical rotation and inertial coasting, switching to a flat centered highlight list with instant snapping while keeping all options and value readouts intact."
+  },
+  "scenarios": {
+    "use": [
+      { "zh": "周期或小基数有序离散值:时钟分钟(整除 60 的 0/15/30/45)、小时、月份、提醒提前量", "en": "Cyclic or compact ordered sets: clock minutes (divisors of 60 like 0/15/30/45), hours, months, reminder lead times" },
+      { "zh": "移动端底部抽屉单手拨选:拇指短距甩动即可跨过多档并停在中心对齐线", "en": "One-handed mobile bottom-sheet picking: a short thumb flick crosses multiple stops and settles onto the center line" },
+      { "zh": "需要同时浏览前后邻项上下文的选择:中心行上下各露 1–3 行,无需反复展开下拉", "en": "Selections benefiting from neighbor context: 1–3 visible rows above and below the active value without opening a menu" }
+    ],
+    "avoid": [
+      { "zh": "无顺序关系或超长列表(如 200 个国家/城市)——无搜索过滤时滚轮效率远低于 Combobox", "en": "Unordered or very long lists (e.g. 200 countries) — without search filtering, a wheel is far slower than a combobox" },
+      { "zh": "桌面端表单高频精确录入——键入数字或原生 select 比拖拽 3D 滚轮更快、更省鼠标行程", "en": "High-frequency desktop numeric entry — direct typing or a native select beats dragging a 3D wheel" },
+      { "zh": "只提供触摸拖拽而遗漏键盘方向键与 Home/End——违反 Apple HIG「支持外接键盘」与 APG 键盘可达红线", "en": "Pointer-only wheels missing arrow keys and Home/End — violates Apple HIG's external keyboard requirement and APG keyboard access" }
+    ]
+  },
+  "a11y": {
+    "zh": "滚轮主体承载 role=\"slider\"、tabindex=\"0\" 与 aria-orientation=\"vertical\",实时同步 aria-valuemin/max/now 与可读 aria-valuetext(如「15 分 · 第 2/4 档」);严格实现 APG Slider 键位(↑/→ 增 1 档、↓/← 减 1 档、PageUp/PageDown 跨 3 档、Home/End 跳首末项);:focus-visible 提供独立 2px 实线外焦点环;行高 32–48px 配合整轮大热区满足 WCAG 2.2 SC 2.5.8 工程建议(Understanding Note 1 注滑杆类控件整条计一目标,44px 档齐平 2.5.5 AAA);prefers-reduced-motion: reduce 关闭 3D 旋转与惯性,直落切项。",
+    "en": "The wheel carries role=\"slider\", tabindex=\"0\", and aria-orientation=\"vertical\", syncing aria-valuemin/max/now and human-readable aria-valuetext (e.g. '15 min — stop 2 of 4'). It implements the full APG Slider key map (Up/Right +1 stop, Down/Left −1 stop, PageUp/PageDown ±3 stops, Home/End first/last) with an independent 2px solid :focus-visible ring. Row heights of 32–48px inside a generous hit area follow WCAG 2.2 SC 2.5.8 engineering guidance (Understanding Note 1 treats spatial value controls as a single target; 44px+ aligns with 2.5.5 AAA). Under prefers-reduced-motion: reduce, 3D tilt and inertia disable for instant flat snapping."
+  },
+  "sources": [
+    "https://developer.apple.com/design/human-interface-guidelines/pickers",
+    "https://github.com/ncdai/react-wheel-picker",
+    "https://www.w3.org/WAI/ARIA/apg/patterns/slider/",
+    "https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html"
+  ],
+  "promptTemplate": {
+    "goal": {
+      "zh": "复刻一个零依赖 3D 圆柱惯性拾取轮(Wheel Picker):行高 40px、默认 5 行可见与 15 分钟步进(00/15/30/45),支持指针拖拽惯性衰减吸附、滚轮与点击直达、无限循环开关以及完整 APG Slider 键盘控制。",
+      "en": "Replicate a zero-dependency 3D cylindrical inertia Wheel Picker: 40px rows, 5 visible rows, 15-minute intervals (00/15/30/45), supporting pointer-drag inertial snapping, wheel and tap selection, an infinite loop toggle, and full APG Slider keyboard control."
+    },
+    "scene": {
+      "zh": "舞台中央立着一枚 5 行可见、行高 40px 的分钟拾取轮,中心高亮带夹住 15 分,邻项按 20° 绕柱面后退并叠 0.8 渐隐遮罩。向上拖甩滚轮,惯性衰减滑过 30、45 分后在 loop 下无缝回绕 00 分;点击邻项直接吸附;Tab 亮起 2px 焦点环,方向键与 Home/End 步进并同步播报 aria-valuetext。",
+      "en": "A 5-row cylindrical minute wheel picker with 40px rows sits center stage, framing 15 min in the highlight band while neighboring items recede at 20° steps behind a 0.8 edge-fade mask. Drag and flick the wheel upward: inertial decay glides past 30 and 45 min, wrapping seamlessly onto 00 min with loop enabled; click any visible neighbor to snap straight there; Tab focuses an independent 2px ring while arrow keys and Home/End step cleanly with synced aria-valuetext."
+    },
+    "visualChecks": [
+      "中心槽上下双细线精确框住 40px 选中行,邻项按 rotateX(±20°×偏移) translateZ(R) 呈现圆柱纵深而非平面裁切 / Hairlines frame the 40px active row while neighbors curve along rotateX(±20°×offset) translateZ(R) instead of flat clipping",
+      "loop=on 时首尾项(00 与 45)无缝循环衔接;loop=off 时在端点平滑限位且不越界 / With loop=on, 00 and 45 wrap seamlessly; with loop=off, drag clamps cleanly at both ends",
+      "prefers-reduced-motion: reduce 切换为平面列表直落吸附,无 3D 旋转与滑行尾段,选中值读数保持一致 / Under prefers-reduced-motion: reduce, the wheel flattens with instant snapping, no 3D tilt or coasting, and identical readouts"
+    ],
+    "acceptance": [
+      { "zh": "单行高度与遮罩浓度经 --wp-item-h(默认 40px)与 --wp-mask-opacity(默认 0.8)实时注入,圆柱半径 R = itemHeight / (2·tan 10°) 联动重算", "en": "Row height and mask opacity inject live via --wp-item-h (default 40px) and --wp-mask-opacity (default 0.8), recomputing cylinder radius R = itemHeight / (2·tan 10°)" },
+      { "zh": "分钟默认 15 分步进(00/15/30/45,对齐 Apple HIG 整除 60 建议),支持切 5 分与 1 分及 3/5/7 可见行数", "en": "Defaults to 15-minute stops (00/15/30/45, matching Apple HIG's divisor-of-60 rule), switching cleanly to 5 or 1 min and 3/5/7 visible rows" },
+      { "zh": "指针拖拽经 setPointerCapture 跟手移动,松手后按指数衰减惯性滑行并精确吸附到整数档;点击邻项与滚轮同样可用", "en": "Pointer drag tracks via setPointerCapture, coasts with exponential decay on release, and snaps to integer stops; clicking neighbors and mouse wheel also step" },
+      { "zh": "完整实现 APG Slider 语义与键位(role=slider、aria-orientation=vertical、aria-valuetext、方向键/PageUp/PageDown/Home/End)及独立 :focus-visible 焦点环", "en": "Implements full APG Slider semantics and keys (role=slider, aria-orientation=vertical, aria-valuetext, arrows/PageUp/PageDown/Home/End) plus an independent :focus-visible ring" },
+      { "zh": "零第三方库;prefers-reduced-motion: reduce 关闭 3D 倾角与惯性滑行,直接切换平面选中行", "en": "Zero third-party libraries; prefers-reduced-motion: reduce removes 3D tilt and inertial coasting for immediate flat selection" }
+    ],
+    "interface": {
+      "zh": "栈:React + CSS 3D transforms + Pointer Events + 单 rAF 惯性循环(零第三方依赖);--wp-item-h 与 --wp-mask-opacity 经 CSS 变量注入。无 JS 退化为原生 <select>;prefers-reduced-motion: reduce 关闭 3D 圆柱旋转与惯性滑行并切换平面直落选中态。Done when:依次完成拖拽甩动回绕、点选邻项、键盘方向键与 Home/End 步进以及 reduced-motion 平面直落核验,读数与 aria-valuetext 一致。",
+      "en": "Stack: React + CSS 3D transforms + Pointer Events + a single rAF inertia loop (zero third-party deps); --wp-item-h and --wp-mask-opacity inject as CSS variables. Without JS, degrade to a native <select>; under prefers-reduced-motion: reduce, disable 3D cylinder tilt and inertial coasting in favor of flat instant selection. Done when: drag-flick wrap, neighbor click, arrow/Home/End keyboard stepping, and reduced-motion flat snapping all match the readout and aria-valuetext."
+    }
+  }
+}

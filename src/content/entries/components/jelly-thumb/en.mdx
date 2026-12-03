@@ -1,0 +1,103 @@
+## Structure & DOM
+
+Native `::-webkit-slider-thumb` cannot reliably carry continuous JS spring transforms across browser engines, so the jelly thumb uses a **real native input underneath + pure-decoration visual layer on top** pattern:
+
+```html
+<div class="jt-shell" data-surface="glass" data-active="true" style="--val: 0.56">
+  <div class="jt-track" aria-hidden="true">
+    <div class="jt-fill"></div>
+  </div>
+  <!-- Purely visual deformation layer: ignored by pointers and screen readers -->
+  <span class="jt-thumb" aria-hidden="true" style="--sx: 1.12; --sy: 0.89"></span>
+  <!-- Native interactive layer: 100% native drag, touch, form value, and APG keys -->
+  <input
+    id="jt-demo-range"
+    class="jt-range"
+    type="range"
+    min="0"
+    max="100"
+    step="1"
+    value="56"
+    aria-valuetext="Intensity 56% (damping ratio ζ = 0.50)"
+  />
+</div>
+```
+
+Key points:
+
+- The native `<input type="range">` hides its own chrome with transparent styles while spanning the full `44px` hit height — browser engines keep owning touch handling, form submission, APG keyboard navigation, and accessibility roles;
+- `.jt-thumb` carries `aria-hidden="true"` and `pointer-events: none`, tracks the thumb center via `left: calc(var(--jt-thumb-w) / 2 + (100% - var(--jt-thumb-w)) * var(--val))`, and animates strictly on GPU `transform: translate(-50%, -50%) scale(var(--sx), var(--sy))`.
+
+## Styling & Parameters
+
+Squash-and-stretch is excited by pointer velocity and resolved by the same semi-implicit Euler integrator documented in `motion/spring-integrator`:
+
+```ts
+// 4ms fixed sub-step semi-implicit Euler (matching motion/spring-integrator), clamped dt
+const SUB_DT = 0.004;
+let remain = Math.min(frameDt, 0.032);
+while (remain > 0) {
+  const dt = Math.min(remain, SUB_DT);
+  const acc = -stiffness * (stretch - targetStretch) - damping * velocity;
+  velocity += acc * dt;         // update velocity first
+  stretch += velocity * dt;     // advance position with new velocity
+  remain -= dt;
+}
+const sx = 1 + stretch;
+const sy = 1 / sx; // approximate area preservation: stretch X, squash Y
+```
+
+Active glass-approximation surface:
+
+```css
+.jt-shell[data-surface="glass"][data-active="true"] .jt-thumb {
+  background: rgba(255, 255, 255, 0.24);
+  backdrop-filter: blur(8px) saturate(1.8);
+  -webkit-backdrop-filter: blur(8px) saturate(1.8);
+  border: 1px solid rgba(255, 255, 255, 0.75);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.8),
+    0 6px 18px rgba(0, 0, 0, 0.2);
+}
+```
+
+Where the numbers come from (with honest provenance):
+
+- `stiffness: 100`, `damping: 10`, `mass: 1`: verified factory defaults of Motion (`motion-dom@14.14.0` `spring.mjs`), aligned with `motion/spring-integrator` (`ζ = c / (2√(km)) = 0.50`, `16.3%` step overshoot; critical damping `c = 20` gives `ζ = 1.00`; `c ≥ 16` gives vestibular-safe `ζ ≥ 0.80`), correcting the unsourced 170/26 per roadmap §1.5-1;
+- Active material semantics: Apple HIG *Materials* explicitly states that transient interactive controls in the content layer — specifically naming sliders and toggles — adopt Liquid Glass when activated, recommending a `35%` dark dimming layer under clear glass on bright content;
+- `maxStretch: 0.15` (`scaleX` up to `1.15`, `scaleY ≈ 0.87`), `26px` thumb diameter, `6px` track, and `backdrop-filter: blur(8px) saturate(1.8)`: **all demo / community values, unverified** — Apple does not publish blur, refraction, or stretch pixels, and Web browsers cannot replicate native iOS 26 lensing; this is a blur + specular highlight approximation.
+
+## Motion & Interaction
+
+- **WAI-ARIA APG Slider key map**:
+
+| Key | Behavior |
+| --- | --- |
+| `ArrowRight` / `ArrowUp` | Increment by 1% |
+| `ArrowLeft` / `ArrowDown` | Decrement by 1% |
+| `PageUp` / `PageDown` | Large jump ±10% |
+| `Home` / `End` | Jump directly to `0%` / `100%` |
+
+Every keyboard value key above injects a velocity-clamped spring impulse outside reduced motion (preventing runaway growth on key-repeat hold) so keyboard users can also observe the live `k/c` rebound; under `prefers-reduced-motion: reduce` scale remains locked at `1×1`.
+
+- **Single-rAF auto-settle**: runs one `requestAnimationFrame` loop only while dragged or until `|stretch - target| < 0.0005 && |velocity| < 0.0005`, canceling immediately once settled for zero idle CPU usage;
+- **Independent focus ring**: `:focus-visible` paints a `2px` solid ring around the slider shell and never warps with the thumb's scale transform; the `44px` native `<input>` height ensures reliable touch hits (WCAG 2.5.8 engineering recommendation);
+- **`aria-valuetext`**: announces both numeric reading and feel state (e.g. `"Intensity 56%, underdamped spring"`);
+- **`prefers-reduced-motion: reduce`**: JS watches the media query, halts the rAF spring completely (`scaleX = 1, scaleY = 1`), and replaces deformation with instant high-contrast border and color changes.
+
+## Real-world examples
+
+- **Apple iOS 26 / HIG Materials active slider**: Apple HIG *Materials* explicitly documents that transient interactive controls in the content layer — naming **sliders and toggles** — take on the Liquid Glass appearance when activated to emphasize direct interactivity.
+- **Motion (`motion-dom@14.14.0`) factory spring**: the rebound integrator and default parameters (`stiffness: 100`, `damping: 10`, `mass: 1`, `ζ = 0.5`) directly follow the verified source baseline cataloged in `motion/spring-integrator`.
+- **Unverified note**: research 23a could not verify specific third-party "jelly thumb" prior art or Material 3 Expressive 2025 slider deformation figures; none are listed here.
+
+## Parameter Sensitivity
+
+| Parameter | Turning it up… | Turning it down… |
+| --- | --- | --- |
+| `maxStretch` | 0.20–0.25 feels playful and game-like, but heavy distortion makes pinpoint landings harder to judge | 0.05–0.08 stays subtle for utility tools without pulling eyes off the value |
+| `stiffness` | 200–300 snaps back rapidly, though raising `k` without raising `damping` lowers `ζ` and adds oscillations | 40–60 feels syrupy and sluggish on release |
+| `damping` | 20 (`ζ=1.0`) settles fastest with zero overshoot; ≥16 (`ζ≥0.8`) balances bounce and vestibular comfort | 4–6 (`ζ≈0.2–0.3`) rings visibly after release, hurting precision tasks |
+| `surface` | `glass` pops cleanly over patterned or colorful backdrops, but looks faint over flat white surfaces | `solid` guarantees predictable contrast regardless of backdrop |
+
+Working ranges: utility sliders work best around `maxStretch: 0.10–0.15`, `stiffness: 100`, `damping: 16–20` (`ζ = 0.8–1.0`); use Motion's factory `100 / 10` (`ζ = 0.5`) to showcase expressive elastic rebound.

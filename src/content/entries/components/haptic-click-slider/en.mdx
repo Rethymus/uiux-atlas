@@ -1,0 +1,83 @@
+## Structure & DOM
+
+The site's `motion/haptics-web` entry already covers the `navigator.vibrate` primitive; this entry focuses on binding it to discrete slider detents with a three-tier fallback matrix. It wraps a native `<input type="range" min="1" max="10" step="1">` with evenly spaced tick marks below the track and three status badges above (hardware vibrate, visual pulse, reduced motion):
+
+```html
+<div class="hc-stage">
+  <div class="hc-badges" aria-live="polite">
+    <span>vibrate: fallback</span>
+    <span>pulse: 80ms</span>
+    <span>RM: off</span>
+  </div>
+  <div class="hc-track-wrap">
+    <input
+      type="range"
+      min="1"
+      max="10"
+      step="1"
+      value="5"
+      aria-label="Volume level"
+      aria-valuetext="Step 5 of 10 (44%)"
+    />
+  </div>
+  <div class="hc-ticks" aria-hidden="true"></div>
+</div>
+```
+
+Key points:
+
+- Tick marks and the visual pulse thumb carry `aria-hidden="true"`, leaving the native range input and `aria-valuetext` as the single source of accessible truth;
+- Feedback fires only when `nextStep !== prevStep`, preventing repeated vibrations from sub-step pointer jitter;
+- Values run `1..steps` (exact `steps` snap points): ticks display below the track for `steps <= 10` and auto-hide above 10, matching WinUI's official guideline.
+
+## Styling & Parameters
+
+The visual detent pop runs an 80ms keyframe animating only `transform: scale()`. The fill bar and visual thumb both use `calc(10px + (100% - 20px) * ratio)` to align strictly with the 20px native thumb:
+
+```css
+@keyframes hc-pop {
+  0%   { transform: translate(-50%, -50%) scale(1); }
+  45%  { transform: translate(-50%, -50%) scale(var(--hc-pulse-scale, 1.08)); }
+  100% { transform: translate(-50%, -50%) scale(1); }
+}
+
+.hc-thumb-vis.is-pulsing {
+  animation: hc-pop 80ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hc-thumb-vis.is-pulsing {
+    animation: none;
+  }
+}
+```
+
+Where the numbers come from:
+
+- **Vibration API constraints**: MDN *Navigator.vibrate* specifies sticky user activation, non-Baseline status, and no iOS Safari support (BCD `safari=false`); see `motion/haptics-web` for primitive details;
+- **Audio precedent & tick threshold**: WinUI *Slider* cites Windows volume control beeping to confirm levels, requires ticks at `<=10` snap points, and recommends sliders only for `>=4` choices;
+- **Pulse & duration values**: `vibrateMs = 5ms`, `pulseScale = 1.08`, `80ms` pulse duration, and the `12ms` Web Audio click are **community demo baselines with no official constant** (design study 23a §3 candidate 11).
+
+## Motion & Interaction
+
+- **Three-tier fallback chain**:
+  1. **Hardware haptics**: calls `navigator.vibrate(vibrateMs)` inside user gesture handling when `!reducedMotion && typeof navigator.vibrate === "function"`;
+  2. **Visual pulse + optional click**: plays an 80ms thumb scale pulse and tick highlight on every browser; when `sound = on`, synthesizes a `12ms` Web Audio `OscillatorNode` click (closing `AudioContext` on unmount);
+  3. **Reduced-motion fallback**: listens to `prefers-reduced-motion: reduce`, suppressing both vibration and scale pulse while keeping a crisp static active detent and readout.
+- **Keyboard & APG keys**: supports `Left/Down` (-1), `Right/Up` (+1), `Home/End` (min/max), and `PageUp/PageDown` (±2), with an independent `:focus-visible` ring.
+
+## Real-world examples
+
+- **Windows volume control**: explicitly cited in Microsoft's WinUI *Slider* guide — plays a short beep to confirm the selected level as an audio detent cue;
+- **Android Chrome discrete web sliders**: pair 5–10ms `navigator.vibrate` pulses with snap points to approximate mechanical detents on supported phones.
+
+## Parameter Sensitivity
+
+| Parameter | Turning it up… | Turning it down… |
+| --- | --- | --- |
+| `steps` | Auto-hides ticks above 10 steps; fast drags blur vibrations together | Clearer mechanical detents; below 4 steps use radio buttons instead |
+| `vibrateMs` | 15–20ms feels heavier and can lag during rapid scrubbing | 5ms feels crisp like a tick, though weaker motors may barely register it |
+| `pulseScale` | 1.15–1.20 feels playful for showcase UIs but loud in toolbars | 1.04–1.08 stays subtle while compensating well on non-haptic devices |
+| `sound` | `on` adds a 12ms auditory cue, though intrusive in quiet spaces | `off` keeps audio opt-in, matching respectful web defaults |
+
+Working ranges: `steps` `6–10`, `vibrateMs` `5–8ms`, `pulseScale` `1.06–1.10`, and `sound` `off` by default.

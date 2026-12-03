@@ -1,0 +1,142 @@
+## Structure & DOM
+
+A multi-thumb range slider stacks two native `<input type="range">` controls (Ana Tudor's classic pattern) over one shared `min="100" max="1000"` coordinate system. The visual rail and draggable pan bar stay purely presentational, so assistive tech sees two native sliders in a permanent Tab order:
+
+```html
+<div class="mtr-control" role="group" aria-label="Hotel price range">
+  <div class="mtr-rail" aria-hidden="true"></div>
+  <div class="mtr-fill" style="left: 17.8%; width: 53.3%" aria-hidden="true"></div>
+
+  <!-- Fixed Tab order: min thumb always precedes max thumb (APG Multi-Thumb rule 1) -->
+  <input
+    type="range"
+    class="mtr-input mtr-input-low"
+    min="100"
+    max="1000"
+    step="10"
+    value="260"
+    aria-label="Minimum price"
+    aria-valuemin="100"
+    aria-valuemax="700"
+    aria-valuenow="260"
+    aria-valuetext="Min price ¥260 (allowed up to ¥700)"
+  />
+  <input
+    type="range"
+    class="mtr-input mtr-input-high"
+    min="100"
+    max="1000"
+    step="10"
+    value="740"
+    aria-label="Maximum price"
+    aria-valuemin="300"
+    aria-valuemax="1000"
+    aria-valuenow="740"
+    aria-valuetext="Max price ¥740 (allowed down to ¥300)"
+  />
+  <div class="mtr-thumb mtr-thumb-low" style="left: 17.8%" aria-hidden="true"></div>
+  <div class="mtr-thumb mtr-thumb-high" style="left: 71.1%" aria-hidden="true"></div>
+</div>
+```
+
+Key points:
+
+- **Fixed Tab order**: the lower thumb always precedes the upper thumb in the DOM regardless of movement (W3C APG Multi-Thumb rule 1).
+- **Non-crossing bounds + HTML-AAM note**: stacked native `<input type="range">` controls keep fixed `min="100" max="1000"` so both tracks stay geometrically aligned, while clamping enforces `low ≤ high − minGap` and updates sibling `aria-valuemin`/`aria-valuemax` plus `aria-valuetext`. Under HTML-AAM / ARIA in HTML, native host `min`/`max` take precedence over `aria-valuemin`/`aria-valuemax`, so this demo relies on `aria-valuetext` to announce live limits; for strict zero-conflict dynamic ARIA bounds, use two custom `role="slider"` elements instead.
+- **Pointer-events pass-through & dual-end deadlock guard**: each `<input>` sets `pointer-events: none` and extends 20px past both ends (half the 40px hit thumb) so native thumb travel maps 1:1 onto `[0, W]` with zero endpoint offset, re-enabling `pointer-events: auto` only on the thumb pseudo-element. Symmetric `z-index` promotion at both ends prevents lockups without changing DOM order.
+
+## Styling & Parameters
+
+```css
+.mtr-rail {
+  height: var(--mtr-track-h, 4px);               /* M3 v0.192 & antd v6.7.2 both 4px */
+  border-radius: 999px;
+  background: var(--fill-3, rgba(233, 237, 243, 0.16));
+}
+.mtr-input {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -20px;                                   /* extends half the 40px hit thumb to align [0, W] */
+  width: calc(100% + 40px);
+  pointer-events: none;
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+}
+/* Split vendor selectors — comma-grouping drops the whole rule in the other engine (CSS-Tricks) */
+.mtr-input::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  pointer-events: auto;
+  width: 40px;                                    /* M3 state-layer-size 40px touch hit area */
+  height: 40px;
+  border-radius: 50%;
+  background: transparent;
+  cursor: grab;
+}
+.mtr-input::-moz-range-thumb {
+  pointer-events: auto;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: grab;
+}
+.mtr-thumb {
+  width: var(--mtr-thumb-size, 20px);             /* M3 v0.192 handle 20×20px */
+  height: var(--mtr-thumb-size, 20px);
+  border-radius: 50%;
+  background: #1677ff;                            /* antd handleActiveColor */
+  transition: transform 0.2s ease, box-shadow 0.2s ease; /* antd motionDurationMid 0.2s */
+}
+.mtr-thumb[data-overlap="true"] {
+  box-shadow: 0 0 0 var(--mtr-overlap-outline, 1px) #ffffff; /* M3 with-overlap-handle-outline-width 1px */
+}
+.mtr-input-low:focus-visible ~ .mtr-thumb-low,
+.mtr-input-high:focus-visible ~ .mtr-thumb-high {
+  outline: 2px solid var(--accent, #6db2ff);
+  outline-offset: 3px;
+}
+```
+
+Where the numbers come from:
+
+- **Track height `4px`**: identical across Material 3 v0.192 (`_md-comp-slider.scss` `active-track-height` / `inactive-track-height`) and Ant Design v6.7.2 (`railSize`), research 23a §2.1/§2.2.
+- **Handle `20×20px`, state-layer hit area `40px`, overlap outline `1px`**: verbatim from Material 3 v0.192 `_md-comp-slider.scss` (`handle-width`/`handle-height`, `state-layer-size`, `with-overlap-handle-outline-width`), research 23a §2.1.
+- **Active color `#1677ff`, active ring `rgba(22,119,255,0.2)`, transition `0.2s`**: from Ant Design v6.7.2 Slider Design Tokens (`handleActiveColor`, `handleActiveOutlineColor`, `motionDurationMid`), research 23a §2.2.
+- **Range `¥100–¥1000`, step `¥10`, default `minGap: 40`**: demo baselines (APG defines the hotel price scenario without fixing currency or minimum separation).
+
+## Motion & Interaction
+
+- **Draggable track panning (`draggableTrack`)**: implements Ant Design v6.7.2's `range.draggableTrack` semantics. Grabbing the highlighted span between the two handles calls `setPointerCapture` and translates both `low` and `high` at fixed width `span = high − low`, clamping cleanly at `100` and `1000`.
+- **Overlap outline separation**: when thumb centers converge within handle proximity, `data-overlap="true"` adds the `var(--mtr-overlap-outline, 1px)` white ring so both discs stay visually distinct.
+- **APG Multi-Thumb keyboard map (supported independently per handle)**:
+
+| Key | Min thumb (Low) | Max thumb (High) |
+| --- | --- | --- |
+| `Tab` / `Shift+Tab` | Always focuses Low first, then High (fixed order) | Follows Low |
+| `ArrowRight` / `ArrowUp` | `+10` (clamped at `high − minGap`) | `+10` (clamped at `1000`) |
+| `ArrowLeft` / `ArrowDown` | `−10` (clamped at `100`) | `−10` (clamped at `low + minGap`) |
+| `PageUp` / `PageDown` | `±50` within live bounds | `±50` within live bounds |
+| `Home` / `End` | `100` / `high − minGap` | `low + minGap` / `1000` |
+
+- **`prefers-reduced-motion: reduce`**: removes handle scale and 0.2s halo transitions while preserving focus rings, live fill geometry, and overlap outlines.
+
+## Real-world examples
+
+- **W3C APG Multi-Thumb Slider reference example**: uses a nightly hotel price range to specify the three core rules — permanent Tab order, non-crossing bounds, and live updates to dependent `aria-valuemin`/`aria-valuemax` (research 23a §2.5).
+- **Ant Design v6.7.2 Range Slider**: ships `range.draggableTrack` for constant-width panning and `range.editable` for dynamic thumb addition/removal on a `railSize: 4` track with `motionDurationMid: 0.2s` (research 23a §2.2).
+- **Material 3 Slider overlap token**: `material-web` v0.192 `_md-comp-slider.scss` explicitly specifies `with-overlap-handle-outline-width: 1px` (`on-primary`) to keep adjacent handles visually separated (research 23a §2.1).
+
+## Parameter Sensitivity
+
+| Parameter | Turning it up… | Turning it down… |
+| --- | --- | --- |
+| `trackHeight` | 10–12px makes the draggable span easier to grab directly, at heavier visual weight | 4px stays crisp (M3/antd baseline), relying on the 40px invisible hit target for touch accuracy |
+| `thumbSize` | 24–28px boosts visibility on large touch displays but triggers visual overlap sooner | 12px approaches antd's compact 10/12px handle and benefits more from hover/focus halos |
+| `minGap` | 200 enforces broad bands to prevent empty filter queries, limiting fine narrowing | 0 allows single-value convergence and exposes the M3 1px overlap outline — requires smart `z-index` promotion |
+| `draggableTrack` | `on` lets users sweep a fixed budget window in one gesture | `off` prevents accidental panning when handles sit close together |
+| `overlapOutline` | 2–3px creates a bold ringed separation when handles kiss | 0px merges touching same-color thumbs into one dot, hiding that two handles exist |
+
+Working range: commerce and booking filters pair well with `trackHeight: 4px`, `thumbSize: 20px` (40px touch area), `overlapOutline: 1px`, and `draggableTrack: on`; beyond ~100 discrete steps, accompany the rail with paired numeric inputs for direct entry.

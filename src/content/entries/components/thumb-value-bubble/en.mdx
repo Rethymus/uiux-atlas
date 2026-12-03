@@ -1,0 +1,106 @@
+## Structure & DOM
+
+A value bubble is not a standalone dialog; it is a transient `<output>` anchored directly above a native `<input type="range">`, sharing one positioned wrapper and one normalized `--val` variable:
+
+```html
+<div class="tvb-track-wrap" style="--val: 0.5">
+  <output class="tvb-bubble" for="tvb-scrub" aria-hidden="true">1:30</output>
+  <input
+    id="tvb-scrub"
+    type="range"
+    min="0"
+    max="180"
+    step="1"
+    value="90"
+    aria-valuetext="1m 30s of 3m 00s"
+  />
+</div>
+```
+
+Key points:
+
+- `<input type="range">` stays the single focusable control carrying all keyboard and screen-reader semantics;
+- The visual `<output>` carries `pointer-events: none` and `aria-hidden="true"` so it never steals clicks or doubles up screen-reader announcements alongside `aria-valuetext`;
+- Half-thumb compensation is essential: a native thumb's center travels from `thumb/2` to `100% - thumb/2`, not `0%` to `100%`. Naive `left: calc(var(--val) * 100%)` drifts off-center by half a thumb (`10px`) at both ends.
+
+## Styling & Parameters
+
+Horizontal tracking and pointer geometry run in pure CSS with zero `getBoundingClientRect()` layout reads:
+
+```css
+.tvb-track-wrap {
+  position: relative;
+  --tvb-thumb: 20px; /* Material 3 handle-width */
+}
+
+.tvb-bubble {
+  position: absolute;
+  bottom: calc(100% + 4px);
+  /* Ana Tudor offset math: 0% aligns with thumb/2, 100% with 100% - thumb/2 */
+  left: calc(var(--tvb-thumb) / 2 + (100% - var(--tvb-thumb)) * var(--val, 0.5));
+  translate: -50% 0;
+  height: var(--tvb-bubble-h, 28px); /* Material 3 label-container-height */
+  padding: 0 10px;
+  border-radius: 999px;
+  /* White on raw #1677ff is only 4.10:1 (<4.5:1 AA); darken 18% to #1262d1 (5.69:1) */
+  background: color-mix(in srgb, var(--tvb-accent, #1677ff) 82%, #000000);
+  color: #ffffff;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+  transition: opacity 0.2s ease, transform 0.2s ease; /* AntD motionDurationMid */
+}
+
+.tvb-bubble::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: calc(100% - 1px);
+  translate: -50% 0;
+  width: 10px;
+  height: 6px;
+  background: inherit;
+  clip-path: polygon(50% 100%, 0 0, 100% 0);
+}
+```
+
+Where the numbers come from:
+
+- `bubbleHeight: 28px`: Material 3 official token `label-container-height: 28px` (`material-web` v0.192 `_md-comp-slider.scss:66-69`, primary surface + `on-primary` text);
+- Track `4px` and thumb `20px`: Material 3 `active/inactive-track-height: 4px` and `handle-height/width: 20px`;
+- `0.2s` reveal transition and `#1677ff` default accent: Ant Design v6.7.2 `motionDurationMid: 0.2s` and `handleActiveColor: #1677ff`; **contrast note**: 12px white text on raw `#1677ff` is only `4.10:1` (below WCAG 1.4.3 AA `4.5:1`), so the bubble darkens the fill by `18%` to `#1262d1` (`5.69:1`) to clear AA;
+- `visibility` (`drag` / `hover` / `always`) and `format`: modeled on Ant Design's `tooltip.open` and `tooltip.formatter` APIs;
+- The `10×6px` pointer dimensions and `bottom` flip variant are demo values (unverified against any spec).
+
+## Motion & Interaction
+
+- **WAI-ARIA APG Slider key map & focus parity**:
+
+| Key | Behavior |
+| --- | --- |
+| `ArrowRight` / `ArrowUp` | Increment by 1 step (+1s / +1% / +0.5°C) |
+| `ArrowLeft` / `ArrowDown` | Decrement by 1 step (-1s / -1% / -0.5°C) |
+| `PageUp` / `PageDown` | Large jump (explicitly wired to ±15s / ±10% / ±2°C) |
+| `Home` / `End` | Jump directly to minimum / maximum |
+
+- **Focus reveals the bubble**: in the production-recommended `visibility="drag"` mode (the demo stage defaults to `always` so the 28px bubble and height changes are visible on first paint), only keyboard focus (`:focus-visible`) keeps the bubble open alongside an independent `2px` focus ring; pointer drag dismisses cleanly on release instead of staying stuck open from DOM focus;
+- **Finger-clear placement & 44px hit height**: WinUI guidelines highlight that a finger covers the thumb during scrubbing — placing the bubble above (`top`) lifts the value clear of the fingertip, while a `44px` input height ensures a roomy touch hit target (WCAG 2.5.8 engineering recommendation aligned with M3's `40px` state-layer);
+- **Human-readable `aria-valuetext`**: in `time` mode, raw `90` formats visually to `1:30` and announces `"1m 30s of 3m 00s"`, matching WAI-ARIA APG's canonical example;
+- **`prefers-reduced-motion: reduce`**: the value bubble carries essential information and **never disappears** under reduced motion — only the `0.2s` scale/fade transition drops so it appears and hides instantaneously.
+
+## Real-world examples
+
+- **Material 3 Slider Value Label (`material-web` v0.192)**: generated tokens specify `label-container-height: 28px`, primary fill with `on-primary` label centered above the `20px` handle during active interaction.
+- **Ant Design Slider Tooltip (v6.7.2)**: ships a thumb-following tooltip configured by `tooltip.open` and `tooltip.formatter` (return `null` to hide) using the `0.2s` `motionDurationMid` timing.
+- **Windows / WinUI Slider**: Microsoft's WinUI Slider docs explicitly cite finger occlusion while scrubbing as the core reason to surface current values in a value tooltip above the thumb.
+
+## Parameter Sensitivity
+
+| Parameter | Turning it up… | Turning it down… |
+| --- | --- | --- |
+| `bubbleHeight` | 34–36px fits larger scrub numerals for touch distance, requiring extra vertical clearance above the slider | 22–24px stays compact, though strings with units (`2:15`, `24.5°C`) lose vertical breathing room |
+| `visibility` | `always` exposes values immediately for a lone primary slider, but collides with labels in dense vertical stacks | `drag` stays quiet at rest and surfaces only when dragged or focused |
+| `placement` | `top` clears fingers and pointers on mobile — the safe default | `bottom` prevents top-edge clipping near modal headers, though hands can obscure it on touch screens |
+| `format` | Semantic units (`1:30`, `22.5°C`) remove mental math and must stay synced to `aria-valuetext` | Plain percentages stay short but drop domain context |
+| `fillColor` | Saturated accents with white text hit strong contrast; pale swatches require switching text dark to hold WCAG 1.4.3 ≥4.5:1 | Muted fills reduce visual weight but must be contrast-checked against white digits |
+
+Working ranges: `visibility: "drag"` + `bubbleHeight: 28px` (M3 official) + `placement: "top"` fits most sliders; always pair domain formatters with `aria-valuetext` and `tabular-nums`.

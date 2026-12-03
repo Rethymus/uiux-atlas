@@ -1,0 +1,111 @@
+## Structure & DOM
+
+An arc dial consolidates interactive semantics on a single focusable wrapper (`role="slider"` + `tabindex="0"`), leaving the inline `<svg>` marked `aria-hidden="true"` purely for vector geometry — the track arc, active progress arc, M3-spec ring ticks, and an invisible 44px handle capture circle, with live readouts centered inside:
+
+```html
+<div
+  class="ad-dial"
+  role="slider"
+  tabindex="0"
+  aria-label="Thermostat arc dial"
+  aria-valuemin="0"
+  aria-valuemax="270"
+  aria-valuenow="135"
+  aria-valuetext="23.0°C · 135° (50%)"
+>
+  <svg viewBox="0 0 224 224" aria-hidden="true">
+    <!-- Base arc: stroke-dasharray = arcLen C -->
+    <circle class="ad-track" cx="112" cy="112" r="84" />
+    <!-- Active arc: stroke-dasharray = activeLen C -->
+    <circle class="ad-fill" cx="112" cy="112" r="84" />
+    <!-- Ring ticks (M3 2px @ 0.38) + handle disc (r=8.5 + 3px stroke = 20px outer diameter) -->
+    <circle class="ad-handle" cx="112" cy="28" r="8.5" />
+  </svg>
+  <div class="ad-center" aria-hidden="true">
+    <strong class="ad-value">23.0°C</strong>
+    <span class="ad-sub">135° · 50%</span>
+  </div>
+</div>
+```
+
+Key points:
+
+- **Single focus stop + silent SVG**: screen readers interact directly with `.ad-dial` and hear semantic `aria-valuetext` (`"23.0°C · 135°"` in 270° mode or `"135° rotation"` in 360° mode) instead of traversing dozens of `<circle>` tick nodes.
+- **Pull-out precision via pointer capture**: calling `setPointerCapture` on `pointerdown` lets users pull away from the center while dragging — a larger pointer radius yields finer angular control and mitigates finger occlusion.
+- **Touch hit area**: the handle carries an invisible `r=22` (`44px` diameter) capture circle on a `64–104px` ring where tapping anywhere on the arc jumps straight there, well above WCAG 2.2 SC 2.5.8's `24×24px` guidance.
+
+## Styling & Parameters
+
+SVG arc progress hinges on a single circumference formula `C = 2πr`: the base rail sets `arcLen = C × (sweep / 360)` rotated to align the opening, and the active fill simply updates the leading `stroke-dasharray` length:
+
+```css
+.ad-dial {
+  position: relative;
+  width: calc((var(--ad-radius, 84px) + 28px) * 2);
+  height: calc((var(--ad-radius, 84px) + 28px) * 2);
+  border-radius: 50%;
+  touch-action: none;
+  cursor: grab;
+}
+.ad-dial:focus-visible {
+  outline: 3px solid var(--accent, #6db2ff);
+  outline-offset: 4px;
+}
+.ad-track,
+.ad-fill {
+  fill: none;
+  stroke-width: var(--ad-stroke-w, 10px);
+  stroke-linecap: round;
+}
+.ad-tick {
+  fill: color-mix(in srgb, var(--text, #e9edf3) 38%, transparent); /* M3 v0.192 tick opacity 0.38, 2px diameter (r=1) */
+}
+.ad-value {
+  font-variant-numeric: tabular-nums;      /* keeps centered digits steady while rotating */
+}
+```
+
+Where the numbers come from (and what is demo-derived):
+
+- **Circular slider role & 0–360° scope**: directly from Apple HIG Sliders, which assigns macOS circular sliders to cyclic or unbounded values such as 0–360° rotation (research 23a §2.3).
+- **Tick diameter `2px`, opacity `0.38`, handle outer diameter `20px`**: taken from Material 3 v0.192 `_md-comp-slider.scss` (`with-tick-marks-container-size: 2px` at `0.38`; `handle-width`/`handle-height: 20px`, rendered as `r=8.5` + `3px` stroke), research 23a §2.1 & §5-5.
+- **`270°` open sweep, `84px` radius (`64–104px`), `10px` stroke (`6–16px`), and `15°` detents**: demo baselines (common radial-dial proportions, not published platform constants).
+
+## Motion & Interaction
+
+- **Polar mapping + cross-gap dead-zone guard**:
+  ```ts
+  // 270° open arc begins at 135° (7:30) and sweeps clockwise 270° to 45° (4:30)
+  const rawDeg = (Math.atan2(dy, dx) * 180) / Math.PI;
+  const rel = ((rawDeg - startDeg) % 360 + 360) % 360;
+  // Inside the 90° bottom gap (rel > 270) or crossing the gap while dragging, clamp mode stays pinned to the closer end
+  ```
+- **360° modulo loop (`wrapMode="loop"`)**: in 360° + loop mode the origin shifts to 12 o'clock (`-90°`), spinning smoothly across the 0°/360° seam in either direction while updating a centered hue swatch.
+- **APG Slider keyboard map**:
+
+| Key | Behavior |
+| --- | --- |
+| `ArrowRight` / `ArrowUp` | Clockwise `+1` step (`15°` / `5°` / `1°`) |
+| `ArrowLeft` / `ArrowDown` | Counter-clockwise `−1` step |
+| `PageUp` / `PageDown` | Coarse `±3` steps (default `±45°`) |
+| `Home` / `End` | Jump to `0°` / max (`270°` or `360° − step`) |
+
+- **`prefers-reduced-motion: reduce`**: disables stroke-color transitions, tick-radius pulses (`r` 1→2px), and handle-halo scaling transitions; pointer, wheel, and keyboard input redraw immediately with full ticks and tabular numerals intact.
+- **Physical limits**: browser pointers cannot emulate the weighted mechanical inertia of a real metal dial like Nest's ring, and single-finger tracing on small touch screens remains prone to occlusion — prefer linear sliders for primary mobile form inputs.
+
+## Real-world examples
+
+- **Nest Learning Thermostat (released 2011-10-25)**: verified via Wikipedia for its signature "rotating ring / spinning of its control wheel", wrapping a large central target temperature readout with a bottom-open arc (research 23a §3 candidate 8).
+- **Apple macOS Circular Slider**: Apple HIG Sliders explicitly scopes circular sliders to cyclic or unbounded domains such as 0–360° rotation, drawing a clean semantic boundary against linear sliders (research 23a §2.3).
+
+## Parameter Sensitivity
+
+| Parameter | Turning it up… | Turning it down… |
+| --- | --- | --- |
+| `sweepAngle` | 360° removes the dead zone and pairs with `loop` for hue/rotation angles, without visual endpoints | 270° frames clear min/max stops at the bottom gap — ideal for thermostats and gain knobs |
+| `radius` | 104px lengthens circumference for smooth fine drags at a larger square footprint | 64px packs tightly into desktop racks, but reduces touch accuracy and crowds centered copy |
+| `stepDeg` | 15° gives brisk 18/24-stop detents aligned right on the 2px ring ticks | 1° delivers continuous resolution for rotation/hue while relying on PageUp/Down for fast keyboard sweeps |
+| `wrapMode` | `loop` rotates past the 0°/360° seam without hitting a wall | `clamp` enforces physical min/max stops and blocks accidental dead-zone wraps |
+| `strokeWidth` | 16px evokes a chunky hardware bezel while shrinking inner label breathing room | 6px reads light and instrument-grade, spotlighting the ticks and handle |
+
+Working range: bounded thermostat/gain knobs suit `sweepAngle: 270`, `radius: 80–96px`, `stepDeg: 15` or `5`, and `wrapMode: clamp`; cyclic hue or rotation selectors suit `sweepAngle: 360` with `wrapMode: loop`.

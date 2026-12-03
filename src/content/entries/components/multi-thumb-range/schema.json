@@ -1,0 +1,152 @@
+{
+  "name": "Multi-Thumb Range",
+  "nameZh": "双柄区间滑杆",
+  "aliases": ["区间滑杆", "双滑块", "Range Slider", "Dual-Thumb Slider", "Price Range Slider"],
+  "category": "components",
+  "subgroup": "form",
+  "techniques": [
+    "aria-apg-patterns",
+    "keyboard-navigation",
+    "css-custom-properties",
+    "fitts-law",
+    "reduced-motion-fallback"
+  ],
+  "system": "web-std",
+  "star": 3,
+  "tagline": {
+    "zh": "双柄共轨的区间选择器:双层原生 range 叠放、Tab 顺序恒定、两柄互不越过且实时互锁 aria-valuemin/-max,支持中段整体平移与贴合交叠描边。",
+    "en": "A dual-thumb range selector on one shared rail: stacked native range inputs with fixed Tab order, non-crossing bounds, live coupled aria-valuemin/-max, draggable track panning, and overlap handle outlines."
+  },
+  "origin": {
+    "zh": "交互与无障碍契约逐条对齐 W3C APG Multi-Thumb Slider 模式(双柄共轨、Tab 顺序恒定不随换位改变、两柄互不越过、依赖侧 aria-valuemin/-max 随值变化实时更新;官方示例为酒店价格区间)。轨道与拇指规格锚定 Material 3 v0.192(_md-comp-slider.scss:active/inactive-track-height 4px、handle 20×20px、state-layer-size 40px、with-overlap-handle-outline-width 1px)与 Ant Design v6.7.2 Slider(railSize 4、handleActiveColor #1677ff、motionDurationMid 0.2s 及 range.draggableTrack 中段拖动语义);双层叠放 pointer-events 隔离配方来自 Ana Tudor《Sliding nightmare》。",
+    "en": "Interaction and accessibility follow the W3C APG Multi-Thumb Slider pattern (shared rail, fixed Tab order regardless of movement, non-crossing thumbs, and live updates to dependent aria-valuemin/-max; official example: hotel price range). Track and handle metrics anchor to Material 3 v0.192 (_md-comp-slider.scss: 4px active/inactive track, 20×20px handle, 40px state layer, 1px with-overlap-handle-outline-width) and Ant Design v6.7.2 Slider (railSize 4, handleActiveColor #1677ff, motionDurationMid 0.2s, and range.draggableTrack panning). The stacked native range pointer-events pattern comes from Ana Tudor's 'Sliding nightmare'."
+  },
+  "params": [
+    {
+      "type": "dimension",
+      "name": "trackHeight",
+      "unit": "px",
+      "min": 4,
+      "max": 12,
+      "step": 2,
+      "default": 4,
+      "cssVar": "--mtr-track-h",
+      "effect": {
+        "zh": "共享轨道厚度(CSS 变量 --mtr-track-h)。默认 4px 同时命中 Material 3 v0.192(active/inactive-track-height)与 Ant Design v6.7.2(railSize)官方值;调粗后区间高亮带更醒目,适合大面积筛选条。",
+        "en": "Shared rail thickness (CSS var --mtr-track-h). Default 4px matches both Material 3 v0.192 (active/inactive-track-height) and Ant Design v6.7.2 (railSize); thicker rails emphasize the selected span for prominent filter bars."
+      }
+    },
+    {
+      "type": "dimension",
+      "name": "thumbSize",
+      "unit": "px",
+      "min": 12,
+      "max": 28,
+      "step": 2,
+      "default": 20,
+      "cssVar": "--mtr-thumb-size",
+      "effect": {
+        "zh": "视觉拇指直径(CSS 变量 --mtr-thumb-size)。默认 20px 取 Material 3 v0.192 handle-width/height 官方值(antd 为 10/12px);交互层仍外包 40px 隐形触控热区(对齐 M3 state-layer-size 与 WCAG 2.5.8 工程建议)。",
+        "en": "Visual handle diameter (CSS var --mtr-thumb-size). Default 20px matches Material 3 v0.192 handle-width/height (antd uses 10/12px); the interactive hit area stays 40px (aligned with M3 state-layer-size and WCAG 2.5.8 engineering guidance)."
+      }
+    },
+    {
+      "type": "number",
+      "name": "minGap",
+      "min": 0,
+      "max": 200,
+      "step": 20,
+      "default": 40,
+      "unit": "¥",
+      "effect": {
+        "zh": "两柄允许的最小价差(JS 型参数,默认 40 为演示基准,官方未定具体间隔)。设为 0 允许两柄零距离贴合并触发 M3 1px 交叠描边;调大则在拖拽与键盘 Home/End 时强制保持更宽的不可压缩区。",
+        "en": "Minimum allowed separation between the two thumbs (JS param; default 40 is a demo baseline, not a spec constant). Setting 0 lets both thumbs meet and reveals the M3 1px overlap outline; higher values lock a wider minimum span during drag and Home/End."
+      }
+    },
+    {
+      "type": "enum",
+      "name": "draggableTrack",
+      "options": [
+        { "value": "on", "label": { "zh": "开 · 可拖中段", "en": "On (draggable track)" } },
+        { "value": "off", "label": { "zh": "关 · 仅拖双柄", "en": "Off (thumbs only)" } }
+      ],
+      "default": "on",
+      "effect": {
+        "zh": "中段区间整体平移开关(JS 型参数,对齐 Ant Design v6.7.2 Slider 的 range.draggableTrack 语义)。开启时按住两柄之间的高亮段可保持价差宽度整体左右滑动,到达 rail 两端自动贴边停住。",
+        "en": "Pan-selected-span toggle (JS param, mirroring Ant Design v6.7.2 Slider's range.draggableTrack). When on, dragging the active highlight between the thumbs shifts the entire price window at constant width until hitting either rail end."
+      }
+    },
+    {
+      "type": "dimension",
+      "name": "overlapOutline",
+      "unit": "px",
+      "min": 0,
+      "max": 3,
+      "step": 1,
+      "default": 1,
+      "cssVar": "--mtr-overlap-outline",
+      "effect": {
+        "zh": "两柄贴近/交叠时的分离描边宽度(CSS 变量 --mtr-overlap-outline)。默认 1px 逐值取自 Material 3 v0.192 with-overlap-handle-outline-width(on-primary 描边),防止两枚同色圆柄贴合后视觉融成单点。",
+        "en": "Separator outline width when thumbs approach or meet (CSS var --mtr-overlap-outline). Default 1px comes verbatim from Material 3 v0.192 with-overlap-handle-outline-width (on-primary stroke) so two identical handles never visually fuse."
+      }
+    }
+  ],
+  "browserSupport": {
+    "note": {
+      "zh": "双层原生 <input type=\"range\"> + pointer-events 隔离与 CSS 自定义属性在所有现代桌面/移动浏览器 Baseline 可用;各引擎供应商伪元素(::-webkit-slider-thumb / ::-moz-range-thumb)必须拆写为独立规则,不可逗号合并(CSS-Tricks 核实)。",
+      "en": "Stacked native <input type=\"range\"> with pointer-events isolation and CSS custom properties is Baseline across modern browsers; vendor pseudo-elements (::-webkit-slider-thumb / ::-moz-range-thumb) must live in separate rules rather than comma-grouped selectors (verified via CSS-Tricks)."
+    }
+  },
+  "fallback": {
+    "zh": "无 JS 时退化为成对原生数字输入框(<input type=\"number\"> 最低价 + 最高价),表单提交与服务端区间校验不受影响;prefers-reduced-motion: reduce 关闭状态层光圈缩放与色彩过渡,保留实时填充位置、交叠描边与数值读数。",
+    "en": "Without JS degrade to a pair of native <input type=\"number\"> fields (min price + max price) so submission and server-side range checks still work. Under prefers-reduced-motion: reduce, remove state-layer scale and color transitions while preserving live fill geometry, overlap outlines, and readouts."
+  },
+  "scenarios": {
+    "use": [
+      { "zh": "价格区间筛选(W3C APG Multi-Thumb 官方示例为酒店价格区间,如 ¥100–¥1000)", "en": "Price range filtering (W3C APG's canonical Multi-Thumb example is a hotel price range such as ¥100–¥1000)" },
+      { "zh": "图表时间窗或数值刷选:拖动中段保持窗口时长不变,沿时间轴平移观察分布", "en": "Chart time-window or brush selection: drag the center span to pan a fixed-width window across a timeline" },
+      { "zh": "有界容差带设定:如温度上下限、音视频剪辑入点与出点", "en": "Bounded tolerance bands: temperature low/high bounds or media trim in/out points" }
+    ],
+    "avoid": [
+      { "zh": "只需单端阈值(如「≤500 元」)——用单柄滑杆即可,多一枚冗余手柄只会增加操作成本", "en": "Single-bound filters (e.g. 'under ¥500') — a single-thumb slider avoids an unnecessary second handle" },
+      { "zh": "极大数值跨度且要求精确到个位(如 ¥0–¥5,000,000 房价)——应配对两个数字输入框辅助精调(Apple HIG 建议)", "en": "Huge spans needing exact precision (e.g. ¥0–¥5,000,000) — pair with numeric text inputs as Apple HIG recommends" },
+      { "zh": "允许两柄交叉后互换角色却打乱 DOM 顺序——违反 APG「Tab 顺序恒定、互不越过」两条硬性契约", "en": "Swapping thumb roles or DOM order on crossing — violates APG's fixed Tab-order and non-crossing rules" }
+    ]
+  },
+  "a11y": {
+    "zh": "两枚原生 <input type=\"range\"> 始终按「最低价柄 → 最高价柄」固定 DOM/Tab 顺序(APG 规则 1);交互层严格钳制 low ≤ high − minGap 互不越过(APG 规则 2);任一柄移动时实时同步另一柄的 aria-valuemin/-max 与可读 aria-valuetext(如「最低价 ¥260,当前允许上限 ¥700」;须如实说明:双层原生 range 为保持几何比例保留静态 min/max,按 HTML-AAM 宿主属性优先级高于 aria-valuemin/-max,故依赖 aria-valuetext 播报实时可用上下限,若需零冲突严格满足 APG 规则 3 应改用自定义 role=\"slider\");完整支持 APG 键位(←/↓ −10、→/↑ +10、PageUp/PageDown ±50、Home/End 贴动态边界);各柄具备独立 :focus-visible 2px 实线环与 40px 隐形触控热区;prefers-reduced-motion: reduce 关闭过渡动画。",
+    "en": "Both native <input type=\"range\"> controls stay in fixed 'min thumb → max thumb' DOM/Tab order (APG rule 1); interaction enforces low ≤ high − minGap with no crossing (APG rule 2); moving either handle updates the sibling's aria-valuemin/-max and readable aria-valuetext (e.g. 'Min price ¥260, allowed up to ¥700'; note per HTML-AAM that native min/max kept for geometric alignment take precedence over aria-valuemin/-max, so aria-valuetext carries the live limits and strict zero-conflict APG rule 3 requires custom role=\"slider\" thumbs). Full APG keys work (Left/Down −10, Right/Up +10, PageUp/PageDown ±50, Home/End to dynamic bounds), with independent 2px :focus-visible rings, 40px touch targets, and zero transitions under prefers-reduced-motion: reduce."
+  },
+  "sources": [
+    "https://www.w3.org/WAI/ARIA/apg/patterns/slider-multithumb/",
+    "https://raw.githubusercontent.com/material-components/material-web/main/tokens/versions/v0_192/_md-comp-slider.scss",
+    "https://ant.design/components/slider",
+    "https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html"
+  ],
+  "promptTemplate": {
+    "goal": {
+      "zh": "复刻一个对齐 W3C APG Multi-Thumb 规范的零依赖双柄区间滑杆:4px 轨道与 20px 拇指(40px 触控热区),以酒店价格 ¥100–¥1000 为例,支持双柄不互越、动态互锁 aria-valuemin/-max、中段整体拖动与 1px 交叠描边。",
+      "en": "Replicate a zero-dependency W3C APG Multi-Thumb range slider: 4px rail, 20px handles (40px touch hit area), modeling a ¥100–¥1000 hotel price band with non-crossing bounds, live coupled aria-valuemin/-max, draggable track panning, and a 1px overlap outline."
+    },
+    "scene": {
+      "zh": "酒店价格舞台铺开一条 4px 轨道,两枚 20px 圆柄停在 ¥260 与 ¥740。右拖低柄逼近高柄,抵达 minGap 40 自动限位且同步刷新高柄 aria-valuemin;拖中段填充带锁宽平移区间;切 minGap=0 让双柄贴合,1px 白色交叠描边清晰隔开双圆;Tab 恒按低→高聚焦,方向键与 Home/End 精准步进。",
+      "en": "A 4px hotel-price rail spans the stage with two 20px circular thumbs resting at ¥260 and ¥740 and a blue active fill marking the ¥480 span. Drag the lower thumb toward the upper one: it stops cleanly at the 40 minimum gap without crossing while the live ARIA readout updates the upper thumb's aria-valuemin; drag the middle highlight track to pan both thumbs together at constant width; lower minGap to 0 so handles meet and reveal the 1px white overlap outline; press Tab in fixed min-then-max order and step via arrows or Home/End."
+    },
+    "visualChecks": [
+      "两枚 20px 拇指共轨对齐 4px 轨道中心,中段填充精确起止于双柄圆心百分比 / Both 20px thumbs center cleanly on the 4px rail with active fill spanning exact handle percentages",
+      "minGap=0 且两柄贴近时显出 1px 白色交叠描边(M3 with-overlap-handle-outline-width),不会融成单圆 / At minGap=0 when thumbs meet, a 1px white overlap outline (M3 spec) separates the two discs cleanly",
+      "ARIA 状态栏随任意柄拖动即时刷新依赖侧 aria-valuemin / aria-valuemax,且 Tab 顺序恒为低柄在前 / Live ARIA strip updates dependent aria-valuemin / aria-valuemax on every move while Tab order stays min-before-max"
+    ],
+    "acceptance": [
+      { "zh": "轨道高 4px(--mtr-track-h)、拇指 20px(--mtr-thumb-size)、交叠描边 1px(--mtr-overlap-outline)逐值对齐 Material 3 v0.192 官方 token,且双柄外包 40px 隐形触控热区", "en": "Track 4px (--mtr-track-h), thumb 20px (--mtr-thumb-size), and overlap outline 1px (--mtr-overlap-outline) match Material 3 v0.192 tokens verbatim, with 40px invisible touch targets" },
+      { "zh": "严格遵守 W3C APG Multi-Thumb 三项规则:Tab 序恒定(低柄→高柄)、两柄互不越过(low ≤ high − minGap)、依赖侧 aria-valuemin/-max 随值同步更新", "en": "Enforces all three W3C APG Multi-Thumb rules: fixed Tab order (low → high), non-crossing bounds (low ≤ high − minGap), and live dependent aria-valuemin/-max updates" },
+      { "zh": "draggableTrack=on 时可按住两柄之间的高亮段锁宽平移整个区间,触及 100 或 1000 边界自动贴边停住", "en": "When draggableTrack=on, dragging the highlighted segment between handles pans the whole range at constant width and clamps cleanly at 100 and 1000" },
+      { "zh": "双层 <input type=\"range\"> 拆写独立供应商伪元素规则,各自实现完整 APG 键位(方向键/PageUp/PageDown/Home/End)与独立 :focus-visible 焦点环", "en": "Stacked <input type=\"range\"> controls split vendor pseudo-element selectors, each implementing full APG keys (arrows/PageUp/PageDown/Home/End) and independent :focus-visible rings" },
+      { "zh": "零第三方库;prefers-reduced-motion: reduce 关闭过渡与光圈缩放,功能与数值反馈完整保留", "en": "Zero third-party libraries; prefers-reduced-motion: reduce removes transitions and halo scaling while keeping full interaction and value readouts" }
+    ],
+    "interface": {
+      "zh": "栈:React + 双层原生 <input type=\"range\"> + CSS 自定义属性(--mtr-track-h / --mtr-thumb-size / --mtr-overlap-outline) + Pointer Events 中段平移(零第三方库)。无 JS 退化为成对原生 <input type=\"number\"> 最低/最高价输入;prefers-reduced-motion: reduce 关闭状态层过渡与缩放,保留实时轨道填充与交叠描边。Done when:完成单柄迫近限位、中段平移、minGap=0 交叠描边、Tab 恒序键盘步进与 reduced-motion 核验。",
+      "en": "Stack: React + stacked native <input type=\"range\"> + CSS custom properties (--mtr-track-h / --mtr-thumb-size / --mtr-overlap-outline) + Pointer Events track panning (zero third-party libs). Without JS, degrade to paired native <input type=\"number\"> min/max inputs; under prefers-reduced-motion: reduce, disable state-layer transitions and scaling while keeping live fill and overlap outlines. Done when: thumb clamping, center-track panning, minGap=0 overlap outline, fixed-order Tab keyboard stepping, and reduced-motion checks all pass."
+    }
+  }
+}

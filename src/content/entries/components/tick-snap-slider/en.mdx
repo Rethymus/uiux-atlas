@@ -1,0 +1,131 @@
+## Structure & DOM
+
+A tick-snap slider is fundamentally different from `components/stepper` (workflow navigation: Confirm → Pay → Review): it is a **discrete value selector** with a single Tab stop owned by a native `<input type="range">`:
+
+```html
+<div class="ts-shell" data-variant="ticked" style="--val: 0.6">
+  <!-- Visual track and ticks: purely presentational -->
+  <div class="ts-rail" aria-hidden="true">
+    <div class="ts-fill"></div>
+    <div class="ts-ticks">
+      <span class="ts-tick is-active" style="left: 0%"></span>
+      <span class="ts-tick is-active" style="left: 20%"></span>
+      <!-- ... final stop strictly aligned to 100% (max) -->
+    </div>
+  </div>
+  <!-- Single focusable control: 44px hit height + APG keys + aria-valuetext -->
+  <input
+    id="ts-demo-range"
+    class="ts-range"
+    type="range"
+    min="0"
+    max="100"
+    step="20"
+    value="60"
+    aria-valuetext="Stop 4 of 6 (60%)"
+  />
+</div>
+```
+
+Key points:
+
+- Whether there are 6 or 20 stops, keyboard Tab visits `<input type="range">` once; bottom scale labels live as presentational `<span>` pointers inside an `aria-hidden="true"` row (clicking jumps to that stop and returns focus to the range input without placing interactive buttons inside `aria-hidden`);
+- **Final stop locked to `max`**: uniform `dots` mode computes every legal stop via `min + (max - min) * i / (N - 1)`, preventing mismatched step sizes from stranding the last stop below `max` (explicit WinUI rule).
+
+## Styling & Parameters
+
+Both track morphologies read from one shared `stops[]` array:
+
+```css
+/* Unified coordinate system: inset rail & segments by half a thumb (10px) to lock to thumb travel */
+.ts-rail {
+  width: calc(100% - var(--ts-thumb));
+  margin: 0 calc(var(--ts-thumb) / 2);
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.14);
+}
+.ts-tick {
+  position: absolute;
+  top: 50%;
+  width: 2px;
+  height: 2px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.38; /* material-web v0.192: both active & inactive tick opacities are 0.38 */
+  transform: translate(-50%, -50%);
+}
+
+/* segmented variant: dynamic fr columns match span deltas for both dots and irregular marks */
+.ts-segments {
+  width: calc(100% - var(--ts-thumb));
+  margin: 0 calc(var(--ts-thumb) / 2);
+  display: grid;
+  gap: 3px;
+  height: 8px;
+}
+
+/* 80ms snap micro-pulse (alternating keyframes preserve DOM identity; 1.08 demo value, unverified) */
+@keyframes ts-snap-pulse-a {
+  0%   { transform: scale(1); }
+  45%  { transform: scale(var(--ts-pulse-scale, 1.08)); }
+  100% { transform: scale(1); }
+}
+```
+
+Snapping covers both Ant Design modes:
+
+```ts
+// dots mode (uniform snapping): nearest integer stop
+const snapUniform = (raw: number, min: number, max: number, count: number) => {
+  const step = (max - min) / (count - 1);
+  return min + Math.round((raw - min) / step) * step;
+};
+
+// marks mode (AntD step=null + marks): legal irregular table [0, 15, 35, 65, 100]
+const snapNearestMark = (raw: number, marks: number[]) =>
+  marks.reduce((best, m) => (Math.abs(m - raw) < Math.abs(best - raw) ? m : best), marks[0]);
+```
+
+Where the numbers come from:
+
+- **WinUI snap & tick rules** (`learn.microsoft.com` WinUI Slider): the last step must align with `max`; ticks are optional at 200 points on a 200px rail but **mandatory at ≤10 snap points**; **use sliders only for ≥4 choices** (otherwise radio buttons);
+- **Material 3 tick & rail tokens** (`material-web` v0.192 `_md-comp-slider.scss:104-116`): `4px` track, `20×20px` handle, `2px` ticks at `0.38` opacity;
+- **Ant Design v6.7.2**: `dotSize: 8` (`8px` active stop dot), `dots`, and `step=null + marks` API semantics;
+- **Apple HIG Sliders**: macOS tick marks and watchOS discrete stepped sliders;
+- The `1.08` pulse scale, `80ms` duration, and `3px`/`8px` segment dimensions are **demo values, unverified**.
+
+## Motion & Interaction
+
+- **WAI-ARIA APG Slider key map** (steps by legal stop index in both `dots` and irregular `marks` modes):
+
+| Key | Behavior |
+| --- | --- |
+| `ArrowRight` / `ArrowUp` | Jump to next legal stop (e.g. `35 → 65` in `marks` mode) |
+| `ArrowLeft` / `ArrowDown` | Jump to previous legal stop (e.g. `65 → 35` in `marks` mode) |
+| `PageUp` / `PageDown` | Jump ±2 legal stops |
+| `Home` / `End` | Jump directly to first (`0%`) / last (`100%`) stop |
+
+- **Snap-click micro-pulse**: fires an `80ms` `scale(1 → 1.08 → 1)` pulse only when the snapped stop index actually changes (can pair with `motion/haptics-web` `vibrate(5)` on Android while degrading cleanly to visual pulse on iOS);
+- **Independent focus ring & 44px touch height**: `:focus-visible` draws a `2px` outline around the slider shell clear of the ticks; `44px` `<input>` height protects touch hits (WCAG 2.5.8 engineering recommendation);
+- **Human-readable `aria-valuetext`**: announces `"Stop 4 of 6 (60%)"` in `dots` mode and `"HD 1080p (65%, stop 4 of 5)"` in `marks` mode (with `0%` as `"Audio only (0%, stop 1 of 5)"`);
+- **`prefers-reduced-motion: reduce`**: disables the `80ms` scale pulse and transitions while preserving immediate stop-change color and border feedback.
+
+## Real-world examples
+
+- **Windows / WinUI Slider**: official docs specify aligning the last snap point with `max`, requiring ticks at ≤10 snap points, and switching to radio buttons below 4 options.
+- **Material 3 Discrete Slider (`material-web` v0.192)**: `_md-comp-slider.scss` defines `2px` tick marks at `0.38` opacity along the `4px` track with a `20px` handle.
+- **Ant Design Graduated Slider (v6.7.2)**: provides `dotSize: 8`, `dots` stop-only snapping, and `step={null}` + `marks` for irregular legal stop sets.
+- **Apple macOS / watchOS Slider (HIG Sliders)**: macOS supports tick-marked sliders while watchOS uses discrete stepped segments as a native slider form.
+
+## Parameter Sensitivity
+
+| Parameter | Turning it up… | Turning it down… |
+| --- | --- | --- |
+| `steps` | Past 10 stops ticks crowd together, so `ticks="auto"` hides them per WinUI; near 20 stops feel approaches continuous | At 3 stops WinUI's threshold flags that radio buttons offer faster one-tap selection |
+| `ticks` | `show` at 15–20 stops turns the rail busy (useful only for contrast) | `hide` on 4–6 discrete stops removes spatial landmarks, forcing blind drags |
+| `variant` | `segmented` excels at 4–8 coarse stops; past 12 stops segments narrow and gaps dominate | `ticked` balances continuous progress with discrete landmarks across wider stop counts |
+| `snapMode` | `marks` enforces irregular business tiers (quality/backoff) and needs concise labels per stop | `dots` stays linear and low-friction for uniform steps |
+| `pulseScale` | 1.16–1.20 makes every stop crossing loud, which can feel jittery during fast scrubs | 1.00 turns quiet, leaving only the track jump and readout change |
+
+Working ranges: `steps: 4–10` with `ticks: "auto"` and `variant: "ticked"` covers most discrete controls; `variant: "segmented"` shines at 4–8 coarse tiers; non-linear tiers should use `snapMode: "marks"` with descriptive `aria-valuetext`.

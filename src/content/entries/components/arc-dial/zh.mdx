@@ -1,0 +1,111 @@
+## 结构与 DOM
+
+弧形拨盘把无障碍角色集中在外层可聚焦容器上(`role="slider"` + `tabindex="0"`),内联 `<svg>` 标为 `aria-hidden="true"` 专司几何绘制——包含底轨弧、激活进度弧、M3 规格环周刻度点以及 44px 不可见手柄捕获圈,中心实时读数叠于圆心处:
+
+```html
+<div
+  class="ad-dial"
+  role="slider"
+  tabindex="0"
+  aria-label="恒温弧形拨盘"
+  aria-valuemin="0"
+  aria-valuemax="270"
+  aria-valuenow="135"
+  aria-valuetext="23.0°C · 135°(50%)"
+>
+  <svg viewBox="0 0 224 224" aria-hidden="true">
+    <!-- 底轨弧: stroke-dasharray = arcLen C -->
+    <circle class="ad-track" cx="112" cy="112" r="84" />
+    <!-- 激活弧: stroke-dasharray = activeLen C -->
+    <circle class="ad-fill" cx="112" cy="112" r="84" />
+    <!-- 环周刻度点(M3 2px @ 0.38)与手柄圆(r=8.5 + 3px 描边 = 20px 外径) -->
+    <circle class="ad-handle" cx="112" cy="28" r="8.5" />
+  </svg>
+  <div class="ad-center" aria-hidden="true">
+    <strong class="ad-value">23.0°C</strong>
+    <span class="ad-sub">135° · 50%</span>
+  </div>
+</div>
+```
+
+关键点:
+
+- **单节点聚焦 + SVG 静默**:屏幕阅读器不需要进入几十个 `<circle>` 刻度节点,而是直接与 `.ad-dial` 交互并听取语义化 `aria-valuetext`(例如 270° 温控模式播报「`23.0°C · 135°`」,360° 模式播报「`135° 旋转角`」)。
+- **外扩捕获取代小半径贴身拖**:`pointerdown` 立即调用 `setPointerCapture`,拖拽期间用户手指可以向圆环外侧拉开——离圆心越远,同等像素横向位移对应的角度变化越细腻,显著缓解手指遮挡问题。
+- **触控命中区**:弧上手柄外包 `r=22`(直径 `44px`)的不可见捕获圆,且整环半径 `64–104px` 皆可点按直达,远超 WCAG 2.2 SC 2.5.8 的 `24×24px` 工程建议。
+
+## 样式与参数
+
+SVG 圆环的弧长映射核心是单条圆周长公式 `C = 2πr`:底轨取 `arcLen = C × (sweep / 360)` 配合旋转起始角对齐开口位置,激活弧仅改变 `stroke-dasharray` 首段长度:
+
+```css
+.ad-dial {
+  position: relative;
+  width: calc((var(--ad-radius, 84px) + 28px) * 2);
+  height: calc((var(--ad-radius, 84px) + 28px) * 2);
+  border-radius: 50%;
+  touch-action: none;
+  cursor: grab;
+}
+.ad-dial:focus-visible {
+  outline: 3px solid var(--accent, #6db2ff);
+  outline-offset: 4px;
+}
+.ad-track,
+.ad-fill {
+  fill: none;
+  stroke-width: var(--ad-stroke-w, 10px);
+  stroke-linecap: round;
+}
+.ad-tick {
+  fill: color-mix(in srgb, var(--text, #e9edf3) 38%, transparent); /* M3 v0.192 刻度不透明度 0.38, 直径 2px(r=1) */
+}
+.ad-value {
+  font-variant-numeric: tabular-nums;      /* 拖拽旋转时等宽数字不抖动 */
+}
+```
+
+数值出处与诚实标注:
+
+- **圆形滑杆定位与 0–360° 语义**:逐字取自 Apple HIG Sliders 原文——macOS 支持 circular sliders,用于循环或无限的值(如 0–360° 旋转,调研 23a §2.3)。
+- **刻度点直径 `2px`、不透明度 `0.38`**:取自 Material 3 v0.192 `_md-comp-slider.scss` 的 `with-tick-marks-container-size: 2px` @ `0.38`,手柄外径 `20px`(SVG 圆半径 `8.5px` + `3px` 描边)同源对齐 `handle-width`/`handle-height`(调研 23a §2.1 & §5-5)。
+- **`270°` 开口角、`84px` 半径(`64–104px`)、`10px` 线宽(`6–16px`)与 `15°` 步进**:均为演示基准(社区常见仪表比例,官方未公布固定像素值)。
+
+## 动效与交互
+
+- **极坐标换算 + 跨死区防跳变**:
+  ```ts
+  // 270° 开口弧起点在 135°(左下 7:30), 顺时针扫过 270° 至 45°(右下 4:30)
+  const rawDeg = (Math.atan2(dy, dx) * 180) / Math.PI;
+  const rel = ((rawDeg - startDeg) % 360 + 360) % 360;
+  // 落入底部 90° 死区(rel > 270)或持续拖拽直接跨过死区进入对侧弧段时,clamp 模式保持锁在近端,杜绝 270°↔0° 突变
+  ```
+- **360° 循环取模(`wrapMode="loop"`)**:切至 360° + loop 后,起点移至 12 点钟(`-90°`),顺时针或逆时针拖动过 0°/360° 接缝时按模 360 无缝延续,中心同步显示对应色相微标。
+- **APG Slider 键盘契约**:
+
+| 按键 | 行为 |
+| --- | --- |
+| `ArrowRight` / `ArrowUp` | 顺时针加 1 步(`15°` / `5°` / `1°`) |
+| `ArrowLeft` / `ArrowDown` | 逆时针减 1 步 |
+| `PageUp` / `PageDown` | 大步进 `±3` 步(默认 `±45°`) |
+| `Home` / `End` | 直达起点 `0°` / 终点(`270°` 或 `360° − step`) |
+
+- **`prefers-reduced-motion: reduce` 降级**:关闭轨道描边色过渡、跨步刻度半径脉冲(`r` 1→2px)与手柄光晕缩放过渡,指针、滚轮与按键均即时重绘并保留刻度与等宽数字读数。
+- **物理体验边界(如实说明)**:Web 指针无法复刻实体转环(如 Nest 金属环)的机械阻尼与真实棘轮手感,小半径单指绕圈仍存在一定遮挡风险,故在移动端核心表单中应谨慎替代线性滑杆。
+
+## 真实产品案例
+
+- **Nest Learning Thermostat(2011-10-25 发布)**:Wikipedia 实查其核心物理交互为旋转控制环("rotating ring / spinning of its control wheel"),底部开口环绕中央大号目标温度读数,是弧形拨盘在消费硬件与 UI 界面的标杆原型(调研 23a §3 候选 8)。
+- **Apple macOS Circular Slider**:Apple HIG Sliders 明确把圆形滑杆定义为「面向 0–360° 旋转等循环/无限值」的独立形态,与有起止端点的线性滑杆形成清晰语义边界(调研 23a §2.3)。
+
+## 参数敏感度
+
+| 参数 | 调大会… | 调小会… |
+| --- | --- | --- |
+| `sweepAngle` | 360° 消除开口死区,配合 loop 适合色相/旋转角,但少了起止视觉断点 | 270° 底部留白天然标出最小/最大端点,最契合恒温与音量旋钮 |
+| `radius` | 104px 弧长拉大、绕圈精调极其顺手,但占用更大正方形舞台面积 | 64px 紧凑适合桌面多旋钮面板,但触屏单指绕圈精度下降且易遮挡中心读数 |
+| `stepDeg` | 15° 档位清爽(18/24 档),与环上 2px 刻度点严格对齐 | 1° 连续细腻适合精细调色或微调角度,键盘单步遍历成本上升(需靠 PageUp/Down) |
+| `wrapMode` | `loop` 允许跨越 0°/360° 接缝连续旋转,不卡手 | `clamp` 给有界温度/增益加上物理限位并隔离死区误跳 |
+| `strokeWidth` | 16px 环带厚实像实体硬件外圈,但会压缩圆心文字留白 | 6px 轻盈利落、突出刻度点与手柄,视觉层次更偏精密仪器 |
+
+经验区间:恒温/音量类有界旋钮推荐 `sweepAngle: 270`、`radius: 80–96px`、`stepDeg: 15` 或 `5`、`wrapMode: clamp`;色相/旋转角度推荐 `sweepAngle: 360`、`wrapMode: loop`。

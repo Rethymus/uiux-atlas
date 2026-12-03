@@ -1,0 +1,131 @@
+{
+  "name": "Scrub Zoom Slider",
+  "nameZh": "拖拽数值放大 Scrub Zoom",
+  "aliases": ["Scrub Zoom", "拖拽放大滑杆", "速度数值放大", "Scrubbing Live Feedback"],
+  "category": "components",
+  "subgroup": "form",
+  "techniques": [
+    "tabular-numbers",
+    "aria-apg-patterns",
+    "reduced-motion-fallback",
+    "css-custom-properties"
+  ],
+  "system": "apple",
+  "star": 3,
+  "tagline": {
+    "zh": "拖拽滑杆时按拖速实时放大数值读数并联动预览目标，解决触屏拇指遮挡并强化 live feedback；数字锁定 tabular-nums 防列宽抖动，停拖或松手平稳弹回。",
+    "en": "Scales the numeric readout proportionally to drag velocity during scrubbing alongside a live preview, countering finger occlusion on touch while locking digits to tabular-nums so widths never jitter."
+  },
+  "origin": {
+    "zh": "交互语义来自双官方来源：Apple HIG《Sliders》明确 live feedback 范式（“Dock 图标在拖 Size 滑杆时实时缩放”）；Microsoft WinUI《Slider》指出 scrubbing 痛点（“拖动中拇指被手指遮住，考虑用值标签等其它方式呈现当前值”）。速度映射公式 v = |Δval| / (Δt / 50ms)、放大上限 1.6×（+0.6）与 150ms 回弹时长为社区常见演示基准，官方未规定具体数值（见设计调研 23a §2.3/§2.4/§3 候选 10）。",
+    "en": "The interaction semantics come from two official guides: Apple HIG 'Sliders' highlights live feedback (Dock icons resizing live as you drag the Size slider), and Microsoft WinUI 'Slider' notes that scrubbing hides the thumb under a finger so values should be surfaced elsewhere. The velocity formula v = |Δval| / (Δt / 50ms), 1.6x cap (+0.6), and 150ms settle duration are community demo baselines rather than official constants (design study 23a §2.3/§2.4/§3 candidate 10)."
+  },
+  "params": [
+    {
+      "type": "number",
+      "name": "gain",
+      "min": 0.05,
+      "max": 0.8,
+      "step": 0.05,
+      "default": 0.25,
+      "effect": {
+        "zh": "JS 型速度增益系数 k（社区演示基准，未证实官方值）。按 v = |Δval| / (Δt / 50ms) 驱动 scale = 1 + min(v * k, maxScale - 1)，调大后轻拖即可触发显著放大。",
+        "en": "JS-typed velocity gain k (community demo baseline, no official value). Using v = |Δval| / (Δt / 50ms), drives scale = 1 + min(v * k, maxScale - 1); higher values trigger noticeable zoom on gentle drags."
+      }
+    },
+    {
+      "type": "number",
+      "name": "maxScale",
+      "min": 1.1,
+      "max": 2.0,
+      "step": 0.1,
+      "default": 1.6,
+      "effect": {
+        "zh": "JS 型数值放大倍率上限（演示基准 1.6×，即 1 + 0.6，见 23a 候选 10）。限制快速拖拽时的字号膨胀边界，避免溢出容器。",
+        "en": "JS-typed maximum readout scale (demo baseline 1.6x, i.e. 1 + 0.6, per 23a candidate 10). Caps fast-scrub expansion so the readout stays inside its container."
+      }
+    },
+    {
+      "type": "dimension",
+      "name": "settleMs",
+      "unit": "ms",
+      "min": 50,
+      "max": 400,
+      "step": 10,
+      "default": 150,
+      "cssVar": "--sz-settle",
+      "effect": {
+        "zh": "停拖或松手后数值读数从放大态弹回 1× 的过渡时长（演示基准 150ms，见 23a 候选 10）。",
+        "en": "Transition duration for the readout to settle back to 1x after pausing or releasing (demo baseline 150ms, per 23a candidate 10)."
+      }
+    },
+    {
+      "type": "enum",
+      "name": "mode",
+      "options": [
+        { "value": "velocity", "label": { "zh": "速度驱动 Velocity", "en": "Velocity-driven" } },
+        { "value": "constant", "label": { "zh": "恒定放大 Constant", "en": "Constant boost" } }
+      ],
+      "default": "velocity",
+      "effect": {
+        "zh": "放大触发模式：velocity 随拖速动态缩放并在停拖后回落，constant 在按住拖拽期间恒定保持上限（更适合触屏稳定远读）。",
+        "en": "Zoom trigger mode: velocity scales dynamically with drag speed and settles when motion pauses; constant holds maxScale throughout the drag for steady touch legibility."
+      }
+    }
+  ],
+  "browserSupport": {
+    "note": {
+      "zh": "基于原生 <input type=\"range\">、CSS transform: scale() 与 font-variant-numeric: tabular-nums，全主流浏览器原生支持，零第三方依赖。",
+      "en": "Built on native <input type=\"range\">, CSS transform: scale(), and font-variant-numeric: tabular-nums — supported across all mainstream browsers with zero dependencies."
+    }
+  },
+  "fallback": {
+    "zh": "无 JS 时退化为原生 range 滑杆与静态数值展示；在 prefers-reduced-motion: reduce 下禁用读数放大动画并将缩放锁定为 1×，预览方块无过渡直接同步尺寸比例，读数框改用高对比边框强调，确保远读信息不丢失。",
+    "en": "Without JS it falls back to a native range slider with static readout; under prefers-reduced-motion: reduce, readout zoom animations are disabled (locked at 1x), the preview tile updates its scale directly without transition, and a high-contrast border highlights the readout."
+  },
+  "scenarios": {
+    "use": [
+      { "zh": "视频剪辑时间轴、音频增益、调色参数等需要边拖边看清数值的 scrubbing 场景", "en": "Video timeline scrubbing, audio gain, and color grading where users need clear live numeric feedback while dragging" },
+      { "zh": "移动端触控滑杆：手指遮挡拇指时，将放大读数投射在轨道上方远离手指的位置", "en": "Mobile touch sliders where a finger covers the thumb, projecting an enlarged readout safely above the track" },
+      { "zh": "图标/字号/画布缩放控制（如 macOS Dock Size），数值放大与目标对象实时缩放联动", "en": "Icon, font-size, or canvas zoom controls (like macOS Dock Size) pairing numeric zoom with live target preview" }
+    ],
+    "avoid": [
+      { "zh": "表单中仅 2–3 个离散选项的字段（WinUI 规范：可选值 <4 个改用单选框 radio）", "en": "Fields with only 2–3 discrete options (WinUI guideline: use radio buttons when fewer than 4 choices exist)" },
+      { "zh": "高频多滑杆紧凑列表里同时放大多个读数，容易造成视觉拥挤与邻项遮挡", "en": "Dense multi-slider inspector lists where enlarged readouts collide with neighboring controls" }
+    ]
+  },
+  "a11y": {
+    "zh": "遵循 WAI-ARIA APG Slider 键位（←/↓ 减、→/↑ 加、Home/End 跳端点、PageUp/PageDown 大步进），焦点落在原生滑杆上并保留独立 :focus-visible 焦点环；外层命中区高度 ≥24px（WCAG 2.5.8 工程建议）；通过 aria-valuetext 播报可读含义（如“图标尺寸 56 像素，占 44%”）；prefers-reduced-motion 下停止缩放，保留静态清晰读数与边框强调。",
+    "en": "Follows WAI-ARIA APG Slider keys (Left/Down decrement, Right/Up increment, Home/End extremes, PageUp/PageDown large steps) with an independent :focus-visible ring; wrapper hit area >=24px tall (WCAG 2.5.8 engineering guidance); aria-valuetext announces readable meaning (e.g. 'Icon size 56 px, 44%'); prefers-reduced-motion disables zoom while keeping a crisp static readout and border highlight."
+  },
+  "sources": [
+    "https://developer.apple.com/design/human-interface-guidelines/sliders",
+    "https://learn.microsoft.com/en-us/windows/apps/design/controls/slider",
+    "https://www.w3.org/WAI/ARIA/apg/patterns/slider/"
+  ],
+  "promptTemplate": {
+    "goal": {
+      "zh": "复刻一个拖拽数值放大滑杆（Scrub Zoom）：拖动滑杆时按拖速放大上方 tabular-nums 数值读数并联动预览方块缩放，停拖或松手后平稳弹回原尺寸。",
+      "en": "Replicate a Scrub Zoom slider: dragging scales up the tabular-nums readout above the track by drag velocity alongside a live preview tile, then smoothly settles back on pause or release."
+    },
+    "scene": {
+      "zh": "拖拽数值放大交互演示：浅色卡片中央是一条水平原生滑杆与上方居中对齐的等宽数值读数（初始 56px）及一枚联动预览方块。指针按下并快速向右拖动滑杆，读数随拖速平滑放大至最高 1.6×，数字列宽因 tabular-nums 纹丝不动，预览方块仅用 transform 同步缩放；停拖或松手后，读数在 150ms 内弹回 1×。键盘按方向键或 PageUp/PageDown 可微调并更新 aria-valuetext。",
+      "en": "A Scrub Zoom slider demo: centered on a light card sits a horizontal native range slider beneath a tabular-nums readout (initially 56px) and a live preview tile. The pointer presses and scrubs rapidly to the right; the readout scales smoothly up to 1.6x in proportion to velocity without horizontal jitter thanks to tabular-nums while the preview tile scales via transform. Pausing or releasing settles the readout back to 1x over 150ms. Keyboard arrows and PageUp/PageDown adjust values and update aria-valuetext."
+    },
+    "visualChecks": [
+      "数值读数使用 font-variant-numeric: tabular-nums，拖拽全过程数字宽度不左右抖动 / Readout uses tabular-nums so digits never jitter horizontally during scrubbing",
+      "快速拖拽时读数放大倍率不超过 maxScale（默认 1.6×），停拖或松手后 150ms 内回落至 1× / Fast drags cap scale at maxScale (default 1.6x) and settle back to 1x within 150ms on pause or release",
+      "滑杆具备 ≥24px 触控命中区与独立 :focus-visible 焦点环 / Slider provides a >=24px touch hit target and an independent :focus-visible focus ring"
+    ],
+    "interface": {
+      "zh": "技术栈：纯 React + 原生 <input type=\"range\"> + CSS 自定义属性，零第三方库。无障碍与减动效：支持 APG Slider 全键位与 aria-valuetext；在 prefers-reduced-motion: reduce 下 JS 与 CSS 双重锁定 scale 为 1×，改为高对比边框强调。Done when：拖拽速度放大、停拖/松手 150ms 回弹、键盘操作与 reduced-motion 降级均可复现。",
+      "en": "Stack: plain React + native <input type=\"range\"> + CSS custom properties, zero third-party libraries. A11y & reduced motion: full APG Slider keys and aria-valuetext; under prefers-reduced-motion: reduce, both JS and CSS lock scale to 1x and switch to a high-contrast border highlight. Done when: velocity zoom, 150ms settle on pause/release, keyboard stepping, and reduced-motion fallback all work."
+    },
+    "acceptance": [
+      { "zh": "拖拽时按 v = |Δval| / (Δt / 50ms) 与 scale = 1 + min(v * gain, maxScale - 1) 放大读数，停拖或松手后按 settleMs 弹回 1×", "en": "Dragging scales the readout by v = |Δval| / (Δt / 50ms) and scale = 1 + min(v * gain, maxScale - 1), settling to 1x over settleMs on pause or release" },
+      { "zh": "数值读数启用 tabular-nums，预览方块仅用 transform: scale() 避免布局重排", "en": "Readout enforces tabular-nums and the preview tile uses transform: scale() only to avoid layout reflow" },
+      { "zh": "支持 APG Slider 键位（方向键、Home/End、PageUp/PageDown）与独立 :focus-visible 焦点环", "en": "Supports APG Slider keys (arrows, Home/End, PageUp/PageDown) and an independent :focus-visible ring" },
+      { "zh": "prefers-reduced-motion: reduce 下锁定 scale=1× 并以高对比边框替代缩放动画", "en": "Locks scale=1x under prefers-reduced-motion: reduce and substitutes a high-contrast border highlight" }
+    ]
+  }
+}
