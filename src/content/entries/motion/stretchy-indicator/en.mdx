@@ -1,0 +1,88 @@
+## Structure & DOM
+
+The stretchy indicator = one persistent capsule plus a segmented tab rail. The capsule renders in **three slices** (two end caps on translateX, a core on scaleX): stretching happens only in the core, so the caps stay perfect circles — applying scaleX to a whole rounded capsule would pull its caps into ellipses. The capsule is purely decorative; the text sits on a separate button layer above it:
+
+```html
+<div class="si-rail" role="tablist" aria-label="View segments">
+  <span class="si-line" aria-hidden="true">      <!-- capsule: decorative, injected by JS, no focusable content -->
+    <span class="si-core"></span>
+    <span class="si-cap si-cap-l"></span>
+    <span class="si-cap si-cap-r"></span>
+  </span>
+  <button role="tab" aria-selected="true" aria-controls="si-panel" tabindex="0">Overview</button>
+  <button role="tab" aria-selected="false" aria-controls="si-panel" tabindex="-1">Details</button>
+  <!-- … -->
+</div>
+<div role="tabpanel" id="si-panel" aria-labelledby="…" tabindex="0">…</div>
+```
+
+Key points:
+
+- The three slices only write `transform`: caps at `translateX(x)` and `translateX(x + w − cap)`, the core at `translateX(x + cap) scaleX((w − 2 × cap) / baseWidth)`;
+- One "move" is one leg: the start geometry is whatever is on screen right now (so interruptions continue), the end geometry comes from `offsetLeft` / `offsetWidth`; a ResizeObserver re-measures after font load or container changes;
+- Translation and deformation are two independent curves: translation follows a FLIP-style rigid interpolation (or a spring), deformation adds a stretch envelope on top — exactly the boundary between this entry and `motion/slot-spring` (displacement physics only);
+- The text layer is never scaled: aerotwist's original warns that scale back-calculation stretches text (as retold by the site's `motion/flip-technique`).
+
+## Styling & Parameters
+
+Six parameters: `pillInset` is a CSS-variable type (`--si-inset`); `stretch`, `duration`, `easing`, `anchor` and `physics` are JS types consumed by the demo through the store.
+
+```js
+// Travel phase (t = elapsed / T, s = sin(πt)): rigid FLIP interpolation + stretch envelope
+const lb = x0 + (x1 - x0) * p;            // rigid left edge
+const wb = w0 + (w1 - w0) * p;            // rigid width
+const width = wb + (stretch - 1) * wb * Math.sin(Math.PI * t);   // peak of width / rigid width = stretch
+let left;
+if (anchor === "center")        left = lb + wb / 2 - width / 2;          // symmetric growth
+else if (anchor === "leading")  left = dir > 0 ? lb + wb - width : lb;   // leading edge on the rigid path, slack trailing behind
+else                           left = dir > 0 ? lb : lb + wb - width;    // trailing edge on the rigid path, front overshooting first
+
+// Rebound phase (u = (elapsed − T) / (T / 2)): centered contraction then back to 1, valley clamped at 0.6
+const valley = Math.max(0.6 * w1, w1 * (1 - (stretch - 1) * 0.75 * Math.sin(Math.PI * u) * (1 - u)));
+
+// Spring mode: semi-implicit Euler in fixed 4ms sub-steps; an interrupted move hands its velocity to the next leg
+acc = -stiffness * (p - 1) - damping * v;   v += acc * h;   p += v * h;
+```
+
+Where the numbers come from, with honest labeling:
+
+| Value | Default | Source |
+| --- | --- | --- |
+| Travel duration | 300ms (rebound 150ms) | The 23b candidate 2 recipe `duration: 300`; the same value as M3 medium2 300ms (site entry `motion/m3-duration-tokens`) |
+| Travel easing | `cubic-bezier(0.2, 0.7, 0.3, 1)` | Default easing of the site's `motion/flip-technique` (an aerotwist example-rewrite value recorded in research 12§3 — an example value, not an official spec; that entry defaults to 350ms) |
+| Stretch peak | 1.3 | Demo value from 23b candidate 2, not official |
+| Deformation floor | 0.6× | 23b candidate 2 ("scaleX lower clamp ≥ 0.6, demo value"); roadmap round 2 lists it as a red line |
+| Rebound ratio | 0.75 | The entry's own demo value |
+| Spring | k=300, c=25, m=1 | The `motion/slot-spring` tier: ζ≈0.722, step overshoot≈3.8%, t_peak≈262ms (ω₀=√k, ζ=c/2√k, t_peak=π/(ω₀√(1−ζ²))) |
+| Motion recipe for comparison | `bounce 0.2 / duration 0.6` | BuildUI AnimatedTabs page source (re-verified by curl in this session); Motion's default scale correction removes deformation, and "keeping the deformation" is common community practice — unverified |
+| Capsule inset | 4px | Matches the pill inset of the site's `motion/slot-spring` demo; demo value |
+| iOS segmented-control "ramen feel" | no value | Community description; Apple has published no deformation parameters — unverified |
+
+## Motion & Interaction
+
+- **Travel phase** (duration T): the leading edge (or trailing, or center) follows the curve toward the target while the width adds a sinusoidal stretch on top of the rigid interpolation, peaking at `stretch` halfway;
+- **Rebound phase** (duration T/2): on arrival the capsule contracts around the landing point to the valley and returns to 1 — the `sin(πu)(1 − u)` envelope matches the travel phase's end slope and ends with zero slope, so it never stops dead with leftover velocity;
+- **Interruption**: clicking again mid-move starts the next leg from the geometry currently on screen; in spring mode the current velocity is converted to the new leg as well (`v₀ = v_old × dx_old / dx_new`) — never a restart from rest;
+- **Two physics modes**: tween interpolates with duration/easing; spring integrates 300/25 with semi-implicit Euler, overshooting the displacement by about 3.8% before settling, with the stretch envelope scaled by t_peak;
+- **Keyboard**: APG Tabs — roving tabindex, `←` / `→` cycle, `Home` / `End` jump to the ends; content is preloaded, so selection follows focus; the focus ring is the site-wide `:focus-visible` (2px, offset 1px), drawn on the tab element and never deformed by the stretch;
+- **Reduced motion**: no translation and no deformation — the capsule lands directly on the target slot; translation + deformation is a vestibular trigger, and no "scaled-down" compromise is made here;
+- Performance: `transform` writes only, a single rAF that stops on arrival; the spring uses fixed 4ms sub-steps with the per-frame advance capped at 64ms.
+
+## Real-world examples
+
+- **BuildUI AnimatedTabs (the Motion `layoutId` recipe)**: a single bubble translating with `bounce 0.2 / duration 0.6` (re-verified by curl in this session); the site's `motion/flip-technique` records it as the production paradigm of Motion layout animations. It demonstrates **displacement** physics, and Motion's default scale correction removes deformation — this entry's deformation has to be hand-written on top of it to survive.
+- **The iOS system segmented-control thumb**: the "ramen feel" of its stretch and rebound is a community description, and the site's `motion/slot-spring` likewise records that Apple has published none of the animation parameters — unverified, and not used as a source of values here.
+- **Honest note**: research 23b offers no third-party product case of a "stretchy indicator" that could be verified site by site, so this section lists no unverified products.
+
+## Parameter Sensitivity
+
+| Parameter | Turning it up… | Turning it down… |
+| --- | --- | --- |
+| `stretch` | above 1.6 reads as rubber band / jelly, suited to liquid material languages; at 2.0 the rebound valley hits the 0.6 floor and is clamped | 1.0 is rigid translation — the deformation cue vanishes |
+| `duration` | past 450ms a move drags and the rebound stretches in proportion | below 200ms the stretch peak flashes by and only translation remains |
+| `easing` | curves with a steep initial slope push the stretch peak earlier | linear easing keeps stretch and translation in phase, reading as constant-speed deformation |
+| `anchor` | leading gives the strongest flung feel, trailing overshoots the front edge | center is the most restrained, suited to dense narrow items |
+| `physics` | spring carries its own 3.8% overshoot and velocity handoff, so rapid clicks feel more alive; rhythm is set by k/c and no longer by duration | tween gives exact duration/easing control for spec-faithful replication |
+| `pillInset` | the capsule becomes a thin bar and the stretch reads more like a line | it fills the whole row — more striking deformation, but it competes with the text |
+
+Working ranges: stretch peak 1.2–1.4, around 300ms, leading or center anchoring; use with caution on dense link headers (23b §5: if used at all, keep the peak at or below 1.2 and limit it to selection changes); whatever the combination, hold the 0.6× deformation floor.

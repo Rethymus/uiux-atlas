@@ -33,6 +33,9 @@ export async function GET() {
     "",
     `条目总数 / Total entries: ${entries.length}`,
     "",
+    `Agent Skill: ${withBase("skills/uiux-atlas/SKILL.md")}`,
+    `DTCG: every entry line includes its tokens.json endpoint; shadcn registry: ${withBase("registry/index.json")}`,
+    "",
   ];
 
   for (const c of CATEGORIES) {
@@ -50,7 +53,7 @@ export async function GET() {
         const techniques =
           s.techniques && s.techniques.length > 0 ? ` | techniques: ${s.techniques.join(",")}` : "";
         lines.push(
-          `- [${name}](${entryUrl("zh", e.id)}) — ${s.tagline.zh} | md: ${mdUrl(e.id)} | en: ${entryUrl("en", e.id)}${techniques}`,
+          `- [${name}](${entryUrl("zh", e.id)}) — ${s.tagline.zh} | md: ${mdUrl(e.id)} | tokens: ${withBase(`${e.id}/tokens.json`)} | en: ${entryUrl("en", e.id)}${techniques}`,
         );
       }
     }
@@ -98,7 +101,7 @@ export async function GET() {
   lines.push(`## graph 知识图谱 / Knowledge graph`);
   lines.push("");
   lines.push(
-    `- [${"知识图谱 / Knowledge graph"}](${graphUrl("zh")}) — 214 个条目的站内关系网络:十分类簇 + 配方/路径资源外节点,静态 SVG 构建期生成 | en: ${graphUrl("en")}`,
+    `- [${"知识图谱 / Knowledge graph"}](${graphUrl("zh")}) — ${entries.length} 个条目的站内关系网络:十分类簇 + 配方/路径资源外节点,静态 SVG 构建期生成 | en: ${graphUrl("en")}`,
   );
   lines.push("");
 

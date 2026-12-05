@@ -1,0 +1,93 @@
+## Structure & DOM
+
+A scroll-aware header = **one scroll container** + **a sticky header parked at its top** + **a short script that reads scroll direction**. The header itself is ordinary navigation (links and the current-page marker are all there); the script only hangs states on it: past the threshold it is "scrolled", scrolling down beyond the tolerance makes it "hidden", scrolling up or returning above the threshold makes it "shown" — direction is intent, and the header always yields to content.
+
+```html
+<div class="page" data-mode="materialize" data-scrolled="false" data-hidden="false" data-focus="false">
+  <div class="scroller" tabindex="0" role="region" aria-label="Document">
+    <header class="header">                      <!-- position: sticky; top: 0 -->
+      <a class="brand" href="/">Atlas</a>
+      <nav aria-label="Document navigation">
+        <a href="/guide" aria-current="page">Guide</a>
+        <a href="/motion">Motion</a>
+      </nav>
+      <span class="edge" aria-hidden="true"></span>  <!-- 1px edge line: decoration only -->
+    </header>
+    <article>…body…</article>
+  </div>
+</div>
+```
+
+Key points:
+
+- The header is parked by `position: sticky` first; the script only flips `data-*` states — without JS it is simply a resident solid header with zero functional loss;
+- Every state lives on the container, and the header, the edge line and the threshold marker each style themselves from the state combination — one CSS rule per state;
+- The 1px edge line, the shrink and the threshold marker are all decoration: the edge line and marker elements are `aria-hidden`, and the current page is marked only by `aria-current="page"`;
+- Direction detection needs just four quantities: the current `scrollY`, the previous frame's `lastScrollY`, the direction (down / up) and the single-step `distance` — a one-to-one match with Headroom's settlement.
+
+## Styling & Parameters
+
+Six parameters: `mode`, `threshold` and `tolerance` are JS-type (the demo subscribes to the store and recomputes state); `collapsedHeight`, `blur` and `duration` are CSS-type, injected through `--san-collapsed` / `--san-blur` / `--san-duration`.
+
+```css
+.header {
+  position: sticky; top: 0; z-index: 2; height: 64px; background: #fff;
+  transition: height var(--san-duration, 200ms) cubic-bezier(0.2, 0, 0, 1),
+              transform var(--san-duration, 200ms) cubic-bezier(0.2, 0, 0, 1),
+              background-color var(--san-duration, 200ms) cubic-bezier(0.2, 0, 0, 1);
+}
+/* Scrolled state: three stacked behaviors — shrink / materialize / hide on scroll */
+.page[data-scrolled="true"] .header { height: var(--san-collapsed, 48px); }
+.page[data-scrolled="true"][data-mode="materialize"] .header,
+.page[data-scrolled="true"][data-mode="hide"] .header {
+  background: rgba(255, 255, 255, 0.72);       /* 72% is a demo value */
+  backdrop-filter: blur(var(--san-blur, 16px));
+}
+.page[data-scrolled="true"][data-mode="materialize"] .edge,
+.page[data-scrolled="true"][data-mode="hide"] .edge { opacity: 1; }
+.page[data-mode="hide"][data-hidden="true"]:not([data-focus="true"]) .header {
+  transform: translateY(-102%);                 /* Headroom's unpinned */
+}
+@supports not (backdrop-filter: blur(1px)) {   /* no blur support → solid surface */
+  .page[data-scrolled="true"] .header { background: #fff; }
+}
+@media (prefers-reduced-motion: reduce) {       /* hide → always resident */
+  .header, .edge { transition: none; }
+  .page[data-hidden="true"] .header { transform: none; }
+}
+```
+
+Where the numbers come from:
+
+- **Headroom.js v0.12.0 dist (the library's official defaults)**: `tolerance` of `{up: 0, down: 0}`, `offset` of 0, and the class names `headroom--pinned` / `headroom--unpinned` / `headroom--top` / `headroom--notTop` (`Headroom.options`, lines 414–430; fetched from unpkg and byte-identical to the design study 23b archive);
+- **Same-source decision rule**: scrolling down, not at the top and past the tolerance → unpin; scrolling up past the tolerance, or at the top → pin (dist lines 348–358);
+- **Demo values (not any platform's official spec)**: 64px expanded, 48px collapsed, 2px threshold, 8px tolerance, 16px blur, 72% surface opacity;
+- **Official tier**: the 200ms transition with the Standard `cubic-bezier(0.2, 0, 0, 1)` curve is M3 short4 (the selection-control example, motion/m3-duration-tokens on this site);
+- **Platform stance**: Apple's HIG for tab bars asks that the bar stay visible while people navigate (design study 23b §2.2, full-text check), which is why hide-on-scroll is only an aggressive variant here.
+
+## Motion & Interaction
+
+- **Shrink**: the moment `threshold` is crossed the header enters its scrolled state, its height going from 64px to `collapsedHeight`; returning above the threshold restores it. Only this one layout property moves — a state switch, not a looping animation;
+- **Materialize**: the background turns translucent with a `backdrop-filter` blur and the 1px edge line fades in over the same duration — the edge line exists only after scrolling; at rest there is no stroke between header and body;
+- **Hide on scroll (Headroom mode)**: scrolling is settled once per rAF; when `distance` has not exceeded `tolerance` the direction does not count and the state holds — that is the entire source of debounce. At tolerance 0 any 1px move can flip the state;
+- **Focus-forced reveal**: focus entering any header link enters the "focus in header" state and overrides hiding; once focus leaves, the state is handed back to the next scroll;
+- **Keyboard and touch**: the scroll container takes `tabindex="0"` so arrow keys scroll it natively once focused; down / up / back-to-top buttons offer an equivalent operation (instant scrolling under reduced motion); on touch, a finger scroll works directly;
+- **Reduced motion**: shrink and materialize switch instantly (state information kept), hide-on-scroll is switched off entirely — hide → always resident.
+
+## Real-world examples
+
+- **Headroom.js**: the direct source of the hide-on-scroll decision — its defaults are "hide on the way down, show on the way up", and the page top always reveals (dist source verified; no founding year claimed, see roadmap §1.5-9);
+- **iOS 26 tab bar minimization (HIG, Tab bars)**: a tab bar with an accessory (such as the Music mini-player) may collapse into a minimized form while scrolling down and exits it when a tab is tapped or the user scrolls back to the top — the platform's sanctioned exception for navigation that collapses on scroll, and it requires both exit paths (design study 23b §2.2, full-text curl).
+
+## Parameter Sensitivity
+
+| Parameter | Turning it up… | Turning it down… |
+| --- | --- | --- |
+| `mode` | hide: hands the whole header to content for maximum immersion; keyboard and screen-reader risk follows, so focus-forced reveal is mandatory | shrink: height only, the most conservative; the header/body boundary loses its cue |
+| `threshold` | needs a deeper scroll before morphing, the first screen stays "as designed"; too large and readers finish the first screen before ever seeing the shrink | 1–2px: the lightest scroll morphs, and the material edge line is present almost from the first screen |
+| `tolerance` | deaf to fine-grained scrolling, steadier show/hide; too large and a slow upward scroll is slow to reveal | toward 0: any 1px jitter can flip the state and the header chatters |
+| `collapsedHeight` | weak shrink, little space handed back | at 32px only one row of links fits; brand and navigation must share it |
+| `blur` | heavier glass, content behind the header gets hazier | 0: edge line only — the quiet "solid plus a line" form |
+| `duration` | a more leisurely transition; too long and the morph lags the scroll, reading as sluggish | 0: pure state switch, close to the reduced-motion form |
+
+Working ranges: documentation sites take `materialize` + a 2px threshold + a 5–10px tolerance + 200ms (the tolerance band is design study 23b's demo suggestion); open `hide` on long reading pages only, and always keep focus-forced reveal.

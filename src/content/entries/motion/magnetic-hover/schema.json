@@ -1,7 +1,13 @@
 {
   "name": "Magnetic Hover",
   "nameZh": "磁吸交互",
-  "aliases": ["磁吸交互", "磁吸按钮", "Magnetic button", "Magnetic hover", "Cursor magnetism"],
+  "aliases": [
+    "磁吸交互",
+    "磁吸按钮",
+    "Magnetic button",
+    "Magnetic hover",
+    "Cursor magnetism"
+  ],
   "category": "motion",
   "system": "community",
   "star": 3,
@@ -42,8 +48,20 @@
       "type": "enum",
       "name": "mode",
       "options": [
-        { "value": "magnet", "label": { "zh": "磁吸", "en": "Magnet" } },
-        { "value": "plain", "label": { "zh": "普通 hover(降级形态)", "en": "Plain hover (degraded)" } }
+        {
+          "value": "magnet",
+          "label": {
+            "zh": "磁吸",
+            "en": "Magnet"
+          }
+        },
+        {
+          "value": "plain",
+          "label": {
+            "zh": "普通 hover(降级形态)",
+            "en": "Plain hover (degraded)"
+          }
+        }
       ],
       "default": "magnet",
       "effect": {
@@ -65,14 +83,32 @@
   },
   "scenarios": {
     "use": [
-      { "zh": "营销落地页的主 CTA——磁吸把「可点」预告给指针,GGSAP 官方示例场景即磁吸按钮(补研 12§5)", "en": "Primary CTAs on marketing pages — magnetism advertises clickability; GSAP's own showcase scenario is the magnetic button (12 §5)" },
-      { "zh": "桌面端小面积圆形控件(图标按钮、播放键)——吸引半径相对控件大,磁感清晰", "en": "Small round desktop controls (icon buttons, play keys) — the attraction radius dominates the control, so the pull reads clearly" },
-      { "zh": "拖拽手柄/悬浮工具球的「预告性位移」,暗示可抓取", "en": "Grab handles / floating tool orbs where the anticipatory pull hints at draggability" }
+      {
+        "zh": "营销落地页的主 CTA——磁吸把「可点」预告给指针,GGSAP 官方示例场景即磁吸按钮(补研 12§5)",
+        "en": "Primary CTAs on marketing pages — magnetism advertises clickability; GSAP's own showcase scenario is the magnetic button (12 §5)"
+      },
+      {
+        "zh": "桌面端小面积圆形控件(图标按钮、播放键)——吸引半径相对控件大,磁感清晰",
+        "en": "Small round desktop controls (icon buttons, play keys) — the attraction radius dominates the control, so the pull reads clearly"
+      },
+      {
+        "zh": "拖拽手柄/悬浮工具球的「预告性位移」,暗示可抓取",
+        "en": "Grab handles / floating tool orbs where the anticipatory pull hints at draggability"
+      }
     ],
     "avoid": [
-      { "zh": "触屏端——(hover: none) 下没有 hover 语义,磁吸无法成立,直接降级(补研 12§5)", "en": "Touch screens — under (hover: none) there is no hover semantics; magnetism cannot exist, degrade directly (12 §5)" },
-      { "zh": "prefers-reduced-motion 用户——大位移平移/缩放是前庭障碍的典型触发源,必须直出普通态(补研 12§5)", "en": "prefers-reduced-motion users — large displacement pan/scale is a classic vestibular trigger; the plain state is mandatory (12 §5)" },
-      { "zh": "高频操作按钮(提交、删除)与密集表单区——预判性位移拖慢瞄准,HIG「高频交互避免加动效」", "en": "High-frequency buttons (submit, delete) and dense form areas — the anticipatory pull slows targeting; HIG: avoid motion on frequent interactions" }
+      {
+        "zh": "触屏端——(hover: none) 下没有 hover 语义,磁吸无法成立,直接降级(补研 12§5)",
+        "en": "Touch screens — under (hover: none) there is no hover semantics; magnetism cannot exist, degrade directly (12 §5)"
+      },
+      {
+        "zh": "prefers-reduced-motion 用户——大位移平移/缩放是前庭障碍的典型触发源,必须直出普通态(补研 12§5)",
+        "en": "prefers-reduced-motion users — large displacement pan/scale is a classic vestibular trigger; the plain state is mandatory (12 §5)"
+      },
+      {
+        "zh": "高频操作按钮(提交、删除)与密集表单区——预判性位移拖慢瞄准,HIG「高频交互避免加动效」",
+        "en": "High-frequency buttons (submit, delete) and dense form areas — the anticipatory pull slows targeting; HIG: avoid motion on frequent interactions"
+      }
     ]
   },
   "a11y": {
@@ -93,11 +129,148 @@
       "en": "A magnetic-hover demo: a CTA button rests at the center of the stage with a live offset readout beside it. As the cursor closes in, it enters the attraction radius and the button is pulled toward the pointer, traveling at most 45% of the pointer's offset (radius 0.45); per-frame lerp 0.15 approaches the target with weighted steps while the readout scrolls along; sweeping past the button and out of the radius, it drifts home with the same density and zeroes out; switching mode to plain renders zero displacement — only the plain hover remains. When the touch or reduced-motion detection line lights up, magnetism switches off entirely. The pointer leaves, the button rests centered — Done."
     },
     "acceptance": [
-      { "zh": "距离判定:reach = max(宽, 高)/2 ÷ (1 − radius),半径内目标 = 指针偏移 × radius,半径外目标归零", "en": "Distance test: reach = max(w,h)/2 ÷ (1 − radius); inside it target = pointer offset × radius, outside it target returns to zero" },
-      { "zh": "逐帧插值 current += (target − current) × lerp(默认 0.15),配 rAF 循环,位移直写 el.style.translate", "en": "Per-frame lerp current += (target − current) × lerp (default 0.15) in an rAF loop, written straight to el.style.translate" },
-      { "zh": "触屏(e.pointerType === touch / (hover: none))与 prefers-reduced-motion 下磁吸整体关闭,直出普通 hover", "en": "Touch (e.pointerType === touch / (hover: none)) and prefers-reduced-motion switch magnetism off entirely, falling back to plain hover" },
-      { "zh": "CSS 挂 @media (prefers-reduced-motion: reduce), (hover: none) { translate: none } 双保险", "en": "CSS carries the @media (prefers-reduced-motion: reduce), (hover: none) { translate: none } belt-and-suspenders" },
-      { "zh": "按钮可键盘聚焦,focus-visible 描边不产生位移;磁吸语义同时由颜色/文字承担", "en": "The button is keyboard-focusable with a focus-visible outline and zero displacement; clickability also rides on color/label" }
+      {
+        "zh": "距离判定:reach = max(宽, 高)/2 ÷ (1 − radius),半径内目标 = 指针偏移 × radius,半径外目标归零",
+        "en": "Distance test: reach = max(w,h)/2 ÷ (1 − radius); inside it target = pointer offset × radius, outside it target returns to zero"
+      },
+      {
+        "zh": "逐帧插值 current += (target − current) × lerp(默认 0.15),配 rAF 循环,位移直写 el.style.translate",
+        "en": "Per-frame lerp current += (target − current) × lerp (default 0.15) in an rAF loop, written straight to el.style.translate"
+      },
+      {
+        "zh": "触屏(e.pointerType === touch / (hover: none))与 prefers-reduced-motion 下磁吸整体关闭,直出普通 hover",
+        "en": "Touch (e.pointerType === touch / (hover: none)) and prefers-reduced-motion switch magnetism off entirely, falling back to plain hover"
+      },
+      {
+        "zh": "CSS 挂 @media (prefers-reduced-motion: reduce), (hover: none) { translate: none } 双保险",
+        "en": "CSS carries the @media (prefers-reduced-motion: reduce), (hover: none) { translate: none } belt-and-suspenders"
+      },
+      {
+        "zh": "按钮可键盘聚焦,focus-visible 描边不产生位移;磁吸语义同时由颜色/文字承担",
+        "en": "The button is keyboard-focusable with a focus-visible outline and zero displacement; clickability also rides on color/label"
+      }
+    ],
+    "schemaVersion": 2,
+    "interaction": {
+      "version": 1,
+      "trigger": {
+        "zh": "指针进入吸引半径后,按钮被「吸」向指针按比例偏移,离开即回位;逐帧用 lerp 线性插值逼近目标,触屏与 prefers-reduced-motion 下直出普通 hover。",
+        "en": "Inside the attraction radius the button is pulled toward the pointer proportionally and snaps back on exit; each frame lerps toward the target, while touch and prefers-reduced-motion get the plain hover."
+      },
+      "states": [
+        {
+          "zh": "距离判定:reach = max(宽, 高)/2 ÷ (1 − radius),半径内目标 = 指针偏移 × radius,半径外目标归零",
+          "en": "Distance test: reach = max(w,h)/2 ÷ (1 − radius); inside it target = pointer offset × radius, outside it target returns to zero"
+        },
+        {
+          "zh": "逐帧插值 current += (target − current) × lerp(默认 0.15),配 rAF 循环,位移直写 el.style.translate",
+          "en": "Per-frame lerp current += (target − current) × lerp (default 0.15) in an rAF loop, written straight to el.style.translate"
+        },
+        {
+          "zh": "触屏(e.pointerType === touch / (hover: none))与 prefers-reduced-motion 下磁吸整体关闭,直出普通 hover",
+          "en": "Touch (e.pointerType === touch / (hover: none)) and prefers-reduced-motion switch magnetism off entirely, falling back to plain hover"
+        },
+        {
+          "zh": "CSS 挂 @media (prefers-reduced-motion: reduce), (hover: none) { translate: none } 双保险",
+          "en": "CSS carries the @media (prefers-reduced-motion: reduce), (hover: none) { translate: none } belt-and-suspenders"
+        }
+      ],
+      "interruption": {
+        "zh": "不适用：未声明瞬态交互状态；变更直接生效并保留当前任务。",
+        "en": "Not applicable: no transient interaction state is declared; changes apply directly and preserve the current task."
+      },
+      "keyboard": {
+        "zh": "prefers-reduced-motion: reduce 或 (hover: none)(触屏无 hover 语义)时整体关闭磁吸——按钮直出普通 hover/按压态,位移归零;CSS 侧再挂 @media (prefers-reduced-motion: reduce), (hover: none) { translate: none } 双保险(补研 12§5);键盘聚焦永远走 focus-visible 描边,不产生位移。",
+        "en": "Under prefers-reduced-motion: reduce or (hover: none) (touch has no hover semantics), magnetism switches off entirely — the button falls back to plain hover/pressed states with zero displacement; the CSS adds the @media (prefers-reduced-motion: reduce), (hover: none) { translate: none } belt-and-suspenders (12 §5); keyboard focus always uses the focus-visible outline and never moves the button."
+      },
+      "pointerTouch": {
+        "zh": "prefers-reduced-motion: reduce 或 (hover: none)(触屏无 hover 语义)时整体关闭磁吸——按钮直出普通 hover/按压态,位移归零;CSS 侧再挂 @media (prefers-reduced-motion: reduce), (hover: none) { translate: none } 双保险(补研 12§5);键盘聚焦永远走 focus-visible 描边,不产生位移。",
+        "en": "Under prefers-reduced-motion: reduce or (hover: none) (touch has no hover semantics), magnetism switches off entirely — the button falls back to plain hover/pressed states with zero displacement; the CSS adds the @media (prefers-reduced-motion: reduce), (hover: none) { translate: none } belt-and-suspenders (12 §5); keyboard focus always uses the focus-visible outline and never moves the button."
+      },
+      "focus": {
+        "zh": "prefers-reduced-motion: reduce 或 (hover: none)(触屏无 hover 语义)时整体关闭磁吸——按钮直出普通 hover/按压态,位移归零;CSS 侧再挂 @media (prefers-reduced-motion: reduce), (hover: none) { translate: none } 双保险(补研 12§5);键盘聚焦永远走 focus-visible 描边,不产生位移。",
+        "en": "Under prefers-reduced-motion: reduce or (hover: none) (touch has no hover semantics), magnetism switches off entirely — the button falls back to plain hover/pressed states with zero displacement; the CSS adds the @media (prefers-reduced-motion: reduce), (hover: none) { translate: none } belt-and-suspenders (12 §5); keyboard focus always uses the focus-visible outline and never moves the button."
+      },
+      "feedback": {
+        "zh": "磁吸是纯装饰性预告:按钮的可点性不得只靠位移传达(颜色/描边/文字承担语义);触屏与 reduced-motion 用户直出普通 hover,位移为零;键盘走 focus-visible 描边,不跟随指针;demo 实时显示 (hover: none) 与 prefers-reduced-motion 的检测结果,降级路径可见可验证。",
+        "en": "Distance test: reach = max(w,h)/2 ÷ (1 − radius); inside it target = pointer offset × radius, outside it target returns to zero"
+      },
+      "motionProfile": "expressive",
+      "reducedCalm": {
+        "zh": "prefers-reduced-motion: reduce 或 (hover: none)(触屏无 hover 语义)时整体关闭磁吸——按钮直出普通 hover/按压态,位移归零;CSS 侧再挂 @media (prefers-reduced-motion: reduce), (hover: none) { translate: none } 双保险(补研 12§5);键盘聚焦永远走 focus-visible 描边,不产生位移。",
+        "en": "Under prefers-reduced-motion: reduce or (hover: none) (touch has no hover semantics), magnetism switches off entirely — the button falls back to plain hover/pressed states with zero displacement; the CSS adds the @media (prefers-reduced-motion: reduce), (hover: none) { translate: none } belt-and-suspenders (12 §5); keyboard focus always uses the focus-visible outline and never moves the button."
+      },
+      "fallback": {
+        "zh": "prefers-reduced-motion: reduce 或 (hover: none)(触屏无 hover 语义)时整体关闭磁吸——按钮直出普通 hover/按压态,位移归零;CSS 侧再挂 @media (prefers-reduced-motion: reduce), (hover: none) { translate: none } 双保险(补研 12§5);键盘聚焦永远走 focus-visible 描边,不产生位移。",
+        "en": "Under prefers-reduced-motion: reduce or (hover: none) (touch has no hover semantics), magnetism switches off entirely — the button falls back to plain hover/pressed states with zero displacement; the CSS adds the @media (prefers-reduced-motion: reduce), (hover: none) { translate: none } belt-and-suspenders (12 §5); keyboard focus always uses the focus-visible outline and never moves the button."
+      },
+      "character": {
+        "zh": "不适用：未声明角色层；不得为增加趣味而叠加角色。",
+        "en": "Not applicable: no character layer is declared; do not add a character merely for decoration."
+      },
+      "provenance": {
+        "source": "derived",
+        "review": "pending"
+      }
+    },
+    "captureManifest": {
+      "version": 1,
+      "mode": "static",
+      "fps": 60,
+      "durationSteps": 1,
+      "seed": 17,
+      "checkpoints": [
+        0
+      ],
+      "viewports": [
+        "1440×900",
+        "360×740"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "settleRules": [
+        "document.fonts.ready",
+        "two animation frames"
+      ],
+      "forbiddenInputs": [
+        "Date.now",
+        "Math.random",
+        "network after ready"
+      ],
+      "artifacts": [
+        "screenshot",
+        "trace"
+      ],
+      "provenance": {
+        "source": "derived",
+        "review": "pending"
+      }
+    },
+    "interface": {
+      "zh": "栈与依赖：实现只依赖 Pointer 事件、rAF 与 getBoundingClientRect,全浏览器可用;prefers-reduced-motion Baseline 自 2020-01 广泛可用(补研 12§5);@media (hover: none) 用于触屏判定。GSAP quickTo 需 GSAP 3.10.0+(补研 12§5);demo 为零依赖手写 lerp 版,无此门槛。 prefers-reduced-motion: reduce 或 (hover: none)(触屏无 hover 语义)时整体关闭磁吸——按钮直出普通 hover/按压态,位移归零;CSS 侧再挂 @media (prefers-reduced-motion: reduce), (hover: none) { translate: none } 双保险(补研 12§5);键盘聚焦永远走 focus-visible 描边,不产生位移。 prefers-reduced-motion: reduce 或 (hover: none)(触屏无 hover 语义)时整体关闭磁吸——按钮直出普通 hover/按压态,位移归零;CSS 侧再挂 @media (prefers-reduced-motion: reduce), (hover: none) { translate: none } 双保险(补研 12§5);键盘聚焦永远走 focus-visible 描边,不产生位移。",
+      "en": "Stack & deps: The implementation needs only pointer events, rAF and getBoundingClientRect — available everywhere; prefers-reduced-motion is Baseline widely available since 2020-01 (12 §5); @media (hover: none) detects touch. GSAP quickTo requires GSAP 3.10.0+ (12 §5); the demo is the dependency-free hand-rolled lerp version with no such floor. Under prefers-reduced-motion: reduce or (hover: none) (touch has no hover semantics), magnetism switches off entirely — the button falls back to plain hover/pressed states with zero displacement; the CSS adds the @media (prefers-reduced-motion: reduce), (hover: none) { translate: none } belt-and-suspenders (12 §5); keyboard focus always uses the focus-visible outline and never moves the button. Under prefers-reduced-motion: reduce or (hover: none) (touch has no hover semantics), magnetism switches off entirely — the button falls back to plain hover/pressed states with zero displacement; the CSS adds the @media (prefers-reduced-motion: reduce), (hover: none) { translate: none } belt-and-suspenders (12 §5); keyboard focus always uses the focus-visible outline and never moves the button."
+    },
+    "acceptanceEvidence": [
+      {
+        "id": "ev-v18-contract",
+        "checkIds": [
+          "contract-structure",
+          "site-mcp-parity",
+          "capture-manifest"
+        ],
+        "method": "hybrid",
+        "target": "motion/magnetic-hover",
+        "threshold": {
+          "contractVersion": 1,
+          "captureMode": "static",
+          "siteMcpByteParity": true
+        },
+        "artifact": "evidence/motion-contract.json",
+        "environment": "build + Chromium",
+        "required": true
+      }
     ]
   }
 }

@@ -78,7 +78,7 @@
       "default": 3,
       "effect": {
         "zh": "JS 型参数(demo 订阅后限制列表文件数,超出给出提示不再添加)。对应 antd Upload 的 maxCount——官方记载 =1 时替换当前文件(补研 12§15);默认值调研未记载,demo 默认 3 为演示教学值。",
-        "en": "JS-type param (demo subscribes to cap the list length, refusing extras with a notice). Maps to antd Upload's maxCount — officially recorded to replace the current file at =1 (12 §15); the default is unrecorded — the demo default of 3 is a demo teaching value."
+        "en": "JS-type param (demo subscribes to cap the list length). At =1 a new selection replaces the current file; above 1, extras are refused with a notice. Maps to antd Upload's maxCount — officially recorded to replace the current file at =1 (12 §15); the default is unrecorded — the demo default of 3 is a demo teaching value."
       }
     }
   ],
@@ -168,6 +168,128 @@
       {
         "zh": "模拟上传约 1.5s(教学时长);进度条动画尊重 prefers-reduced-motion;拖拽不可用时按钮路径完整可用",
         "en": "Simulated uploads run ~1.5s (teaching duration); bar animation honors prefers-reduced-motion; with drag unavailable the button path fully works"
+      }
+    ],
+    "schemaVersion": 2,
+    "interaction": {
+      "version": 1,
+      "trigger": {
+        "zh": "点击或拖拽把文件交给系统:上传中带百分比进度、成功打勾、失败给修复指引——每个文件在列表里走完自己的状态机。",
+        "en": "Hand files to the system by click or drag: uploading shows a percent bar, success ticks, failure gives repair guidance — each file walks its own state machine in the list."
+      },
+      "states": [
+        {
+          "zh": "入口为视觉隐藏的 <input type=\"file\"> + 按钮/拖拽区,Space/Enter 可开文件框,拖拽 dragover 时边框变色加粗",
+          "en": "Entry = visually hidden <input type=\"file\"> + button/dropzone, Space/Enter opens the dialog, dragover repaints the border thicker and colored"
+        },
+        {
+          "zh": "文件状态机严格走 uploading(百分比)→ done/error;error 行附修复指引文案与重试按钮",
+          "en": "The file state machine strictly runs uploading (percent) → done/error; error rows carry repair guidance copy and a retry button"
+        },
+        {
+          "zh": "删除按钮可 Tab 到达、Space/Enter 激活;长文件名省略号 + title 全名",
+          "en": "Delete buttons are Tab-reachable and Space/Enter activated; long names ellipsize with a title tooltip"
+        },
+        {
+          "zh": "maxCount 严格用参数快照值,超出即提示不再添加;列表语义 ul/li,状态变化经 aria-live 播报",
+          "en": "maxCount uses the exact snapshot value, refusing extras with a notice; list semantics ul/li; state changes announce via aria-live"
+        }
+      ],
+      "interruption": {
+        "zh": "不适用：未声明瞬态交互状态；变更直接生效并保留当前任务。",
+        "en": "Not applicable: no transient interaction state is declared; changes apply directly and preserve the current task."
+      },
+      "keyboard": {
+        "zh": "入口是视觉隐藏的原生 <input type=\"file\">,由按钮/拖拽区以点击或 Space/Enter 打开文件选择框(Carbon 键盘要求,调研 07§14;MUI 的 label+隐藏 input 模式,调研 07§1),对话框关闭后焦点自然回到触发元素(Carbon,调研 07§14);文件列表用 ul/li,行内删除按钮可 Tab 到达、Space/Enter 删除(Carbon 键盘路径,调研 07§14);长文件名省略号 + title 提示全名(Carbon,调研 07§14);每个文件的状态以可见文字表达(上传中 60% / 已完成 / 失败),进度条只是冗余视觉,不依赖颜色单独传达;状态变化经 aria-live 区域播报。",
+        "en": "The entry is a visually hidden native <input type=\"file\"> opened by click or Space/Enter on the button/dropzone (Carbon keyboard requirement, research 07 §14; MUI's label + hidden input pattern, research 07 §1), with focus returning naturally to the trigger after the dialog closes (Carbon, 07 §14); the file list is ul/li with row delete buttons reachable by Tab and activated by Space/Enter (Carbon keyboard path, 07 §14); long filenames ellipsize with a title tooltip for the full name (Carbon, 07 §14); every file's state is visible text (uploading 60% / done / failed) — the bar is redundant visuals and color never alone carries state; state changes announce through an aria-live region."
+      },
+      "pointerTouch": {
+        "zh": "拖拽不可用(触屏/不支持 DataTransfer)时按钮路径完全兜底;无 JS 环境退化为原生 <input type=\"file\"> + 表单提交;模拟进度应换成真实上传进度回调(antd onChange event.percent,补研 12§15),无进度回调的上传按 NN/g 准则:2–10s 用 spinner、≥10s 才需要 percent-done 进度条(调研 07§19)。",
+        "en": "When drag is unavailable (touch / no DataTransfer) the button path fully covers it; in no-JS environments degrade to a native <input type=\"file\"> plus form submit; the simulated progress should be replaced by real upload progress callbacks (antd onChange event.percent, supplementary study 12 §15); uploads without progress callbacks follow NN/g guidance: spinners for 2–10s, percent-done bars only at ≥10s (research 07 §19)."
+      },
+      "focus": {
+        "zh": "入口是视觉隐藏的原生 <input type=\"file\">,由按钮/拖拽区以点击或 Space/Enter 打开文件选择框(Carbon 键盘要求,调研 07§14;MUI 的 label+隐藏 input 模式,调研 07§1),对话框关闭后焦点自然回到触发元素(Carbon,调研 07§14);文件列表用 ul/li,行内删除按钮可 Tab 到达、Space/Enter 删除(Carbon 键盘路径,调研 07§14);长文件名省略号 + title 提示全名(Carbon,调研 07§14);每个文件的状态以可见文字表达(上传中 60% / 已完成 / 失败),进度条只是冗余视觉,不依赖颜色单独传达;状态变化经 aria-live 区域播报。",
+        "en": "The entry is a visually hidden native <input type=\"file\"> opened by click or Space/Enter on the button/dropzone (Carbon keyboard requirement, research 07 §14; MUI's label + hidden input pattern, research 07 §1), with focus returning naturally to the trigger after the dialog closes (Carbon, 07 §14); the file list is ul/li with row delete buttons reachable by Tab and activated by Space/Enter (Carbon keyboard path, 07 §14); long filenames ellipsize with a title tooltip for the full name (Carbon, 07 §14); every file's state is visible text (uploading 60% / done / failed) — the bar is redundant visuals and color never alone carries state; state changes announce through an aria-live region."
+      },
+      "feedback": {
+        "zh": "入口是视觉隐藏的原生 <input type=\"file\">,由按钮/拖拽区以点击或 Space/Enter 打开文件选择框(Carbon 键盘要求,调研 07§14;MUI 的 label+隐藏 input 模式,调研 07§1),对话框关闭后焦点自然回到触发元素(Carbon,调研 07§14);文件列表用 ul/li,行内删除按钮可 Tab 到达、Space/Enter 删除(Carbon 键盘路径,调研 07§14);长文件名省略号 + title 提示全名(Carbon,调研 07§14);每个文件的状态以可见文字表达(上传中 60% / 已完成 / 失败),进度条只是冗余视觉,不依赖颜色单独传达;状态变化经 aria-live 区域播报。",
+        "en": "The entry is a visually hidden native <input type=\"file\"> opened by click or Space/Enter on the button/dropzone (Carbon keyboard requirement, research 07 §14; MUI's label + hidden input pattern, research 07 §1), with focus returning naturally to the trigger after the dialog closes (Carbon, 07 §14); the file list is ul/li with row delete buttons reachable by Tab and activated by Space/Enter (Carbon keyboard path, 07 §14); long filenames ellipsize with a title tooltip for the full name (Carbon, 07 §14); every file's state is visible text (uploading 60% / done / failed) — the bar is redundant visuals and color never alone carries state; state changes announce through an aria-live region."
+      },
+      "motionProfile": "standard",
+      "reducedCalm": {
+        "zh": "不适用：未声明非必要动效；Calm mode 不改变视觉结果。",
+        "en": "Not applicable: no nonessential motion is declared; Calm mode leaves the visual result unchanged."
+      },
+      "fallback": {
+        "zh": "拖拽不可用(触屏/不支持 DataTransfer)时按钮路径完全兜底;无 JS 环境退化为原生 <input type=\"file\"> + 表单提交;模拟进度应换成真实上传进度回调(antd onChange event.percent,补研 12§15),无进度回调的上传按 NN/g 准则:2–10s 用 spinner、≥10s 才需要 percent-done 进度条(调研 07§19)。",
+        "en": "When drag is unavailable (touch / no DataTransfer) the button path fully covers it; in no-JS environments degrade to a native <input type=\"file\"> plus form submit; the simulated progress should be replaced by real upload progress callbacks (antd onChange event.percent, supplementary study 12 §15); uploads without progress callbacks follow NN/g guidance: spinners for 2–10s, percent-done bars only at ≥10s (research 07 §19)."
+      },
+      "character": {
+        "zh": "不适用：未声明角色层；不得为增加趣味而叠加角色。",
+        "en": "Not applicable: no character layer is declared; do not add a character merely for decoration."
+      },
+      "provenance": {
+        "source": "derived",
+        "review": "pending"
+      }
+    },
+    "captureManifest": {
+      "version": 1,
+      "mode": "static",
+      "fps": 60,
+      "durationSteps": 1,
+      "seed": 17,
+      "checkpoints": [
+        0
+      ],
+      "viewports": [
+        "1440×900",
+        "360×740"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "settleRules": [
+        "document.fonts.ready",
+        "two animation frames"
+      ],
+      "forbiddenInputs": [
+        "Date.now",
+        "Math.random",
+        "network after ready"
+      ],
+      "artifacts": [
+        "screenshot",
+        "trace"
+      ],
+      "provenance": {
+        "source": "derived",
+        "review": "pending"
+      }
+    },
+    "interface": {
+      "zh": "栈与依赖：上传入口是原生 <input type=\"file\">(视觉隐藏,经 label/button 触发)+ dragover/drop 事件:文件对话框与文件系统访问全平台可用;DataTransfer 拖拽是 DOM 标准事件;进度条动画用 CSS width 过渡(教学模拟,生产应监听真实上传进度)。demo 不真正发送网络请求。 拖拽不可用(触屏/不支持 DataTransfer)时按钮路径完全兜底;无 JS 环境退化为原生 <input type=\"file\"> + 表单提交;模拟进度应换成真实上传进度回调(antd onChange event.percent,补研 12§15),无进度回调的上传按 NN/g 准则:2–10s 用 spinner、≥10s 才需要 percent-done 进度条(调研 07§19)。 不适用：未声明非必要动效；Calm mode 不改变视觉结果。",
+      "en": "Stack & deps: The entry is a native <input type=\"file\"> (visually hidden, triggered via label/button) plus dragover/drop events: the file dialog and filesystem access work on every platform; DataTransfer drag is standard DOM; the progress bar animates via CSS width transitions (a teaching simulation — production should listen to real upload progress). The demo sends no network requests. When drag is unavailable (touch / no DataTransfer) the button path fully covers it; in no-JS environments degrade to a native <input type=\"file\"> plus form submit; the simulated progress should be replaced by real upload progress callbacks (antd onChange event.percent, supplementary study 12 §15); uploads without progress callbacks follow NN/g guidance: spinners for 2–10s, percent-done bars only at ≥10s (research 07 §19). Not applicable: no nonessential motion is declared; Calm mode leaves the visual result unchanged."
+    },
+    "acceptanceEvidence": [
+      {
+        "id": "ev-v18-contract",
+        "checkIds": [
+          "contract-structure",
+          "site-mcp-parity",
+          "capture-manifest"
+        ],
+        "method": "hybrid",
+        "target": "components/upload-states",
+        "threshold": {
+          "contractVersion": 1,
+          "captureMode": "static",
+          "siteMcpByteParity": true
+        },
+        "artifact": "evidence/components-contract.json",
+        "environment": "build + Chromium",
+        "required": true
       }
     ]
   }

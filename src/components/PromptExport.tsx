@@ -5,6 +5,7 @@ import { buildShareLink } from "@/lib/shareLink";
 import { presetSnapshot } from "@/lib/presets";
 import type { EntrySchema, Locale, PromptVerification } from "@/lib/types";
 import { t } from "@/i18n/ui";
+import { withBase } from "@/lib/urls";
 
 interface PromptExportProps {
   entryId: string;
@@ -148,6 +149,18 @@ export default function PromptExport({ entryId, schema, locale, verification }: 
         <button type="button" className="btn-ghost" onClick={share}>
           {linkCopied ? dict.entry.copied : dict.entry.shareLink}
         </button>
+        <a className="btn-ghost" href={withBase(`${entryId}/tokens.json`)} download>
+          {dict.entry.dtcgExport}
+        </a>
+        <a
+          className="btn-ghost"
+          href={withBase("skills/uiux-atlas/SKILL.md")}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          {dict.entry.agentSkill}
+          <span className="acc-src-ico" aria-hidden="true">↗</span>
+        </a>
         {/* 次级:一键送到 v0(导航动作走 <a> 而非 button;↗ 箭头 aria-hidden,
             与文案双编码不承载唯一语义,spec §3 继续深入卡同规;a11y 名与 tooltip
             为双语一句,见 i18n entry.openV0Hint) */}

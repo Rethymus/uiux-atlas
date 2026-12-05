@@ -119,6 +119,7 @@ const INITIAL: Item[] = [
 export default function Demo({ entryId, schema }: DemoProps) {
   const store = getEntryStore(entryId, schema);
   const [feedback, setFeedback] = useState(() => store.get("feedback") as string);
+  const [delay, setDelay] = useState(() => store.get("delay") as number);
   const [items, setItems] = useState<Item[]>(INITIAL);
   const [doneCount, setDoneCount] = useState(0);
   const [lastMs, setLastMs] = useState<number | null>(null);
@@ -129,13 +130,12 @@ export default function Demo({ entryId, schema }: DemoProps) {
     () =>
       store.subscribe(() => {
         setFeedback(store.get("feedback") as string);
+        setDelay(store.get("delay") as number);
       }),
     [store],
   );
 
   useEffect(() => () => timers.current.forEach((t) => window.clearTimeout(t)), []);
-
-  const delay = store.get("delay") as number;
 
   const announce = (msg: string) => {
     if (liveRef.current) liveRef.current.textContent = msg;

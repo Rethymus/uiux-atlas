@@ -200,6 +200,128 @@
         "zh": "混色显式声明插值空间,长距离色相过渡不用默认 sRGB",
         "en": "Every mix declares its interpolation space explicitly; long hue travel never rides default sRGB"
       }
+    ],
+    "schemaVersion": 2,
+    "interaction": {
+      "version": 1,
+      "trigger": {
+        "zh": "CSS 内建混色:color-mix() 在指定色彩空间插值(默认 oklab),相对颜色语法 rgb(from …) 把原色解构成通道变量做 calc 运算——派生色全部声明式,零硬编码 hex。",
+        "en": "CSS-native mixing: color-mix() interpolates in a chosen space (oklab by default), and relative color syntax rgb(from …) deconstructs a color into channel variables for calc() — every derived color declarative, zero hard-coded hex."
+      },
+      "states": [
+        {
+          "zh": "组件内零 hex:一切颜色来自 var(--brand) 经 color-mix()/相对颜色派生",
+          "en": "Zero hex in components: every color derives from var(--brand) via color-mix()/relative colors"
+        },
+        {
+          "zh": "每条派生声明先写静态兜底色,再在 @supports (color: color-mix(in oklab, red, blue)) 内覆写",
+          "en": "Each derived declaration ships a static fallback color first, overridden inside @supports (color: color-mix(in oklab, red, blue))"
+        },
+        {
+          "zh": "相对颜色行用 @supports (color: rgb(from red r g calc(b + 30%))) 探测,不支持时隐藏并说明",
+          "en": "Relative-color rows probe with @supports (color: rgb(from red r g calc(b + 30%))) and hide with an explainer when unsupported"
+        },
+        {
+          "zh": "派生色的文字组合逐个过 WCAG 闸(4.5:1/3:1),不因「来自品牌色」而豁免",
+          "en": "Derived colors' text pairings each pass WCAG gates (4.5:1/3:1) — no exemption for being brand-derived"
+        }
+      ],
+      "interruption": {
+        "zh": "不适用：未声明瞬态交互状态；变更直接生效并保留当前任务。",
+        "en": "Not applicable: no transient interaction state is declared; changes apply directly and preserve the current task."
+      },
+      "keyboard": {
+        "zh": "不适用：未声明自定义键盘控件；保留原生语义与焦点可见性。",
+        "en": "Not applicable: no custom keyboard control is declared; preserve native semantics and visible focus."
+      },
+      "pointerTouch": {
+        "zh": "不适用：未声明必须依赖指针的手势；所有功能保留非拖拽替代路径。",
+        "en": "Not applicable: no required pointer-only gesture is declared; every function keeps a non-drag alternative."
+      },
+      "focus": {
+        "zh": "不适用：未声明自定义焦点编排；保留原生焦点顺序与焦点环。",
+        "en": "Not applicable: no custom focus choreography is declared; preserve native focus order and focus ring."
+      },
+      "feedback": {
+        "zh": "派生不是免检:color-mix 的产物照样按用途过 WCAG 闸——on-brand 文字对品牌底 ≥4.5:1(正文)/3:1(大字与 UI),状态边框对相邻色 ≥3:1(SC 1.4.11,调研 06§17)。",
+        "en": "Derivation is not an audit exemption: color-mix products still gate by用途 — on-brand text vs the brand fill at ≥4.5:1 (body) / 3:1 (large & UI), state borders vs adjacent colors ≥3:1 (SC 1.4.11, research 06 §17)."
+      },
+      "motionProfile": "surface",
+      "reducedCalm": {
+        "zh": "不适用：未声明非必要动效；Calm mode 不改变视觉结果。",
+        "en": "Not applicable: no nonessential motion is declared; Calm mode leaves the visual result unchanged."
+      },
+      "fallback": {
+        "zh": "不支持 color-mix() 时声明按无效处理回落:每条派生色都先写一条静态 hex 兜底声明,再在 @supports (color: color-mix(in oklab, red, blue)) 内覆写;相对颜色行整体包在 @supports 探测内,不支持的浏览器隐藏该行并显示说明。",
+        "en": "Without color-mix() the declarations are invalid and fall back: every derived color ships a static hex declaration first, overridden inside @supports (color: color-mix(in oklab, red, blue)); the relative-color rows sit wholly inside an @supports probe — unsupported browsers hide them and show the explainer instead."
+      },
+      "character": {
+        "zh": "不适用：未声明角色层；不得为增加趣味而叠加角色。",
+        "en": "Not applicable: no character layer is declared; do not add a character merely for decoration."
+      },
+      "provenance": {
+        "source": "derived",
+        "review": "pending"
+      }
+    },
+    "captureManifest": {
+      "version": 1,
+      "mode": "static",
+      "fps": 60,
+      "durationSteps": 1,
+      "seed": 17,
+      "checkpoints": [
+        0
+      ],
+      "viewports": [
+        "1440×900",
+        "360×740"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "settleRules": [
+        "document.fonts.ready",
+        "two animation frames"
+      ],
+      "forbiddenInputs": [
+        "Date.now",
+        "Math.random",
+        "network after ready"
+      ],
+      "artifacts": [
+        "screenshot",
+        "trace"
+      ],
+      "provenance": {
+        "source": "derived",
+        "review": "pending"
+      }
+    },
+    "interface": {
+      "zh": "栈与依赖：color-mix():Baseline 2023-05;相对颜色语法:Baseline 广泛可用但部分支持程度不一,Safari 16.4+ 走旧语法(calc 内通道需百分比),用 @supports (color: rgb(from red r g calc(b + 30%))) 分支探测(MDN 原文示例,补研 12§8/§11)。demo 对两族函数均有 @supports 回退。 不支持 color-mix() 时声明按无效处理回落:每条派生色都先写一条静态 hex 兜底声明,再在 @supports (color: color-mix(in oklab, red, blue)) 内覆写;相对颜色行整体包在 @supports 探测内,不支持的浏览器隐藏该行并显示说明。 不适用：未声明非必要动效；Calm mode 不改变视觉结果。",
+      "en": "Stack & deps: color-mix(): Baseline 2023-05. Relative colors: Baseline widely available with uneven support; Safari 16.4+ takes the old syntax (calc() channels need percentages), probed via @supports (color: rgb(from red r g calc(b + 30%))) — MDN's own example (research 12 §8/§11). The demo ships @supports fallbacks for both families. Without color-mix() the declarations are invalid and fall back: every derived color ships a static hex declaration first, overridden inside @supports (color: color-mix(in oklab, red, blue)); the relative-color rows sit wholly inside an @supports probe — unsupported browsers hide them and show the explainer instead. Not applicable: no nonessential motion is declared; Calm mode leaves the visual result unchanged."
+    },
+    "acceptanceEvidence": [
+      {
+        "id": "ev-v18-contract",
+        "checkIds": [
+          "contract-structure",
+          "site-mcp-parity",
+          "capture-manifest"
+        ],
+        "method": "hybrid",
+        "target": "color/color-functions",
+        "threshold": {
+          "contractVersion": 1,
+          "captureMode": "static",
+          "siteMcpByteParity": true
+        },
+        "artifact": "evidence/color-contract.json",
+        "environment": "build + Chromium",
+        "required": true
+      }
     ]
   }
 }

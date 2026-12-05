@@ -11,7 +11,7 @@ import "@fontsource/noto-sans-sc/700.css";
 import "@/styles/global.css";
 import { t } from "@/i18n/ui";
 import { CATEGORIES, type Locale } from "@/lib/types";
-import { categoryUrl, graphUrl, homeUrl, pathsUrl, recipesUrl, resourcesUrl, trendsUrl, withBase } from "@/lib/urls";
+import { categoryUrl, contractsUrl, graphUrl, homeUrl, pathsUrl, recipesUrl, resourcesUrl, trendsUrl, withBase } from "@/lib/urls";
 import CommandPalette from "@/components/CommandPalette";
 
 interface Props {
@@ -106,6 +106,17 @@ const ogLocaleAlt = locale === "zh" ? "en" : "zh_CN";
   </head>
   <body>
     <a class="skip-link" href="#main">{dict.nav.skip}</a>
+    <span class="pointer-guide" data-pointer-guide data-visible="false" data-frozen="false" aria-hidden="true">
+      <svg viewBox="0 0 34 34" fill="none">
+        <path d="M7 5.5c0-2 2.4-3.1 4-1.7l14.5 12.7c1.2 1 1.2 2.8 0 3.8L11 30.2c-1.6 1.4-4 .3-4-1.7v-23Z" fill="currentColor" opacity="0.16" stroke="currentColor" stroke-width="1.5"/>
+        <circle cx="13" cy="14" r="1.6" fill="currentColor"/>
+        <circle cx="20" cy="14" r="1.6" fill="currentColor"/>
+        <path d="M14 19c1.2 1 2.8 1 4 0" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+      </svg>
+      <span class="pointer-guide-expression" data-guide-expression>pick</span>
+      <span class="pointer-guide-ring" data-guide-ring></span>
+      <span class="pointer-guide-ring" data-guide-ring></span>
+    </span>
     <header class="site-header">
       <div class="site-header-inner">
         <a class="brand" href={homeUrl(locale)}>
@@ -117,6 +128,7 @@ const ogLocaleAlt = locale === "zh" ? "en" : "zh_CN";
             只露半个「色」字(孤儿字形);in-flow 后钮永不叠压任何导航项 */}
         <div class="site-nav-row">
           <nav class="site-nav" aria-label={dict.nav.atlas}>
+            <span class="site-nav-indicator" data-nav-indicator data-ready="false" aria-hidden="true"></span>
             {
               CATEGORIES.map((c) => (
                 <a href={catPath(c.id)} aria-current={activeCategory === c.id ? "true" : undefined}>
@@ -174,6 +186,7 @@ const ogLocaleAlt = locale === "zh" ? "en" : "zh_CN";
         <button
           type="button"
           class="theme-toggle"
+          id="site-theme-toggle"
           data-theme-toggle
           aria-label={locale === "zh" ? "切换深浅主题" : "Switch color theme"}
           aria-pressed="false"
@@ -261,6 +274,7 @@ const ogLocaleAlt = locale === "zh" ? "en" : "zh_CN";
                   .site-nav 不加——hg-01 + check-layout vd01 门禁把页头导航锁在
                   11 枚链接(十分类+资源);图谱页可达性由本页脚列与首页入口行承载 */}
               <li><a href={graphUrl(locale)}>{dict.graph.navLabel}</a></li>
+              <li><a href={contractsUrl(locale)}>{dict.contracts.title}</a></li>
             </ul>
           </nav>
           <nav class="site-footer-col" aria-label={dict.footer.colMachine}>
@@ -328,8 +342,24 @@ const ogLocaleAlt = locale === "zh" ? "en" : "zh_CN";
       // 脚本执行时序后移,light 首页 hero 带引入 ±1 光栅噪声(check:visual 基线
       // 受扰;HEAD 版本 A/B 实测复现/消除)。类型经 import type 引入,运行时零开销。
       import type { LiquidReveal, LiquidSoundEngine } from "@/lib/liquid-theme";
+      import { initNavIndicator } from "@/lib/site-fx/nav-indicator";
+      import type { PointerGuideController } from "@/lib/site-fx/pointer-guide";
       const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
       const root = document.documentElement;
+      const nav = document.querySelector<HTMLElement>(".site-nav");
+      const navFx = nav ? initNavIndicator(nav) : null;
+      (window as unknown as { __atlasNavFx?: unknown }).__atlasNavFx = navFx;
+      (window as unknown as { __atlasSiteFx?: unknown }).__atlasSiteFx = { pointerMoveListeners: 1 };
+      const guideNode = document.querySelector<HTMLElement>("[data-pointer-guide]");
+      let pointerGuide: PointerGuideController | null = null;
+      (window as unknown as { __atlasPointerFx?: unknown }).__atlasPointerFx = {
+        getDiagnostics: () => pointerGuide?.getDiagnostics() ?? { enabled: false, visible: false, frozen: false, rafActive: false, expressionCount: 0, passive: true },
+      };
+      if (guideNode && new URLSearchParams(location.search).get("guide") === "1") {
+        void import("@/lib/site-fx/pointer-guide").then(({ initPointerGuide }) => {
+          pointerGuide = initPointerGuide(guideNode);
+        }).catch(() => { pointerGuide = null; });
+      }
 
       /* ── 滚动位置恢复托管(清单 scroll-restore-unmanaged):
            显式声明浏览器默认 auto——行为不变,但把默认值写死在代码里,
@@ -385,13 +415,14 @@ const ogLocaleAlt = locale === "zh" ? "en" : "zh_CN";
       };
       syncThemeUi();
 
-      // 液体起点 = 页头切换钮实际中心(getBoundingClientRect 即视口坐标;页头
+      // 液体起点 = 实际触发控件中心(getBoundingClientRect 即视口坐标;页头
       // sticky,滚动后 rect 仍正确);填充范围 = 当前视口(模块默认)。
-      const originFromButton = (): { x: number; y: number } | undefined => {
-        if (!themeBtn || !themeBtn.isConnected) return undefined;
-        const r = themeBtn.getBoundingClientRect();
+      const originFromElement = (el: Element | null | undefined): { x: number; y: number } | undefined => {
+        if (!el || !el.isConnected) return undefined;
+        const r = el.getBoundingClientRect();
         return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
       };
+      const originFromButton = () => originFromElement(themeBtn);
 
       // 液体引擎懒初始化:模块 chunk 与引擎实例都在首次交互时按需加载/创建——
       // AudioContext 本就要求手势链路(此处 await 回到手势的 activation 窗口内),
@@ -399,9 +430,18 @@ const ogLocaleAlt = locale === "zh" ? "en" : "zh_CN";
       // 引擎实例;设置持久化 localStorage "atlas-sound"(引擎单写者)。
       let liquidPromise: Promise<{ reveal: LiquidReveal; sound: LiquidSoundEngine }> | null = null;
       const liquidState = { reveal: null as LiquidReveal | null, sound: null as LiquidSoundEngine | null };
+      const liquidOrigins: Array<{ runId: number; x: number; y: number; source: string }> = [];
       // 逻辑主题(乐观推进):连点时以「最后一次点击的目标」为准——上一 run 的
       // updateCallback 是否已执行不影响目标计算,连点两次必回原主题
       let themeTarget: "dark" | "light" = root.dataset.theme === "light" ? "light" : "dark";
+      const activeSnapshots = new Set<number>();
+      const syncSnapshotState = () => {
+        const active = activeSnapshots.size > 0;
+        root.toggleAttribute("data-liquid-snapshot", active);
+        if (active) pointerGuide?.freeze();
+        else pointerGuide?.thaw();
+        window.dispatchEvent(new CustomEvent("atlas:liquid-snapshot", { detail: { active } }));
+      };
 
       const ensureLiquid = (): Promise<{ reveal: LiquidReveal; sound: LiquidSoundEngine }> => {
         if (!liquidPromise) {
@@ -413,6 +453,8 @@ const ogLocaleAlt = locale === "zh" ? "en" : "zh_CN";
               duration: 1600,
               events: [] as Array<{ phase: string; runId: number; instant: boolean; t: number }>,
               end: [] as Array<{ reason: string; runId: number; target: string; t: number }>,
+              snapshots: [] as Array<{ event: "start" | "end"; runId: number; t: number }>,
+              origins: liquidOrigins,
               reveal: null as unknown as LiquidReveal,
               sound: siteSound,
             };
@@ -459,6 +501,16 @@ const ogLocaleAlt = locale === "zh" ? "en" : "zh_CN";
                   // 非 completed 结束:停流水、不误播完成提示(completed 的收尾由 finish 阶段播)
                   if (info.reason !== "completed") siteSound.stop?.("interrupted");
                 },
+                onSnapshotStart(info) {
+                  activeSnapshots.add(info.runId);
+                  fxMirror.snapshots.push({ event: "start", runId: info.runId, t: performance.now() });
+                  syncSnapshotState();
+                },
+                onSnapshotEnd(info) {
+                  activeSnapshots.delete(info.runId);
+                  fxMirror.snapshots.push({ event: "end", runId: info.runId, t: performance.now() });
+                  syncSnapshotState();
+                },
               },
             });
             fxMirror.reveal = siteReveal;
@@ -471,18 +523,22 @@ const ogLocaleAlt = locale === "zh" ? "en" : "zh_CN";
         return liquidPromise;
       };
 
-      if (themeBtn) {
-        themeBtn.addEventListener("click", () => {
-          // 目标同步推进(连点语义不依赖模块加载时序);活跃 run 先即时收尾
-          // (流水停、不播收尾声),再从新状态发起下一次切换
-          const next: "dark" | "light" = themeTarget === "light" ? "dark" : "light";
-          themeTarget = next;
-          void ensureLiquid().then(({ reveal }) => {
-            if (reveal.active) reveal.skip("interrupted");
-            reveal.start(next, originFromButton());
-          });
+      const requestThemeToggle = (originEl: Element | null | undefined) => {
+        // 起点必须在 await 懒加载前同步量测;Selection Lab 传入实际按钮,页头传入自身。
+        const origin = originFromElement(originEl) ?? originFromButton();
+        const source = originEl === themeBtn ? "header" : "selection-lab";
+        const next: "dark" | "light" = themeTarget === "light" ? "dark" : "light";
+        themeTarget = next;
+        void ensureLiquid().then(({ reveal }) => {
+          if (reveal.active) reveal.skip("interrupted");
+          const run = reveal.start(next, origin);
+          if (run && origin) liquidOrigins.push({ runId: run.runId, x: origin.x, y: origin.y, source });
         });
-      }
+      };
+      if (themeBtn) themeBtn.addEventListener("click", () => requestThemeToggle(themeBtn));
+      window.addEventListener("atlas:theme-toggle", ((event: CustomEvent<{ origin?: Element }>) => {
+        requestThemeToggle(event.detail?.origin ?? themeBtn);
+      }) as EventListener);
 
       /* ── 页脚「切换音效」区接线(与页头切换共用同一引擎实例)。引擎未就绪时
           UI 以 localStorage 同键读数渲染(引擎为该键的唯一写者);试听方向取
@@ -594,17 +650,6 @@ const ogLocaleAlt = locale === "zh" ? "en" : "zh_CN";
         for (const el of counters) cio.observe(el);
       }
 
-      /* ── §4.1-4:hero 滚过即淡出 live 演示交互(inert 防双滑杆焦点混乱) ── */
-      const live = document.querySelector<HTMLElement>(".hero-live");
-      if (live && "IntersectionObserver" in window) {
-        const lio = new IntersectionObserver((entries) => {
-          const off = !entries[0].isIntersecting;
-          live.classList.toggle("is-off", off);
-          if (off) live.setAttribute("inert", "");
-          else live.removeAttribute("inert");
-        });
-        lio.observe(live);
-      }
 
       /* ── 光标感知类(spec §6b 克制授权:聚光只给 demo 舞台 §6-1、
            磁吸只给复制主 CTA §6-2;04 §4.4 数据密集区禁用)。
@@ -676,6 +721,7 @@ const ogLocaleAlt = locale === "zh" ? "en" : "zh_CN";
         s.to = 0;
         spotPump(s);
       };
+      let magnetPointerMove: ((e: PointerEvent) => void) | null = null;
       window.addEventListener(
         "pointermove",
         (e: PointerEvent) => {
@@ -703,6 +749,8 @@ const ogLocaleAlt = locale === "zh" ? "en" : "zh_CN";
             spotRelease(activeSpot);
             activeSpot = null;
           }
+          magnetPointerMove?.(e);
+          pointerGuide?.onPointerMove(e);
         },
         { passive: true },
       );
@@ -714,6 +762,7 @@ const ogLocaleAlt = locale === "zh" ? "en" : "zh_CN";
         }
         magnetPt = null;
         if (magnetActive) magnetPump(magnetActive);
+        pointerGuide?.onPointerLeave();
       });
       window.addEventListener("blur", () => {
         if (activeSpot) {
@@ -722,7 +771,9 @@ const ogLocaleAlt = locale === "zh" ? "en" : "zh_CN";
         }
         magnetPt = null;
         if (magnetActive) magnetPump(magnetActive);
+        pointerGuide?.onPointerLeave();
       });
+      window.addEventListener("click", (event) => pointerGuide?.onClick(event), { passive: true });
 
       /* ── §6-2 磁吸复制钮 ─────────────────────────────────────────────
          思想移植:react-bits Magnet(MIT + Commons Clause;
@@ -820,36 +871,32 @@ const ogLocaleAlt = locale === "zh" ? "en" : "zh_CN";
         };
         s.raf = requestAnimationFrame(step);
       };
-      window.addEventListener(
-        "pointermove",
-        (e: PointerEvent) => {
-          if (!cursorFine.matches || e.pointerType === "touch") return;
-          magnetPt = { x: e.clientX, y: e.clientY };
-          /* 互斥仲裁:影响圈内 pull 最大者得主(spec §6-2;≤1 实例,逐个测距成本低) */
-          let best: HTMLElement | null = null;
-          let bestPull = 0;
-          document.querySelectorAll<HTMLElement>("[data-magnet]").forEach((el) => {
-            const m = magnetMeasure(el);
-            if (m.pull > bestPull) {
-              bestPull = m.pull;
-              best = el;
-            }
-          });
-          if (best) {
-            if (!magnetActive || magnetActive.el !== best) {
-              if (magnetActive) magnetPump(magnetActive); /* 旧主目标归零,自行回位 */
-              magnetActive =
-                magnetStates.get(best) ??
-                { el: best, x: 0, y: 0, vx: 0, vy: 0, raf: 0, last: 0 };
-              magnetStates.set(best, magnetActive);
-            }
-            magnetPump(magnetActive);
-          } else if (magnetActive) {
-            magnetPump(magnetActive); /* 出影响圈:目标 0,弹簧回位后停 */
+      magnetPointerMove = (e: PointerEvent) => {
+        if (!cursorFine.matches || e.pointerType === "touch") return;
+        magnetPt = { x: e.clientX, y: e.clientY };
+        /* 互斥仲裁:影响圈内 pull 最大者得主(spec §6-2;≤1 实例,逐个测距成本低) */
+        let best: HTMLElement | null = null;
+        let bestPull = 0;
+        document.querySelectorAll<HTMLElement>("[data-magnet]").forEach((el) => {
+          const m = magnetMeasure(el);
+          if (m.pull > bestPull) {
+            bestPull = m.pull;
+            best = el;
           }
-        },
-        { passive: true },
-      );
+        });
+        if (best) {
+          if (!magnetActive || magnetActive.el !== best) {
+            if (magnetActive) magnetPump(magnetActive); /* 旧主目标归零,自行回位 */
+            magnetActive =
+              magnetStates.get(best) ??
+              { el: best, x: 0, y: 0, vx: 0, vy: 0, raf: 0, last: 0 };
+            magnetStates.set(best, magnetActive);
+          }
+          magnetPump(magnetActive);
+        } else if (magnetActive) {
+          magnetPump(magnetActive); /* 出影响圈:目标 0,弹簧回位后停 */
+        }
+      };
 
       /* ── 正文代码块「复制」钮(清单 code-block-copy-button)──────────────
            Astro 默认 Shiki 产物(<pre class="astro-code …">)没有复制交互,

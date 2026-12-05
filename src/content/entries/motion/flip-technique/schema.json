@@ -152,6 +152,128 @@
         "zh": "prefers-reduced-motion: reduce 时跳过 Play 直出终态;卡片为可聚焦按钮,焦点不丢失",
         "en": "Under prefers-reduced-motion: reduce, skip Play and land directly; cards are focusable buttons and never lose focus"
       }
+    ],
+    "schemaVersion": 2,
+    "interaction": {
+      "version": 1,
+      "trigger": {
+        "zh": "布局变化的动画范式:First 记录初态矩形 → Last 让 DOM 到达终态再量测 → Invert 用「初态−终态」反向 transform 抵消 → Play 播放归零;昂贵布局一次算清,动画只走合成器。",
+        "en": "The layout-change animation pattern: First records the initial rect, Last commits the DOM and measures again, Invert applies a reversed transform (first − last), Play animates back to zero — expensive layout once, animation compositor-only."
+      },
+      "states": [
+        {
+          "zh": "四步完整:初态矩形在新顺序生效前记录,终态矩形在 DOM 提交后量测",
+          "en": "All four steps present: initial rects recorded before the new order applies, final rects measured after the DOM commits"
+        },
+        {
+          "zh": "Invert 只写 transform(translate+scale)且 transform-origin: top left,期间 transition: none",
+          "en": "Invert writes transform only (translate+scale) with transform-origin: top left and transition: none"
+        },
+        {
+          "zh": "Play 段时长与缓动取参数快照(--flip-duration / --flip-ease),transitionend 后清理内联样式",
+          "en": "Play uses the snapshot duration and easing (--flip-duration / --flip-ease) and cleans inline styles on transitionend"
+        },
+        {
+          "zh": "动画期间只动 transform,不产生逐帧布局(layout 已在 First/Last 一次性算清)",
+          "en": "Only transform animates; no per-frame layout (layout work is front-loaded into First/Last)"
+        }
+      ],
+      "interruption": {
+        "zh": "不适用：未声明瞬态交互状态；变更直接生效并保留当前任务。",
+        "en": "Not applicable: no transient interaction state is declared; changes apply directly and preserve the current task."
+      },
+      "keyboard": {
+        "zh": "prefers-reduced-motion: reduce 时跳过 Play 直出终态;DOM 顺序先于动画更新(屏幕阅读器的阅读顺序始终是新顺序);动画期间保持元素可聚焦、焦点不因布局跳变丢失;位移只用 transform,不触发布局抖动。",
+        "en": "Not applicable: no custom keyboard control is declared; preserve native semantics and visible focus."
+      },
+      "pointerTouch": {
+        "zh": "不适用：未声明必须依赖指针的手势；所有功能保留非拖拽替代路径。",
+        "en": "Not applicable: no required pointer-only gesture is declared; every function keeps a non-drag alternative."
+      },
+      "focus": {
+        "zh": "prefers-reduced-motion: reduce 时跳过 Play 直出终态;DOM 顺序先于动画更新(屏幕阅读器的阅读顺序始终是新顺序);动画期间保持元素可聚焦、焦点不因布局跳变丢失;位移只用 transform,不触发布局抖动。",
+        "en": "Under prefers-reduced-motion: reduce, skip Play and land directly; the DOM order updates before the animation (screen readers always read the new order); elements stay focusable and never lose focus mid-tween; the move animates transform only, causing no layout thrash."
+      },
+      "feedback": {
+        "zh": "四步完整:初态矩形在新顺序生效前记录,终态矩形在 DOM 提交后量测",
+        "en": "All four steps present: initial rects recorded before the new order applies, final rects measured after the DOM commits"
+      },
+      "motionProfile": "expressive",
+      "reducedCalm": {
+        "zh": "prefers-reduced-motion 时跳过 Play:Invert 的反向 transform 直接清零、终态直出(布局功能不受影响——FLIP 是视觉增强);JS 失效时布局变化照常生效,只是没有过渡动画。",
+        "en": "Under prefers-reduced-motion skip Play: clear the inverted transform and land on the final state directly (layout keeps working — FLIP is visual enhancement only); without JS the layout change still applies, just without the tween."
+      },
+      "fallback": {
+        "zh": "prefers-reduced-motion 时跳过 Play:Invert 的反向 transform 直接清零、终态直出(布局功能不受影响——FLIP 是视觉增强);JS 失效时布局变化照常生效,只是没有过渡动画。",
+        "en": "Under prefers-reduced-motion skip Play: clear the inverted transform and land on the final state directly (layout keeps working — FLIP is visual enhancement only); without JS the layout change still applies, just without the tween."
+      },
+      "character": {
+        "zh": "不适用：未声明角色层；不得为增加趣味而叠加角色。",
+        "en": "Not applicable: no character layer is declared; do not add a character merely for decoration."
+      },
+      "provenance": {
+        "source": "derived",
+        "review": "pending"
+      }
+    },
+    "captureManifest": {
+      "version": 1,
+      "mode": "static",
+      "fps": 60,
+      "durationSteps": 1,
+      "seed": 17,
+      "checkpoints": [
+        0
+      ],
+      "viewports": [
+        "1440×900",
+        "360×740"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "settleRules": [
+        "document.fonts.ready",
+        "two animation frames"
+      ],
+      "forbiddenInputs": [
+        "Date.now",
+        "Math.random",
+        "network after ready"
+      ],
+      "artifacts": [
+        "screenshot",
+        "trace"
+      ],
+      "provenance": {
+        "source": "derived",
+        "review": "pending"
+      }
+    },
+    "interface": {
+      "zh": "栈与依赖：FLIP 依赖的 getBoundingClientRect / transform / WAAPI 均为 Baseline 广泛可用(补研 12§3);transition 路线用 transitionend 清理,WAAPI 路线用 finish 事件。demo 采用 transition 路线。 prefers-reduced-motion 时跳过 Play:Invert 的反向 transform 直接清零、终态直出(布局功能不受影响——FLIP 是视觉增强);JS 失效时布局变化照常生效,只是没有过渡动画。 prefers-reduced-motion 时跳过 Play:Invert 的反向 transform 直接清零、终态直出(布局功能不受影响——FLIP 是视觉增强);JS 失效时布局变化照常生效,只是没有过渡动画。",
+      "en": "Stack & deps: getBoundingClientRect, transform and WAAPI are all Baseline widely available (12 §3); the transition route cleans up on transitionend, the WAAPI route on finish. The demo uses the transition route. Under prefers-reduced-motion skip Play: clear the inverted transform and land on the final state directly (layout keeps working — FLIP is visual enhancement only); without JS the layout change still applies, just without the tween. Under prefers-reduced-motion skip Play: clear the inverted transform and land on the final state directly (layout keeps working — FLIP is visual enhancement only); without JS the layout change still applies, just without the tween."
+    },
+    "acceptanceEvidence": [
+      {
+        "id": "ev-v18-contract",
+        "checkIds": [
+          "contract-structure",
+          "site-mcp-parity",
+          "capture-manifest"
+        ],
+        "method": "hybrid",
+        "target": "motion/flip-technique",
+        "threshold": {
+          "contractVersion": 1,
+          "captureMode": "static",
+          "siteMcpByteParity": true
+        },
+        "artifact": "evidence/motion-contract.json",
+        "environment": "build + Chromium",
+        "required": true
+      }
     ]
   }
 }

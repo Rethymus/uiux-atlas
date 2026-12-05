@@ -229,6 +229,128 @@
         "zh": ">10s 场景 Stop 按钮可见可聚焦(useChat stop() 语义);2–10s 不用伪进度条;prefers-reduced-motion 停扫光保静态标签",
         "en": "In >10s scenarios Stop stays visible and focusable (useChat stop() semantics); no fake progress bars in 2–10s; prefers-reduced-motion stops the shimmer and keeps the static label"
       }
+    ],
+    "schemaVersion": 2,
+    "interaction": {
+      "version": 1,
+      "trigger": {
+        "zh": "AI 推理等待的形态选型:NN/g 响应时间三限定形态、shimmer 思考标签、三点脉冲与步骤卡的自动收起——等待被承认,而不是被装饰。",
+        "en": "Form selection for AI reasoning waits: NN/g's three response-time limits pick the form, shimmer thinking labels, dot pulses and step cards with auto-collapse — the wait is acknowledged, not decorated."
+      },
+      "states": [
+        {
+          "zh": "形态按时长选档:0.1–1s 不加指示器,1–3s shimmer/三点,3–10s 步骤卡轮换,>10s 进度计数 + Stop(NN/g 三限)",
+          "en": "Forms pick by duration: no indicator for 0.1–1s, shimmer/dots for 1–3s, step cards for 3–10s, counter + Stop beyond 10s (NN/g's three limits)"
+        },
+        {
+          "zh": "shimmer 参数 = 官方默认:2s 线性循环 + spread 2,dynamicSpread = 文本长度 × spread 随文本自适应",
+          "en": "Shimmer params = official defaults: 2s linear loop, spread 2, dynamicSpread = text length × spread adapting with the text"
+        },
+        {
+          "zh": "步骤卡流开始自动展开(defaultOpen ?? isStreaming 语义),流结束 1000ms 后自动收起一次,留下用时读数,手动可再展开",
+          "en": "The step card auto-opens when the stream starts (defaultOpen ?? isStreaming semantics), auto-collapses once 1000ms after it ends, leaves a duration readout, and stays manually reopenable"
+        },
+        {
+          "zh": "思考区 aria-busy + aria-live 状态行播报状态与用时;shimmer/脉冲为纯装饰,语义不依赖动画",
+          "en": "The thinking region carries aria-busy + an aria-live status line announcing state and duration; shimmer/pulse are pure decoration — semantics never ride on animation"
+        }
+      ],
+      "interruption": {
+        "zh": "不适用：未声明瞬态交互状态；变更直接生效并保留当前任务。",
+        "en": "Not applicable: no transient interaction state is declared; changes apply directly and preserve the current task."
+      },
+      "keyboard": {
+        "zh": "不适用：未声明自定义键盘控件；保留原生语义与焦点可见性。",
+        "en": "Not applicable: no custom keyboard control is declared; preserve native semantics and visible focus."
+      },
+      "pointerTouch": {
+        "zh": "不适用：未声明必须依赖指针的手势；所有功能保留非拖拽替代路径。",
+        "en": "Not applicable: no required pointer-only gesture is declared; every function keeps a non-drag alternative."
+      },
+      "focus": {
+        "zh": "不适用：未声明自定义焦点编排；保留原生焦点顺序与焦点环。",
+        "en": "Mark the thinking region aria-busy=\"true\" and announce thinking/done/duration via an aria-live=\"polite\" status line — the duration readout is the only wait quantifier screen readers can get; drive the step card with a real button + aria-expanded, keeping its content in the DOM or reachable when collapsed; Stop is a real button (focusable, with a pressed state) and must not be hidden in >10s scenarios; shimmer/dots/spinner are pure decoration (aria-hidden) — semantics never ride on animation; under prefers-reduced-motion stop the shimmer and pulse, keeping the static text label."
+      },
+      "feedback": {
+        "zh": "思考区挂 aria-busy=\"true\",状态行用 aria-live=\"polite\" 播报「思考中/已完成/用时 N 秒」——时长读数是读屏唯一能拿到的等待量词;步骤卡用真实按钮 + aria-expanded 控制展开收起,收起后内容仍在 DOM 或可达;Stop 是真按钮(可聚焦、有按压态),>10s 场景不许隐藏;shimmer/三点/旋转全是装饰(aria-hidden),语义不依赖动画;prefers-reduced-motion 下停扫光与脉冲,保留静态文字标签。",
+        "en": "Mark the thinking region aria-busy=\"true\" and announce thinking/done/duration via an aria-live=\"polite\" status line — the duration readout is the only wait quantifier screen readers can get; drive the step card with a real button + aria-expanded, keeping its content in the DOM or reachable when collapsed; Stop is a real button (focusable, with a pressed state) and must not be hidden in >10s scenarios; shimmer/dots/spinner are pure decoration (aria-hidden) — semantics never ride on animation; under prefers-reduced-motion stop the shimmer and pulse, keeping the static text label."
+      },
+      "motionProfile": "standard",
+      "reducedCalm": {
+        "zh": "思考区挂 aria-busy=\"true\",状态行用 aria-live=\"polite\" 播报「思考中/已完成/用时 N 秒」——时长读数是读屏唯一能拿到的等待量词;步骤卡用真实按钮 + aria-expanded 控制展开收起,收起后内容仍在 DOM 或可达;Stop 是真按钮(可聚焦、有按压态),>10s 场景不许隐藏;shimmer/三点/旋转全是装饰(aria-hidden),语义不依赖动画;prefers-reduced-motion 下停扫光与脉冲,保留静态文字标签。",
+        "en": "Mark the thinking region aria-busy=\"true\" and announce thinking/done/duration via an aria-live=\"polite\" status line — the duration readout is the only wait quantifier screen readers can get; drive the step card with a real button + aria-expanded, keeping its content in the DOM or reachable when collapsed; Stop is a real button (focusable, with a pressed state) and must not be hidden in >10s scenarios; shimmer/dots/spinner are pure decoration (aria-hidden) — semantics never ride on animation; under prefers-reduced-motion stop the shimmer and pulse, keeping the static text label."
+      },
+      "fallback": {
+        "zh": "background-clip: text 不可用时 shimmer 退化为静态「思考中…」文字标签(信息仍在);CSS 动画不可用时三点脉冲退化为静态三点;步骤卡收起是渐进增强,收起失败仅占空间不影响语义。",
+        "en": "Without background-clip: text the shimmer degrades to a static \"Thinking…\" label (the information survives); without CSS animation the dots freeze as static dots; step-card collapse is progressive enhancement — failing to collapse only costs space, never semantics."
+      },
+      "character": {
+        "zh": "不适用：未声明角色层；不得为增加趣味而叠加角色。",
+        "en": "Not applicable: no character layer is declared; do not add a character merely for decoration."
+      },
+      "provenance": {
+        "source": "derived",
+        "review": "pending"
+      }
+    },
+    "captureManifest": {
+      "version": 1,
+      "mode": "static",
+      "fps": 60,
+      "durationSteps": 1,
+      "seed": 17,
+      "checkpoints": [
+        0
+      ],
+      "viewports": [
+        "1440×900",
+        "360×740"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "settleRules": [
+        "document.fonts.ready",
+        "two animation frames"
+      ],
+      "forbiddenInputs": [
+        "Date.now",
+        "Math.random",
+        "network after ready"
+      ],
+      "artifacts": [
+        "screenshot",
+        "trace"
+      ],
+      "provenance": {
+        "source": "derived",
+        "review": "pending"
+      }
+    },
+    "interface": {
+      "zh": "栈与依赖：demo 用到的基础设施:background-clip: text 扫光需 -webkit- 前缀(Chromium/Firefox/Safari 全支持,CSS masking Baseline);三点脉冲与旋转均为 CSS 动画;步骤卡展开收起是普通 DOM 显隐。无新依赖。 background-clip: text 不可用时 shimmer 退化为静态「思考中…」文字标签(信息仍在);CSS 动画不可用时三点脉冲退化为静态三点;步骤卡收起是渐进增强,收起失败仅占空间不影响语义。 思考区挂 aria-busy=\"true\",状态行用 aria-live=\"polite\" 播报「思考中/已完成/用时 N 秒」——时长读数是读屏唯一能拿到的等待量词;步骤卡用真实按钮 + aria-expanded 控制展开收起,收起后内容仍在 DOM 或可达;Stop 是真按钮(可聚焦、有按压态),>10s 场景不许隐藏;shimmer/三点/旋转全是装饰(aria-hidden),语义不依赖动画;prefers-reduced-motion 下停扫光与脉冲,保留静态文字标签。",
+      "en": "Stack & deps: Demo infrastructure: background-clip: text shimmer needs the -webkit- prefix (supported across Chromium/Firefox/Safari; CSS masking is Baseline); dot pulse and spinner are plain CSS animation; step-card expand/collapse is ordinary DOM visibility. No new dependencies. Without background-clip: text the shimmer degrades to a static \"Thinking…\" label (the information survives); without CSS animation the dots freeze as static dots; step-card collapse is progressive enhancement — failing to collapse only costs space, never semantics. Mark the thinking region aria-busy=\"true\" and announce thinking/done/duration via an aria-live=\"polite\" status line — the duration readout is the only wait quantifier screen readers can get; drive the step card with a real button + aria-expanded, keeping its content in the DOM or reachable when collapsed; Stop is a real button (focusable, with a pressed state) and must not be hidden in >10s scenarios; shimmer/dots/spinner are pure decoration (aria-hidden) — semantics never ride on animation; under prefers-reduced-motion stop the shimmer and pulse, keeping the static text label."
+    },
+    "acceptanceEvidence": [
+      {
+        "id": "ev-v18-contract",
+        "checkIds": [
+          "contract-structure",
+          "site-mcp-parity",
+          "capture-manifest"
+        ],
+        "method": "hybrid",
+        "target": "components/ai-thinking-indicator",
+        "threshold": {
+          "contractVersion": 1,
+          "captureMode": "static",
+          "siteMcpByteParity": true
+        },
+        "artifact": "evidence/components-contract.json",
+        "environment": "build + Chromium",
+        "required": true
+      }
     ]
   }
 }

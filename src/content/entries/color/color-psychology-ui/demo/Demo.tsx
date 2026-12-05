@@ -111,20 +111,18 @@ export default function Demo({ entryId, schema }: DemoProps) {
   const store = getEntryStore(entryId, schema);
   const readParams = () => ({
     textColor: store.get("textColor") as string,
+    lightness: store.get("lightness") as number,
+    chroma: store.get("chroma") as number,
+    hue: store.get("hue") as number,
   });
-  const [textColor, setTextColor] = useState(readParams().textColor);
+  const [params, setParams] = useState(readParams);
 
   useEffect(
-    () =>
-      store.subscribe(() => {
-        setTextColor(readParams().textColor);
-      }),
+    () => store.subscribe(() => setParams(readParams())),
     [store],
   );
 
-  const L = store.get("lightness") as number;
-  const C = store.get("chroma") as number;
-  const H = store.get("hue") as number;
+  const { textColor, lightness: L, chroma: C, hue: H } = params;
   const faceCss = `oklch(${L} ${C} ${H})`;
   const face8 = oklchToSrgb8(L, C, H);
   const blackRatio = wcagContrast([0, 0, 0], face8);

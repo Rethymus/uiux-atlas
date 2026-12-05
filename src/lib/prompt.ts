@@ -5,6 +5,7 @@ import type { EntrySchema, Locale, SnapshotItem } from "./types";
 // strip 后整句擦除无需解析,与此不同);astro tsconfig base 已开
 // allowImportingTsExtensions,vite 侧同样可解析。
 import { techniqueName } from "../data/techniques.ts";
+import { buildV2Prompt as renderV2Prompt } from "./prompt-v2.mjs";
 
 /**
  * 把条目元数据 + 参数快照浓缩成可丢给 AI agent 一比一复刻的结构化 prompt。
@@ -51,6 +52,9 @@ export function buildPrompt(
   locale: Locale,
   entryUrl?: string,
 ): string {
+  if (schema.promptTemplate.schemaVersion === 2) {
+    return renderV2Prompt(schema, snapshot, locale, entryUrl, techniqueName);
+  }
   if (schema.promptTemplate.scene) {
     return buildScenePrompt(schema, snapshot, locale, entryUrl);
   }

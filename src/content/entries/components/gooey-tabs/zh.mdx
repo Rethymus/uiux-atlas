@@ -1,0 +1,102 @@
+## 结构与 DOM
+
+Gooey 标签栏 = 一条普通**标签轴**(tablist)+ 一层套 goo 滤镜的**液态指示层**。两层是兄弟节点:滤镜只作用于液态层,文字层压在其上、从不进滤镜——阈值化的模糊晕会把字形轮廓发胖,文字必须留在滤镜之外(23b 候选 3 写的是「带文字标签必须 atop」;本条用更强的「文字不入滤镜」,atop 只作最后一级保留)。液态层里只有三枚同色形状:常驻的指示胶囊,以及只在飞行中出现的原位残滴与目标凝滴。
+
+```html
+<svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute">
+  <filter id="goo-tabs" x="-15%" y="-80%" width="130%" height="260%">  <!-- region 外扩 -->
+    <feGaussianBlur in="SourceGraphic" stdDeviation="10" result="blur"/>
+    <feColorMatrix in="blur" type="matrix"
+      values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 18 -7" result="goo"/>
+    <feComposite in="SourceGraphic" in2="goo" operator="atop"/>
+  </filter>
+</svg>
+
+<div class="tab-bar">                                  <!-- 不进滤镜 -->
+  <div class="liquid" aria-hidden="true" style="filter:url(#goo-tabs)">
+    <!-- 液态层:inset:-28px 出血,唯一套 goo 的容器;三枚形状同色 -->
+    <span class="residue"></span>                      <!-- 原位残滴,仅飞行中显示 -->
+    <span class="seed"></span>                         <!-- 目标凝滴,仅飞行中显示 -->
+    <span class="pill"></span>                         <!-- 指示胶囊,常驻 -->
+  </div>
+  <div class="tabs" role="tablist" aria-label="详情分区">   <!-- 文字层:滤镜之外 -->
+    <button role="tab" id="tab-overview" aria-selected="true"
+            aria-controls="panel-overview" tabindex="0">概览</button>
+    <button role="tab" id="tab-flow" aria-selected="false"
+            aria-controls="panel-flow" tabindex="-1">机制</button>
+    <!-- … -->
+  </div>
+</div>
+<div role="tabpanel" id="panel-overview" aria-labelledby="tab-overview" tabindex="0">…</div>
+```
+
+关键点:
+
+- **滤镜加在液态容器上**,不加速度元素本身;容器四周留出血区(demo 用 `inset:-28px` + filter region 外扩),否则 blur 在容器边被裁——原文三诫的前两条;
+- **alpha 行 `… 18 -7` = alpha ×18 再减 7×255**:只对透明度做阈值二值化,RGB 三行保持恒等,颜色不被搅乱;阈值点 `α×18 − 7 ≥ 1` → α≈0.44;
+- **融合判据 = blur + 阈值**:两团靠近时各自的模糊区互相抬升 alpha,越过阈值即粘连——融合临界间隙 ≈ 1σ~1.3σ(spike 20a S6 实测),σ 是「液丝何时断」的旋钮;
+- **文字层与液态层解耦**:文字颜色全程不变,选中态另由字重(500→700)与胶囊位置表达,所以液滴流到哪枚标签下都不出现瞬时低对比;
+- 液态层整体 `aria-hidden`、不含可聚焦元素,由脚本挂载——无 JS 时它根本不存在。
+
+## 样式与参数
+
+五个参数全部是 JS 型(demo 订阅 store):`stdDeviation` 直写 `feGaussianBlur`、`duration` 与 `easing` 是滑移时基、`stretch` 是液丝峰值、`goo` 切换「滤镜 / 普通滑移条」两条渲染通路。
+
+```css
+.liquid { position: absolute; inset: -28px; }          /* 出血区:形状距容器边 ≥ 约 3σ */
+.pill, .residue, .seed {
+  position: absolute; border-radius: 999px; background: #3562e0;
+}
+.tab { color: #f4f7fb; font-weight: 500; }             /* 文字颜色不变 */
+.tab[aria-selected="true"] { font-weight: 700; }       /* 选中态 = 字重 + 胶囊位置 */
+.tab:focus-visible { outline: 2px solid #f4f7fb; outline-offset: 2px; } /* 环独立于液滴 */
+```
+
+```js
+// 一段滑移:胶囊布局已在目标位(FLIP 式反向起手),行进前缘为锚向后拉伸
+const E = "cubic-bezier(0.4, 0, 0.2, 1)";
+pill.style.transformOrigin = dirRight ? "right center" : "left center";
+pill.animate([
+  { transform: `translate(${x1 + dx}px, ${y}px) scaleX(${w0 / w1})`, easing: E },
+  { transform: `translate(${x1 + dx * 0.55}px, ${y}px) scaleX(${sxMid * 1.5})`, easing: E, offset: 0.45 },
+  { transform: `translate(${x1}px, ${y}px) scaleX(1)` },
+], { duration: 300 });
+```
+
+数值出处:
+
+- `stdDeviation 10`、alpha 行 `18 -7`、`feComposite atop`(fancy-goo 写法)= **Bebber《The Gooey Effect》原方逐字**(CSS-Tricks 2015-02-04;站内 motion/theme-goo-filter schema 核验,23b 候选 3 同值);
+- 融合临界间隙 ≈ 1σ~1.3σ = spike 20a S6 间隙扫描实测(站内 theme-goo-filter 条目);
+- `300ms` 对齐 **M3 Standard 300ms 时长档**(调研 20§5);`cubic-bezier(0.4, 0, 0.2, 1)` 取 **Chrome 官方 same-document 文档 Material shared-axis 示例的主段曲线**(调研 04§3.2,本条目会话重抓该页核对一致)。23b 候选 3 把这组值记作「M3 Standard」——M3 Standard 曲线本体是 `(0.2, 0, 0, 1)`,这里按站内既有条目的出处口径写;
+- **演示值(非官方)**:出血 28px、胶囊内缩 4px、凝滴直径 28px、拉伸峰值 1.5、拉伸分段点 0.45、残滴时长 1.25×D、凝滴 0.35×D、残滴与凝滴的编排本身;
+- **演示配色** `#12161f / #f4f7fb / #3562e0`:按 WCAG 相对亮度实算,文字/底 16.84:1、文字/胶囊 4.92:1、胶囊/底 3.43:1——文字对两种背景都过 AA,胶囊对底过非文本 3:1。
+
+## 动效与交互
+
+- **液丝三件事**:切换时胶囊以行进前缘为锚向后拉伸(`scaleX` 到 `stretch`),尾缘滞后形成拉长的液体;原位残滴滞留约 45% 时长后朝行进方向收缩,与拉开距离的胶囊之间由 goo 滤镜生成渐细的连接膜,间隙超过约 1.3σ 即丝断;目标处先凝出一颗液滴,胶囊到位后与之融合(23b §六-4「当前项 goo 合体」);
+- **中断续接**:飞行途中再点另一枚标签,先取消上一段动画,以胶囊当前的视觉位姿(`getBoundingClientRect` 含进行中的 transform)作新起点,不停在半途、不排队;
+- **键盘**:APG Tabs——roving tabindex,←/→ 在标签间漫游,Home/End 跳首尾;面板内容已预载,故选中随焦点(自动激活);
+- **reduced-motion**:`prefers-reduced-motion: reduce` 时整链关闭(路线图 §五-2「滤镜链→整链关闭」):不挂滤镜、不播编排,胶囊直落目标位。站内 theme-goo-filter 在 reduce 档保留了静态融合外观(滤镜是图形处理非运动);本条按路线图 R2 验收 ⑤ 收得更严——这里的滤镜只为运动服务,运动一停它就只剩开销。信息等价物:纯色胶囊 + aria-selected + 字重,读数条照常显示参数;
+- **降级**:`goo=off` 或 `CSS.supports('filter','url(#x)')` 探测失败 → 液态层摘掉滤镜,胶囊只做位移与宽度补间(普通滑移条);无 WAAPI 时直接跳位;
+- **性能**:滤镜容器内每帧都要重算滤镜链——这正是原文「大面积消耗大」的告诫。标签栏是小容器,恰好是 goo 的合法宿主;标签数量控制在 5 枚以内,只动 `transform`。
+
+## 真实产品案例
+
+- **Lucas Bebber 的 Gooey Pagination(2014)**:最早的 goo demo——Coyier《Shape Blobbing in CSS》注明所见最早的 goo 即此,相邻圆点粘连成液态条,是「goo 进导航类控件」的直系先例(23b 候选 3);
+- **Lucas Bebber 的 Gooey Menu /《The Gooey Effect》(CSS-Tricks,2015-02-04)**:滤镜配方的出处,菜单项展开时膜颈相连(站内 theme-goo-filter 条目全文核验);
+- **KittenYang/GooeyTabbar(iOS,934★)**:iOS 端同族效果的贝塞尔膜实现,佐证「标签栏 + 液态融合」的产品级需求(调研 20§4,站内 theme-goo-filter 条目记载);
+- **luukdv/gooey-react(676★)**:把本滤镜组件化的现成参考,自称补齐 Safari 支持(同上)。
+
+标签栏宿主的网页端大厂公开实现,23b 未核实到具名页面——不虚构。
+
+## 参数敏感度
+
+| 参数 | 调大会… | 调小会… |
+| --- | --- | --- |
+| `stdDeviation` | 膜更肥、液丝更黏;凝滴直径 28px 时 σ 超过约 13 即被自身模糊吞掉(圆盘模糊峰值 1−e^(−r²/2σ²) 估算) | 临界间隙缩到几像素,几乎要重叠才粘连;4 以下失去液感 |
+| `duration` | 液丝三拍可读;超过 600ms 与高频切换相抵触 | 低于 200ms 液丝一闪而过 |
+| `easing` | y>1 的过冲曲线让胶囊冲过目标再回拉,液丝读作「甩出」 | 两控制点贴近对角线读作匀速,拉丝感减弱 |
+| `stretch` | 尾缘更滞后,液丝存续更久;≥1.8 时整条像被拖走 | 1 = 纯滑移,只剩残滴与凝滴的融合 |
+| `goo` | on:滤镜 + 三件事编排 | off:普通滑移条,零功能损失,只少一层质 |
+
+经验区间(本条目经验值,非官方):小容器用原方 10/18/−7 起步;拉伸 1.3–1.6;时长 250–400ms;**全宽页头、整屏背景不用 goo**——原文性能告诫,23b §五对本站页头 goo 也判为否决。

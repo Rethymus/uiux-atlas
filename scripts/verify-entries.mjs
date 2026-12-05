@@ -17,7 +17,9 @@ const entriesRoot = join(root, "src", "content", "entries");
 // + 滑杆与拖拽控件族 11 条(v13b-slider-a/b/c,调研 23a:slider-fill / thumb-value-bubble /
 // jelly-thumb / tick-snap-slider / wheel-picker / multi-thumb-range / vertical-fader /
 // arc-dial / scrub-zoom / haptic-click-slider / m3-slider-spec,均属 form 子分组)。
-// 48 条已全部落地,均在下方 EXPECTED 缺失强制校验内(与其他分类同规则);
+// + 导航与标签指示器族 5 条(v13c-nav-b:gooey-tabs / pill-morph-tabs /
+// m3-navigation-pill / magic-line / dock-magnify,均属 navigation 子分组)。
+// 53 条已全部落地,均在下方 EXPECTED 缺失强制校验内(与其他分类同规则);
 // 条目级检查照常逐条全检(额外要求 subgroup ∈ 七值;nameZh 非空为全条目通用检查)。
 const COMPONENT_SLUGS = [
   "button", "icon", "tag", "typography",
@@ -33,6 +35,8 @@ const COMPONENT_SLUGS = [
   "slider-fill", "thumb-value-bubble", "jelly-thumb", "tick-snap-slider",
   "wheel-picker", "multi-thumb-range", "vertical-fader", "arc-dial",
   "scrub-zoom", "haptic-click-slider", "m3-slider-spec",
+  "gooey-tabs", "pill-morph-tabs", "m3-navigation-pill", "magic-line", "dock-magnify",
+  "login-form-mascot",
 ];
 
 // 第八/第九分类 icons(图标体系)与 dataviz(数据可视化)。
@@ -123,6 +127,10 @@ const EXPECTED = {
     // (同前批动作;与 scripts/verify-dist.mjs 的 motion 清单、
     // scripts/check-demo-kit.mjs 的确定性证明门禁同源)。
     "demo-clock",
+    // 导航与标签指示器族 4 条(v13c-nav-a/c:scroll-aware-nav / stretchy-indicator /
+    // tab-panel-shift / underline-draw),并入同一缺失强制校验。
+    "scroll-aware-nav", "stretchy-indicator", "tab-panel-shift", "underline-draw",
+    "pointer-guide-expression",
   ],
   color: [
     "oklch-workflow", "oklch-space", "hct-tonal-palette", "m3-dynamic-color",
@@ -408,6 +416,78 @@ for (const [cat, slugs] of Object.entries(checkList)) {
           for (const [i, v] of pt.visualChecks.entries()) {
             if (typeof v !== "string" || !v.trim()) problems.push(`${id}: promptTemplate.visualChecks[${i}] empty`);
           }
+        }
+      }
+      // ---- V2 结构化复刻契约 + V18 交互/捕获契约 ----
+      const v2Fields = ["creativeDirection", "referenceHierarchy", "specContract", "antiDefaults", "motionChoreography", "characterPerformance", "acceptanceEvidence", "recorder", "interaction", "captureManifest"];
+      if (pt.schemaVersion !== 2 && v2Fields.some((k) => pt[k] !== undefined)) {
+        problems.push(`${id}: v2 prompt fields require promptTemplate.schemaVersion: 2`);
+      }
+      if (pt.schemaVersion === 2) {
+        for (const key of ["scene", "interface", "interaction", "captureManifest"]) {
+          if (pt[key] === undefined) problems.push(`${id}: v2 promptTemplate.${key} missing`);
+        }
+        for (const key of ["creativeDirection", "referenceHierarchy", "specContract", "motionChoreography", "characterPerformance"]) {
+          if (pt[key] !== undefined) isBilingual(pt[key], `${id}.promptTemplate.${key}`);
+        }
+        if (pt.antiDefaults !== undefined) {
+          if (!Array.isArray(pt.antiDefaults.banned) || !Array.isArray(pt.antiDefaults.required) || pt.antiDefaults.banned.length < 2 || pt.antiDefaults.required.length < 2) {
+            problems.push(`${id}: v2 antiDefaults needs >=2 banned and >=2 required rules`);
+          } else {
+            for (const [i, x] of pt.antiDefaults.banned.entries()) isBilingual(x, `${id}.promptTemplate.antiDefaults.banned[${i}]`);
+            for (const [i, x] of pt.antiDefaults.required.entries()) isBilingual(x, `${id}.promptTemplate.antiDefaults.required[${i}]`);
+          }
+        }
+        if (pt.interaction !== undefined) {
+          const c = pt.interaction;
+          if (c.version !== 1) problems.push(`${id}: interaction.version must be 1`);
+          for (const key of ["trigger", "interruption", "keyboard", "pointerTouch", "focus", "feedback", "reducedCalm", "fallback", "character"]) {
+            isBilingual(c[key], `${id}.promptTemplate.interaction.${key}`);
+          }
+          if (!Array.isArray(c.states) || c.states.length < 1) problems.push(`${id}: interaction.states needs >=1 state`);
+          else for (const [i, state] of c.states.entries()) isBilingual(state, `${id}.promptTemplate.interaction.states[${i}]`);
+          if (!["static", "standard", "surface", "expressive"].includes(c.motionProfile)) problems.push(`${id}: interaction.motionProfile invalid`);
+          if (!["authored", "derived"].includes(c.provenance?.source) || !["approved", "pending"].includes(c.provenance?.review)) problems.push(`${id}: interaction.provenance invalid`);
+        }
+        if (pt.captureManifest !== undefined) {
+          const c = pt.captureManifest;
+          if (c.version !== 1) problems.push(`${id}: captureManifest.version must be 1`);
+          if (!["static", "deterministic"].includes(c.mode)) problems.push(`${id}: captureManifest.mode invalid`);
+          if (!Number.isInteger(c.fps) || c.fps < 1 || c.fps > 120) problems.push(`${id}: captureManifest.fps invalid`);
+          if (!Number.isInteger(c.durationSteps) || c.durationSteps < 1) problems.push(`${id}: captureManifest.durationSteps invalid`);
+          if (!Number.isInteger(c.seed) || c.seed < 0) problems.push(`${id}: captureManifest.seed invalid`);
+          for (const key of ["checkpoints", "viewports", "themes", "settleRules", "forbiddenInputs", "artifacts"]) {
+            if (!Array.isArray(c[key]) || c[key].length < 1) problems.push(`${id}: captureManifest.${key} needs >=1 item`);
+          }
+          if (!["authored", "derived"].includes(c.provenance?.source) || !["approved", "pending"].includes(c.provenance?.review)) problems.push(`${id}: captureManifest.provenance invalid`);
+        }
+        if (!Array.isArray(pt.acceptanceEvidence) || pt.acceptanceEvidence.length < 1) {
+          problems.push(`${id}: v2 acceptanceEvidence needs >=1 record`);
+        } else {
+          const ids = new Set();
+          for (const [i, ev] of pt.acceptanceEvidence.entries()) {
+            const p = `${id}.promptTemplate.acceptanceEvidence[${i}]`;
+            if (!ev || typeof ev.id !== "string" || !ev.id) problems.push(`${p}.id missing`);
+            else if (ids.has(ev.id)) problems.push(`${p}.id duplicate: ${ev.id}`);
+            else ids.add(ev.id);
+            if (!Array.isArray(ev.checkIds) || ev.checkIds.length < 1) problems.push(`${p}.checkIds missing`);
+            if (!["computed-style", "screenshot-diff", "pixel-diff", "trace", "static-scan", "hybrid", "manual"].includes(ev.method)) problems.push(`${p}.method invalid`);
+            if (!ev.target || !ev.artifact || !ev.environment) problems.push(`${p}: target/artifact/environment required`);
+            if (!ev.threshold || typeof ev.threshold !== "object" || Array.isArray(ev.threshold)) problems.push(`${p}.threshold must be an object`);
+          }
+        }
+        const r = pt.recorder;
+        if (pt.captureManifest?.mode === "deterministic" && !r) problems.push(`${id}: deterministic captureManifest requires recorder`);
+        if (r) {
+          if (r.clock !== "integer-step") problems.push(`${id}: recorder.clock must be integer-step`);
+          if (!Number.isInteger(r.fps) || r.fps < 1 || r.fps > 120) problems.push(`${id}: recorder.fps invalid`);
+          if (!Number.isInteger(r.durationSteps) || r.durationSteps < 1) problems.push(`${id}: recorder.durationSteps invalid`);
+          if (!Number.isInteger(r.seed) || r.seed < 0 || r.seed > 0xffffffff) problems.push(`${id}: recorder.seed invalid`);
+          for (const key of ["query", "readyHook", "renderHook", "loopHook", "capture"]) if (!r[key]) problems.push(`${id}: recorder.${key} missing`);
+          if (!r.selectors || typeof r.selectors !== "object" || Object.keys(r.selectors).length < 1) problems.push(`${id}: recorder.selectors missing`);
+          if (!Array.isArray(r.waitFor) || r.waitFor.length < 1) problems.push(`${id}: recorder.waitFor missing`);
+          if (!r.outputs || typeof r.outputs !== "object") problems.push(`${id}: recorder.outputs missing`);
+          if (!Array.isArray(r.determinismRules) || r.determinismRules.length < 1) problems.push(`${id}: recorder.determinismRules missing`);
         }
       }
     }

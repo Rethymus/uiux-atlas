@@ -1,0 +1,99 @@
+## 结构与 DOM
+
+M3 导航栏的每个目的地 = **24px 图标 + 垫在图标后的 64×32 全圆胶囊 + 标签**三件套(23b §2.2;数值见下一节的 token 表)。关键结构决定:每个目的地**各自带一枚指示器**,显隐只由 CSS 的 `aria-selected` 选择器决定——所以无 JS 时初始选中项照常呈现;切换时胶囊在原位展开收拢,从不在目的地之间滑动(滑动式归共享元素胶囊与卡槽弹簧两条条目)。
+
+```html
+<nav class="bar" role="tablist" aria-label="主导航">   <!-- demo 切换本页面板:APG Tabs;真实链接导航用 nav + a + aria-current="page" -->
+  <button role="tab" class="dest" aria-selected="true" aria-controls="panel-home" tabindex="0">
+    <span class="stack">
+      <span class="indicator" aria-hidden="true"></span>   <!-- 64×32 全圆胶囊,未选中时收成正圆并透明 -->
+      <svg class="icon" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24">…</svg>
+    </span>
+    <span class="label">首页</span>                        <!-- label-medium;选中项 weight-prominent -->
+  </button>
+  <!-- … -->
+</nav>
+<div role="tabpanel" id="panel-home" aria-labelledby="…" tabindex="0">…</div>
+```
+
+关键点:
+
+- **胶囊是装饰层**:指示器元素 `aria-hidden`,选中语义只由 `aria-selected` 承载;真实产品的目的地若是页面跳转链接,语义改为 `nav` + `a` + `aria-current="page"`;
+- **官方基线下胶囊对容器的对比只有 1.13:1(亮)/1.75:1(暗)**——它是色调层次而非边界,所以图标色(on-surface-variant → on-secondary-container)与标签字重(500→700)必须同步切换,三重承载;
+- 容器 `container-shape: corner-none`(直角),`container-elevation: level2`;目的地内部「图标居中于胶囊、标签在下」的 4px 间距是排布值,token 文件未载;
+- 图标与标签文字对各自背景的对比实算均 ≥7:1(亮色 13.24 / 14.85 / 8.13,暗色 7.19 / 12.57 / 9.56)。
+
+## 样式与参数
+
+三个 CSS 变量型参数(`indicatorWidth` / `indicatorHeight` / `barHeight`,经 `--mnp-ind-w` / `--mnp-ind-h` / `--mnp-bar-h` 注入)+ 三个 JS 型(`motion` / `labelProminent` / `scheme`,订阅后切 `data` 属性)。
+
+```css
+.bar {
+  height: var(--mnp-bar-h, 80px);           /* container-height: 80px */
+  display: flex;
+  background: var(--surface-container);     /* container-color */
+  border-radius: 0;                         /* container-shape: corner-none */
+}
+.indicator {
+  position: absolute; left: 50%; top: 50%; translate: -50% -50%;
+  width: min(var(--mnp-ind-w, 64px), var(--mnp-ind-h, 32px));  /* 未选中:正圆 */
+  height: var(--mnp-ind-h, 32px);           /* active-indicator-height: 32px */
+  border-radius: 9999px;                    /* active-indicator-shape: corner-full */
+  background: var(--secondary-container);
+  opacity: 0;
+  transition: width var(--dur) var(--ease), opacity var(--dur) var(--ease);
+}
+.dest[aria-selected="true"] .indicator { width: var(--mnp-ind-w, 64px); opacity: 1; }
+.icon  { width: 24px; height: 24px; }       /* icon-size: 24px */
+.label { font: 500 12px/16px sans-serif; letter-spacing: 0.5px; }  /* label-medium */
+```
+
+数值出处(material-web `tokens/versions/v0_192/_md-comp-navigation-bar.scss`,Design system version v0.192;23b §2.2 记载、复核员独立回抓,本条目会话重抓同一文件逐行核对):
+
+| token | 值 | 行号 |
+| --- | --- | --- |
+| `active-indicator-height` | 32px | 39 |
+| `active-indicator-shape` | corner-full(md-sys-shape:9999px) | 40 |
+| `active-indicator-width` | 64px | 41 |
+| `container-color` | surface-container | 65 |
+| `container-elevation` | level2(md-sys-elevation:3) | 66 |
+| `container-height` | 80px | 67 |
+| `container-shape` | corner-none | 68 |
+| `icon-size` | 24px | 73 |
+| `active-icon-color` | on-secondary-container | 54–55 |
+| `inactive-icon-color` / `inactive-label-text-color` | on-surface-variant | 84–86 |
+| `active-label-text-weight` | label-medium-weight-prominent | 57–58 |
+| `label-text-font` | label-medium | 92 |
+| 状态层不透明度 | hover 0.08 / focus 0.12 / pressed 0.12(md-sys-state) | 69–72、112–113 |
+
+角色色的数值展开(同版本 `md-sys-color` 经 `md-ref-palette` 的 tone,本条目实抓):亮色 surface-container = neutral94 `#f3edf7`、secondary-container = secondary90 `#e8def8`、on-secondary-container = secondary10 `#1d192b`、on-surface = neutral10 `#1d1b20`、on-surface-variant = neutral-variant30 `#49454f`;暗色 = neutral12 `#211f26`、secondary30 `#4a4458`、secondary90 `#e8def8`、neutral90 `#e6e0e9`、neutral-variant80 `#cac4d0`。字号展开:`label-medium` = 12px / 行高 16px / 字距 0.5px / 字重 500,prominent = 700(md-sys-typescale v0.192)。
+
+这些颜色与字号数值不在 23b 的记载范围内(报告只记到 token 名),是本条目按同一版本 token 文件补全的一手数值;容器的 `box-shadow` 只有层级 token(level2),demo 的阴影数值是演示值,未核官方数值;字体族按站点字体栈,未复刻 token 指定的 Roboto。
+
+## 动效与交互
+
+- **原位展开收拢**:新目的地的指示器从正圆(宽 = 高)展宽到 64px 并渐显,旧目的地的收拢渐隐,图标色与标签色同步过渡——全部是普通 CSS `transition`;
+- **动效档如实标注**:`standard` = 300ms + `cubic-bezier(0.2, 0, 0, 1)`,`expressive` = 350ms + `cubic-bezier(0.42, 1.67, 0.21, 0.90)`(Expressive fast spatial),两档都是 M3 通用 token(站内 easing-pairs / m3-spring-tokens 条目);**不是 navigation bar 的官方动效数值**——23b 候选 11 注明该组件的专用 spring 官方未给,Standard 是官方曲线兜底的建议值。expressive 档 y>1,胶囊宽度会冲过目标再回稳;
+- **状态层**:目的地整体覆盖一层 on-surface,不透明度 hover 0.08 / focus 0.12 / pressed 0.12(md-sys-state v0.192)。站内 m3-state-layers 条目记的是 m3.material.io 的焦点 / 按压 10%,两源不一致,本条按 Web token 复刻并如实标注;
+- **键盘**:APG Tabs——roving tabindex,←/→ 在目的地间漫游,Home/End 跳首尾;面板内容已预载,故选中随焦点;`focus-visible` 焦点环画在目的地外沿(outline 2px、offset 2px),独立于状态层与指示器;
+- **reduced-motion**:`prefers-reduced-motion: reduce` 时直落,宽度与不透明度瞬时切换;信息等价物 = 胶囊 + aria-selected + 图标色 + 字重;
+- **降级**:本条不用 View Transitions、不用 SVG 滤镜(两级均不适用);无 JS 时 CSS 选择器照常呈现初始选中项,只是无法切换。
+
+## 真实产品案例
+
+- **Android / Google 系产品的底部导航**:Material 官方 specs 视频里的「图标 + 胶囊 + 标签」形态,本条目是它的 Web token 落地(23b 候选 11)。
+- **material-web v0.192 的自动生成 token 文件**:Google 官方 Web 实现给出一手数值的唯一可抓取来源——m3.material.io 的组件 specs 页是 Angular SPA,curl 只得 JS 壳(23b §2.2)。
+- **PWA 移动壳的底部导航**:把系统导航栏形态搬进 Web 壳的常见宿主(23b 候选 11)。
+
+## 参数敏感度
+
+| 参数 | 调大会… | 调小会… |
+| --- | --- | --- |
+| `indicatorWidth` | 胶囊溢出图标两侧更多,读作「滑签」;偏离 64 即非官方值 | 接近正圆,与未选中态难区分;40 以下失去「展开」语义 |
+| `indicatorHeight` | 压近标签;24 以下时图标反而溢出胶囊 | 图标溢出胶囊,轮廓不完整 |
+| `barHeight` | 留白变多;偏离 80 即非官方值 | 64 以下标签与图标开始顶边 |
+| `motion` | expressive:宽度冲过目标再回稳,表现力强但不是该组件的官方动效 | standard:无过冲,克制落定(建议兜底档) |
+| `labelProminent` | on:活动标签 700,与胶囊、图标色三重承载 | off:只靠图标色与胶囊,选中态载体变少 |
+| `scheme` | dark:胶囊对容器 1.75:1,层次更明显 | light:胶囊对容器仅 1.13:1,几乎只剩色调差 |
+
+经验区间:几何守住 64×32 / 80px / 24px 三组官方值;动效取 Standard 300ms 兜底;亮色基线下不要把胶囊当唯一选中载体。

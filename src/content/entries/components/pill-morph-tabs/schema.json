@@ -1,0 +1,354 @@
+{
+  "name": "Pill Morph Tabs",
+  "nameZh": "共享元素胶囊指示器",
+  "aliases": [
+    "胶囊 morph 标签",
+    "共享元素指示器",
+    "view-transition pill",
+    "layoutId pill morph",
+    "胶囊指示器"
+  ],
+  "category": "components",
+  "subgroup": "navigation",
+  "techniques": [
+    "view-transitions",
+    "shared-element-transition",
+    "flip-technique",
+    "tabs-interface",
+    "aria-apg-patterns"
+  ],
+  "system": "web-std",
+  "star": 3,
+  "tagline": {
+    "zh": "选中胶囊是一枚共享元素:旧标签上的胶囊与新标签上的胶囊是同一个名字,过渡引擎自动补间位置与尺寸——胶囊在两个不等宽的标签之间 morph。拆成左圆帽、中段矩形、右圆帽三片命名,圆帽全程正圆。",
+    "en": "The selected pill is a shared element: the pill on the old tab and the one on the new tab answer to the same name, so the transition engine tweens position and size — the pill morphs between two tabs of different widths. Split into a left cap, a middle rectangle and a right cap, each named, the caps stay perfectly round."
+  },
+  "origin": {
+    "zh": "机制 = 同文档 View Transitions 的共享元素过渡(CSS View Transitions Level 1 + document.startViewTransition):给元素赋 view-transition-name,::view-transition-group 自动补间位置与尺寸(Chrome 官方 same-document 文档)。时长与曲线取该页 Material shared-axis 示例的主段 300ms + cubic-bezier(0.4, 0, 0.2, 1)(调研 04§3.2,站内 motion/view-transitions schema;本条目会话重抓该页核对一致)。手写 FLIP 四步范式归站内 motion/flip-technique。胶囊拆成「左圆帽 + 中段矩形 + 右圆帽」三片命名是本条目的配方:官方文档写明默认过渡下快照宽随 group、高 auto、保持长宽比,单枚胶囊整体命名时高度在补间中不守恒;按官方 aspect-ratio 配方给快照设 height: 100% 则圆帽被非等比拉成椭圆(Edge 158 实测);拆片后圆帽的 group 尺寸不变、只平移。圆角档位取 M3 corner radius scale(21e §A2;23b 候选 5)。",
+    "en": "The mechanism is the shared-element transition of same-document View Transitions (CSS View Transitions Level 1 + document.startViewTransition): give an element a view-transition-name and ::view-transition-group tweens position and size (Chrome's same-document doc). Duration and easing take that page's Material shared-axis main segment, 300ms + cubic-bezier(0.4, 0, 0.2, 1) (research 04 §3.2, site motion/view-transitions schema; re-fetched and confirmed this session). The hand-rolled four-step FLIP belongs to the site's motion/flip-technique. Splitting the pill into three named pieces — left cap, middle rectangle, right cap — is this entry's own recipe: the official doc states that in the default transition snapshots keep their aspect ratio (100% of the group's width, auto height), so a single named pill loses its height mid-tween; with the official aspect-ratio recipe (height: 100%) its caps are stretched into ellipses (measured in Edge 158); as pieces the caps' groups never change size and only translate. Corner tiers come from the M3 corner radius scale (21e §A2; 23b candidate 5)."
+  },
+  "params": [
+    {
+      "type": "enum",
+      "name": "engine",
+      "options": [
+        {
+          "value": "vt",
+          "label": {
+            "zh": "View Transitions(视图过渡)",
+            "en": "View Transitions"
+          }
+        },
+        {
+          "value": "flip",
+          "label": {
+            "zh": "FLIP(手写量测)",
+            "en": "FLIP (hand-rolled)"
+          }
+        },
+        {
+          "value": "transition",
+          "label": {
+            "zh": "transition(CSS 过渡兜底)",
+            "en": "transition (CSS fallback)"
+          }
+        }
+      ],
+      "default": "vt",
+      "effect": {
+        "zh": "JS 型参数(demo 订阅后切换通路,即 23b 候选 5 的降级链)。vt = 三片各带 view-transition-name,document.startViewTransition 回调内同步更新 DOM,浏览器拍快照并补间 group;名字必须同时唯一,否则整段过渡被跳过(官方警告)。flip = 手写 FLIP:量 First/Last、反向 transform、WAAPI 归位,可从进行中的位姿续接。transition = 同样的反向位姿改用 CSS 过渡归位,零 WAAPI。无 startViewTransition 时 vt 自动落到 flip(无 WAAPI 再落到 transition),读数条如实标出。",
+        "en": "JS-type param (the demo subscribes and swaps the route — the fallback chain of 23b candidate 5). vt = the three pieces each carry a view-transition-name, the DOM updates synchronously inside the document.startViewTransition callback, and the browser snapshots and tweens the groups; names must be unique at all times or the whole transition is skipped (official warning). flip = hand-rolled FLIP: measure First/Last, invert with a transform, return via WAAPI, continuing from an in-flight pose. transition = the same inverted pose returns via a CSS transition, no WAAPI. Without startViewTransition, vt drops to flip (then to transition without WAAPI) and the readout says so."
+      }
+    },
+    {
+      "type": "number",
+      "name": "duration",
+      "unit": "ms",
+      "min": 150,
+      "max": 500,
+      "step": 10,
+      "default": 300,
+      "effect": {
+        "zh": "胶囊三片的补间时长,同时作用于 group 与快照的交叉淡化。默认 300ms 取 Chrome 官方 same-document 文档 Material shared-axis 示例的主段时长(调研 04§3.2,站内 motion/view-transitions schema 同值);取值域 150–500ms 取 23b 候选 5。调长 morph 的空间关系更可辨,>500ms 开始拖沓(过渡期间页面渲染冻结);低于 150ms 只剩闪变。prefers-reduced-motion 下时长视作 0。",
+        "en": "The tween duration of all three pieces, applied to both the groups and the snapshot cross-fade. Default 300ms takes the main-segment duration of the Material shared-axis example in Chrome's same-document doc (research 04 §3.2, same value in the site's motion/view-transitions schema); the 150–500ms range follows 23b candidate 5. Longer makes the spatial morph more legible, past 500ms it drags (rendering is frozen during the transition); under 150ms only a flash remains. Treated as 0 under prefers-reduced-motion."
+      }
+    },
+    {
+      "type": "cubicBezier",
+      "name": "easing",
+      "default": [
+        0.4,
+        0,
+        0.2,
+        1
+      ],
+      "effect": {
+        "zh": "补间曲线,同时作用于 group 的位置/尺寸补间与三片的归位。默认 (0.4, 0, 0.2, 1) 取 Chrome 官方 same-document 文档 Material shared-axis 示例的主段曲线(调研 04§3.2,站内 view-transitions schema 同值,本条目会话重抓该页核对一致)。该曲线同时是 MUI 沿用的 M2 standard easeInOut 同值;无过冲,适合整页级位移。y>1 的过冲曲线会让胶囊冲过目标再回拉。",
+        "en": "The tween curve, applied to the groups' position/size tween and to all three pieces' return. Default (0.4, 0, 0.2, 1) is the main-segment curve of the Material shared-axis example in Chrome's same-document doc (research 04 §3.2, same value in the site's view-transitions schema, re-fetched and confirmed this session). It is also the value MUI inherited as M2 standard easeInOut; no overshoot, suited to page-scale motion. Overshooting curves (y>1) make the pill overshoot the target and pull back."
+      }
+    },
+    {
+      "type": "enum",
+      "name": "shape",
+      "options": [
+        {
+          "value": "full",
+          "label": {
+            "zh": "全圆胶囊(Full)",
+            "en": "Full pill"
+          }
+        },
+        {
+          "value": "large",
+          "label": {
+            "zh": "大(Large 16px)",
+            "en": "Large 16px"
+          }
+        },
+        {
+          "value": "medium",
+          "label": {
+            "zh": "中(Medium 12px)",
+            "en": "Medium 12px"
+          }
+        },
+        {
+          "value": "small",
+          "label": {
+            "zh": "小(Small 8px)",
+            "en": "Small 8px"
+          }
+        },
+        {
+          "value": "none",
+          "label": {
+            "zh": "无(None 0)",
+            "en": "None 0"
+          }
+        }
+      ],
+      "default": "full",
+      "effect": {
+        "zh": "指示器的圆角档位,数值逐字取 M3 corner radius scale 的 None 0 / Small 8 / Medium 12 / Large 16 / Full(m3.material.io/styles/shape/corner-radius-scale,21e §A2 记载;23b 候选 5「借 M3 形状 10 档半径枚举」)。full 在 Web token 里是 corner-full = 9999px(material-web md-sys-shape v0.192,本条目实抓),落到 36px 高的胶囊上即半径 18px。三片拆分对任何档位都成立:圆帽等尺寸只平移;none 档两枚圆帽宽度为 0,不渲染也不命名。",
+        "en": "The indicator's corner tier, values verbatim from the M3 corner radius scale — None 0 / Small 8 / Medium 12 / Large 16 / Full (m3.material.io/styles/shape/corner-radius-scale, recorded in 21e §A2; 23b candidate 5 borrows the ten-tier M3 radius enum). In the Web tokens full is corner-full = 9999px (material-web md-sys-shape v0.192, fetched this session), which on the 36px-tall pill means an 18px radius. The three-piece split holds for every tier: caps keep their size and only translate; in the none tier both caps are zero-width, so they are neither rendered nor named."
+      }
+    }
+  ],
+  "browserSupport": {
+    "note": {
+      "zh": "同文档过渡(document.startViewTransition):Chrome/Edge 111+、Safari 18+、Firefox 144+(Chrome 文档表格,调研 04§3.1;该文档写明自 Chrome 111 起支持)。无 API 时 demo 自动落到 FLIP(Element.animate,现代浏览器全支持),再无 WAAPI 落到 CSS 过渡。view-transition-name 必须同时唯一,否则整段过渡被跳过(官方警告);同一时刻只允许一个视图过渡,新过渡开始时旧过渡直接跳到结尾(官方行为)。VT 伪元素树挂在 html 下,不继承演示舞台上的变量,时长与曲线要直接写进伪元素规则。",
+      "en": "Same-document transitions (document.startViewTransition): Chrome/Edge 111+, Safari 18+, Firefox 144+ (Chrome docs table, research 04 §3.1; the doc states support since Chrome 111). Without the API the demo drops to FLIP (Element.animate, supported in all modern browsers), then to a CSS transition without WAAPI. view-transition-name must be unique at all times or the whole transition is skipped (official warning); only one view transition may run at a time and a new one skips the old straight to its end (official behavior). The VT pseudo-element tree hangs off html and does not inherit the demo stage's variables, so duration and easing must be written straight into the pseudo-element rules."
+    },
+    "baseline": "Newly available (Chrome 111+ / Safari 18+ / Firefox 144+ for same-document; FLIP and CSS transition paths are Baseline widely available"
+  },
+  "fallback": {
+    "zh": "三级降级:① 无 JS——胶囊三片由脚本按活动标签测量定位,不注入就没有指示器;标签轴保持原生 tablist 外观,选中态由 aria-selected 与字重承载。② 无 View Transitions——无 document.startViewTransition 时自动落到 FLIP(WAAPI:量 First/Last、反向 transform、归位),无 WAAPI 再落到 CSS 过渡兜底;三条通路是同一条轨迹,功能零损失。prefers-reduced-motion: reduce 时直切,不播任何过渡(Chrome 官方文档的 reduce 写法即伪元素 animation: none !important)。③ 无 SVG 滤镜支持——不适用:本条是纯 DOM 快照与 transform,不含滤镜。",
+    "en": "Three-level fallback: (1) No JS — the three pill pieces are measured and positioned by script from the active tab, so without it there is no indicator; the tab axis keeps its native tablist look and selection rides aria-selected plus font weight. (2) No View Transitions — without document.startViewTransition it drops automatically to FLIP (WAAPI: measure First/Last, invert with a transform, return), then to a CSS-transition fallback without WAAPI; all three routes trace the same path, zero functional loss. Under prefers-reduced-motion: reduce it hard-cuts with no transition at all (the Chrome doc's own reduce recipe is animation: none !important on the pseudo-elements). (3) No SVG filter support — not applicable: this entry is pure DOM snapshots and transforms, no filters."
+  },
+  "scenarios": {
+    "use": [
+      {
+        "zh": "不等宽标签之间的选中指示:胶囊随标签宽度伸缩,是共享元素过渡最经典的宿主(23b 候选 5)",
+        "en": "Selection between tabs of different widths: the pill stretches with each tab's width — the classic shared-element host (23b candidate 5)"
+      },
+      {
+        "zh": "SPA 的标签页 / 分段控件切换:内容随同一过渡更新,空间连续感强",
+        "en": "SPA tab and segmented-control switching: content updates inside the same transition for strong spatial continuity"
+      },
+      {
+        "zh": "引擎可降级的场景:新浏览器走 View Transitions,其余走 FLIP,轨迹一致",
+        "en": "Situations that need a degradable engine: new browsers get View Transitions, the rest get FLIP, same trajectory"
+      },
+      {
+        "zh": "把选中形变作为选中反馈语义(与 M3 Expressive button group「选中→变形」同语义,23b 候选 5)",
+        "en": "Using the selection morph as selection feedback — the same semantics as the M3 Expressive button group's 'selected → reshape' (23b candidate 5)"
+      }
+    ],
+    "avoid": [
+      {
+        "zh": "给多个元素同名 view-transition-name——过渡整体被跳过(官方唯一性警告)",
+        "en": "Giving several elements the same view-transition-name — the whole transition is skipped (official uniqueness warning)"
+      },
+      {
+        "zh": "在过渡回调里做超长异步等待——官方建议 100ms 内(字体就绪用 Promise.race 限时)",
+        "en": "Long async waits inside the transition callback — keep it within 100ms per the official docs (time-box font readiness with Promise.race)"
+      },
+      {
+        "zh": "把过渡当关键信息载体——不支持或 reduce 的环境必须能无过渡完成同一操作",
+        "en": "Treating the transition as a carrier of key information — unsupported or reduced-motion environments must complete the same action without it"
+      },
+      {
+        "zh": "把单枚胶囊整体命名又要求圆帽不变形——默认快照保长宽比、胶囊高度在补间中不守恒,给快照设 height: 100% 又出椭圆;要两全就拆片命名",
+        "en": "Naming a single whole pill while demanding round caps — the default snapshots keep their aspect ratio so the pill loses height mid-tween, and height: 100% on the snapshots brings ellipses; split into named pieces to get both"
+      }
+    ]
+  },
+  "a11y": {
+    "zh": "胶囊三片全部 aria-hidden 且不含可聚焦元素;选中语义只由 aria-selected 承载,视觉上另由字重(500→700)与胶囊位置双重表示,文字颜色全程不变(胶囊配色对文字 ≥4.5:1,飞行途中压过任何标签都不出现瞬时低对比)。键盘走 APG Tabs:roving tabindex(活动标签 tabindex=0,其余 −1),←/→ 在标签间漫游,Home/End 跳首尾;面板内容已预载,故选中随焦点(自动激活)。focus-visible 焦点环画在标签按钮外沿(outline-offset 2px),独立于胶囊。prefers-reduced-motion 时直切:三片瞬时落位,无过渡。",
+    "en": "All three pill pieces are aria-hidden and hold no focusable elements; selection is carried only by aria-selected, echoed visually by font weight (500→700) and pill position, while the text color never changes (the pill color keeps ≥4.5:1 against the text, so flying over any tab never creates a transient low-contrast state). Keyboard follows the APG Tabs pattern: roving tabindex (active tab tabindex=0, others −1), ←/→ roam across tabs, Home/End jump to the ends; panels are preloaded so selection follows focus (automatic activation). The focus-visible ring sits on the outer edge of the tab button (outline-offset 2px), independent of the pill. Under prefers-reduced-motion it hard-cuts: the three pieces land instantly with no transition."
+  },
+  "sources": [
+    "https://developer.chrome.com/docs/web-platform/view-transitions/same-document",
+    "https://www.w3.org/WAI/ARIA/apg/patterns/tabs/",
+    "https://m3.material.io/styles/shape/corner-radius-scale"
+  ],
+  "promptTemplate": {
+    "goal": {
+      "zh": "实现共享元素胶囊指示器:四枚不等宽标签 + 一枚由左圆帽、中段矩形、右圆帽三片组成的胶囊,三片各带唯一 view-transition-name;点击或方向键切换时经 document.startViewTransition 更新 DOM,胶囊在两个宽度之间 morph 300ms,圆帽全程正圆;无 API 时落到手写 FLIP 与 CSS 过渡兜底。",
+      "en": "Build a shared-element pill indicator: four tabs of uneven widths plus one pill assembled from a left cap, a middle rectangle and a right cap, each carrying a unique view-transition-name; clicking or using arrow keys updates the DOM inside document.startViewTransition so the pill morphs between widths over 300ms with perfectly round caps; without the API it drops to hand-rolled FLIP and a CSS-transition fallback."
+    },
+    "scene": {
+      "zh": "共享元素胶囊演示:一条四枚不等宽的标签轴,一枚胶囊垫在「概览」下,由左圆、中段矩形、右圆三片拼成。点击「设计规范」:三片同时以 300ms 补间到新标签,圆帽全程正圆,胶囊在两个宽度之间 morph;其余内容直切。engine 切到 flip:改由手写 FLIP 完成;transition:CSS 过渡兜底。按 → 键,焦点与选中随轴推进。prefers-reduced-motion 下直切,Done。",
+      "en": "A shared-element pill demo: a tab axis of four uneven tabs with one pill behind Overview, assembled from a left cap, a middle rectangle and a right cap. Click Design spec: all three pieces tween to the new tab together over 300ms, the caps staying perfectly round as the pill morphs between widths; everything else cuts. Switch engine to flip: the same path is hand-rolled FLIP; to transition: a CSS-transition fallback. Press → and focus plus selection advance along the axis. Under prefers-reduced-motion it hard-cuts. Done."
+    },
+    "visualChecks": [
+      "圆帽在补间全程保持正圆:任何一帧都没有椭圆端头 / The caps stay round through every frame: no elliptical ends at any point",
+      "胶囊左缘对齐新标签左缘、宽度贴合标签(误差 ≤1px),中段与两枚圆帽之间无缝 / The pill's left edge and width match the new tab within 1px, with no seam between the middle and the caps",
+      "engine=vt 时除三片之外的画面无交叉淡化;reduce 下三片瞬时落位 / With engine=vt nothing but the three pieces cross-fades; under reduce the pieces land instantly"
+    ],
+    "interface": {
+      "zh": "栈:原生 DOM + CSS + 同文档 document.startViewTransition(Chrome/Edge 111+、Safari 18+、Firefox 144+,站内 view-transitions schema 记载)+ WAAPI FLIP + CSS 过渡三级通路,零第三方库。无 JS:胶囊三片不注入,标签轴保持原生 tablist 外观;无 View Transitions:自动落到 FLIP,再无 WAAPI 落到 CSS 过渡;prefers-reduced-motion: reduce 下直切、不播任何过渡。Done when:点击与 ←/→ 均能切换;engine=vt/flip/transition 三档下胶囊都在两个不等宽标签之间 morph 且圆帽不变形;reduced-motion 下瞬时到位;全程无控制台错误。",
+      "en": "Stack: vanilla DOM + CSS + same-document document.startViewTransition (Chrome/Edge 111+, Safari 18+, Firefox 144+, per the site's view-transitions schema) with WAAPI FLIP and a CSS transition as the next two routes, zero third-party libraries. No JS: the three pill pieces are never injected and the tab axis keeps its native tablist look; no View Transitions: drops to FLIP, then to a CSS transition without WAAPI; under prefers-reduced-motion: reduce it hard-cuts with no transition. Done when: clicking and ←/→ both switch tabs; under engine=vt/flip/transition the pill morphs between two uneven tabs with undistorted caps; reduced-motion lands it instantly; no console errors throughout."
+    },
+    "acceptance": [
+      {
+        "zh": "胶囊拆成左圆帽 / 中段矩形 / 右圆帽三片,任一时刻每个 view-transition-name 只有一个持有者(唯一性警告)",
+        "en": "The pill is split into left cap / middle rectangle / right cap, and at any moment each view-transition-name has exactly one holder (uniqueness warning)"
+      },
+      {
+        "zh": "补间 300ms + cubic-bezier(0.4, 0, 0.2, 1)(Chrome 官方 Material shared-axis 示例主段);快照 height:100% 填满 group,圆帽全程正圆",
+        "en": "Tween at 300ms on cubic-bezier(0.4, 0, 0.2, 1) (Chrome's Material shared-axis main segment); snapshots fill the group via height:100%, caps round throughout"
+      },
+      {
+        "zh": "DOM 更新在过渡回调内同步完成(React 用 flushSync),回调不做长等待",
+        "en": "The DOM update completes synchronously inside the transition callback (flushSync in React) with no long waits"
+      },
+      {
+        "zh": "三级降级真实存在:无 JS 无指示器;无 startViewTransition 落到 FLIP、再落到 CSS 过渡,轨迹一致;prefers-reduced-motion 直切",
+        "en": "All three fallbacks are real: no JS means no indicator; without startViewTransition it drops to FLIP then a CSS transition on the same path; prefers-reduced-motion hard-cuts"
+      },
+      {
+        "zh": "胶囊三片 aria-hidden;role=tablist/tab/tabpanel 齐备,aria-selected 承载选中,roving tabindex + ←/→ + Home/End 可用,focus-visible 环独立于胶囊",
+        "en": "The three pill pieces are aria-hidden; role=tablist/tab/tabpanel in place, aria-selected carries selection, roving tabindex with ←/→ and Home/End works, and the focus-visible ring is independent of the pill"
+      }
+    ],
+    "schemaVersion": 2,
+    "interaction": {
+      "version": 1,
+      "trigger": {
+        "zh": "选中胶囊是一枚共享元素:旧标签上的胶囊与新标签上的胶囊是同一个名字,过渡引擎自动补间位置与尺寸——胶囊在两个不等宽的标签之间 morph。拆成左圆帽、中段矩形、右圆帽三片命名,圆帽全程正圆。",
+        "en": "The selected pill is a shared element: the pill on the old tab and the one on the new tab answer to the same name, so the transition engine tweens position and size — the pill morphs between two tabs of different widths. Split into a left cap, a middle rectangle and a right cap, each named, the caps stay perfectly round."
+      },
+      "states": [
+        {
+          "zh": "胶囊拆成左圆帽 / 中段矩形 / 右圆帽三片,任一时刻每个 view-transition-name 只有一个持有者(唯一性警告)",
+          "en": "The pill is split into left cap / middle rectangle / right cap, and at any moment each view-transition-name has exactly one holder (uniqueness warning)"
+        },
+        {
+          "zh": "补间 300ms + cubic-bezier(0.4, 0, 0.2, 1)(Chrome 官方 Material shared-axis 示例主段);快照 height:100% 填满 group,圆帽全程正圆",
+          "en": "Tween at 300ms on cubic-bezier(0.4, 0, 0.2, 1) (Chrome's Material shared-axis main segment); snapshots fill the group via height:100%, caps round throughout"
+        },
+        {
+          "zh": "DOM 更新在过渡回调内同步完成(React 用 flushSync),回调不做长等待",
+          "en": "The DOM update completes synchronously inside the transition callback (flushSync in React) with no long waits"
+        },
+        {
+          "zh": "三级降级真实存在:无 JS 无指示器;无 startViewTransition 落到 FLIP、再落到 CSS 过渡,轨迹一致;prefers-reduced-motion 直切",
+          "en": "All three fallbacks are real: no JS means no indicator; without startViewTransition it drops to FLIP then a CSS transition on the same path; prefers-reduced-motion hard-cuts"
+        }
+      ],
+      "interruption": {
+        "zh": "不适用：未声明瞬态交互状态；变更直接生效并保留当前任务。",
+        "en": "Not applicable: no transient interaction state is declared; changes apply directly and preserve the current task."
+      },
+      "keyboard": {
+        "zh": "三级降级:① 无 JS——胶囊三片由脚本按活动标签测量定位,不注入就没有指示器;标签轴保持原生 tablist 外观,选中态由 aria-selected 与字重承载。",
+        "en": "Three-level fallback: (1) No JS — the three pill pieces are measured and positioned by script from the active tab, so without it there is no indicator; the tab axis keeps its native tablist look and selection rides aria-selected plus font weight."
+      },
+      "pointerTouch": {
+        "zh": "不适用：未声明必须依赖指针的手势；所有功能保留非拖拽替代路径。",
+        "en": "Not applicable: no required pointer-only gesture is declared; every function keeps a non-drag alternative."
+      },
+      "focus": {
+        "zh": "键盘走 APG Tabs:roving tabindex(活动标签 tabindex=0,其余 −1),←/→ 在标签间漫游,Home/End 跳首尾;面板内容已预载,故选中随焦点(自动激活)。",
+        "en": "All three pill pieces are aria-hidden and hold no focusable elements; selection is carried only by aria-selected, echoed visually by font weight (500→700) and pill position, while the text color never changes (the pill color keeps ≥4.5:1 against the text, so flying over any tab never creates a transient low-contrast state)."
+      },
+      "feedback": {
+        "zh": "胶囊三片全部 aria-hidden 且不含可聚焦元素;选中语义只由 aria-selected 承载,视觉上另由字重(500→700)与胶囊位置双重表示,文字颜色全程不变(胶囊配色对文字 ≥4.5:1,飞行途中压过任何标签都不出现瞬时低对比)。",
+        "en": "All three pill pieces are aria-hidden and hold no focusable elements; selection is carried only by aria-selected, echoed visually by font weight (500→700) and pill position, while the text color never changes (the pill color keeps ≥4.5:1 against the text, so flying over any tab never creates a transient low-contrast state)."
+      },
+      "motionProfile": "standard",
+      "reducedCalm": {
+        "zh": "prefers-reduced-motion: reduce 时直切,不播任何过渡(Chrome 官方文档的 reduce 写法即伪元素 animation: none !",
+        "en": "Under prefers-reduced-motion: reduce it hard-cuts with no transition at all (the Chrome doc's own reduce recipe is animation: none !"
+      },
+      "fallback": {
+        "zh": "三级降级:① 无 JS——胶囊三片由脚本按活动标签测量定位,不注入就没有指示器;标签轴保持原生 tablist 外观,选中态由 aria-selected 与字重承载。② 无 View Transitions——无 document.startViewTransition 时自动落到 FLIP(WAAPI:量 First/Last、反向 transform、归位),无 WAAPI 再落到 CSS 过渡兜底;三条通路是同一条轨迹,功能零损失。prefers-reduced-motion: reduce 时直切,不播任何过渡(Chrome 官方文档的 reduce 写法即伪元素 animation: none !important)。③ 无 SVG 滤镜支持——不适用:本条是纯 DOM 快照与 transform,不含滤镜。",
+        "en": "Three-level fallback: (1) No JS — the three pill pieces are measured and positioned by script from the active tab, so without it there is no indicator; the tab axis keeps its native tablist look and selection rides aria-selected plus font weight. (2) No View Transitions — without document.startViewTransition it drops automatically to FLIP (WAAPI: measure First/Last, invert with a transform, return), then to a CSS-transition fallback without WAAPI; all three routes trace the same path, zero functional loss. Under prefers-reduced-motion: reduce it hard-cuts with no transition at all (the Chrome doc's own reduce recipe is animation: none !important on the pseudo-elements). (3) No SVG filter support — not applicable: this entry is pure DOM snapshots and transforms, no filters."
+      },
+      "character": {
+        "zh": "不适用：未声明角色层；不得为增加趣味而叠加角色。",
+        "en": "Not applicable: no character layer is declared; do not add a character merely for decoration."
+      },
+      "provenance": {
+        "source": "derived",
+        "review": "pending"
+      }
+    },
+    "captureManifest": {
+      "version": 1,
+      "mode": "static",
+      "fps": 60,
+      "durationSteps": 1,
+      "seed": 17,
+      "checkpoints": [
+        0
+      ],
+      "viewports": [
+        "1440×900",
+        "360×740"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "settleRules": [
+        "document.fonts.ready",
+        "two animation frames"
+      ],
+      "forbiddenInputs": [
+        "Date.now",
+        "Math.random",
+        "network after ready"
+      ],
+      "artifacts": [
+        "screenshot",
+        "trace"
+      ],
+      "provenance": {
+        "source": "derived",
+        "review": "pending"
+      }
+    },
+    "acceptanceEvidence": [
+      {
+        "id": "ev-v18-contract",
+        "checkIds": [
+          "contract-structure",
+          "site-mcp-parity",
+          "capture-manifest"
+        ],
+        "method": "hybrid",
+        "target": "components/pill-morph-tabs",
+        "threshold": {
+          "contractVersion": 1,
+          "captureMode": "static",
+          "siteMcpByteParity": true
+        },
+        "artifact": "evidence/components-contract.json",
+        "environment": "build + Chromium",
+        "required": true
+      }
+    ]
+  }
+}

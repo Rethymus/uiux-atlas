@@ -1,7 +1,13 @@
 {
   "name": "Kinetic Typography",
   "nameZh": "动态文字",
-  "aliases": ["动态文字", "动态字体", "Kinetic typography", "Variable font animation", "逐字揭示"],
+  "aliases": [
+    "动态文字",
+    "动态字体",
+    "Kinetic typography",
+    "Variable font animation",
+    "逐字揭示"
+  ],
   "category": "motion",
   "system": "web-std",
   "star": 3,
@@ -58,8 +64,20 @@
       "type": "enum",
       "name": "reveal",
       "options": [
-        { "value": "chars", "label": { "zh": "逐字符", "en": "Per character" } },
-        { "value": "words", "label": { "zh": "逐单词", "en": "Per word" } }
+        {
+          "value": "chars",
+          "label": {
+            "zh": "逐字符",
+            "en": "Per character"
+          }
+        },
+        {
+          "value": "words",
+          "label": {
+            "zh": "逐单词",
+            "en": "Per word"
+          }
+        }
       ],
       "default": "chars",
       "effect": {
@@ -80,14 +98,32 @@
   },
   "scenarios": {
     "use": [
-      { "zh": "营销页 hero 标题的首次揭晓——逐字/逐词上升 + 交错,是 SplitText 的官方主场景(补研 12§6)", "en": "First reveal of a marketing hero headline — per-char/word rise + stagger, SplitText's flagship scenario (12 §6)" },
-      { "zh": "交互状态的字重呼吸:GRAD/wght 轴 hover 强调——不加粗折行、零重排(补研 12§6/巧思 8)", "en": "Weight breathing on interaction states: GRAD/wght hover emphasis — no bold reflow, zero layout shift (12 §6 / craft 8)" },
-      { "zh": "章节转场的标题接力(page-transitions 的容器转场内嵌逐词揭示)", "en": "Section-transition title relays (per-word reveals nested in page-transitions container transitions)" }
+      {
+        "zh": "营销页 hero 标题的首次揭晓——逐字/逐词上升 + 交错,是 SplitText 的官方主场景(补研 12§6)",
+        "en": "First reveal of a marketing hero headline — per-char/word rise + stagger, SplitText's flagship scenario (12 §6)"
+      },
+      {
+        "zh": "交互状态的字重呼吸:GRAD/wght 轴 hover 强调——不加粗折行、零重排(补研 12§6/巧思 8)",
+        "en": "Weight breathing on interaction states: GRAD/wght hover emphasis — no bold reflow, zero layout shift (12 §6 / craft 8)"
+      },
+      {
+        "zh": "章节转场的标题接力(page-transitions 的容器转场内嵌逐词揭示)",
+        "en": "Section-transition title relays (per-word reveals nested in page-transitions container transitions)"
+      }
     ],
     "avoid": [
-      { "zh": "正文与长段落——逐字动画破坏阅读节奏,动效语义只属于标题级文字", "en": "Body copy and long paragraphs — per-character animation wrecks reading rhythm; motion semantics belong to headline-scale text" },
-      { "zh": "wdth 轴大范围动画落在会折行的容器里——宽度变化引发重排,轴动画「零重排」的前提被打破(只有不改占位的轴如 GRAD 才绝对安全)", "en": "Wide-range wdth animation inside line-wrapping containers — width changes reflow, breaking the zero-reflow premise (only metric-neutral axes like GRAD are absolutely safe)" },
-      { "zh": "把拆字文本直接暴露给读屏——逐字 span 会把单词读成字母碎片,必须 aria-label 整句 + 字符 aria-hidden", "en": "Exposing split text directly to screen readers — per-char spans read words as letter fragments; always aria-label the sentence and aria-hidden the chars" }
+      {
+        "zh": "正文与长段落——逐字动画破坏阅读节奏,动效语义只属于标题级文字",
+        "en": "Body copy and long paragraphs — per-character animation wrecks reading rhythm; motion semantics belong to headline-scale text"
+      },
+      {
+        "zh": "wdth 轴大范围动画落在会折行的容器里——宽度变化引发重排,轴动画「零重排」的前提被打破(只有不改占位的轴如 GRAD 才绝对安全)",
+        "en": "Wide-range wdth animation inside line-wrapping containers — width changes reflow, breaking the zero-reflow premise (only metric-neutral axes like GRAD are absolutely safe)"
+      },
+      {
+        "zh": "把拆字文本直接暴露给读屏——逐字 span 会把单词读成字母碎片,必须 aria-label 整句 + 字符 aria-hidden",
+        "en": "Exposing split text directly to screen readers — per-char spans read words as letter fragments; always aria-label the sentence and aria-hidden the chars"
+      }
     ]
   },
   "a11y": {
@@ -112,11 +148,144 @@
       "en": "Stack: JS char splitting (mask wrappers + animation-delay = i × stagger) + a @property-registered variable driving font-variation-settings through a transition; browsers without @property jump the weight instead of interpolating; environments without variable fonts render statically at the fallback weight; prefers-reduced-motion cancels the rise and the axis transition."
     },
     "acceptance": [
-      { "zh": "拆分单元带 overflow hidden 裁剪容器(mask 语义),上升从 translateY(110%) 到 0,只动 transform+opacity", "en": "Split units sit in overflow-hidden mask wrappers; the rise goes from translateY(110%) to 0 animating only transform+opacity" },
-      { "zh": "交错间隔与上升时长取参数快照(stagger × i 内联 delay;rise 经 --kinetic-rise)", "en": "Stagger interval and rise duration follow the snapshot (stagger × i inline delays; rise via --kinetic-rise)" },
-      { "zh": "字重轴经 @property 注册的变量驱动 font-variation-settings,0.5s 过渡(不支持的浏览器降级为跳变)", "en": "The weight axis drives font-variation-settings through a @property-registered variable with a 0.5s transition (browsers without it degrade to jumps)" },
-      { "zh": "标题容器 aria-label 整句、拆分 span 全部 aria-hidden;读屏永不读到字母碎片", "en": "The headline container carries the sentence in aria-label and every split span is aria-hidden; screen readers never hear letter fragments" },
-      { "zh": "prefers-reduced-motion: reduce 时取消上升与轴过渡,文字直接完整呈现", "en": "Under prefers-reduced-motion: reduce, cancel the rise and axis transition; the text renders complete and static" }
+      {
+        "zh": "拆分单元带 overflow hidden 裁剪容器(mask 语义),上升从 translateY(110%) 到 0,只动 transform+opacity",
+        "en": "Split units sit in overflow-hidden mask wrappers; the rise goes from translateY(110%) to 0 animating only transform+opacity"
+      },
+      {
+        "zh": "交错间隔与上升时长取参数快照(stagger × i 内联 delay;rise 经 --kinetic-rise)",
+        "en": "Stagger interval and rise duration follow the snapshot (stagger × i inline delays; rise via --kinetic-rise)"
+      },
+      {
+        "zh": "字重轴经 @property 注册的变量驱动 font-variation-settings,0.5s 过渡(不支持的浏览器降级为跳变)",
+        "en": "The weight axis drives font-variation-settings through a @property-registered variable with a 0.5s transition (browsers without it degrade to jumps)"
+      },
+      {
+        "zh": "标题容器 aria-label 整句、拆分 span 全部 aria-hidden;读屏永不读到字母碎片",
+        "en": "The headline container carries the sentence in aria-label and every split span is aria-hidden; screen readers never hear letter fragments"
+      },
+      {
+        "zh": "prefers-reduced-motion: reduce 时取消上升与轴过渡,文字直接完整呈现",
+        "en": "Under prefers-reduced-motion: reduce, cancel the rise and axis transition; the text renders complete and static"
+      }
+    ],
+    "schemaVersion": 2,
+    "interaction": {
+      "version": 1,
+      "trigger": {
+        "zh": "两条路线:可变字体的注册轴(wght 等)做字重/宽度渐变动画——改一个变量、零重排;或把文本拆成字符/单词做交错(stagger)揭示。演示的标题既逐字上升,也随轴值连续变重。",
+        "en": "Two routes: registered variable-font axes (wght et al.) animate weight/width — one variable, zero reflow; or split text into characters/words for staggered reveal. The demo headline both rises letter by letter and thickens continuously on the axis."
+      },
+      "states": [
+        {
+          "zh": "拆分单元带 overflow hidden 裁剪容器(mask 语义),上升从 translateY(110%) 到 0,只动 transform+opacity",
+          "en": "Split units sit in overflow-hidden mask wrappers; the rise goes from translateY(110%) to 0 animating only transform+opacity"
+        },
+        {
+          "zh": "交错间隔与上升时长取参数快照(stagger × i 内联 delay;rise 经 --kinetic-rise)",
+          "en": "Stagger interval and rise duration follow the snapshot (stagger × i inline delays; rise via --kinetic-rise)"
+        },
+        {
+          "zh": "字重轴经 @property 注册的变量驱动 font-variation-settings,0.5s 过渡(不支持的浏览器降级为跳变)",
+          "en": "The weight axis drives font-variation-settings through a @property-registered variable with a 0.5s transition (browsers without it degrade to jumps)"
+        },
+        {
+          "zh": "标题容器 aria-label 整句、拆分 span 全部 aria-hidden;读屏永不读到字母碎片",
+          "en": "The headline container carries the sentence in aria-label and every split span is aria-hidden; screen readers never hear letter fragments"
+        }
+      ],
+      "interruption": {
+        "zh": "拆字后语义必须完整:标题容器带 aria-label 整句,全部拆分 span aria-hidden(等价 SplitText aria: \"auto\" 的语义,补研 12§6);prefers-reduced-motion 时取消上升与轴过渡;逐字动画不得作为信息传达的唯一手段(纯装饰);焦点/选择不受影响——标题不是交互控件。",
+        "en": "Not applicable: no transient interaction state is declared; changes apply directly and preserve the current task."
+      },
+      "keyboard": {
+        "zh": "拆字后语义必须完整:标题容器带 aria-label 整句,全部拆分 span aria-hidden(等价 SplitText aria: \"auto\" 的语义,补研 12§6);prefers-reduced-motion 时取消上升与轴过渡;逐字动画不得作为信息传达的唯一手段(纯装饰);焦点/选择不受影响——标题不是交互控件。",
+        "en": "Under prefers-reduced-motion: reduce, characters skip the rise and render directly (12 §6: animation: none) and the axis transition is also disabled (weight jumps without animating); environments without variable fonts ignore font-variation-settings and render the headline statically at the fallback weight — the char reveal is unaffected; text semantics stay whole via aria-label + per-char aria-hidden, so screen readers hear the sentence, not fragments."
+      },
+      "pointerTouch": {
+        "zh": "不适用：未声明必须依赖指针的手势；所有功能保留非拖拽替代路径。",
+        "en": "Split text must keep whole semantics: the headline container carries an aria-label of the full sentence and every split span is aria-hidden (the equivalent of SplitText's aria: \"auto\", 12 §6); prefers-reduced-motion cancels the rise and the axis transition; the per-char animation never carries information alone (pure decoration); focus/selection are untouched — the headline is not a control."
+      },
+      "focus": {
+        "zh": "拆字后语义必须完整:标题容器带 aria-label 整句,全部拆分 span aria-hidden(等价 SplitText aria: \"auto\" 的语义,补研 12§6);prefers-reduced-motion 时取消上升与轴过渡;逐字动画不得作为信息传达的唯一手段(纯装饰);焦点/选择不受影响——标题不是交互控件。",
+        "en": "Split text must keep whole semantics: the headline container carries an aria-label of the full sentence and every split span is aria-hidden (the equivalent of SplitText's aria: \"auto\", 12 §6); prefers-reduced-motion cancels the rise and the axis transition; the per-char animation never carries information alone (pure decoration); focus/selection are untouched — the headline is not a control."
+      },
+      "feedback": {
+        "zh": "拆字后语义必须完整:标题容器带 aria-label 整句,全部拆分 span aria-hidden(等价 SplitText aria: \"auto\" 的语义,补研 12§6);prefers-reduced-motion 时取消上升与轴过渡;逐字动画不得作为信息传达的唯一手段(纯装饰);焦点/选择不受影响——标题不是交互控件。",
+        "en": "Split text must keep whole semantics: the headline container carries an aria-label of the full sentence and every split span is aria-hidden (the equivalent of SplitText's aria: \"auto\", 12 §6); prefers-reduced-motion cancels the rise and the axis transition; the per-char animation never carries information alone (pure decoration); focus/selection are untouched — the headline is not a control."
+      },
+      "motionProfile": "expressive",
+      "reducedCalm": {
+        "zh": "prefers-reduced-motion: reduce 时字符不做上升位移、直接呈现(补研 12§6:animation: none),轴过渡同样关闭(字重跳变但不动画);不支持可变字体的环境里 font-variation-settings 声明无效,标题以回退字重静态渲染,逐字揭示不受影响;文本语义靠 aria-label + 逐字 aria-hidden 保持完整,读屏读到整句而非碎片。",
+        "en": "Under prefers-reduced-motion: reduce, characters skip the rise and render directly (12 §6: animation: none) and the axis transition is also disabled (weight jumps without animating); environments without variable fonts ignore font-variation-settings and render the headline statically at the fallback weight — the char reveal is unaffected; text semantics stay whole via aria-label + per-char aria-hidden, so screen readers hear the sentence, not fragments."
+      },
+      "fallback": {
+        "zh": "prefers-reduced-motion: reduce 时字符不做上升位移、直接呈现(补研 12§6:animation: none),轴过渡同样关闭(字重跳变但不动画);不支持可变字体的环境里 font-variation-settings 声明无效,标题以回退字重静态渲染,逐字揭示不受影响;文本语义靠 aria-label + 逐字 aria-hidden 保持完整,读屏读到整句而非碎片。",
+        "en": "Under prefers-reduced-motion: reduce, characters skip the rise and render directly (12 §6: animation: none) and the axis transition is also disabled (weight jumps without animating); environments without variable fonts ignore font-variation-settings and render the headline statically at the fallback weight — the char reveal is unaffected; text semantics stay whole via aria-label + per-char aria-hidden, so screen readers hear the sentence, not fragments."
+      },
+      "character": {
+        "zh": "不适用：未声明角色层；不得为增加趣味而叠加角色。",
+        "en": "Not applicable: no character layer is declared; do not add a character merely for decoration."
+      },
+      "provenance": {
+        "source": "derived",
+        "review": "pending"
+      }
+    },
+    "captureManifest": {
+      "version": 1,
+      "mode": "static",
+      "fps": 60,
+      "durationSteps": 1,
+      "seed": 17,
+      "checkpoints": [
+        0
+      ],
+      "viewports": [
+        "1440×900",
+        "360×740"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "settleRules": [
+        "document.fonts.ready",
+        "two animation frames"
+      ],
+      "forbiddenInputs": [
+        "Date.now",
+        "Math.random",
+        "network after ready"
+      ],
+      "artifacts": [
+        "screenshot",
+        "trace"
+      ],
+      "provenance": {
+        "source": "derived",
+        "review": "pending"
+      }
+    },
+    "acceptanceEvidence": [
+      {
+        "id": "ev-v18-contract",
+        "checkIds": [
+          "contract-structure",
+          "site-mcp-parity",
+          "capture-manifest"
+        ],
+        "method": "hybrid",
+        "target": "motion/kinetic-typography",
+        "threshold": {
+          "contractVersion": 1,
+          "captureMode": "static",
+          "siteMcpByteParity": true
+        },
+        "artifact": "evidence/motion-contract.json",
+        "environment": "build + Chromium",
+        "required": true
+      }
     ]
   }
 }

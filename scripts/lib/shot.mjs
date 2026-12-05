@@ -62,6 +62,12 @@ export const SETTLE_MS = 800; // document.fonts.ready 之后的固定兜底等�
 export const NAV_TIMEOUT_MS = 60_000;
 export const DESKTOP_VIEWPORT = { width: 1440, height: 900, deviceScaleFactor: 1 };
 export const MOBILE_VIEWPORT = { width: 360, height: 740, deviceScaleFactor: 1 };
+export const COMPACT_VIEWPORTS = [
+  { width: 320, height: 740, deviceScaleFactor: 1 },
+  { width: 390, height: 844, deviceScaleFactor: 1 },
+  { width: 768, height: 1024, deviceScaleFactor: 1 },
+  { width: 1440, height: 900, deviceScaleFactor: 1 },
+];
 
 // base 同 check-perf 口径:从 astro.config.mjs 文本读(单一事实来源,不复制常量)
 export function readConfigBase(root) {
@@ -235,7 +241,11 @@ export async function closeEdge(browser, profileDir, endpointPort) {
       await res.body?.cancel?.();
       await new Promise((r) => setTimeout(r, 200));
     } catch {
-      rmSync(profileDir, { recursive: true, force: true });
+      try {
+        rmSync(profileDir, { recursive: true, force: true });
+      } catch (error) {
+        console.error(`shot:WARN — Edge profile 清理失败(可能仍被进程占用): ${profileDir} · ${error instanceof Error ? error.message : String(error)}`);
+      }
       return;
     }
   }

@@ -1,0 +1,32 @@
+## 结构与 DOM
+
+角色登录页把任务分成两个语义层：左侧是原生表单，右侧是纯装饰角色。邮箱、密码、提交与状态文字始终独立存在，角色不进入无障碍树，也不替代 label 或错误信息。
+
+- 表单使用 `form`、`label`、`input`、`button` 与 `role="status"`。
+- 角色是一枚内联 SVG，图形组命名 `body / wing-left / wing-right / head / antenna-left / antenna-right`，便于状态样式只改 transform。
+- 桌面采用 58/42 分栏，900px 以下单列，表单先行；360px 下字段与提交按钮保持可用。
+
+## 样式与参数
+
+- `reaction` 决定主动作：注视、挥手或轻弹。
+- `intensity` 控制头部转角、翼展与位移幅度；0 是静止，100 是最大反馈。
+- `duration` 注入 `--lfm-duration`，默认 240ms；reduced-motion 下视作 0。
+- `autoDemo` 默认关闭；开启后只播放一次焦点导览，任意 pointerdown 或 keydown 都会永久停止。
+- `palette` 只改变角色与舞台气氛，不改变表单文字和控件对比度。
+
+角色造型使用纸切轮廓、低饱和蓝紫与暖黄眼睛。它不戴帽子、不拿放大镜，也不用 emoji，避免落入 stock mascot 的默认视觉。
+
+## 动效与交互
+
+焦点是主要触发器：邮箱聚焦时角色转头并抬翼；密码聚焦时转身回避；提交时敬礼；错误时摇头两次；成功时抬翼。点击角色可手动触发一次当前 reaction，但不会循环。
+
+状态过渡只写 transform，曲线为 `cubic-bezier(0.2,0,0,1)`。reduced-motion 下所有过渡与关键帧关闭，角色只切换静态姿态。触屏没有 hover，focus、click 与 submit 提供完整等价路径。
+
+## 参数敏感度
+
+- `intensity` 过高会让角色抢过表单层级；建议默认 60%，超过 85% 只适合品牌展示页。
+- `duration` 低于 120ms 只剩闪变，超过 400ms 会拖慢登录节奏。
+- `autoDemo=on` 只适合演示环境；生产登录页应保持 off。
+- `palette=neon` 提高舞台能量，但不应同时提高按钮饱和度，否则主操作反而不突出。
+
+验收重点：键盘 Tab 顺序、可见焦点环、密码字段不进入角色层、错误与成功都有文字、reduced-motion 下无循环与位移。

@@ -183,6 +183,124 @@
     "interface": {
       "zh": "栈:原生 <input type=\"range\"> + 绝对定位视觉拇指(transform: scale)+ 零依赖半隐式欧拉单 rAF 积分器(4ms 子步,单帧 dt 封顶防爆炸)+ 可选 backdrop-filter 玻璃近似。禁用 JS 时保留原生滑杆输入;prefers-reduced-motion: reduce 停用弹簧形变与 rAF,保留即时变色与焦点环反馈。Done when:快拖观察拉伸与回弹停帧、把 damping 从 10 调到 20 验证 ζ 0.50→1.00、切换 glass/solid、走通键盘与 reduced-motion 路径。",
       "en": "Stack: native <input type=\"range\"> + positioned visual thumb (transform: scale) + zero-dependency semi-implicit Euler single-rAF integrator (4ms sub-steps, clamped frame dt) + optional backdrop-filter glass approximation. Without JS, native range input remains usable; prefers-reduced-motion: reduce disables spring deformation and rAF while preserving instant color and focus-ring feedback. Done when: fast drag stretches and settles with zero idle frames, damping 10→20 shifts ζ from 0.50 to 1.00, glass/solid switch cleanly, and keyboard + reduced-motion paths pass."
-    }
+    },
+    "schemaVersion": 2,
+    "interaction": {
+      "version": 1,
+      "trigger": {
+        "zh": "拖拽激活时拇指沿拖动轴挤压拉伸、松手按半隐式欧拉弹簧回弹;激活态可选叠加 Liquid Glass 近似材质,减动效下退回纯变色反馈。",
+        "en": "The thumb squashes and stretches along the drag axis while active and rebounds on a semi-implicit Euler spring on release — optionally shifting into a Liquid Glass web approximation while dragged, or dropping to instant color feedback under reduced motion."
+      },
+      "states": [
+        {
+          "zh": "底层保留真实原生 <input type=\"range\">(44px 命中区、aria-valuetext、APG 全键位),视觉形变层 aria-hidden=\"true\" 且 pointer-events:none",
+          "en": "Real native <input type=\"range\"> underneath (44px hit height, aria-valuetext, full APG keys); visual thumb carries aria-hidden=\"true\" and pointer-events:none"
+        },
+        {
+          "zh": "弹簧默认 k=100、c=10、m=1(Motion 出厂值,与 motion/spring-integrator 一致),采用 4ms 固定子步半隐式欧拉积分且静止自动停 rAF",
+          "en": "Default spring k=100, c=10, m=1 (Motion factory default matching motion/spring-integrator), using 4ms sub-stepped semi-implicit Euler and stopping rAF once settled"
+        },
+        {
+          "zh": "只用 GPU transform: scale(sx, sy) 实现挤压拉伸(面积守恒 sy=1/sx),不触发布局重排",
+          "en": "Animate squash-and-stretch strictly via GPU transform: scale(sx, sy) (area-preserving sy=1/sx) with zero layout thrash"
+        },
+        {
+          "zh": "独立 2px :focus-visible 焦点环不随拇指形变;如实标注 maxStretch=0.15 与 Web 玻璃模糊为演示近似值",
+          "en": "Independent 2px :focus-visible ring never distorts with thumb stretch; maxStretch=0.15 and Web glass blur are honestly documented as demo approximations"
+        }
+      ],
+      "interruption": {
+        "zh": "不适用：未声明瞬态交互状态；变更直接生效并保留当前任务。",
+        "en": "Not applicable: no transient interaction state is declared; changes apply directly and preserve the current task."
+      },
+      "keyboard": {
+        "zh": "禁用 JS 时视觉层退化为静态居中圆钮或直接透出原生 range 拇指,拖拽与键盘调值照常工作;不支持 backdrop-filter 时 surface=glass 退化为半透明实底加高对比描边;prefers-reduced-motion: reduce 时彻底停用弹簧形变与 rAF 循环(scale 恒 1,1),按压与拖拽改为即时变色与加粗边框反馈。",
+        "en": "With JS disabled the thumb falls back to static rendering or native range chrome while drag and keyboard controls remain functional; without backdrop-filter, surface=glass degrades to a translucent solid with crisp border; under prefers-reduced-motion: reduce the spring rAF loop stops completely (scale locked to 1,1) and drag/press switches to instant color and border feedback."
+      },
+      "pointerTouch": {
+        "zh": "禁用 JS 时视觉层退化为静态居中圆钮或直接透出原生 range 拇指,拖拽与键盘调值照常工作;不支持 backdrop-filter 时 surface=glass 退化为半透明实底加高对比描边;prefers-reduced-motion: reduce 时彻底停用弹簧形变与 rAF 循环(scale 恒 1,1),按压与拖拽改为即时变色与加粗边框反馈。",
+        "en": "With JS disabled the thumb falls back to static rendering or native range chrome while drag and keyboard controls remain functional; without backdrop-filter, surface=glass degrades to a translucent solid with crisp border; under prefers-reduced-motion: reduce the spring rAF loop stops completely (scale locked to 1,1) and drag/press switches to instant color and border feedback."
+      },
+      "focus": {
+        "zh": "底层保留真实可聚焦的原生 <input type=\"range\">(44px 触屏命中区、完整 APG Slider 键位 ←/↓/→/↑/Home/End/PageUp/PageDown、可读 aria-valuetext),叠加形变拇指标记 aria-hidden=\"true\" 且 pointer-events:none;独立 2px :focus-visible 焦点环画在外层轨道框上,绝不随拇指挤压拉伸变形;prefers-reduced-motion: reduce 时停用弹簧形变改为即时变色(同时前庭敏感场景推荐将 damping 调至 ≥16 即 ζ≥0.8)。",
+        "en": "Keeps a real focusable native <input type=\"range\"> underneath (44px touch height, full APG Slider keys ←/↓/→/↑/Home/End/PageUp/PageDown, readable aria-valuetext) while the deforming visual thumb carries aria-hidden=\"true\" and pointer-events:none; an independent 2px :focus-visible ring renders on the track shell without distorting with the thumb; under prefers-reduced-motion: reduce, deformation disables in favor of instant color feedback (and ζ≥0.8, damping≥16, is advised for vestibular-safe defaults)."
+      },
+      "feedback": {
+        "zh": "底层保留真实可聚焦的原生 <input type=\"range\">(44px 触屏命中区、完整 APG Slider 键位 ←/↓/→/↑/Home/End/PageUp/PageDown、可读 aria-valuetext),叠加形变拇指标记 aria-hidden=\"true\" 且 pointer-events:none;独立 2px :focus-visible 焦点环画在外层轨道框上,绝不随拇指挤压拉伸变形;prefers-reduced-motion: reduce 时停用弹簧形变改为即时变色(同时前庭敏感场景推荐将 damping 调至 ≥16 即 ζ≥0.8)。",
+        "en": "Keeps a real focusable native <input type=\"range\"> underneath (44px touch height, full APG Slider keys ←/↓/→/↑/Home/End/PageUp/PageDown, readable aria-valuetext) while the deforming visual thumb carries aria-hidden=\"true\" and pointer-events:none; an independent 2px :focus-visible ring renders on the track shell without distorting with the thumb; under prefers-reduced-motion: reduce, deformation disables in favor of instant color feedback (and ζ≥0.8, damping≥16, is advised for vestibular-safe defaults)."
+      },
+      "motionProfile": "standard",
+      "reducedCalm": {
+        "zh": "禁用 JS 时视觉层退化为静态居中圆钮或直接透出原生 range 拇指,拖拽与键盘调值照常工作;不支持 backdrop-filter 时 surface=glass 退化为半透明实底加高对比描边;prefers-reduced-motion: reduce 时彻底停用弹簧形变与 rAF 循环(scale 恒 1,1),按压与拖拽改为即时变色与加粗边框反馈。",
+        "en": "With JS disabled the thumb falls back to static rendering or native range chrome while drag and keyboard controls remain functional; without backdrop-filter, surface=glass degrades to a translucent solid with crisp border; under prefers-reduced-motion: reduce the spring rAF loop stops completely (scale locked to 1,1) and drag/press switches to instant color and border feedback."
+      },
+      "fallback": {
+        "zh": "禁用 JS 时视觉层退化为静态居中圆钮或直接透出原生 range 拇指,拖拽与键盘调值照常工作;不支持 backdrop-filter 时 surface=glass 退化为半透明实底加高对比描边;prefers-reduced-motion: reduce 时彻底停用弹簧形变与 rAF 循环(scale 恒 1,1),按压与拖拽改为即时变色与加粗边框反馈。",
+        "en": "With JS disabled the thumb falls back to static rendering or native range chrome while drag and keyboard controls remain functional; without backdrop-filter, surface=glass degrades to a translucent solid with crisp border; under prefers-reduced-motion: reduce the spring rAF loop stops completely (scale locked to 1,1) and drag/press switches to instant color and border feedback."
+      },
+      "character": {
+        "zh": "不适用：未声明角色层；不得为增加趣味而叠加角色。",
+        "en": "Not applicable: no character layer is declared; do not add a character merely for decoration."
+      },
+      "provenance": {
+        "source": "derived",
+        "review": "pending"
+      }
+    },
+    "captureManifest": {
+      "version": 1,
+      "mode": "static",
+      "fps": 60,
+      "durationSteps": 1,
+      "seed": 17,
+      "checkpoints": [
+        0
+      ],
+      "viewports": [
+        "1440×900",
+        "360×740"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "settleRules": [
+        "document.fonts.ready",
+        "two animation frames"
+      ],
+      "forbiddenInputs": [
+        "Date.now",
+        "Math.random",
+        "network after ready"
+      ],
+      "artifacts": [
+        "screenshot",
+        "trace"
+      ],
+      "provenance": {
+        "source": "derived",
+        "review": "pending"
+      }
+    },
+    "acceptanceEvidence": [
+      {
+        "id": "ev-v18-contract",
+        "checkIds": [
+          "contract-structure",
+          "site-mcp-parity",
+          "capture-manifest"
+        ],
+        "method": "hybrid",
+        "target": "components/jelly-thumb",
+        "threshold": {
+          "contractVersion": 1,
+          "captureMode": "static",
+          "siteMcpByteParity": true
+        },
+        "artifact": "evidence/components-contract.json",
+        "environment": "build + Chromium",
+        "required": true
+      }
+    ]
   }
 }

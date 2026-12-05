@@ -1,7 +1,12 @@
 {
   "name": "Haptic Click Slider",
   "nameZh": "触觉样脉冲与咔哒",
-  "aliases": ["触觉咔哒滑杆", "Haptic Detent Slider", "Vibrate Slider", "步进触觉反馈"],
+  "aliases": [
+    "触觉咔哒滑杆",
+    "Haptic Detent Slider",
+    "Vibrate Slider",
+    "步进触觉反馈"
+  ],
   "category": "components",
   "subgroup": "form",
   "techniques": [
@@ -63,8 +68,20 @@
       "type": "enum",
       "name": "sound",
       "options": [
-        { "value": "off", "label": { "zh": "静音 Off", "en": "Muted" } },
-        { "value": "on", "label": { "zh": "短音咔哒 Click", "en": "Audio click" } }
+        {
+          "value": "off",
+          "label": {
+            "zh": "静音 Off",
+            "en": "Muted"
+          }
+        },
+        {
+          "value": "on",
+          "label": {
+            "zh": "短音咔哒 Click",
+            "en": "Audio click"
+          }
+        }
       ],
       "default": "off",
       "effect": {
@@ -85,12 +102,24 @@
   },
   "scenarios": {
     "use": [
-      { "zh": "移动端离散档位调节（音量、震动强度、滤镜档位、播放倍速）", "en": "Mobile discrete step controls (volume, intensity, filter levels, playback speed)" },
-      { "zh": "需要明确「卡进刻度」机械手感的自定义工具面板与音频推子", "en": "Creative tool panels and audio faders that benefit from crisp mechanical detent feedback" }
+      {
+        "zh": "移动端离散档位调节（音量、震动强度、滤镜档位、播放倍速）",
+        "en": "Mobile discrete step controls (volume, intensity, filter levels, playback speed)"
+      },
+      {
+        "zh": "需要明确「卡进刻度」机械手感的自定义工具面板与音频推子",
+        "en": "Creative tool panels and audio faders that benefit from crisp mechanical detent feedback"
+      }
     ],
     "avoid": [
-      { "zh": "高密度连续取值（如 0–1000 无步进），过密触发会导致振动马达连成一片嗡鸣", "en": "Fine continuous ranges (e.g. 0-1000) where rapid crossings blur hardware vibrations into a buzz" },
-      { "zh": "在页面加载或非用户交互回调里调用 navigator.vibrate（违反 sticky user activation）", "en": "Calling navigator.vibrate on load or outside user gestures (blocked by sticky user activation)" }
+      {
+        "zh": "高密度连续取值（如 0–1000 无步进），过密触发会导致振动马达连成一片嗡鸣",
+        "en": "Fine continuous ranges (e.g. 0-1000) where rapid crossings blur hardware vibrations into a buzz"
+      },
+      {
+        "zh": "在页面加载或非用户交互回调里调用 navigator.vibrate（违反 sticky user activation）",
+        "en": "Calling navigator.vibrate on load or outside user gestures (blocked by sticky user activation)"
+      }
     ]
   },
   "a11y": {
@@ -121,10 +150,140 @@
       "en": "Stack: plain React + native <input type=\"range\"> + navigator.vibrate + Web Audio API, zero third-party libraries. A11y & reduced motion: APG Slider keys and aria-valuetext; under prefers-reduced-motion: reduce, suppress vibration and scale pulse while keeping a high-contrast static detent. Done when: detent pulse, three fallback badges, optional 12ms click sound, keyboard stepping, and reduced-motion fallback all work."
     },
     "acceptance": [
-      { "zh": "仅在档位真正变化时触发一次反馈，避免同档位 pointermove 重复振动", "en": "Fires feedback only when the discrete step actually changes, avoiding repeated triggers on the same step" },
-      { "zh": "对 navigator.vibrate 做能力探测与异常兜底，在 iOS Safari / 桌面端无报错并自动落到视觉脉冲", "en": "Feature-detects navigator.vibrate safely so iOS Safari and desktop browsers fall back to visual pulse without errors" },
-      { "zh": "支持 APG Slider 键位、aria-valuetext 与独立 :focus-visible 焦点环", "en": "Supports APG Slider keys, aria-valuetext, and an independent :focus-visible ring" },
-      { "zh": "prefers-reduced-motion: reduce 下停用振动与缩放脉冲，保留静态选中态", "en": "Disables vibration and scale pulse under prefers-reduced-motion: reduce while keeping the static active state" }
+      {
+        "zh": "仅在档位真正变化时触发一次反馈，避免同档位 pointermove 重复振动",
+        "en": "Fires feedback only when the discrete step actually changes, avoiding repeated triggers on the same step"
+      },
+      {
+        "zh": "对 navigator.vibrate 做能力探测与异常兜底，在 iOS Safari / 桌面端无报错并自动落到视觉脉冲",
+        "en": "Feature-detects navigator.vibrate safely so iOS Safari and desktop browsers fall back to visual pulse without errors"
+      },
+      {
+        "zh": "支持 APG Slider 键位、aria-valuetext 与独立 :focus-visible 焦点环",
+        "en": "Supports APG Slider keys, aria-valuetext, and an independent :focus-visible ring"
+      },
+      {
+        "zh": "prefers-reduced-motion: reduce 下停用振动与缩放脉冲，保留静态选中态",
+        "en": "Disables vibration and scale pulse under prefers-reduced-motion: reduce while keeping the static active state"
+      }
+    ],
+    "schemaVersion": 2,
+    "interaction": {
+      "version": 1,
+      "trigger": {
+        "zh": "滑杆跨越每个离散刻度时触发三级触觉降级链：硬件 navigator.vibrate(5) → 拇指 1.08× 视觉脉冲 + 可选短音咔哒 → 减动效下静态高对比落点。",
+        "en": "Fires a three-tier feedback chain on every discrete detent crossing: hardware navigator.vibrate(5) -> 1.08x visual thumb pulse + optional click tone -> static high-contrast detent under reduced motion."
+      },
+      "states": [
+        {
+          "zh": "仅在档位真正变化时触发一次反馈，避免同档位 pointermove 重复振动",
+          "en": "Fires feedback only when the discrete step actually changes, avoiding repeated triggers on the same step"
+        },
+        {
+          "zh": "对 navigator.vibrate 做能力探测与异常兜底，在 iOS Safari / 桌面端无报错并自动落到视觉脉冲",
+          "en": "Feature-detects navigator.vibrate safely so iOS Safari and desktop browsers fall back to visual pulse without errors"
+        },
+        {
+          "zh": "支持 APG Slider 键位、aria-valuetext 与独立 :focus-visible 焦点环",
+          "en": "Supports APG Slider keys, aria-valuetext, and an independent :focus-visible ring"
+        },
+        {
+          "zh": "prefers-reduced-motion: reduce 下停用振动与缩放脉冲，保留静态选中态",
+          "en": "Disables vibration and scale pulse under prefers-reduced-motion: reduce while keeping the static active state"
+        }
+      ],
+      "interruption": {
+        "zh": "不适用：未声明瞬态交互状态；变更直接生效并保留当前任务。",
+        "en": "Not applicable: no transient interaction state is declared; changes apply directly and preserve the current task."
+      },
+      "keyboard": {
+        "zh": "基于原生 <input type=\"range\"> 完整支持 APG Slider 键位（←/↓ 减一档、→/↑ 加一档、Home/End 跳端点、PageUp/PageDown 跨步），键盘切档同样触发视觉脉冲与 aria-valuetext 播报（如“第 5 档，共 10 档”）；独立 :focus-visible 焦点环；外层命中区 ≥24px（WCAG 2.5.8 工程建议）；prefers-reduced-motion 统一收敛振动与动画。",
+        "en": "Built on native <input type=\"range\"> with full APG Slider keys (Left/Down -1, Right/Up +1, Home/End extremes, PageUp/PageDown jump); keyboard stepping also triggers visual feedback and aria-valuetext (e.g."
+      },
+      "pointerTouch": {
+        "zh": "不适用：未声明必须依赖指针的手势；所有功能保留非拖拽替代路径。",
+        "en": "Not applicable: no required pointer-only gesture is declared; every function keeps a non-drag alternative."
+      },
+      "focus": {
+        "zh": "基于原生 <input type=\"range\"> 完整支持 APG Slider 键位（←/↓ 减一档、→/↑ 加一档、Home/End 跳端点、PageUp/PageDown 跨步），键盘切档同样触发视觉脉冲与 aria-valuetext 播报（如“第 5 档，共 10 档”）；独立 :focus-visible 焦点环；外层命中区 ≥24px（WCAG 2.5.8 工程建议）；prefers-reduced-motion 统一收敛振动与动画。",
+        "en": "'Step 5 of 10'); independent :focus-visible ring; >=24px hit target (WCAG 2.5.8 engineering guidance); prefers-reduced-motion silences both vibration and scale pulse."
+      },
+      "feedback": {
+        "zh": "基于原生 <input type=\"range\"> 完整支持 APG Slider 键位（←/↓ 减一档、→/↑ 加一档、Home/End 跳端点、PageUp/PageDown 跨步），键盘切档同样触发视觉脉冲与 aria-valuetext 播报（如“第 5 档，共 10 档”）；独立 :focus-visible 焦点环；外层命中区 ≥24px（WCAG 2.5.8 工程建议）；prefers-reduced-motion 统一收敛振动与动画。",
+        "en": "Built on native <input type=\"range\"> with full APG Slider keys (Left/Down -1, Right/Up +1, Home/End extremes, PageUp/PageDown jump); keyboard stepping also triggers visual feedback and aria-valuetext (e.g."
+      },
+      "motionProfile": "standard",
+      "reducedCalm": {
+        "zh": "严格执行三级降级链：① 支持硬件振动且非减动效时调用 navigator.vibrate(vibrateMs)；② 不支持振动时由 80ms 拇指视觉脉冲 + 刻度高亮承接；③ prefers-reduced-motion: reduce 下停用振动与缩放脉冲，仅保留静态高对比刻度落点与清晰读数。",
+        "en": "Follows a strict three-tier fallback chain: (1) navigator.vibrate(vibrateMs) when supported and motion is allowed; (2) 80ms visual thumb pulse + tick highlight when vibration is unavailable; (3) under prefers-reduced-motion: reduce, both vibration and scale pulse stop, leaving a high-contrast static detent and readout."
+      },
+      "fallback": {
+        "zh": "严格执行三级降级链：① 支持硬件振动且非减动效时调用 navigator.vibrate(vibrateMs)；② 不支持振动时由 80ms 拇指视觉脉冲 + 刻度高亮承接；③ prefers-reduced-motion: reduce 下停用振动与缩放脉冲，仅保留静态高对比刻度落点与清晰读数。",
+        "en": "Follows a strict three-tier fallback chain: (1) navigator.vibrate(vibrateMs) when supported and motion is allowed; (2) 80ms visual thumb pulse + tick highlight when vibration is unavailable; (3) under prefers-reduced-motion: reduce, both vibration and scale pulse stop, leaving a high-contrast static detent and readout."
+      },
+      "character": {
+        "zh": "不适用：未声明角色层；不得为增加趣味而叠加角色。",
+        "en": "Not applicable: no character layer is declared; do not add a character merely for decoration."
+      },
+      "provenance": {
+        "source": "derived",
+        "review": "pending"
+      }
+    },
+    "captureManifest": {
+      "version": 1,
+      "mode": "static",
+      "fps": 60,
+      "durationSteps": 1,
+      "seed": 17,
+      "checkpoints": [
+        0
+      ],
+      "viewports": [
+        "1440×900",
+        "360×740"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "settleRules": [
+        "document.fonts.ready",
+        "two animation frames"
+      ],
+      "forbiddenInputs": [
+        "Date.now",
+        "Math.random",
+        "network after ready"
+      ],
+      "artifacts": [
+        "screenshot",
+        "trace"
+      ],
+      "provenance": {
+        "source": "derived",
+        "review": "pending"
+      }
+    },
+    "acceptanceEvidence": [
+      {
+        "id": "ev-v18-contract",
+        "checkIds": [
+          "contract-structure",
+          "site-mcp-parity",
+          "capture-manifest"
+        ],
+        "method": "hybrid",
+        "target": "components/haptic-click-slider",
+        "threshold": {
+          "contractVersion": 1,
+          "captureMode": "static",
+          "siteMcpByteParity": true
+        },
+        "artifact": "evidence/components-contract.json",
+        "environment": "build + Chromium",
+        "required": true
+      }
     ]
   }
 }

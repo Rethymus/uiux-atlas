@@ -1,0 +1,88 @@
+## 结构与 DOM
+
+面板切换的位移不需要另一套组件,而是标签页本体加一条 keyframes:标签轴(tablist)与内容面板(tabpanel)照 APG 摆好,新面板挂上「进场方向」属性,其余交给 CSS。轴运动把「平级内容切换」读成空间关系——横排标签沿横向走,纵排标签沿纵向走。
+
+```html
+<div class="tabs" data-position="top">
+  <div role="tablist" aria-label="详情分区">
+    <button role="tab" id="tab-overview" aria-selected="false" aria-controls="panel-overview" tabindex="-1">概览</button>
+    <button role="tab" id="tab-spec" aria-selected="true" aria-controls="panel-spec" tabindex="0">规格</button>
+    <span class="ink" aria-hidden="true"></span>            <!-- 滑动指示条:装饰 -->
+  </div>
+  <div role="tabpanel" id="panel-overview" aria-labelledby="tab-overview" tabindex="0" hidden>…</div>
+  <div role="tabpanel" id="panel-spec" aria-labelledby="tab-spec" tabindex="0">
+    <div class="pane" data-dir="right">…内容首帧即在 DOM 中…</div>   <!-- data-dir 决定进场 keyframe -->
+  </div>
+</div>
+```
+
+关键点:
+
+- 全部面板常驻 DOM,非活动面板只挂 `hidden`——切换不换页面,内容预载,满足 APG 自动激活的前提;
+- `data-dir` 取五个值之一:`right / left / below / above / fade`,对应四条方向 keyframes 加一条纯淡入;
+- 滑动指示条 `aria-hidden`,选中只由 `aria-selected` 承载;标签的焦点环画在标签上,与指示条互不相干;
+- 进场只动 `transform` 与 `opacity`,动画结束即撤,不留残留的变换栈。
+
+## 样式与参数
+
+五个参数:`position` 与 `axis` 为 JS 型(决定 `data-dir` 怎么算);`distance`、`duration`、`fade` 为 CSS 型,经 `--tp-distance` / `--tp-duration` / `--tp-fade` 注入。
+
+```css
+.pane { animation: tp-in-fade var(--tp-duration, 200ms) ease-in-out 0s both; }
+.pane[data-dir="right"] { animation-name: tp-in-right; }
+.pane[data-dir="left"]  { animation-name: tp-in-left; }
+@keyframes tp-in-right {            /* Semi 的 leftShow:自右进入,向左滑到位 */
+  from { opacity: var(--tp-fade, 0); transform: translateX(var(--tp-distance, 60px)); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+@keyframes tp-in-left {             /* Semi 的 rightShow:自左进入 */
+  from { opacity: var(--tp-fade, 0); transform: translateX(calc(-1 * var(--tp-distance, 60px))); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pane { animation-name: tp-in-fade !important; }   /* 位移归零,只剩淡入 */
+}
+```
+
+```js
+// 方向判定与 Semi TabPane 同义:新面板从新标签所在一侧进入
+const forward = to > from;                                   // to / from = 标签序号
+const dir = axis === "fade" ? "fade"
+  : axis === "fixed" ? (position === "top" ? "right" : "below")
+  : position === "top" ? (forward ? "right" : "left")
+  : forward ? "below" : "above";
+```
+
+数值出处(均为 Semi Design Tabs 源码一手值,本轮与 main 分支逐字复核):
+
+- **位移 ±60px**:四个方向 keyframe 的偏移变量——leftShow 60px、rightShow −60px、topShow 60px、bottomShow −60px(animation.scss 第 26–30 行;topShow / bottomShow 两个 keyframe 以 translateY 使用同一组变量);
+- **时长 200ms、曲线 ease-in-out、延迟 0s**:同文件第 34–36 行;`animation-fill-mode: forwards` 取自 tabs.scss 的 pane-animate 规则;
+- **起始透明度 0**:`$animation_opacity-tabs_tabPanel_show`(同文件第 32 行);
+- **方向映射**:`semi-ui/tabs/TabPane.tsx` 的 getDirection——新激活标签在旧标签右侧时取 leftShow,左侧取 rightShow,非 top 方位改走 bottomShow / topShow;
+- **对照**:Ant Design 的 `animated.tabPane` 官方默认 false(调研 23b §2.1)。
+
+## 动效与交互
+
+- **进场**:激活新标签 → 指示条滑到新位置,新面板从新标签所在一侧位移 `distance` 并由 `fade` 淡入,旧面板直接隐藏——只有进场没有退场,这是 Semi 的做法,也让每次切换只演一遍;
+- **方向恒沿标签轴**:横排走 X 轴、左置走 Y 轴,从不在标签轴的垂直方向上做位移;`axis = fixed` 用来看「方向不随切向翻转」的对照,`fade` 是位移归零的形态;
+- **键盘**:方向键漫游并选中随焦点(内容已预载),Home / End 跳首尾;焦点与选中同步移动,读屏听到的 `aria-selected` 变化与视觉进场同一拍;
+- **内容优先**:面板首帧即可交互,动画只在视觉层;大面板或密集控件不要加位移,指示条动效已经足够;
+- **reduced-motion**:位移归零、只剩淡入;指示条直落目标位。
+
+## 真实产品案例
+
+- **Semi Design Tabs**:本条目数值的出处——面板进场 200ms / 60px / ease-in-out / 起始透明度 0,源码即规格(调研 23b 源码级核实);
+- **Ant Design Tabs**:面板过渡存在但 `animated.tabPane` 官方默认关闭,只默认开启指示条动效——官方对「面板位移」的保守态度(调研 23b §2.1);
+- **Arco Design Tabs**:内容动画取 `all 0.2s standard`(调研 23b 实抓 `Tabs/style/index.less`),与 Semi 的 200ms 同一量级——组件库对面板过渡时长的共识带。
+
+## 参数敏感度
+
+| 参数 | 调大会… | 调小会… |
+| --- | --- | --- |
+| `position` | left:纵向共享轴,长标签更从容,但占用横向空间 | top:最常见形态,位移沿横向 |
+| `axis` | follow:方向随切向翻转,空间关系最清楚 | fade:位移归零,只剩淡入——最保守 |
+| `distance` | 位移更明显,方向性更强;过大像整页滑动而非面板切换 | 趋向 0,只剩淡入 |
+| `duration` | 更从容;过长会拖慢切换节奏 | 更利落;过短方向性读不出来 |
+| `fade` | 起点更不透明,位移感更明显、淡入更弱 | 0:完全淡入,官方默认 |
+
+经验区间:位移 60px、时长 200ms 直接取 Semi 官方值;大面板退到 fade 档;reduced-motion 永远只淡入。

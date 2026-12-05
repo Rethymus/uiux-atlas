@@ -1,0 +1,181 @@
+---
+import "@/styles/selection-lab.css";
+import { t } from "@/i18n/ui";
+import type { Locale } from "@/lib/types";
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const copy = t(locale).home.selectionLab;
+const modes = ["direct", "detent", "spring"] as const;
+const stops = [0, 20, 40, 60, 80, 100];
+---
+
+<section
+  id="selection-lab"
+  class="selection-lab reveal"
+  data-selection-lab
+  data-locale={locale}
+  data-mode="direct"
+  data-lab-ready="false"
+  data-lab-playing="false"
+  data-lab-step="216"
+  aria-labelledby="selection-lab-title"
+>
+  <header class="selection-lab-head">
+    <p class="selection-lab-kicker">{copy.kicker}</p>
+    <h2 id="selection-lab-title">
+      <span class="selection-lab-title-en">{copy.titleEn}</span><span class="selection-lab-title-sep" aria-hidden="true"> · </span><span>{copy.titleName}</span>
+    </h2>
+    <p class="selection-lab-intro">{copy.intro}</p>
+  </header>
+
+  <div class="selection-lab-body">
+    <div class="selection-lab-rail">
+      <div class="selection-tabs" role="tablist" aria-label={copy.title}>
+        <span class="selection-tab-thumb" aria-hidden="true"></span>
+        {
+          modes.map((mode, i) => (
+            <button
+              type="button"
+              role="tab"
+              id={`selection-tab-${mode}`}
+              aria-controls={`selection-panel-${mode}`}
+              aria-selected={i === 0 ? "true" : "false"}
+              tabindex={i === 0 ? "0" : "-1"}
+              data-selection-tab={mode}
+              disabled
+            >
+              {copy.tabs[mode]}
+            </button>
+          ))
+        }
+      </div>
+
+      <div class="selection-panels">
+        {
+          modes.map((mode) => (
+            <div
+              class="selection-panel"
+              role="tabpanel"
+              id={`selection-panel-${mode}`}
+              aria-labelledby={`selection-tab-${mode}`}
+              tabindex="0"
+              data-selection-panel={mode}
+            >
+              <h3>{copy.panels[mode].title}</h3>
+              <p>{copy.panels[mode].body}</p>
+            </div>
+          ))
+        }
+      </div>
+
+      <div class="selection-force" data-selection-force>
+        <div class="selection-force-head">
+          <label for="selection-force-range">{copy.force.label}</label>
+          <span class="selection-force-mode" data-selection-force-mode>{copy.tabs.direct}</span>
+        </div>
+        <div class="selection-force-controls">
+          <input
+            id="selection-force-range"
+            type="range"
+            min="0"
+            max="100"
+            step="1"
+            value="56"
+            data-selection-range
+            aria-valuetext={`${copy.force.direct} · 56`}
+            aria-describedby="selection-force-description"
+            disabled
+          />
+          <input
+            type="number"
+            min="0"
+            max="100"
+            step="1"
+            value="56"
+            data-selection-number
+            aria-label={copy.force.numberLabel}
+            disabled
+          />
+        </div>
+        <div class="selection-force-meta">
+          <span class="selection-default-mark" aria-hidden="true"></span>
+          <p>{copy.force.hint}</p>
+        </div>
+        <p class="sr-only" id="selection-force-description" data-selection-stage-description></p>
+      </div>
+
+      <div class="selection-lab-actions">
+        <button
+          type="button"
+          class="selection-play"
+          data-selection-toggle
+          data-play-label={copy.controls.play}
+          data-pause-label={copy.controls.pause}
+          aria-pressed="false"
+          disabled
+        >
+          {copy.controls.play}
+        </button>
+        <button type="button" class="selection-reset" data-selection-reset disabled>
+          {copy.controls.reset}
+        </button>
+        <button type="button" class="selection-pour" data-selection-pour disabled>
+          {copy.pour.action}
+        </button>
+      </div>
+      <p class="selection-lab-status" role="status" aria-live="polite" data-selection-status></p>
+      <p class="selection-lab-reduced" data-selection-reduced hidden>{copy.controls.reduced}</p>
+      <noscript><p class="selection-lab-noscript">{copy.controls.noscript}</p></noscript>
+    </div>
+
+    <div
+      class="selection-stage"
+      aria-hidden="true"
+      data-caption-direct={copy.stage.direct}
+      data-caption-detent={copy.stage.detent}
+      data-caption-detent-free={copy.stage.detentFree}
+      data-caption-spring={copy.stage.spring}
+      data-caption-settled={copy.stage.settled}
+      data-caption-idle={copy.stage.idle}
+      data-relation-same={copy.stage.relationSame}
+      data-relation-different={copy.stage.relationDifferent}
+    >
+      <div class="selection-stage-plate">
+        <span>PRECISION / 01</span>
+        <span>target → response</span>
+      </div>
+      <div class="selection-stage-caption">
+        <span class="selection-stage-mode" data-selection-stage-mode>{copy.tabs.direct}</span>
+        <strong data-selection-stage-caption>{copy.stage.direct}</strong>
+      </div>
+      <div class="selection-stage-values" aria-hidden="true">
+        <span><i class="is-target"></i><b data-selection-stage-target-value>56</b></span>
+        <span class="selection-stage-arrow">→</span>
+        <span><i class="is-response"></i><b data-selection-stage-response-value>56</b></span>
+      </div>
+      <div class="selection-stage-rail">
+        <span class="selection-stage-band" data-selection-stage-band hidden></span>
+        {
+          stops.map((stop) => (
+            <span class="selection-stage-stop" data-stop={stop} style={`left:${stop}%`}></span>
+          ))
+        }
+        <span class="selection-stage-target" data-selection-stage-target style="left:56%"></span>
+        <span class="selection-stage-response" data-selection-stage-response style="left:56%"></span>
+      </div>
+      <div class="selection-stage-legend">
+        <span><i class="is-target"></i>{copy.stage.target}</span>
+        <span><i class="is-response"></i>{copy.stage.response}</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { initSelectionLab } from "@/lib/selection-lab/runtime";
+  initSelectionLab();
+</script>

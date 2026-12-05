@@ -23,6 +23,7 @@ import { createInterface } from "node:readline";
 import { readdirSync, readFileSync, existsSync } from "node:fs";
 import { join, resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
+import { buildV2Prompt } from "../src/lib/prompt-v2.mjs";
 
 const SERVER_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const ENTRIES_ROOT = join(SERVER_ROOT, "src", "content", "entries");
@@ -267,7 +268,6 @@ function pageUrl(nodesById, id, zh) {
 // shadow 多层 "xpx ypx blurpx spreadpx color" 以 ", " 拼接。
 // ---------------------------------------------------------------------------
 
-/** @param p schema.json 的单个 param 对象 @param v 参数值(默认取 p.default) */
 function serializeParamValue(p, v = p.default) {
   switch (p.type) {
     case "dimension":
@@ -286,6 +286,18 @@ function serializeParamValue(p, v = p.default) {
     default:
       return String(v);
   }
+}
+
+let techniqueNamesCache;
+function techniqueName(id, locale) {
+  if (!techniqueNamesCache) {
+    techniqueNamesCache = new Map();
+    const source = readFileSync(join(SERVER_ROOT, "src", "data", "techniques.ts"), "utf8");
+    for (const match of source.matchAll(/\{\s*id:\s*"([a-z0-9-]+)",\s*zh:\s*"([^"]+)",\s*en:\s*"([^"]+)"\s*\}/g)) {
+      techniqueNamesCache.set(match[1], { zh: match[2], en: match[3] });
+    }
+  }
+  return techniqueNamesCache.get(id)?.[locale] ?? null;
 }
 
 // ---------------------------------------------------------------------------
@@ -361,7 +373,8 @@ function toolGetEntry(args) {
     `# ${s.name} / ${s.nameZh ?? s.name}\n\n` +
     `- id: ${found.id}\n` +
     `- category: ${s.category} / system: ${s.system} / star: ${s.star}\n` +
-    `- zh page: ${entryUrlZh(found.id)} · en page: ${entryUrlEn(found.id)}\n\n` +
+    `- zh page: ${entryUrlZh(found.id)} · en page: ${entryUrlEn(found.id)}\n` +
+    `- DTCG tokens: ${entryUrlZh(found.id)}tokens.json\n\n` +
     `## 完整 schema(schema.json 全文)\n\n\`\`\`json\n${JSON.stringify(s, null, 2)}\n\`\`\`\n\n` +
     `## 参数表(zh / en 双语:名称、类型、默认值、effect)\n\n` +
     `| 名称 name | 类型 type | 默认值 default(已按 CSS 序列化) | effect(zh) | effect(en) |\n` +
@@ -440,15 +453,16 @@ function toolBuildPrompt(args) {
   const cssVarHints = s.params.filter((p) => p.cssVar).map((p) => `- ${p.name} → ${p.cssVar}`);
   const zh = locale === "zh";
 
-  // 组装结构与 src/lib/prompt.ts buildPrompt 同构:目标 / 参数快照 / 验收要点 / CSS 变量映射 / 回退 / 出处
-  const lines = [
-    zh ? "## 目标" : "## Goal",
-    "",
-    s.promptTemplate.goal[locale],
-    "",
-    zh
-      ? "请一比一复刻该设计效果,严格遵循以下参数快照,不要自行调整数值。"
-      : "Replicate this design one-to-one. Strictly follow the parameter snapshot below; do not alter the values.",
+  const pt = s.promptTemplate;
+  const source = `${entryUrlZh(found.id)} (zh) · ${entryUrlEn(found.id)} (en)`;
+  if (pt.schemaVersion === 2) {
+    return toolText(buildV2Prompt(s, snapshot, locale, source, techniqueName));
+  }
+
+  const lines = [zh ? "## 目标" : "## Goal", "", pt.goal[locale], ""];
+  if (pt.scene) lines.push(zh ? "## 场景(Scene)" : "## Scene", "", pt.scene[locale], "");
+  lines.push(
+    zh ? "请一比一复刻该设计效果,严格遵循以下参数快照,不要自行调整数值。" : "Replicate this design one-to-one. Strictly follow the parameter snapshot below; do not alter the values.",
     "",
     zh ? "## 参数快照(Parameter Snapshot)" : "## Parameter Snapshot",
     "",
@@ -460,20 +474,12 @@ function toolBuildPrompt(args) {
     "",
     zh ? "## 验收要点" : "## Acceptance Criteria",
     "",
-    ...s.promptTemplate.acceptance.map((a) => `- ${a[locale]}`),
-  ];
-  if (cssVarHints.length > 0) {
-    lines.push(
-      "",
-      zh ? "## 参数 → CSS 变量映射" : "## Parameter → CSS Variable Mapping",
-      "",
-      ...cssVarHints,
-    );
-  }
-  if (s.fallback) {
-    lines.push("", zh ? "## 兼容性回退" : "## Fallback", "", s.fallback[locale]);
-  }
-  lines.push("", zh ? "## 出处" : "## Source", "", `${entryUrlZh(found.id)} (zh) · ${entryUrlEn(found.id)} (en)`);
+    ...pt.acceptance.map((a) => `- ${a[locale]}`),
+  );
+  if (cssVarHints.length > 0) lines.push("", zh ? "## 参数 → CSS 变量映射" : "## Parameter → CSS Variable Mapping", "", ...cssVarHints);
+  if (pt.interface) lines.push("", zh ? "## 接口(Interface)" : "## Interface", "", pt.interface[locale]);
+  if (s.fallback) lines.push("", zh ? "## 兼容性回退" : "## Fallback", "", s.fallback[locale]);
+  lines.push("", zh ? "## 出处" : "## Source", "", source);
   return toolText(lines.join("\n"));
 }
 

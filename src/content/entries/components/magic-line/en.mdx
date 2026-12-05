@@ -1,0 +1,107 @@
+## Structure & DOM
+
+The indicator = a `position: relative` nav container plus one persistent indicator line injected by JavaScript. The line renders in **three slices**: two end caps that only `translateX`, and a core that does `translateX + scaleX` — however the width changes, the rounded caps never squash, and the whole thing animates `transform` and `opacity` only (the 2010 original animated `left/width`, two layout properties, with jQuery; modern implementations do not):
+
+```html
+<nav>
+  <div class="ml-nav" role="tablist" aria-label="Site sections" data-morph="underline">
+    <button role="tab" aria-selected="true" aria-controls="panel-home" tabindex="0">Home</button>
+    <button role="tab" aria-selected="false" aria-controls="panel-guides" tabindex="-1">Guides</button>
+    <!-- …more tabs… -->
+    <!-- Indicator: decorative, injected by JS; aria-hidden + pointer-events:none, no focusable content -->
+    <span class="ml-line" aria-hidden="true" data-preview="false">
+      <span class="ml-core"></span>
+      <span class="ml-cap ml-cap-l"></span>
+      <span class="ml-cap ml-cap-r"></span>
+    </span>
+  </div>
+  <div role="tabpanel" id="panel-home" aria-labelledby="tab-home" tabindex="0">…current item…</div>
+</nav>
+```
+
+Key points:
+
+- The line is **appended by JavaScript only** — in the article's words, the "magic line" will only be appended via JavaScript. Without JS it never exists, which is the built-in fallback;
+- The line is absolutely positioned **beneath** the link layer with `pointer-events: none`: the article explains that the "hover the line → it flees → it comes back" oscillation is exactly what happens when the line joins the hover hit chain;
+- Position and width are measured values: `offsetLeft` / `offsetWidth` (the original used jQuery's `position().left` and `width()`); a `ResizeObserver` on the tabs recomputes after font load or container changes — the original's resize handling only reset the nav bar's own centering offset, so per-item re-measurement is a modern recipe patch;
+- Semantics stay separate from decoration: selection is carried by `aria-selected` (`aria-current="page"` for site navigation) and the text style; the line carries no semantics;
+- For real site navigation (cross-page links), swap the container for `nav` + `a`, mark the current item with `aria-current="page"` and keep every link in the Tab order; this demo uses the APG Tabs structure so it can also demonstrate keyboard roving.
+
+## Styling & Parameters
+
+Eight parameters: three CSS-variable types (`thickness` → `--ml-thickness`, `color` → `--ml-color`, `hoverOpacity` → `--ml-hover-opacity`) and five JS types (`duration`, `easing`, `morph`, `engine`, `settle`, consumed by the demo through the store).
+
+```css
+/* Three slices: caps on translateX, core on scaleX (base width 100px; real width = scaleX × 100px) */
+.ml-line { position: absolute; left: 0; z-index: 1; pointer-events: none; }
+.ml-nav[data-morph="underline"] .ml-line { bottom: -1px; height: var(--ml-thickness, 2px); } /* Coyier: height: 2px */
+.ml-nav[data-morph="pill"] .ml-line { top: 8px; bottom: 8px; }                              /* 8px inset is a demo value */
+.ml-core { position: absolute; width: 100px; height: 100%; transform-origin: left center;
+           background: var(--ml-color, #fe4902); }
+.ml-cap  { position: absolute; width: var(--ml-cap); height: var(--ml-cap); background: var(--ml-color, #fe4902); }
+.ml-nav[data-morph="pill"] .ml-cap { border-radius: 50%; }   /* pill caps are perfect circles */
+.ml-line[data-preview="true"]  { opacity: var(--ml-hover-opacity, 0.4); } /* hover preview */
+.ml-line[data-preview="false"] { opacity: 1; }                             /* current item */
+```
+
+```js
+// Aim at item i: measure left/width, write the three transforms; under the transition engine the browser continues from the current value
+const aim = (i, preview) => {
+  const el = tabs[i];
+  const x = el.offsetLeft, w = el.offsetWidth, cap = line.offsetHeight;
+  capL.style.transform = `translateX(${x}px)`;
+  capR.style.transform = `translateX(${x + w - cap}px)`;
+  core.style.transform = `translateX(${x + cap}px) scaleX(${(w - cap * 2) / 100})`;
+  line.dataset.preview = preview;                 // opacity is left to the CSS variable
+};
+// lerp engine: a single rAF interpolating per frame, stopping on arrival (0.15 = the site's magnetic-hover default lerp)
+const tick = () => {
+  const dx = target.x - cur.x, dw = target.w - cur.w;
+  if (Math.abs(dx) < 0.1 && Math.abs(dw) < 0.1) return;   // stop frames
+  cur.x += dx * 0.15; cur.w += dw * 0.15; render(cur);
+  requestAnimationFrame(tick);
+};
+```
+
+Where the numbers come from, with honest labeling:
+
+| Value | Default | Source |
+| --- | --- | --- |
+| Indicator height | 2px | Coyier's original CSS `height: 2px` (fetched in this session); Ant Design 6 `lineWidthBold = lineWidth + 1` and Arco `@tabs-line-size-ink-stroke: 2px` (23b §2.1); TDesign uses 3px |
+| Indicator color | `#fe4902` | Coyier's original CSS `background: #fe4902` (fetched in this session) |
+| Duration × easing | 250ms × `cubic-bezier(0, 0, 0, 1)` | Official M3 pair Standard decelerate 250ms (the site's `motion/easing-pairs` origin records the tokens-specs page's std-decel curve); this is the demo suggestion of 23b candidate 1 — the original `.animate()` set neither duration nor easing, and the jQuery default of 400ms swing is unverified |
+| Component-library ink bars for comparison | antd 0.3s (no easing written, i.e. CSS default `ease`), TDesign 0.24s `cubic-bezier(0.38, 0, 0.24, 1)`, Arco 0.2s `cubic-bezier(0.34, 0.69, 0.1, 1)` | 23b §2.1, source-level first-hand |
+| Hover preview opacity | 0.4 | The signature config in 23b §5 ("hover preview at 40% opacity, current item at 100%") — a demo suggestion, not official |
+| lerp factor | 0.15 | Default of the site's `motion/magnetic-hover` (research 12§5 snippet) — not an official spec |
+| Pill radius and stacking | `border-radius: 5px`, indicator at z-index 100 under links at z-index 200 | 23b candidate 1's record of the article's second example (the body text fetched this session does not include that example's CSS) |
+| Pill inset, core base width | 8px, 100px | Demo value / implementation constant |
+
+## Motion & Interaction
+
+- **Hover preview**: entering another tab slides the line there while its width follows the label and it dims to `hoverOpacity` (default 0.4) — the preview changes no selection state;
+- **Return to the nest**: leaving the nav sends the line back to the current item at 100% (the original default: `.stop().animate({ left: origLeft, width: origWidth })`); the `settle=sticky` variant instead stays on the last hovered item;
+- **Two engines**: `transition` hands the target to a CSS transition — on interruption the browser continues from the current value, the natural equivalent of the original `.stop()` anti-queuing; `lerp` interpolates per frame in a single `requestAnimationFrame`, so sweeping across several links makes the line lag and catch up (the 23b signature craft "ink-line inertia relay"), stopping frames on arrival;
+- **Keyboard**: APG Tabs — roving tabindex, `←` / `→` cycle, `Home` / `End` jump to the ends; the demo preloads panel content, so selection follows focus (automatic activation); the focus ring is the site-wide `:focus-visible` (2px, offset 1px), drawn on the tab element above the line and never swallowed by its animation;
+- **Touch**: gated on `(hover: hover) and (pointer: fine)`; touch screens get no hover preview and the line degrades to a plain selected-state sliding indicator;
+- **Reduced motion**: the transition duration is treated as 0, the line lands on the target item directly, and the preview keeps only the opacity difference (the state information remains);
+- Performance: `transform` / `opacity` only (compositor path); the rAF runs only while a lerp converges.
+
+## Real-world examples
+
+- **The two examples in CSS-Tricks "jQuery MagicLine Navigation"** (Chris Coyier, 2010-02-09; full text fetched in this session): example one is the underline type — a 2px `#fe4902` line on the nav's bottom edge; the "Alternate Version" at the end switches to a background highlight and animates color, position and width together. 23b candidate 1's verdict: these two examples remain the template for every "sliding nav" tutorial.
+- **The "stop on the clicked item" modification in the article comments** (fetched in this session): reader 3djade asked whether the line could stop on the last clicked item, Kyle Cotter answered that moving the `current_page_item` class to the new link does it, and ummy (2014) noted that deleting the mouseleave return callback leaves it in place — community variants, not verified as best practice.
+- **A candidate enhancement for this site's header**: in 23b §5's item-by-item verdict on this site's 11-link header at 1440, the magic line is the only pattern marked "first choice" (a 2px line adds no space, hover preview never changes layout, JS injection degrades naturally); this is an evaluation result, not yet shipped.
+
+## Parameter Sensitivity
+
+| Parameter | Turning it up… | Turning it down… |
+| --- | --- | --- |
+| `thickness` | 3px matches TDesign, 6px reads as a heavy marker; the pill type is unaffected | 1px nearly vanishes on high-density screens and stops indicating |
+| `hoverOpacity` | near 1 the preview is indistinguishable from the current item and "return to nest" loses its visual meaning | too faint to notice when sweeping dense links |
+| `duration` | past 400ms the line visibly trails the pointer and reads as smearing in dense navs | below 150ms it is close to a jump and loses the sense of sliding |
+| `easing` | the decelerating default starts fast and settles; overshooting curves press into neighbors at tight spacing | linear curves feel mechanical and never settle |
+| `morph` | pill is visually heavier, suited to few large-type items; it competes with the text for contrast | underline is light and the default for dense link headers |
+| `engine` | lerp is frame-rate dependent (× 0.15 per frame) with inertia across sweeps; landing precision depends on the convergence threshold | transition gives exact duration/easing control but no velocity handoff |
+| `settle` | sticky leaves the line on the last hovered item, so a preview state can linger on a non-current item | nest returns to the current item on leave, so the line always points at a valid state |
+
+Working ranges: a 2px line, 250–300ms, a decelerating curve, preview 0.4 / current 1.0, return-to-nest on (the 23b §5 signature config); the official component-library ink-bar slides fall in 200–300ms decelerating/standard curves (23b §2.1).

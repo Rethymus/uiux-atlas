@@ -74,8 +74,8 @@ UI 入口:`Settings → MCP & Tools → Add new global MCP server`(会自动创�
 |---|---|---|---|
 | `list_categories` | 无 | 十分类(id / 中文名 / 英文名 / 条目计数)+ 总数 | 「uiux-atlas 里有哪些分类?各多少条?」 |
 | `search_entries` | `query?` / `category?` / `system?` / `star?`(1–3,参数化星级) | 精简清单(id / name / nameZh / tagline / star / system / url)+ `count`;`query` 大小写不敏感子串匹配,覆盖 id、英文名、中文名、aliases、双语 tagline | 「找 3 星参数化的玻璃系条目」「在 materials 分类里搜模糊」 |
-| `get_entry` | `id`(必填;全 id `"styles/glassmorphism"` 或唯一 slug 短名 `"glassmorphism"`) | schema.json 全文 + zh/en 双语参数表(名称 / 类型 / 默认值已按 CSS 序列化 / effect)+ sources 来源清单 | 「glassmorphism 的完整参数契约和来源」 |
-| `build_prompt` | `id`(必填)、`params?`(部分覆盖,仅已知参数名,逐型校验)、`locale?`(`zh`/`en`,默认 `zh`) | 一比一复刻 prompt(目标 / 参数快照 / 验收要点 / 参数 → CSS 变量映射 / 兼容性回退 / 出处)——组装结构与站内「复制复刻 Prompt」按钮同源 | 「给 glassmorphism 出一份 blur=30 的中文复刻 prompt」 |
+| `get_entry` | `id`(必填;全 id `"styles/glassmorphism"` 或唯一 slug 短名 `"glassmorphism"`) | schema.json 全文 + zh/en 双语参数表 + sources + DTCG `tokens.json` 地址 | 「glassmorphism 的完整参数契约、来源和令牌导出」 |
+| `build_prompt` | `id`(必填)、`params?`(部分覆盖,仅已知参数名,逐型校验)、`locale?`(`zh`/`en`,默认 `zh`) | 一比一复刻 prompt;旧条目为四层结构,V14 条目额外包含创意方向、参考层级、反默认、动效编排、角色表演、验收证据与 recorder。站内与 MCP 共用 `src/lib/prompt-v2.mjs`,输出精确同源 | 「给 login-form-mascot 出一份中文 V2 复刻 prompt」 |
 | `get_recommendations` | `id`(必填;全 id 或唯一 slug 短名)、`locale?`(`zh`/`en`,默认 `zh`)、`include?`(`next`/`all`,默认 `next`) | `next` = 与条目页「下一步学什么」面板同源同序的 ≤3 条(类型 type / id / 标题 title / 关系类型 relation / 理由 reason / 地址 url;relation 取值 `curated` / `path-next` / `reverse` / `path` / `recipe`,与面板 `data-next-source` 同值);`all` = 全部关系:出向精选 `curatedOutgoing`、入向反向 `incomingReverse`、路径下一站与归属 `paths`(含步骤序号 / whyNow / 下一站)、配方归属 `recipes` | 「学完 glassmorphism 下一步学什么?」「glassmorphism 出现在哪些配方和路径里?」 |
 | `get_recipe` | `id`(必填,如 `"glass-card-pro"`)、`locale?`(默认 `zh`) | 配方名(双语)、tagline、组合条目 combines(每条带条目 id 与站内地址)、rationale 组合理由、复刻 Prompt 全文(与配方页「复制复刻 Prompt」产物同源,按 locale 输出) | 「玻璃卡片完整版配方怎么组?给我整份复刻 prompt」 |
 | `get_path` | `id`(必填,如 `"path-zero-to-glass"`)、`locale?`(默认 `zh`) | 路径名(双语)、受众 audience、学完能做什么 outcome、有序步骤 steps(每步:序号 / 类型 entry·recipe / id / 标题 / whyNow / 站内地址)、自测清单 checklist | 「从零到一块玻璃卡的路径怎么走?每一步为什么是现在学?」 |
@@ -115,13 +115,19 @@ UI 入口:`Settings → MCP & Tools → Add new global MCP server`(会自动创�
 pnpm run test:mcp        # 等价:node scripts/test-mcp-server.mjs
 ```
 
-预期输出 `test-mcp-server: PASS (34/34 assertions)`——34 断言:initialize 响应含 capabilities 与 serverInfo 且协商版本 `2025-03-26`、tools/list 含七个工具(逐工具一条 ×7)、`get_entry(glassmorphism)` 未报错且含「毛玻璃」、条目 URL 带部署子路径 `/uiux-atlas/`、`build_prompt(blur=30)` 未报错且含 `blur 30px`;关系工具:`get_recommendations(glassmorphism)` 含 `materials/backdrop-filter` 且关系类型为 `curated`、`locale=en` 切英文、`include=all` 入向反向非空且命中配方归属(`glass-card-pro`)与路径归属(`path-zero-to-glass` 第 1 步)、`get_recipe(glass-card-pro)` 的 prompt 含关键参数(`blur` `20px`)且配方页地址带部署子路径、`get_path(path-zero-to-glass)` 步骤数为 6(每步 whyNow,末步指向配方)、三个工具的未知 id 均返回 `isError`、以及 graph.json 缺失(用 `ATLAS_GRAPH_JSON` 指向不存在文件的独立探针进程)返回 `isError` 且说明含「请先 pnpm build」。任何失败都会打印明细并 `exit 1`。三个关系工具的断言要求 `dist/registry/graph.json` 存在——克隆后未构建时先跑 `pnpm build` 再跑本测试。
+预期输出 `test-mcp-server: PASS (39/39 assertions)`——39 断言:initialize 响应含 capabilities 与 serverInfo 且协商版本 `2025-03-26`、tools/list 含七个工具(逐工具一条 ×7)、`get_entry(glassmorphism)` 未报错且含「毛玻璃」、条目 URL 与 DTCG 地址带部署子路径 `/uiux-atlas/`、`build_prompt(blur=30)` 未报错且含 `blur 30px`;关系工具:`get_recommendations(glassmorphism)` 含 `materials/backdrop-filter` 且关系类型为 `curated`、`locale=en` 切英文、`include=all` 入向反向非空且命中配方归属(`glass-card-pro`)与路径归属(`path-zero-to-glass` 第 1 步)、`get_recipe(glass-card-pro)` 的 prompt 含关键参数(`blur` `20px`)且配方页地址带部署子路径、`get_path(path-zero-to-glass)` 步骤数为 6(每步 whyNow,末步指向配方)、三个工具的未知 id 均返回 `isError`、以及 graph.json 缺失(用 `ATLAS_GRAPH_JSON` 指向不存在文件的独立探针进程)返回 `isError` 且说明含「请先 pnpm build」。任何失败都会打印明细并 `exit 1`。三个关系工具的断言要求 `dist/registry/graph.json` 存在——克隆后未构建时先跑 `pnpm build` 再跑本测试。
 
 **第 2 分钟 —— 客户端注册确认:** 按上文配置并完全重启客户端;Claude Desktop 在输入框工具区、Cursor 在 MCP 面板应能看到 `uiux-atlas` 与七个工具。
 
 **第 3 分钟 —— 实弹一问:** 问客户端「用 uiux-atlas 列出全部分类」——预期返回十分类清单与计数;再问「用 uiux-atlas 搜索 glassmorphism 并给出复刻 prompt 的验收要点」,能返回条目卡与 `build_prompt` 产物即接线成功;若已 `pnpm build`,再问「glassmorphism 下一步学什么、出现在哪些配方和路径里」,能返回推荐清单与 `glass-card-pro` / `path-zero-to-glass` 即关系层也接线成功。
 
-## 六、常见问题(FAQ)
+## 六、Agent Skill 与 DTCG
+
+- Agent Skill:`skills/uiux-atlas/SKILL.md`,静态发布地址 `/skills/uiux-atlas/SKILL.md`。它定义检索、阅读契约、组合、导出令牌、生成 Prompt、原生语义实现与验证的完整工作流。
+- DTCG:每条目 `/{category}/{slug}/tokens.json`,采用 DTCG 2025.10 风格 `$type` / `$value`;`get_entry` 与条目 `.md` 均给出地址。
+- Prompt v2 校验:`node scripts/verify-prompt-v2.mjs`,覆盖双语段落、站内/MCP 精确 parity 与旧输出字节兼容。
+
+## 七、常见问题(FAQ)
 
 **Q1:要不要先 `pnpm install`?**
 不需要。server 零依赖、只用 node 内建模块,接入本身不依赖仓库的任何包;装了依赖也不影响。

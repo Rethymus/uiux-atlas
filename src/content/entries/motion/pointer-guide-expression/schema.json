@@ -1,0 +1,437 @@
+{
+  "name": "Pointer Guide Expression",
+  "nameZh": "指针向导表情",
+  "aliases": [
+    "Pointer Companion",
+    "Cursor Guide",
+    "指针跟随角色",
+    "点击表情",
+    "Pointer Guide"
+  ],
+  "category": "motion",
+  "techniques": [
+    "pointer-following",
+    "character-performance",
+    "reduced-motion-fallback",
+    "anti-default-constraints"
+  ],
+  "system": "community",
+  "star": 3,
+  "tagline": {
+    "zh": "一个不拦截输入的指针向导:精细指针下平滑跟随,点击时只播放一次短表情;粗指针、reduced-motion、forced-colors 与录制模式自动关闭。",
+    "en": "A non-interactive pointer guide: smooth follow on fine pointers and one short expression per click; disabled on coarse pointers, reduced motion, forced colors and recorder mode."
+  },
+  "origin": {
+    "zh": "模式来自桌面指针增强与轻量 mascot 交互,但官方体系没有完整规范。本项目以 Apple HIG 的指向设备、动效目的与 reduced-motion 原则为边界,合成“默认关闭、可选启用、不承载信息”的保守配方。",
+    "en": "The pattern comes from desktop pointer enhancement and lightweight mascot interaction, but no official system specifies it fully. This project uses Apple HIG pointing-device, purposeful-motion and reduced-motion principles to synthesize a conservative opt-in, non-informational recipe."
+  },
+  "params": [
+    {
+      "type": "dimension",
+      "name": "followMs",
+      "unit": "ms",
+      "min": 20,
+      "max": 120,
+      "step": 5,
+      "default": 50,
+      "effect": {
+        "zh": "JS 型。指数跟随时间常数,越小越紧跟,越大越拖尾。",
+        "en": "JS-type. Exponential follow time constant; smaller tracks tighter, larger leaves more trail."
+      }
+    },
+    {
+      "type": "dimension",
+      "name": "fadeInMs",
+      "unit": "ms",
+      "min": 40,
+      "max": 200,
+      "step": 10,
+      "default": 100,
+      "effect": {
+        "zh": "JS 型。向导出现时的透明度过渡时长。",
+        "en": "JS-type. Opacity fade-in duration for the guide."
+      }
+    },
+    {
+      "type": "enum",
+      "name": "expression",
+      "options": [
+        {
+          "value": "pick",
+          "label": {
+            "zh": "选择 pick",
+            "en": "Pick"
+          }
+        },
+        {
+          "value": "tune",
+          "label": {
+            "zh": "调节 tune",
+            "en": "Tune"
+          }
+        },
+        {
+          "value": "pour",
+          "label": {
+            "zh": "倒入 pour",
+            "en": "Pour"
+          }
+        }
+      ],
+      "default": "pick",
+      "effect": {
+        "zh": "JS 型。点击时显示的确定性文字表情,按 pick → tune → pour 循环。",
+        "en": "JS-type. Deterministic click token, cycling pick → tune → pour."
+      }
+    },
+    {
+      "type": "dimension",
+      "name": "size",
+      "unit": "px",
+      "min": 24,
+      "max": 48,
+      "step": 2,
+      "default": 34,
+      "cssVar": "--pge-size",
+      "effect": {
+        "zh": "CSS 型。向导视觉尺寸;不改变原生光标与命中区域。",
+        "en": "CSS-type. Visual guide size; native cursor and hit targets stay unchanged."
+      }
+    },
+    {
+      "type": "enum",
+      "name": "enabled",
+      "options": [
+        {
+          "value": "on",
+          "label": {
+            "zh": "开启 on",
+            "en": "On"
+          }
+        },
+        {
+          "value": "off",
+          "label": {
+            "zh": "关闭 off",
+            "en": "Off"
+          }
+        }
+      ],
+      "default": "on",
+      "effect": {
+        "zh": "JS 型。演示开关;站点正式接入还需 ?guide=1 显式 opt-in。",
+        "en": "JS-type. Demo switch; site integration still requires explicit ?guide=1 opt-in."
+      }
+    }
+  ],
+  "browserSupport": {
+    "note": {
+      "zh": "原生 Pointer Events + requestAnimationFrame + CSS transform/opacity,无第三方库;不支持 Pointer Events 时节点不显示。",
+      "en": "Native Pointer Events + requestAnimationFrame + CSS transform/opacity, no third-party library; the node stays hidden without Pointer Events."
+    }
+  },
+  "fallback": {
+    "zh": "粗指针、reduced-motion、forced-colors、后台标签与 ?rec 录制模式关闭向导;无 JS 时完全不渲染可见节点。向导 pointer-events:none,不替换原生光标,不拦截点击、滚动、文本选择或表单输入。",
+    "en": "Coarse pointers, reduced motion, forced colors, hidden tabs and ?rec disable the guide; without JS no visible node appears. The guide is pointer-events:none, never replaces the native cursor and never intercepts clicks, scroll, selection or form input."
+  },
+  "scenarios": {
+    "use": [
+      {
+        "zh": "品牌展示、创意作品集与交互标本页",
+        "en": "Brand showcases, creative portfolios and interaction specimen pages"
+      },
+      {
+        "zh": "需要一点点 delight,但用户仍以任务为中心的场景",
+        "en": "Moments that need a little delight while the user remains task-focused"
+      }
+    ],
+    "avoid": [
+      {
+        "zh": "表单、支付、医疗与任何 precision 输入页面",
+        "en": "Forms, payments, healthcare and any precision-input page"
+      },
+      {
+        "zh": "无法提供关闭开关或会遮挡内容的页面",
+        "en": "Pages without an off switch or where the guide could cover content"
+      },
+      {
+        "zh": "reduced-motion、forced-colors 与录制环境",
+        "en": "Reduced-motion, forced-colors and recorder environments"
+      }
+    ]
+  },
+  "a11y": {
+    "zh": "向导 aria-hidden、不可聚焦、pointer-events:none;所有点击表情只是装饰,不承担状态或指令。键盘用户完全不依赖向导,原生焦点环与文本反馈保持可见。",
+    "en": "The guide is aria-hidden, non-focusable and pointer-events:none; click expressions are decoration and never carry state or commands. Keyboard users never depend on it, while native focus rings and text feedback remain visible."
+  },
+  "sources": [
+    "https://developer.apple.com/design/human-interface-guidelines/pointing-devices",
+    "https://developer.apple.com/design/human-interface-guidelines/motion",
+    "https://developer.mozilla.org/en-US/docs/Web/API/Pointer_events",
+    "https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html"
+  ],
+  "promptTemplate": {
+    "schemaVersion": 2,
+    "goal": {
+      "zh": "复刻一个可选启用的指针向导:精细指针下指数跟随,点击时显示一次确定性表情,任何环境下都不拦截输入或承载信息。",
+      "en": "Replicate an opt-in pointer guide: exponential follow on fine pointers and one deterministic click expression, never intercepting input or carrying information."
+    },
+    "creativeDirection": {
+      "zh": "向导是一枚小巧的纸切箭头,有两只眼睛和一张短嘴;颜色只继承站点 accent,不新增品牌色。它像编辑标注,而不是游戏宠物。",
+      "en": "The guide is a small paper-cut arrow with two eyes and a short mouth; it inherits the site accent only and adds no brand color. It reads as an editorial annotation, not a game pet."
+    },
+    "referenceHierarchy": {
+      "zh": "Apple HIG 指向设备与动效原则第一;MDN Pointer Events 第二;WCAG 2.2 目标尺寸与 reduced-motion 第三。项目内 Base.astro 的 spotlight/magnet 单监听架构作为工程参考。",
+      "en": "Apple HIG pointing-device and motion principles come first; MDN Pointer Events second; WCAG 2.2 target size and reduced motion third. The project's Base.astro spotlight/magnet single-listener architecture is the engineering reference."
+    },
+    "specContract": {
+      "zh": "向导 fixed 定位,34px 视觉尺寸,z-index 使用既有 popover token;只写 transform/opacity;点击表情最多 420ms,两个涟漪错开 60ms;站点默认关闭,仅 ?guide=1 启用。",
+      "en": "The guide is fixed at a 34px visual size using the existing popover z-index token; it writes only transform/opacity; click expressions last at most 420ms with two rings staggered by 60ms; site default is off and only ?guide=1 enables it."
+    },
+    "antiDefaults": {
+      "banned": [
+        {
+          "zh": "禁止隐藏原生光标、pointer capture、preventDefault 与模拟点击",
+          "en": "No hidden native cursor, pointer capture, preventDefault or synthetic clicks"
+        },
+        {
+          "zh": "禁止空闲循环、全局 mascot 系统与信息承载",
+          "en": "No idle loop, global mascot system or informational role"
+        }
+      ],
+      "required": [
+        {
+          "zh": "必须粗指针、reduced-motion、forced-colors 与 rec 全关闭",
+          "en": "Must disable on coarse pointers, reduced motion, forced colors and rec"
+        },
+        {
+          "zh": "必须 rAF settle 后停止并在主题快照期间冻结",
+          "en": "Must stop rAF after settle and freeze during theme snapshots"
+        }
+      ]
+    },
+    "scene": {
+      "zh": "指针进入页面,向导在 100ms 内淡入并以 50ms 时间常数平滑跟随;点击时显示 pick,随后两次点击依次显示 tune 与 pour,并发出两个错峰涟漪;指针离开窗口后 160ms 淡出。切换主题时向导立即隐藏,过渡结束后恢复;相同 seed 与 step 的三次运行必须逐像素一致。",
+      "en": "On pointer entry the guide fades in over 100ms and follows with a 50ms time constant; clicks show pick, then tune and pour, each with two staggered rings; pointer leave fades out over 160ms. During a theme switch the guide hides immediately and returns after the transition, while three runs with the same seed and step must remain pixel-identical."
+    },
+    "motionChoreography": {
+      "zh": "跟随使用指数插值,位置误差 <0.1px、透明度误差 <0.002 即停 rAF;点击表情 120ms 淡入,涟漪 420ms,第二次延迟 60ms;无 idle loop。",
+      "en": "Follow uses exponential interpolation and stops rAF below 0.1px position error and 0.002 opacity error; click expression fades in over 120ms, rings last 420ms with the second delayed 60ms; no idle loop."
+    },
+    "characterPerformance": {
+      "zh": "向导身份是 editorial arrow,性格克制、好奇;表情只有 pick/tune/pour 三枚文字 token,不张嘴、不挥手、不循环。",
+      "en": "The guide is an editorial arrow, restrained and curious; expressions are only pick/tune/pour text tokens, with no mouth, wave or loop."
+    },
+    "acceptance": [
+      {
+        "zh": "向导不改变 elementFromPoint 结果,不拦截点击、滚动、选择或输入",
+        "en": "The guide never changes elementFromPoint or intercepts click, scroll, selection or input"
+      },
+      {
+        "zh": "每次点击只触发一次表情,涟漪结束后节点清理",
+        "en": "Each click fires one expression and rings clean up after finishing"
+      },
+      {
+        "zh": "粗指针、reduced-motion、forced-colors 与 rec 下不可见",
+        "en": "Invisible on coarse pointers, reduced motion, forced colors and rec"
+      }
+    ],
+    "visualChecks": [
+      "Native cursor remains visible and the guide never covers the focused control.",
+      "The guide uses the existing accent and adds no new palette color.",
+      "No idle animation, parallax, cursor replacement or informational label appears."
+    ],
+    "acceptanceEvidence": [
+      {
+        "id": "ev-hit",
+        "checkIds": [
+          "hit-test"
+        ],
+        "method": "computed-style",
+        "target": "[data-pointer-guide]",
+        "threshold": {
+          "pointerEvents": "none",
+          "hitTargetUnchanged": true
+        },
+        "artifact": "evidence/guide-hit.json",
+        "environment": "Chromium fine pointer",
+        "required": true
+      },
+      {
+        "id": "ev-motion",
+        "checkIds": [
+          "motion"
+        ],
+        "method": "trace",
+        "target": "window.__atlasPointerFx",
+        "threshold": {
+          "followMs": 50,
+          "settleStop": true,
+          "expressionCount": 1
+        },
+        "artifact": "evidence/guide-trace.json",
+        "environment": "Chromium fine pointer",
+        "required": true
+      },
+      {
+        "id": "ev-disable",
+        "checkIds": [
+          "disable"
+        ],
+        "method": "hybrid",
+        "target": "[data-pointer-guide]",
+        "threshold": {
+          "coarse": false,
+          "reduced": false,
+          "forcedColors": false,
+          "rec": false
+        },
+        "artifact": "evidence/guide-disable.md",
+        "environment": "Four media/query modes",
+        "required": true
+      }
+    ],
+    "interface": {
+      "zh": "原生 TypeScript + Pointer Events + rAF + CSS,无第三方库;默认关闭,?guide=1 显式启用;无 JS 时节点不可见。",
+      "en": "Native TypeScript + Pointer Events + rAF + CSS with no third-party library; off by default and explicitly enabled with ?guide=1; invisible without JS."
+    },
+    "recorder": {
+      "query": "?guide=1&rec&seed=17&fps=60",
+      "readyHook": "window.__READY",
+      "renderHook": "window.__render(step): Promise<void>",
+      "loopHook": "window.__LOOP = {step, durationSteps, seed}",
+      "traceHook": "window.__atlasPointerFx.getDiagnostics()",
+      "clock": "integer-step",
+      "fps": 60,
+      "durationSteps": 120,
+      "seed": 17,
+      "capture": "dom-screenshot-per-step",
+      "selectors": {
+        "root": "[data-scene='pointer-guide']",
+        "guide": "[data-pointer-guide]",
+        "expression": "[data-guide-expression]"
+      },
+      "waitFor": [
+        "document.fonts.ready",
+        "window.__READY === true"
+      ],
+      "outputs": {
+        "screenshots": [
+          0,
+          30,
+          60,
+          90,
+          119
+        ],
+        "trace": "evidence/guide-trace.json"
+      },
+      "determinismRules": [
+        "No Math.random in render path",
+        "No Date.now in render path",
+        "No network after ready",
+        "Recorder mode forces the production guide off"
+      ]
+    },
+    "interaction": {
+      "version": 1,
+      "trigger": {
+        "zh": "仅 ?guide=1 显式启用；精细指针进入页面后淡入并跟随，点击触发一次确定性表情。",
+        "en": "Enabled only by explicit ?guide=1; a fine pointer enters, the guide fades in and follows, and each click triggers one deterministic expression."
+      },
+      "states": [
+        {
+          "zh": "hidden：默认与禁用环境不可见。",
+          "en": "hidden: invisible by default and in disabled environments."
+        },
+        {
+          "zh": "fade-in / follow：100ms 淡入，50ms 指数跟随。",
+          "en": "fade-in / follow: 100ms fade-in with 50ms exponential follow."
+        },
+        {
+          "zh": "expression：pick → tune → pour，单次 420ms 涟漪。",
+          "en": "expression: pick → tune → pour with one 420ms ring cycle."
+        },
+        {
+          "zh": "fade-out：离开窗口后 160ms 淡出并停止 rAF。",
+          "en": "fade-out: leave the window, fade over 160ms and stop rAF."
+        }
+      ],
+      "interruption": {
+        "zh": "pointerleave、pointercancel、主题快照、后台标签与模式切换立即冻结或隐藏；不使用 preventDefault。",
+        "en": "pointerleave, pointercancel, theme snapshots, hidden tabs and mode changes freeze or hide immediately; preventDefault is never used."
+      },
+      "keyboard": {
+        "zh": "向导不可聚焦，键盘用户完全不依赖它；原生焦点环与文本反馈保持可见。",
+        "en": "The guide is not focusable and keyboard users never depend on it; native focus rings and text feedback remain visible."
+      },
+      "pointerTouch": {
+        "zh": "仅精细指针启用；粗指针禁用；pointer-events:none，不拦截点击、滚动、选择或输入。",
+        "en": "Fine pointers only; coarse pointers are disabled; pointer-events:none never intercepts click, scroll, selection or input."
+      },
+      "focus": {
+        "zh": "装饰层 aria-hidden、不可聚焦；不得覆盖当前焦点控件。",
+        "en": "The decorative layer is aria-hidden and non-focusable and never covers the focused control."
+      },
+      "feedback": {
+        "zh": "表情仅为装饰，不承担状态或指令；没有唯一信息由向导传达。",
+        "en": "Expressions are decoration only and carry no state or command; no unique information is conveyed by the guide."
+      },
+      "motionProfile": "expressive",
+      "reducedCalm": {
+        "zh": "reduced-motion/Calm、forced-colors 与录制模式关闭向导；无 JS 时完全不渲染。",
+        "en": "Reduced motion/Calm, forced colors and recorder mode disable the guide; without JS it does not render."
+      },
+      "fallback": {
+        "zh": "不支持 Pointer Events 时节点不显示，原生光标与全部交互保持不变。",
+        "en": "Without Pointer Events the node stays hidden and the native cursor plus all interactions remain unchanged."
+      },
+      "character": {
+        "zh": "editorial arrow：克制、好奇；只有 pick/tune/pour 三枚文字 token，不张嘴、不挥手、不循环。",
+        "en": "Editorial arrow: restrained and curious; only pick/tune/pour text tokens, with no mouth, wave or loop."
+      },
+      "provenance": {
+        "source": "authored",
+        "review": "approved"
+      }
+    },
+    "captureManifest": {
+      "version": 1,
+      "mode": "deterministic",
+      "fps": 60,
+      "durationSteps": 120,
+      "seed": 17,
+      "checkpoints": [
+        0,
+        30,
+        60,
+        90,
+        119
+      ],
+      "viewports": [
+        "1440×900",
+        "360×740"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "settleRules": [
+        "document.fonts.ready",
+        "window.__READY === true"
+      ],
+      "forbiddenInputs": [
+        "Date.now",
+        "Math.random",
+        "network after ready"
+      ],
+      "artifacts": [
+        "screenshots",
+        "trace"
+      ],
+      "provenance": {
+        "source": "authored",
+        "review": "approved"
+      }
+    }
+  }
+}

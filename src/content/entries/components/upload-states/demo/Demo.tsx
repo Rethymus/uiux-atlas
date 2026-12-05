@@ -178,15 +178,16 @@ export default function Demo({ entryId, schema }: DemoProps) {
   const triggerRef = useRef<HTMLButtonElement>(null);
   const noticeTimer = useRef<number | null>(null);
 
-  useEffect(
-    () =>
-      store.subscribe(() => {
-        setVariant(store.get("variant") as string);
-        setSimulate(store.get("simulate") as string);
-        setMaxCount(store.get("maxCount") as number);
-      }),
-    [store],
-  );
+  useEffect(() => {
+    const sync = () => {
+      setVariant(store.get("variant") as string);
+      setSimulate(store.get("simulate") as string);
+      setMaxCount(store.get("maxCount") as number);
+    };
+    const unsubscribe = store.subscribe(sync);
+    sync();
+    return unsubscribe;
+  }, [store]);
 
   // 单一心跳推进所有 uploading 文件(教学模拟:150ms × 10 步 ≈ 1.5s)
   useEffect(() => {
@@ -220,6 +221,19 @@ export default function Demo({ entryId, schema }: DemoProps) {
 
   const addFiles = (list: FileList | null) => {
     if (!list || list.length === 0) return;
+    const toUpFile = (file: File): UpFile => ({
+      id: ++uid,
+      name: file.name,
+      size: `${Math.max(1, Math.round(file.size / 1024))} KB`,
+      status: "uploading",
+      percent: 0,
+      willFail: simulate === "fail",
+    });
+    if (maxCount === 1) {
+      setFiles([toUpFile(list[0])]);
+      if (list.length > 1) flashNotice("单文件模式仅保留第一个文件 Single-file mode keeps the first file");
+      return;
+    }
     const room = maxCount - files.length;
     if (room <= 0) {
       flashNotice(`已达上限 ${maxCount} 个文件 Limit reached`);
@@ -227,17 +241,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
     }
     const take = Array.from(list).slice(0, room);
     if (list.length > room) flashNotice(`已达上限 ${maxCount} 个文件,仅添加 ${room} 个 Limit reached`);
-    setFiles((prev) => [
-      ...prev,
-      ...take.map((f) => ({
-        id: ++uid,
-        name: f.name,
-        size: `${Math.max(1, Math.round(f.size / 1024))} KB`,
-        status: "uploading" as const,
-        percent: 0,
-        willFail: simulate === "fail",
-      })),
-    ]);
+    setFiles((prev) => [...prev, ...take.map(toUpFile)]);
   };
 
   const onInputChange = (e: ReactChangeEvent<HTMLInputElement>) => {

@@ -241,6 +241,124 @@
     "interface": {
       "zh": "栈:原生 <input type=\"range\"> + 关联 <output> + CSS calc()/clip-path/tabular-nums(零第三方定位库)。禁用 JS 时保留原生滑杆输入与键盘可达;prefers-reduced-motion: reduce 保留气泡信息本体,仅关闭 0.2s 缩放/淡入过渡。Done when:拖拽 0–100% 校验两端尖角居中、切换 drag/hover/always 与 top/bottom、切 time/percent/temp 核对 aria-valuetext、走通键盘与 reduced-motion 路径。",
       "en": "Stack: native <input type=\"range\"> + linked <output> + CSS calc()/clip-path/tabular-nums (zero positioning libraries). Without JS, native dragging and keyboard input still work; prefers-reduced-motion: reduce preserves the bubble itself and drops only the 0.2s scale/fade transition. Done when: dragging 0–100% stays centered at both ends, drag/hover/always and top/bottom toggle cleanly, time/percent/temp sync aria-valuetext, and keyboard + reduced-motion paths pass."
-    }
+    },
+    "schemaVersion": 2,
+    "interaction": {
+      "version": 1,
+      "trigger": {
+        "zh": "拖拽时浮在拇指正上方的数值气泡:同一归一化变量 --val 经 calc() 精准追踪拇指中心,把被手指遮挡的当前值抬到视线内,并同步映射为可读 aria-valuetext。",
+        "en": "A floating value bubble anchored directly above the thumb while dragging: one normalized --val variable tracks the thumb center via calc(), lifting finger-occluded values into view and syncing human-readable aria-valuetext."
+      },
+      "states": [
+        {
+          "zh": "气泡水平坐标使用半拇指补偿公式 left: calc(var(--tvb-thumb)/2 + (100% - var(--tvb-thumb)) * var(--val)) + translateX(-50%),端点无偏移",
+          "en": "Horizontal position uses the half-thumb compensation formula left: calc(var(--tvb-thumb)/2 + (100% - var(--tvb-thumb)) * var(--val)) with translateX(-50%), zero drift at 0%/100%"
+        },
+        {
+          "zh": "气泡高默认 28px(M3 token),含 clip-path: polygon() 尖角且随 placement=top/bottom 自动翻转",
+          "en": "Default 28px bubble height (M3 token) with a clip-path: polygon() pointer flipping automatically between top and bottom"
+        },
+        {
+          "zh": "formatter 格式化文案同步写入 <input> 的 aria-valuetext,视觉 <output> 标 aria-hidden 防双重播报",
+          "en": "Formatted text syncs to <input> aria-valuetext while visual <output> carries aria-hidden to prevent duplicate speech"
+        },
+        {
+          "zh": "支持 APG Slider 全键位(←/↓、→/↑、PageUp/PageDown、Home/End)、独立 2px :focus-visible 焦点环与 44px 命中区",
+          "en": "Full APG Slider keys (←/↓, →/↑, PageUp/PageDown, Home/End), independent 2px :focus-visible ring, and 44px hit height"
+        }
+      ],
+      "interruption": {
+        "zh": "原生 <input type=\"range\"> 承载完整 APG Slider 键位(←/↓ 减步、→/↑ 加步、Home/End 端点、PageUp/PageDown 大步进)与动态 aria-valuetext(如「1分30秒 / 共 3分00秒」);气泡 <output> 标记 aria-hidden=\"true\" 且不进入 Tab 序,避免读屏同时朗读输入框与气泡造成双重播报;键盘聚焦(:focus-visible)时同样唤出气泡并保持独立 2px 焦点环;input 高度 44px 保障触屏命中区(WCAG 2.5.8 工程建议);prefers-reduced-motion: reduce 下气泡不消失,只是取消缩放与淡入过渡。",
+        "en": "Not applicable: no transient interaction state is declared; changes apply directly and preserve the current task."
+      },
+      "keyboard": {
+        "zh": "禁用 JS 时 --val 无法实时跟随拇指:表单仍具备原生拖动、键盘操作与默认数值回显,气泡可退化为静态角落读数;prefers-reduced-motion: reduce 时气泡绝不消失(数值本身是核心信息),仅关闭 0.2s 缩放/淡入过渡改为直接显隐。",
+        "en": "With JS disabled --val stops tracking the thumb: native dragging and keyboard entry stay intact and the readout can fall back to a static corner label; under prefers-reduced-motion: reduce the bubble never disappears (the value itself is essential info) — only the 0.2s scale/opacity transition drops for instant show/hide."
+      },
+      "pointerTouch": {
+        "zh": "原生 <input type=\"range\"> 承载完整 APG Slider 键位(←/↓ 减步、→/↑ 加步、Home/End 端点、PageUp/PageDown 大步进)与动态 aria-valuetext(如「1分30秒 / 共 3分00秒」);气泡 <output> 标记 aria-hidden=\"true\" 且不进入 Tab 序,避免读屏同时朗读输入框与气泡造成双重播报;键盘聚焦(:focus-visible)时同样唤出气泡并保持独立 2px 焦点环;input 高度 44px 保障触屏命中区(WCAG 2.5.8 工程建议);prefers-reduced-motion: reduce 下气泡不消失,只是取消缩放与淡入过渡。",
+        "en": "With JS disabled --val stops tracking the thumb: native dragging and keyboard entry stay intact and the readout can fall back to a static corner label; under prefers-reduced-motion: reduce the bubble never disappears (the value itself is essential info) — only the 0.2s scale/opacity transition drops for instant show/hide."
+      },
+      "focus": {
+        "zh": "原生 <input type=\"range\"> 承载完整 APG Slider 键位(←/↓ 减步、→/↑ 加步、Home/End 端点、PageUp/PageDown 大步进)与动态 aria-valuetext(如「1分30秒 / 共 3分00秒」);气泡 <output> 标记 aria-hidden=\"true\" 且不进入 Tab 序,避免读屏同时朗读输入框与气泡造成双重播报;键盘聚焦(:focus-visible)时同样唤出气泡并保持独立 2px 焦点环;input 高度 44px 保障触屏命中区(WCAG 2.5.8 工程建议);prefers-reduced-motion: reduce 下气泡不消失,只是取消缩放与淡入过渡。",
+        "en": "'1m 30s of 3m 00s'); the visual <output> bubble carries aria-hidden=\"true\" and stays out of the Tab order to prevent duplicate screen-reader speech; keyboard focus (:focus-visible) also reveals the bubble alongside an independent 2px focus ring; 44px input height secures touch hits (WCAG 2.5.8 engineering recommendation); under prefers-reduced-motion: reduce the bubble stays visible without scale or fade animation."
+      },
+      "feedback": {
+        "zh": "原生 <input type=\"range\"> 承载完整 APG Slider 键位(←/↓ 减步、→/↑ 加步、Home/End 端点、PageUp/PageDown 大步进)与动态 aria-valuetext(如「1分30秒 / 共 3分00秒」);气泡 <output> 标记 aria-hidden=\"true\" 且不进入 Tab 序,避免读屏同时朗读输入框与气泡造成双重播报;键盘聚焦(:focus-visible)时同样唤出气泡并保持独立 2px 焦点环;input 高度 44px 保障触屏命中区(WCAG 2.5.8 工程建议);prefers-reduced-motion: reduce 下气泡不消失,只是取消缩放与淡入过渡。",
+        "en": "Native <input type=\"range\"> carries full APG Slider keys (←/↓ step down, →/↑ step up, Home/End bounds, PageUp/PageDown large step) and dynamic aria-valuetext (e.g."
+      },
+      "motionProfile": "standard",
+      "reducedCalm": {
+        "zh": "禁用 JS 时 --val 无法实时跟随拇指:表单仍具备原生拖动、键盘操作与默认数值回显,气泡可退化为静态角落读数;prefers-reduced-motion: reduce 时气泡绝不消失(数值本身是核心信息),仅关闭 0.2s 缩放/淡入过渡改为直接显隐。",
+        "en": "With JS disabled --val stops tracking the thumb: native dragging and keyboard entry stay intact and the readout can fall back to a static corner label; under prefers-reduced-motion: reduce the bubble never disappears (the value itself is essential info) — only the 0.2s scale/opacity transition drops for instant show/hide."
+      },
+      "fallback": {
+        "zh": "禁用 JS 时 --val 无法实时跟随拇指:表单仍具备原生拖动、键盘操作与默认数值回显,气泡可退化为静态角落读数;prefers-reduced-motion: reduce 时气泡绝不消失(数值本身是核心信息),仅关闭 0.2s 缩放/淡入过渡改为直接显隐。",
+        "en": "With JS disabled --val stops tracking the thumb: native dragging and keyboard entry stay intact and the readout can fall back to a static corner label; under prefers-reduced-motion: reduce the bubble never disappears (the value itself is essential info) — only the 0.2s scale/opacity transition drops for instant show/hide."
+      },
+      "character": {
+        "zh": "不适用：未声明角色层；不得为增加趣味而叠加角色。",
+        "en": "Not applicable: no character layer is declared; do not add a character merely for decoration."
+      },
+      "provenance": {
+        "source": "derived",
+        "review": "pending"
+      }
+    },
+    "captureManifest": {
+      "version": 1,
+      "mode": "static",
+      "fps": 60,
+      "durationSteps": 1,
+      "seed": 17,
+      "checkpoints": [
+        0
+      ],
+      "viewports": [
+        "1440×900",
+        "360×740"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "settleRules": [
+        "document.fonts.ready",
+        "two animation frames"
+      ],
+      "forbiddenInputs": [
+        "Date.now",
+        "Math.random",
+        "network after ready"
+      ],
+      "artifacts": [
+        "screenshot",
+        "trace"
+      ],
+      "provenance": {
+        "source": "derived",
+        "review": "pending"
+      }
+    },
+    "acceptanceEvidence": [
+      {
+        "id": "ev-v18-contract",
+        "checkIds": [
+          "contract-structure",
+          "site-mcp-parity",
+          "capture-manifest"
+        ],
+        "method": "hybrid",
+        "target": "components/thumb-value-bubble",
+        "threshold": {
+          "contractVersion": 1,
+          "captureMode": "static",
+          "siteMcpByteParity": true
+        },
+        "artifact": "evidence/components-contract.json",
+        "environment": "build + Chromium",
+        "required": true
+      }
+    ]
   }
 }

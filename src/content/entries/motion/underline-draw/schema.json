@@ -1,0 +1,413 @@
+{
+  "name": "Underline Draw",
+  "nameZh": "下划线描画",
+  "aliases": [
+    "下划线绘制",
+    "stroke-dashoffset draw",
+    "line drawing svg",
+    "描边指示线",
+    "自绘下划线"
+  ],
+  "category": "motion",
+  "techniques": [
+    "icon-micro-motion",
+    "easing-duration-pairs",
+    "css-custom-properties",
+    "aria-apg-patterns",
+    "reduced-motion-fallback"
+  ],
+  "system": "community",
+  "star": 3,
+  "tagline": {
+    "zh": "换项时下划线像被笔画出来:旧线擦除、新线沿行进方向从无到有描画——SVG stroke-dashoffset 通路支持曲线与方向控制,无 SVG 时退化为 scaleX 直线通路。",
+    "en": "On a change the underline is drawn like a pen stroke: the old line erases while the new one draws itself in along the direction of travel — the SVG stroke-dashoffset route supports curves and direction control, degrading to a scaleX straight-line route without SVG."
+  },
+  "origin": {
+    "zh": "机制出处是 Jake Archibald《Animated line drawing in SVG》(2013-07-29;本会话 curl 实抓 HTTP 200,页面 og:url 为 jakearchibald.com/2013/animated-line-drawing-svg/):作者为演讲开场让图示「自己一笔一笔画出来」,配方是 getTotalLength() 取路径长度(原文例值 988.0062255859375),stroke-dasharray 定实段与间隙长、stroke-dashoffset 定起点相位,两者拉满后再减小 offset 即得描画;原文明言「The easiest way to animate SVG is using CSS animations or transitions」,示例过渡为 stroke-dashoffset 2s ease-in-out(演讲图示节奏,非界面控件数值),示例描边 stroke-width=\"4.3\"。本条目的 250ms / 100ms 接力编排、方向翻转规则与直线/波浪/手绘三种路径为条目自推导的演示设计,非原文数值;直线 scaleX 通路是社区常见做法,无单一一手出处,未证实。",
+    "en": "The mechanism comes from Jake Archibald's \"Animated line drawing in SVG\" (2013-07-29; fetched by curl in this session with HTTP 200, page og:url jakearchibald.com/2013/animated-line-drawing-svg/): to make talk diagrams \"draw themselves bit by bit\", the recipe takes the path length from getTotalLength() (the article's example value 988.0062255859375), uses stroke-dasharray for the dash and gap length and stroke-dashoffset for where the pattern starts, then decreases the offset to draw; the article states \"The easiest way to animate SVG is using CSS animations or transitions\", its example transition being stroke-dashoffset 2s ease-in-out (talk-diagram pacing, not a UI-control value) with an example stroke of stroke-width=\"4.3\". This entry's 250ms / 100ms relay choreography, direction-flip rule and three path shapes (straight/wave/hand-drawn) are the entry's own demo design, not values from the article; the straight-line scaleX route is common community practice with no single first-hand source — unverified."
+  },
+  "params": [
+    {
+      "type": "dimension",
+      "name": "strokeWidth",
+      "unit": "px",
+      "min": 1,
+      "max": 6,
+      "step": 0.5,
+      "default": 2,
+      "cssVar": "--ud-stroke",
+      "effect": {
+        "zh": "下划线描边宽度(CSS 变量 --ud-stroke;demo 同时读取它重算波浪/手绘路径的振幅余量)。默认 2px 取组件库 ink bar 官方值:Ant Design 6 lineWidthBold = lineWidth + 1、Arco @tabs-line-size-ink-stroke: 2px(23b §2.1);Jake 原文示例的 4.3 是演讲图示的粗描边,非控件规格。",
+        "en": "Underline stroke width (CSS var --ud-stroke; the demo also reads it to recompute the amplitude margin of the wave/hand-drawn paths). The default 2px takes the component-library ink-bar values: Ant Design 6 lineWidthBold = lineWidth + 1 and Arco @tabs-line-size-ink-stroke: 2px (23b §2.1); the 4.3 in Jake's article is the heavy stroke of a talk diagram, not a control spec."
+      }
+    },
+    {
+      "type": "color",
+      "name": "color",
+      "format": "hex",
+      "default": "#1677ff",
+      "presets": [
+        "#1677ff",
+        "#fe4902",
+        "#6750a4",
+        "#0f766e",
+        "#d97706"
+      ],
+      "cssVar": "--ud-color",
+      "effect": {
+        "zh": "下划线颜色(CSS 变量 --ud-color)。默认 #1677ff = Ant Design 主色种子(与站内 components/tabs 同款);Jake 原文示例用 deeppink 与 #000 作演讲图示描边,未规定颜色;#fe4902 为 Coyier MagicLine 原文色,其余为演示预设。下划线是装饰层,颜色不承担选中语义。",
+        "en": "Underline color (CSS var --ud-color). Default #1677ff is the Ant Design primary seed (the same as the site's components/tabs); Jake's article uses deeppink and #000 for its talk-diagram strokes and sets no color rule; #fe4902 is the original Coyier MagicLine color and the rest are demo presets. The underline is decorative — its color carries no selection semantics."
+      }
+    },
+    {
+      "type": "number",
+      "name": "drawDuration",
+      "unit": "ms",
+      "min": 150,
+      "max": 600,
+      "step": 10,
+      "default": 250,
+      "effect": {
+        "zh": "JS 型参数(写进描画过渡时长)。默认 250 取 23b 候选 4 的建议值(演示),与 M3 官方配对 Standard decelerate 250ms 同值(站内 motion/easing-pairs)。23b 提醒:描画耗时在 150–300ms 之外会累积等待感,高频跳转的页头只宜把它用在当前项首次出现。",
+        "en": "JS-type param (written into the draw transition duration). Default 250 is the suggested demo value of 23b candidate 4, the same value as the official M3 pair Standard decelerate 250ms (site entry motion/easing-pairs). 23b's caution: beyond 150–300ms the drawing time accumulates into waiting, so a frequently traversed header should only use it for the current item's first appearance."
+      }
+    },
+    {
+      "type": "cubicBezier",
+      "name": "drawEasing",
+      "default": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "effect": {
+        "zh": "JS 型参数(写进描画过渡曲线)。默认 [0,0,0,1] = M3 easing.standard-decelerate(站内 motion/easing-pairs origin 逐字记载「std-decel cubic-bezier(0,0,0,1)」),对应 23b 候选 4 的「描画曲线 std-decel」;擦除段固定用 M3 standard-accelerate cubic-bezier(0.3, 0, 1, 1)(退出语义)。",
+        "en": "JS-type param (written into the draw transition curve). Default [0,0,0,1] = M3 easing.standard-decelerate (recorded verbatim in the site's motion/easing-pairs origin as \"std-decel cubic-bezier(0,0,0,1)\"), matching 23b candidate 4's \"draw curve std-decel\"; the erase phase is fixed to M3 standard-accelerate cubic-bezier(0.3, 0, 1, 1) (the exiting-element semantics)."
+      }
+    },
+    {
+      "type": "enum",
+      "name": "relay",
+      "options": [
+        {
+          "value": "sequential",
+          "label": {
+            "zh": "先擦后画 sequential",
+            "en": "Erase, then draw"
+          }
+        },
+        {
+          "value": "parallel",
+          "label": {
+            "zh": "同时交叉 parallel",
+            "en": "Crossfade in parallel"
+          }
+        }
+      ],
+      "default": "sequential",
+      "effect": {
+        "zh": "JS 型参数。sequential = 旧线先在 100ms 内擦除,新线延迟 100ms 起笔(23b 候选 4 的接力编排,借站内 motion/choreography 的 delay 机制;100ms 为演示值);parallel = 擦除与描画同时开始。对应 23b 的 eraseFirst 开关。",
+        "en": "JS-type param. sequential = the old line erases within 100ms first and the new line starts after a 100ms delay (the relay choreography of 23b candidate 4, borrowing the delay mechanism of the site's motion/choreography; 100ms is a demo value); parallel = erase and draw start together. This is the eraseFirst switch of 23b."
+      }
+    },
+    {
+      "type": "enum",
+      "name": "path",
+      "options": [
+        {
+          "value": "straight",
+          "label": {
+            "zh": "直线 straight",
+            "en": "Straight"
+          }
+        },
+        {
+          "value": "wave",
+          "label": {
+            "zh": "波浪 wave",
+            "en": "Wave"
+          }
+        },
+        {
+          "value": "hand",
+          "label": {
+            "zh": "手绘 hand",
+            "en": "Hand-drawn"
+          }
+        }
+      ],
+      "default": "straight",
+      "effect": {
+        "zh": "JS 型参数(svg 引擎下重生成路径 d 并重新取 getTotalLength)。straight = 直线;wave = 两段周期的平滑波浪;hand = 确定性的抖动手绘曲线(圆头线帽)。SVG 通路的价值正在曲线下划线与描画方向控制;scaleX 引擎只有直线。",
+        "en": "JS-type param (regenerates the path d and re-reads getTotalLength under the svg engine). straight = a straight line; wave = a smooth two-period wave; hand = a deterministic wobbly hand-drawn curve (round line caps). The point of the SVG route is exactly curved underlines and draw-direction control; the scaleX engine only has a straight line."
+      }
+    },
+    {
+      "type": "enum",
+      "name": "engine",
+      "options": [
+        {
+          "value": "svg",
+          "label": {
+            "zh": "SVG dashoffset 描画",
+            "en": "SVG dashoffset draw"
+          }
+        },
+        {
+          "value": "scaleX",
+          "label": {
+            "zh": "scaleX 直线通路",
+            "en": "scaleX straight line"
+          }
+        }
+      ],
+      "default": "svg",
+      "effect": {
+        "zh": "JS 型参数。svg = stroke-dasharray/dashoffset 描画(Jake 原文配方,支持曲线与方向);scaleX = 无 SVG 时的降级通路——矩形下划线 transform: scaleX(0→1) + transform-origin 随方向左右互换(社区常见做法,未证实),只动 transform,失去曲线能力。",
+        "en": "JS-type param. svg = the stroke-dasharray/dashoffset draw (Jake's recipe; supports curves and direction); scaleX = the no-SVG fallback route — a rectangular underline animated with transform: scaleX(0→1) and a transform-origin swapped by direction (common community practice, unverified); transform only, no curves."
+      }
+    },
+    {
+      "type": "enum",
+      "name": "replay",
+      "options": [
+        {
+          "value": "every",
+          "label": {
+            "zh": "每次切换都描画",
+            "en": "On every change"
+          }
+        },
+        {
+          "value": "once",
+          "label": {
+            "zh": "仅首次出现描画",
+            "en": "First appearance only"
+          }
+        }
+      ],
+      "default": "every",
+      "effect": {
+        "zh": "JS 型参数。every = 每次换项都走擦除—描画;once = 只在挂载时为当前项描画一次,之后的切换瞬时换线(无描画)——23b §五对本站页头的判断:描画耗时在高频跳转的页头会累积等待感,适合用在当前项首次出现而非每次切换。",
+        "en": "JS-type param. every = every change runs the erase–draw relay; once = the current item draws once on mount and later changes swap instantly with no drawing — 23b §5's verdict for this site's header: drawing time accumulates into waiting on a frequently traversed header, so it suits the current item's first appearance rather than every change."
+      }
+    }
+  ],
+  "browserSupport": {
+    "note": {
+      "zh": "SVG 通路依赖内联 SVG path 的 getTotalLength() 与 stroke-dasharray/stroke-dashoffset 的 CSS 过渡(现代浏览器全部支持;Jake 原文成文时 IE 不支持 CSS 过渡 SVG 属性,并建议避开 SMIL)。标签宽度用 offsetLeft/offsetWidth 测量,ResizeObserver 负责字体加载与容器变化后的路径重生成。注意 stroke-dashoffset 是绘制属性而非合成器属性,只适合指示器尺寸的小路径;大面积描画应改用 transform 或 mask 方案。",
+      "en": "The SVG route relies on getTotalLength() on an inline SVG path and CSS transitions of stroke-dasharray/stroke-dashoffset (supported by all modern browsers; when Jake's article was written IE could not transition SVG properties via CSS, and it advises avoiding SMIL). Label widths are measured with offsetLeft/offsetWidth and a ResizeObserver regenerates paths after font load or container changes. Note that stroke-dashoffset is a paint property, not a compositor one — fine for indicator-sized paths only; large-area drawing should move to a transform or mask approach."
+    },
+    "baseline": "Widely available"
+  },
+  "fallback": {
+    "zh": "三级降级——① 无 JS:描画长度虽由 getTotalLength() 取得,但给 path 写 pathLength=\"1\" 归一后,纯 CSS(stroke-dasharray: 1; stroke-dashoffset: 1 → 0)即可描画,切换需由原生控件或页面跳转驱动;再不行就直接显示完整下划线,选中态由 aria-selected 与文字样式承载。② 无 View Transitions:本条目不调用 View Transitions API,缺少该支持时形态不变。③ 无 SVG(内联 SVG 被净化器剥离或环境不支持):退化为 transform: scaleX(0→1) + transform-origin 的直线通路(社区常见做法,无单一一手出处,未证实),失去曲线与描画方向控制,demo 的 engine=scaleX 即此通路。prefers-reduced-motion: reduce 时 stroke-dashoffset 直接为 0,线直接出现。",
+    "en": "Three-level fallback — (1) No JS: although the draw length normally comes from getTotalLength(), writing pathLength=\"1\" on the path normalizes it so pure CSS (stroke-dasharray: 1; stroke-dashoffset: 1 → 0) can draw; switching then needs native controls or page navigation to drive it — and failing that the full underline simply shows, with selection carried by aria-selected and the text style. (2) No View Transitions: this entry never calls the View Transitions API, so the form is unchanged. (3) No SVG (inline SVG stripped by a sanitizer or unsupported): it degrades to the transform: scaleX(0→1) + transform-origin straight-line route (common community practice, no single first-hand source, unverified), losing curves and draw-direction control — the demo's engine=scaleX is exactly this route. Under prefers-reduced-motion: reduce stroke-dashoffset goes straight to 0 and the line simply appears."
+  },
+  "scenarios": {
+    "use": [
+      {
+        "zh": "手绘风、编辑风、笔记风的页面导航:下划线像笔画出来,签名动效与内容气质同向",
+        "en": "Hand-drawn, editorial or note-style page navigation: the underline is drawn like a pen stroke, pointing the same way as the content's character"
+      },
+      {
+        "zh": "当前项首次出现时描画一次(replay=once):给出「你在这里」的签名感,又不在高频跳转里累积等待",
+        "en": "Draw once when the current item first appears (replay=once): the \"you are here\" signature without accumulating waits on frequent traversal"
+      },
+      {
+        "zh": "曲线下划线与方向叙事:波浪/手绘路径,描画方向跟随行进方向(向右走从左端起笔,向左走从右端起笔)",
+        "en": "Curved underlines and direction narrative: wave/hand-drawn paths whose draw direction follows travel (rightward travel starts from the left end, leftward from the right)"
+      },
+      {
+        "zh": "键盘换项的焦点反馈(23b 签名巧思「focus 即描画」):焦点变化与描画同源,读屏听到的 aria-selected 变化与视觉严格同步",
+        "en": "Focus feedback for keyboard changes (23b signature craft \"focus draws\"): the focus change and the drawing share one source, so the aria-selected change a screen reader announces is strictly in sync with the visuals"
+      }
+    ],
+    "avoid": [
+      {
+        "zh": "高频跳转的页头每次切换都描画:150–300ms 的描画耗时累积成等待感(23b §五判为「可作当前项签名,不宜每次切换」)",
+        "en": "Drawing on every change in a frequently traversed header: 150–300ms of drawing accumulates into waiting (23b §5: \"usable as the current item's signature, not on every change\")"
+      },
+      {
+        "zh": "把描画当作选中态的唯一载体——选中必须同时有 aria-selected 与可读的文字样式",
+        "en": "Making the drawing the sole carrier of selection — selection must also ride on aria-selected and a readable text style"
+      },
+      {
+        "zh": "大面积路径描画:stroke-dashoffset 触发重绘而非合成,只适合指示器尺寸的小路径",
+        "en": "Drawing large-area paths: stroke-dashoffset causes repaints rather than compositing — keep it to indicator-sized paths"
+      },
+      {
+        "zh": "默认态隐藏线条:未选中项的下划线在无 JS 环境必须仍可见为静态选中标记(不可默认隐藏,同站内 icons/icon-motion 的 dash 纪律)",
+        "en": "Hiding lines by default: without JS the selected item's underline must still show as a static marker (never hidden by default — the same dash discipline as the site's icons/icon-motion)"
+      }
+    ]
+  },
+  "a11y": {
+    "zh": "APG Tabs 语义:tablist 容器 + role=tab(aria-selected、aria-controls)+ role=tabpanel(aria-labelledby,tabindex=0);roving tabindex,←/→ 循环、Home/End 跳首尾;demo 内容预载,选中随焦点(自动激活);每条下划线 SVG 标 aria-hidden=\"true\" 与 focusable=\"false\",不含可聚焦元素;选中语义只由 aria-selected 与文字对比承载,描画不是选中线索;:focus-visible 独立焦点环画在标签元素上(全站 2px 环),不随描画出现或消失;prefers-reduced-motion: reduce 时 stroke-dashoffset 直接为 0、线直接出现(时长视作 0),擦除—描画接力同样取消。",
+    "en": "APG Tabs semantics: a tablist container + role=tab (aria-selected, aria-controls) + role=tabpanel (aria-labelledby, tabindex=0); roving tabindex, Left/Right cycle, Home/End jump to the ends; the demo preloads content, so selection follows focus (automatic activation); every underline SVG is marked aria-hidden=\"true\" and focusable=\"false\" with no focusable elements; selection is carried only by aria-selected and text contrast, never by the drawing; the :focus-visible ring is an independent outline on the tab element (the site-wide 2px ring) that neither appears nor disappears with the drawing; under prefers-reduced-motion: reduce stroke-dashoffset goes straight to 0 and the line simply appears (duration treated as 0), and the erase–draw relay is cancelled as well."
+  },
+  "sources": [
+    "https://jakearchibald.com/2013/animated-line-drawing-svg/",
+    "https://www.w3.org/WAI/ARIA/apg/patterns/tabs/"
+  ],
+  "promptTemplate": {
+    "goal": {
+      "zh": "复刻一套下划线描画标签轴:每枚标签自带一条下划线,换项时旧线 100ms 擦除、新线 250ms 减速曲线沿行进方向从无到有描画(先擦后画或同时交叉);支持直线/波浪/手绘路径与 SVG dashoffset / scaleX 双通路,APG Tabs 键位与独立焦点环齐备。",
+      "en": "Replicate an underline-drawing tab axis: every tab owns an underline, and on a change the old line erases in 100ms while the new one draws itself in over 250ms on a decelerating curve along the direction of travel (erase-then-draw or in parallel); support straight/wave/hand-drawn paths and both the SVG dashoffset and scaleX routes, with full APG Tabs keys and an independent focus ring."
+    },
+    "scene": {
+      "zh": "标签轴演示:五枚标签下各有一条 2px 的 #1677ff 直线,当前项那条已画满。点击右侧「设计原则」:旧线 100ms 内向前收缩消失,新线延迟起笔,用 250ms 减速曲线从左端描到右端;按 ← 方向键,改为从右端起笔。切 path 到 wave 看波浪沿曲线生长,切 relay 到 parallel 让擦除与描画同时进行;切 engine 到 scaleX 对照无 SVG 的直线通路。Done。",
+      "en": "A tab-axis demo: under each of five tabs runs a 2px #1677ff line, and the current item's line is already fully drawn. Click “Design principles” on the right: the old line retracts out of sight within 100ms, the new one starts after a short delay and draws from the left end to the right over 250ms on a decelerating curve; press the Left arrow key and the draw direction flips to start from the right end. Switch path to wave to watch a wavy line grow along its curve, relay to parallel to erase and draw at once, and engine to scaleX for the no-SVG straight-line route. Done."
+    },
+    "visualChecks": [
+      "每一时刻只有当前项的下划线完整,旧线擦净、新线画满 / At any settled moment only the current item's underline is complete: the old line erased, the new one fully drawn",
+      "向右换项时新线从左端起笔,向左换项时从右端起笔 / Rightward changes draw from the left end; leftward changes draw from the right end",
+      "波浪与手绘路径沿曲线逐段生长,线宽全程不变 / Wave and hand-drawn paths grow segment by segment along the curve with a constant stroke width"
+    ],
+    "interface": {
+      "zh": "栈:React + 内联 SVG path(getTotalLength 取长,stroke-dasharray/dashoffset 的 CSS 过渡;pathLength 归一可作无 JS 降级)+ ResizeObserver 重算路径,零第三方库;--ud-stroke、--ud-color 经 CSS 变量注入。无 JS 时直接显示完整下划线;无 SVG 时切 scaleX 直线通路(demo 的 engine=scaleX);prefers-reduced-motion: reduce 时 stroke-dashoffset 直接为 0、线直接出现,接力取消。Done when:依次完成单次换项的先擦后画、方向键触发的反向描画、wave/hand 路径切换、parallel 接力、scaleX 通路对照、once 模式与 reduced-motion 核验,路径长度读数与 getTotalLength 一致。",
+      "en": "Stack: React + inline SVG paths (length from getTotalLength, CSS transitions on stroke-dasharray/dashoffset; pathLength normalization serves as the no-JS fallback) + a ResizeObserver that regenerates paths, zero third-party libraries; --ud-stroke and --ud-color inject as CSS variables. Without JS the full underline simply shows; without SVG switch to the scaleX straight-line route (the demo's engine=scaleX); under prefers-reduced-motion: reduce stroke-dashoffset goes straight to 0, the line simply appears, and the relay is cancelled. Done when: a single erase-then-draw change, the reversed draw triggered by arrow keys, wave/hand path switching, the parallel relay, the scaleX route for comparison, once mode, and reduced-motion all replay with the path-length readout matching getTotalLength."
+    },
+    "acceptance": [
+      {
+        "zh": "描画长度取自 getTotalLength();stroke-dasharray 与 dashoffset 同值拉满后 offset 归零即为描画,方向随行进方向翻转",
+        "en": "The draw length comes from getTotalLength(); with dasharray and dashoffset both filled, easing the offset to zero draws the line, and the direction flips with travel direction"
+      },
+      {
+        "zh": "接力编排可切:sequential = 旧线 100ms 擦除后新线延迟起笔;parallel = 同时进行",
+        "en": "Switchable relay: sequential = the new line starts after the old one's 100ms erase; parallel = both at once"
+      },
+      {
+        "zh": "三种路径(直线/波浪/手绘)都能沿曲线描画;engine=scaleX 时退化为 transform: scaleX 直线通路",
+        "en": "All three paths (straight/wave/hand-drawn) draw along their curves; engine=scaleX degrades to a transform: scaleX straight-line route"
+      },
+      {
+        "zh": "APG Tabs:tablist/tab/tabpanel 齐备,aria-selected 承载选中,roving tabindex + ←/→/Home/End,独立 :focus-visible 焦点环;下划线 SVG aria-hidden",
+        "en": "APG Tabs: tablist/tab/tabpanel in place, aria-selected carries selection, roving tabindex with Left/Right/Home/End, an independent :focus-visible ring, and aria-hidden underline SVGs"
+      },
+      {
+        "zh": "prefers-reduced-motion 下 stroke-dashoffset 直接为 0、线直接出现,接力取消",
+        "en": "Under prefers-reduced-motion stroke-dashoffset goes straight to 0, the line appears directly, and the relay is cancelled"
+      }
+    ],
+    "schemaVersion": 2,
+    "interaction": {
+      "version": 1,
+      "trigger": {
+        "zh": "换项时下划线像被笔画出来:旧线擦除、新线沿行进方向从无到有描画——SVG stroke-dashoffset 通路支持曲线与方向控制,无 SVG 时退化为 scaleX 直线通路。",
+        "en": "On a change the underline is drawn like a pen stroke: the old line erases while the new one draws itself in along the direction of travel — the SVG stroke-dashoffset route supports curves and direction control, degrading to a scaleX straight-line route without SVG."
+      },
+      "states": [
+        {
+          "zh": "描画长度取自 getTotalLength();stroke-dasharray 与 dashoffset 同值拉满后 offset 归零即为描画,方向随行进方向翻转",
+          "en": "The draw length comes from getTotalLength(); with dasharray and dashoffset both filled, easing the offset to zero draws the line, and the direction flips with travel direction"
+        },
+        {
+          "zh": "接力编排可切:sequential = 旧线 100ms 擦除后新线延迟起笔;parallel = 同时进行",
+          "en": "Switchable relay: sequential = the new line starts after the old one's 100ms erase; parallel = both at once"
+        },
+        {
+          "zh": "三种路径(直线/波浪/手绘)都能沿曲线描画;engine=scaleX 时退化为 transform: scaleX 直线通路",
+          "en": "All three paths (straight/wave/hand-drawn) draw along their curves; engine=scaleX degrades to a transform: scaleX straight-line route"
+        },
+        {
+          "zh": "APG Tabs:tablist/tab/tabpanel 齐备,aria-selected 承载选中,roving tabindex + ←/→/Home/End,独立 :focus-visible 焦点环;下划线 SVG aria-hidden",
+          "en": "APG Tabs: tablist/tab/tabpanel in place, aria-selected carries selection, roving tabindex with Left/Right/Home/End, an independent :focus-visible ring, and aria-hidden underline SVGs"
+        }
+      ],
+      "interruption": {
+        "zh": "APG Tabs 语义:tablist 容器 + role=tab(aria-selected、aria-controls)+ role=tabpanel(aria-labelledby,tabindex=0);roving tabindex,←/→ 循环、Home/End 跳首尾;demo 内容预载,选中随焦点(自动激活);每条下划线 SVG 标 aria-hidden=\"true\" 与 focusable=\"false\",不含可聚焦元素;选中语义只由 aria-selected 与文字对比承载,描画不是选中线索;:focus-visible 独立焦点环画在标签元素上(全站 2px 环),不随描画出现或消失;prefers-reduced-motion: reduce 时 stroke-dashoffset 直接为 0、线直接出现(时长视作 0),擦除—描画接力同样取消。",
+        "en": "Not applicable: no transient interaction state is declared; changes apply directly and preserve the current task."
+      },
+      "keyboard": {
+        "zh": "APG Tabs 语义:tablist 容器 + role=tab(aria-selected、aria-controls)+ role=tabpanel(aria-labelledby,tabindex=0);roving tabindex,←/→ 循环、Home/End 跳首尾;demo 内容预载,选中随焦点(自动激活);每条下划线 SVG 标 aria-hidden=\"true\" 与 focusable=\"false\",不含可聚焦元素;选中语义只由 aria-selected 与文字对比承载,描画不是选中线索;:focus-visible 独立焦点环画在标签元素上(全站 2px 环),不随描画出现或消失;prefers-reduced-motion: reduce 时 stroke-dashoffset 直接为 0、线直接出现(时长视作 0),擦除—描画接力同样取消。",
+        "en": "APG Tabs semantics: a tablist container + role=tab (aria-selected, aria-controls) + role=tabpanel (aria-labelledby, tabindex=0); roving tabindex, Left/Right cycle, Home/End jump to the ends; the demo preloads content, so selection follows focus (automatic activation); every underline SVG is marked aria-hidden=\"true\" and focusable=\"false\" with no focusable elements; selection is carried only by aria-selected and text contrast, never by the drawing; the :focus-visible ring is an independent outline on the tab element (the site-wide 2px ring) that neither appears nor disappears with the drawing; under prefers-reduced-motion: reduce stroke-dashoffset goes straight to 0 and the line simply appears (duration treated as 0), and the erase–draw relay is cancelled as well."
+      },
+      "pointerTouch": {
+        "zh": "不适用：未声明必须依赖指针的手势；所有功能保留非拖拽替代路径。",
+        "en": "Not applicable: no required pointer-only gesture is declared; every function keeps a non-drag alternative."
+      },
+      "focus": {
+        "zh": "APG Tabs 语义:tablist 容器 + role=tab(aria-selected、aria-controls)+ role=tabpanel(aria-labelledby,tabindex=0);roving tabindex,←/→ 循环、Home/End 跳首尾;demo 内容预载,选中随焦点(自动激活);每条下划线 SVG 标 aria-hidden=\"true\" 与 focusable=\"false\",不含可聚焦元素;选中语义只由 aria-selected 与文字对比承载,描画不是选中线索;:focus-visible 独立焦点环画在标签元素上(全站 2px 环),不随描画出现或消失;prefers-reduced-motion: reduce 时 stroke-dashoffset 直接为 0、线直接出现(时长视作 0),擦除—描画接力同样取消。",
+        "en": "APG Tabs semantics: a tablist container + role=tab (aria-selected, aria-controls) + role=tabpanel (aria-labelledby, tabindex=0); roving tabindex, Left/Right cycle, Home/End jump to the ends; the demo preloads content, so selection follows focus (automatic activation); every underline SVG is marked aria-hidden=\"true\" and focusable=\"false\" with no focusable elements; selection is carried only by aria-selected and text contrast, never by the drawing; the :focus-visible ring is an independent outline on the tab element (the site-wide 2px ring) that neither appears nor disappears with the drawing; under prefers-reduced-motion: reduce stroke-dashoffset goes straight to 0 and the line simply appears (duration treated as 0), and the erase–draw relay is cancelled as well."
+      },
+      "feedback": {
+        "zh": "APG Tabs 语义:tablist 容器 + role=tab(aria-selected、aria-controls)+ role=tabpanel(aria-labelledby,tabindex=0);roving tabindex,←/→ 循环、Home/End 跳首尾;demo 内容预载,选中随焦点(自动激活);每条下划线 SVG 标 aria-hidden=\"true\" 与 focusable=\"false\",不含可聚焦元素;选中语义只由 aria-selected 与文字对比承载,描画不是选中线索;:focus-visible 独立焦点环画在标签元素上(全站 2px 环),不随描画出现或消失;prefers-reduced-motion: reduce 时 stroke-dashoffset 直接为 0、线直接出现(时长视作 0),擦除—描画接力同样取消。",
+        "en": "APG Tabs semantics: a tablist container + role=tab (aria-selected, aria-controls) + role=tabpanel (aria-labelledby, tabindex=0); roving tabindex, Left/Right cycle, Home/End jump to the ends; the demo preloads content, so selection follows focus (automatic activation); every underline SVG is marked aria-hidden=\"true\" and focusable=\"false\" with no focusable elements; selection is carried only by aria-selected and text contrast, never by the drawing; the :focus-visible ring is an independent outline on the tab element (the site-wide 2px ring) that neither appears nor disappears with the drawing; under prefers-reduced-motion: reduce stroke-dashoffset goes straight to 0 and the line simply appears (duration treated as 0), and the erase–draw relay is cancelled as well."
+      },
+      "motionProfile": "expressive",
+      "reducedCalm": {
+        "zh": "prefers-reduced-motion: reduce 时 stroke-dashoffset 直接为 0,线直接出现。",
+        "en": "Under prefers-reduced-motion: reduce stroke-dashoffset goes straight to 0 and the line simply appears."
+      },
+      "fallback": {
+        "zh": "三级降级——① 无 JS:描画长度虽由 getTotalLength() 取得,但给 path 写 pathLength=\"1\" 归一后,纯 CSS(stroke-dasharray: 1; stroke-dashoffset: 1 → 0)即可描画,切换需由原生控件或页面跳转驱动;再不行就直接显示完整下划线,选中态由 aria-selected 与文字样式承载。② 无 View Transitions:本条目不调用 View Transitions API,缺少该支持时形态不变。③ 无 SVG(内联 SVG 被净化器剥离或环境不支持):退化为 transform: scaleX(0→1) + transform-origin 的直线通路(社区常见做法,无单一一手出处,未证实),失去曲线与描画方向控制,demo 的 engine=scaleX 即此通路。prefers-reduced-motion: reduce 时 stroke-dashoffset 直接为 0,线直接出现。",
+        "en": "Three-level fallback — (1) No JS: although the draw length normally comes from getTotalLength(), writing pathLength=\"1\" on the path normalizes it so pure CSS (stroke-dasharray: 1; stroke-dashoffset: 1 → 0) can draw; switching then needs native controls or page navigation to drive it — and failing that the full underline simply shows, with selection carried by aria-selected and the text style. (2) No View Transitions: this entry never calls the View Transitions API, so the form is unchanged. (3) No SVG (inline SVG stripped by a sanitizer or unsupported): it degrades to the transform: scaleX(0→1) + transform-origin straight-line route (common community practice, no single first-hand source, unverified), losing curves and draw-direction control — the demo's engine=scaleX is exactly this route. Under prefers-reduced-motion: reduce stroke-dashoffset goes straight to 0 and the line simply appears."
+      },
+      "character": {
+        "zh": "不适用：未声明角色层；不得为增加趣味而叠加角色。",
+        "en": "Not applicable: no character layer is declared; do not add a character merely for decoration."
+      },
+      "provenance": {
+        "source": "derived",
+        "review": "pending"
+      }
+    },
+    "captureManifest": {
+      "version": 1,
+      "mode": "static",
+      "fps": 60,
+      "durationSteps": 1,
+      "seed": 17,
+      "checkpoints": [
+        0
+      ],
+      "viewports": [
+        "1440×900",
+        "360×740"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "settleRules": [
+        "document.fonts.ready",
+        "two animation frames"
+      ],
+      "forbiddenInputs": [
+        "Date.now",
+        "Math.random",
+        "network after ready"
+      ],
+      "artifacts": [
+        "screenshot",
+        "trace"
+      ],
+      "provenance": {
+        "source": "derived",
+        "review": "pending"
+      }
+    },
+    "acceptanceEvidence": [
+      {
+        "id": "ev-v18-contract",
+        "checkIds": [
+          "contract-structure",
+          "site-mcp-parity",
+          "capture-manifest"
+        ],
+        "method": "hybrid",
+        "target": "motion/underline-draw",
+        "threshold": {
+          "contractVersion": 1,
+          "captureMode": "static",
+          "siteMcpByteParity": true
+        },
+        "artifact": "evidence/motion-contract.json",
+        "environment": "build + Chromium",
+        "required": true
+      }
+    ]
+  }
+}

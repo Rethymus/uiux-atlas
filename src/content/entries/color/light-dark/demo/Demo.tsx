@@ -18,9 +18,6 @@ const SCHEMES: { id: Scheme; zh: string; en: string }[] = [
 
 const css = `
 .ld-scene {
-  /* 默认值兜底(挂载瞬间 store 尚未注入时保证可见),与 schema.json 默认一致 */
-  --ld-light: #6750A4;
-  --ld-dark: #D0BCFF;
   /* 兼容回退变量:仅当 light-dark() 不被支持时被消费(见底部 @supports not) */
   --ld-fallback-accent: var(--ld-light);
   --ld-fallback-on-accent: #FFFFFF;
@@ -139,18 +136,20 @@ const css = `
  */
 export default function Demo({ entryId, schema }: DemoProps) {
   const store = getEntryStore(entryId, schema);
-  const [scheme, setScheme] = useState(() => store.get("scheme") as Scheme);
+  const readParams = () => ({
+    scheme: store.get("scheme") as Scheme,
+    light: store.get("lightValue") as string,
+    dark: store.get("darkValue") as string,
+  });
+  const [params, setParams] = useState(readParams);
 
-  useEffect(
-    () =>
-      store.subscribe(() => {
-        setScheme(store.get("scheme") as Scheme);
-      }),
-    [store],
-  );
+  useEffect(() => {
+    const unsubscribe = store.subscribe(() => setParams(readParams()));
+    setParams(readParams());
+    return unsubscribe;
+  }, [store]);
 
-  const light = store.get("lightValue") as string;
-  const dark = store.get("darkValue") as string;
+  const { scheme, light, dark } = params;
   const schemeCss = scheme === "system" ? "light dark" : scheme;
 
   return (
@@ -186,7 +185,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
               type="button"
               aria-pressed={scheme === s.id}
               title={s.en}
-              onClick={() => setScheme(s.id)}
+              onClick={() => store.set("scheme", s.id)}
             >
               {s.zh}
             </button>

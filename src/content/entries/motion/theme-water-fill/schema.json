@@ -174,6 +174,128 @@
         "zh": "动画进行中再次点击:旧过渡原子收尾(液位直落目标档、主题提交),新过渡完整播放,不卡死不停半途",
         "en": "Re-click mid-transition: the old run finishes atomically (level lands on target, theme commits) and the new one plays in full — never frozen or half-way"
       }
+    ],
+    "schemaVersion": 2,
+    "interaction": {
+      "version": 1,
+      "trigger": {
+        "zh": "以液面上升/下降表达进度或主题深浅:双正弦叠加液面(频率比 1:1.618 的拍效应防机械循环)+ SVG 波形 path 相位平移,外层以圆环裁剪;reduced-motion 降级为静态液面高度。",
+        "en": "Progress or theme depth told as a rising/falling liquid level: a two-sine surface (1:1.618 frequency ratio for the beat effect) swept through an SVG wave path, clipped by a vessel ring; reduced-motion degrades to a static level."
+      },
+      "states": [
+        {
+          "zh": "液面由双正弦算术叠加采样成闭合 path:A1=8px、A2=A1×3/8、k=2π/λ、λ2=λ1×2/3、角速比 1:1.618(不可通约,拍效应防机械循环)",
+          "en": "The surface samples an arithmetic two-sine superposition into a closed path: A1=8px, A2=A1×3/8, k=2π/λ, λ2=λ1×2/3, angular-speed ratio 1:1.618 (incommensurable — the beat effect kills mechanical looping)"
+        },
+        {
+          "zh": "波形相位水平循环平移(−ωt 项),液位独立于波形按缓动过渡;data-fx-duration 与液位过渡时长一致,环境波形不计入",
+          "en": "The wave phase translates horizontally in a loop (the −ωt term) while the level transitions independently on an easing curve; data-fx-duration matches the level transition, not the ambient waves"
+        },
+        {
+          "zh": "外层以圆环(clipPath circle)裁剪;振幅守在容器直径 1/8–1/12,波峰不顶出裁剪圈",
+          "en": "The outer layer clips with a ring (clipPath circle); amplitude stays at 1/8–1/12 of the diameter so crests never poke past the clip"
+        },
+        {
+          "zh": "液位数值有文字读数同步承载;reduced-motion 下相位冻结、静态液面高度、液位瞬时落档(时长视作 0,data-fx-duration=0)",
+          "en": "The level value rides a live text readout; under reduced-motion the phase freezes to a static level and the level lands instantly (duration treated as 0, data-fx-duration=0)"
+        }
+      ],
+      "interruption": {
+        "zh": "高频切换遵守 HIG『高频交互避免加动效』:液位过渡可被再次点击中断并原子收尾,不排队。",
+        "en": "For rapid toggling honor HIG's 'avoid motion on frequent interactions': the level transition is interruptible and finishes atomically under re-click, never queueing."
+      },
+      "keyboard": {
+        "zh": "不适用：未声明自定义键盘控件；保留原生语义与焦点可见性。",
+        "en": "prefers-reduced-motion: reduce → freeze the wave phase and degrade to a static level (render one motionless wave frame, drop the level instantly to the target tier, duration treated as 0, data-fx-duration synced to 0) — the spec's stated degradation."
+      },
+      "pointerTouch": {
+        "zh": "高频切换遵守 HIG『高频交互避免加动效』:液位过渡可被再次点击中断并原子收尾,不排队。",
+        "en": "For rapid toggling honor HIG's 'avoid motion on frequent interactions': the level transition is interruptible and finishes atomically under re-click, never queueing."
+      },
+      "focus": {
+        "zh": "不适用：未声明自定义焦点编排；保留原生焦点顺序与焦点环。",
+        "en": "Not applicable: no custom focus choreography is declared; preserve native focus order and focus ring."
+      },
+      "feedback": {
+        "zh": "液位数值由文字读数同步承载(本 demo 用 chip 实时显示当前液位),波形只是增强——液面高度不得是量值的唯一通道(HIG:Make motion optional)。",
+        "en": "The level value rides a synchronous text readout (this demo shows the live level in a chip); the waves are enhancement only — a liquid level must never be the sole carrier of a quantity (HIG: Make motion optional)."
+      },
+      "motionProfile": "expressive",
+      "reducedCalm": {
+        "zh": "prefers-reduced-motion: reduce → 波形相位冻结,降级为静态液面高度(渲染一帧不动的波形,液位瞬时落到目标档,时长视作 0,data-fx-duration 同步为 0)——规格原文的降级路径。",
+        "en": "prefers-reduced-motion: reduce → freeze the wave phase and degrade to a static level (render one motionless wave frame, drop the level instantly to the target tier, duration treated as 0, data-fx-duration synced to 0) — the spec's stated degradation."
+      },
+      "fallback": {
+        "zh": "prefers-reduced-motion: reduce → 波形相位冻结,降级为静态液面高度(渲染一帧不动的波形,液位瞬时落到目标档,时长视作 0,data-fx-duration 同步为 0)——规格原文的降级路径。无 rAF/SVG 环境 → 显示静态水平线液面;液位数值同时由文字读数承载,信息不依赖动画(HIG:动效不得是重要信息的唯一通道)。与 progress-motion 条目的区别:液面高度是「量」的空间隐喻,完成弧是「进度」——量值类指示优先本条目,任务完成度优先完成弧。",
+        "en": "prefers-reduced-motion: reduce → freeze the wave phase and degrade to a static level (render one motionless wave frame, drop the level instantly to the target tier, duration treated as 0, data-fx-duration synced to 0) — the spec's stated degradation. Without rAF/SVG → a static flat-surface level; the numeric level rides a text readout, so information never depends on the animation (HIG: motion never the sole channel). Versus the progress-motion entry: a liquid level is a spatial metaphor for 'quantity', a completion arc is for 'progress' — prefer this entry for volume-like indicators and arcs for task completion."
+      },
+      "character": {
+        "zh": "不适用：未声明角色层；不得为增加趣味而叠加角色。",
+        "en": "Not applicable: no character layer is declared; do not add a character merely for decoration."
+      },
+      "provenance": {
+        "source": "derived",
+        "review": "pending"
+      }
+    },
+    "captureManifest": {
+      "version": 1,
+      "mode": "static",
+      "fps": 60,
+      "durationSteps": 1,
+      "seed": 17,
+      "checkpoints": [
+        0
+      ],
+      "viewports": [
+        "1440×900",
+        "360×740"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "settleRules": [
+        "document.fonts.ready",
+        "two animation frames"
+      ],
+      "forbiddenInputs": [
+        "Date.now",
+        "Math.random",
+        "network after ready"
+      ],
+      "artifacts": [
+        "screenshot",
+        "trace"
+      ],
+      "provenance": {
+        "source": "derived",
+        "review": "pending"
+      }
+    },
+    "interface": {
+      "zh": "栈与依赖：rAF + SVG path d 逐帧重算 + clipPath 裁剪,全浏览器可用,不依赖 startViewTransition、不依赖滤镜(S5 反证滤镜不能挂过渡伪元素,本条目不碰)。液面 path 是逐帧几何,不受 clip-path url() 不可插值限制(调研 20§1.2)。纯 CSS 通路(两条背景波形平移)也可行(先例仓库即此做法),但算术叠加双正弦(本条目)只能逐帧重算 path;波形相位是持续环境动画,rAF 在页面隐藏时自动暂停。 prefers-reduced-motion: reduce → 波形相位冻结,降级为静态液面高度(渲染一帧不动的波形,液位瞬时落到目标档,时长视作 0,data-fx-duration 同步为 0)——规格原文的降级路径。无 rAF/SVG 环境 → 显示静态水平线液面;液位数值同时由文字读数承载,信息不依赖动画(HIG:动效不得是重要信息的唯一通道)。与 progress-motion 条目的区别:液面高度是「量」的空间隐喻,完成弧是「进度」——量值类指示优先本条目,任务完成度优先完成弧。 prefers-reduced-motion: reduce → 波形相位冻结,降级为静态液面高度(渲染一帧不动的波形,液位瞬时落到目标档,时长视作 0,data-fx-duration 同步为 0)——规格原文的降级路径。",
+      "en": "Stack & deps: rAF + per-frame SVG path d + clipPath clipping work in every browser — no startViewTransition, no filters (S5 disproved filters on transition pseudo-elements; this entry never touches them). The surface path is per-frame geometry, unaffected by the url() clip-path non-interpolability limit (research 20 §1.2). A pure-CSS route (two translating background waves) is also viable (the precedent repos do exactly that), but the arithmetic two-sine superposition (this entry) requires per-frame path rebuilds; the wave phase is a continuous ambient animation and rAF auto-pauses when the page is hidden. prefers-reduced-motion: reduce → freeze the wave phase and degrade to a static level (render one motionless wave frame, drop the level instantly to the target tier, duration treated as 0, data-fx-duration synced to 0) — the spec's stated degradation. Without rAF/SVG → a static flat-surface level; the numeric level rides a text readout, so information never depends on the animation (HIG: motion never the sole channel). Versus the progress-motion entry: a liquid level is a spatial metaphor for 'quantity', a completion arc is for 'progress' — prefer this entry for volume-like indicators and arcs for task completion. prefers-reduced-motion: reduce → freeze the wave phase and degrade to a static level (render one motionless wave frame, drop the level instantly to the target tier, duration treated as 0, data-fx-duration synced to 0) — the spec's stated degradation."
+    },
+    "acceptanceEvidence": [
+      {
+        "id": "ev-v18-contract",
+        "checkIds": [
+          "contract-structure",
+          "site-mcp-parity",
+          "capture-manifest"
+        ],
+        "method": "hybrid",
+        "target": "motion/theme-water-fill",
+        "threshold": {
+          "contractVersion": 1,
+          "captureMode": "static",
+          "siteMcpByteParity": true
+        },
+        "artifact": "evidence/motion-contract.json",
+        "environment": "build + Chromium",
+        "required": true
+      }
     ]
   }
 }

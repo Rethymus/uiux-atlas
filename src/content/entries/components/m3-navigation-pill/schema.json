@@ -1,0 +1,363 @@
+{
+  "name": "M3 Navigation Pill",
+  "nameZh": "M3 导航栏活动指示器胶囊",
+  "aliases": [
+    "M3 Navigation Bar",
+    "Material 3 导航栏",
+    "active indicator",
+    "活动指示器",
+    "底部导航栏"
+  ],
+  "category": "components",
+  "subgroup": "navigation",
+  "techniques": [
+    "state-layers",
+    "cubic-bezier-easing",
+    "tabs-interface",
+    "aria-apg-patterns",
+    "reduced-motion-fallback"
+  ],
+  "system": "m3",
+  "star": 3,
+  "tagline": {
+    "zh": "M3 底部导航的选中标记不是文字变色,而是一枚 64×32 的全圆胶囊垫在 24px 图标后面——图标、胶囊、标签三件套;切换时胶囊在各自目的地原地展开收拢,从不跨目的地滑动。几何与角色色逐值复刻官方 Web token。",
+    "en": "In M3's bottom navigation the selection mark is not a text color but a fully round 64×32 pill seated behind the 24px icon — icon, pill and label as a set; on switch each pill unfolds and folds in place at its own destination and never travels. Geometry and role colors replicate the official Web tokens value by value."
+  },
+  "origin": {
+    "zh": "全部几何与角色色取自 Google 官方 Web 实现 material-web 的自动生成 token 文件 tokens/versions/v0_192/_md-comp-navigation-bar.scss(Design system version v0.192):container-height 80px、active-indicator 64×32 corner-full、icon-size 24px、label label-medium(active 用 weight-prominent)、container-elevation level2、surface-container / secondary-container 等角色色(23b §2.2 记载,复核员独立回抓逐项命中;本条目会话重抓同一文件逐行核对一致)。m3.material.io 的组件 specs 页是 Angular SPA,curl 只得 JS 壳,故以该 token 文件为一手数值。指示器动效:该组件的专用 spring 官方未给(Web 标 Unavailable),23b 候选 11 建议以 M3 通用 Standard 曲线兜底——本条目照此处理并如实标注非组件专属数值。「3–5 个目的地」未在 specs 页取得原文,不写入(路线图 §1.5-8)。",
+    "en": "All geometry and role colors come from the auto-generated token file of Google's official Web implementation, material-web's tokens/versions/v0_192/_md-comp-navigation-bar.scss (Design system version v0.192): container-height 80px, active-indicator 64×32 corner-full, icon-size 24px, label label-medium (weight-prominent when active), container-elevation level2, and role colors such as surface-container / secondary-container (recorded in 23b §2.2 with the reviewer's independent re-fetch; this session re-fetched the same file and matched it line by line). The m3.material.io component specs page is an Angular SPA that only yields a JS shell to curl, so the token file stands as the first-hand numbers. Indicator motion: the component has no official dedicated spring (Web marked Unavailable), and 23b candidate 11 recommends the generic M3 Standard curve as a stand-in — this entry does exactly that and labels it as not component-specific. The '3–5 destinations' rule could not be sourced from the specs page and is left out (roadmap §1.5-8)."
+  },
+  "params": [
+    {
+      "type": "number",
+      "name": "indicatorWidth",
+      "min": 32,
+      "max": 96,
+      "step": 4,
+      "default": 64,
+      "cssVar": "--mnp-ind-w",
+      "effect": {
+        "zh": "活动指示器宽度,经 CSS 变量 --mnp-ind-w 注入。默认 64px = _md-comp-navigation-bar.scss(v0.192)的 active-indicator-width 官方值(第 41 行;23b §2.2)。未选中目的地收成正圆(宽 = 指示器高度),选中时原位展宽到此值;偏离 64 的取值是演示值,读数条标「非官方值」。调宽胶囊溢出图标两侧更多、更像「滑签」;调到 40 以下接近正圆,与未选中态难区分。",
+        "en": "Active indicator width, injected as the CSS variable --mnp-ind-w. Default 64px is the official active-indicator-width in _md-comp-navigation-bar.scss (v0.192), line 41 (23b §2.2). Unselected destinations fold to a circle (width = indicator height) and the selected one widens in place to this value; any value other than 64 is a demo value and the readout flags it as non-official. Wider spills further past the icon and reads like a sliding thumb; below 40 it nears a circle and is hard to tell from the unselected state."
+      }
+    },
+    {
+      "type": "number",
+      "name": "indicatorHeight",
+      "min": 16,
+      "max": 48,
+      "step": 2,
+      "default": 32,
+      "cssVar": "--mnp-ind-h",
+      "effect": {
+        "zh": "活动指示器高度,经 --mnp-ind-h 注入。默认 32px = 同文件 active-indicator-height 官方值(第 39 行);它同时是未选中态正圆的直径与图标层的排布高度。调到 24 以下图标会溢出胶囊;调大压近标签。偏离 32 的取值是演示值。",
+        "en": "Active indicator height, injected as --mnp-ind-h. Default 32px is the official active-indicator-height in the same file, line 39; it is also the diameter of the unselected circle and the stack height that centers the icon. Below 24 the icon overflows the pill; higher crowds the label. Any value other than 32 is a demo value."
+      }
+    },
+    {
+      "type": "dimension",
+      "name": "barHeight",
+      "unit": "px",
+      "min": 56,
+      "max": 104,
+      "step": 4,
+      "default": 80,
+      "cssVar": "--mnp-bar-h",
+      "effect": {
+        "zh": "容器高度,经 --mnp-bar-h 注入。默认 80px = container-height 官方值(第 67 行;23b §2.2)。调高留白变多,调到 64 以下标签与图标开始顶边;偏离 80 的取值是演示值,读数条标「非官方值」。",
+        "en": "Container height, injected as --mnp-bar-h. Default 80px is the official container-height, line 67 (23b §2.2). Taller adds whitespace; below 64 the label and icon start touching the edges. Any value other than 80 is a demo value and the readout flags it as non-official."
+      }
+    },
+    {
+      "type": "enum",
+      "name": "motion",
+      "options": [
+        {
+          "value": "standard",
+          "label": {
+            "zh": "Standard 300ms",
+            "en": "Standard 300ms"
+          }
+        },
+        {
+          "value": "expressive",
+          "label": {
+            "zh": "Expressive fast spatial 350ms",
+            "en": "Expressive fast spatial 350ms"
+          }
+        }
+      ],
+      "default": "standard",
+      "effect": {
+        "zh": "JS 型参数(demo 订阅后切 data 属性)。standard = 300ms + cubic-bezier(0.2, 0, 0, 1);expressive = 350ms + cubic-bezier(0.42, 1.67, 0.21, 0.90)(Expressive fast spatial)。两档都是 M3 通用动效 token(站内 motion/easing-pairs、m3-spring-tokens schema,官方页此前实抓),不是 navigation bar 组件的官方动效数值——23b 候选 11 注明该组件的专用 spring 官方未给,Standard 是官方曲线兜底的建议值。expressive 档 y>1,胶囊宽度会冲过目标再回稳。prefers-reduced-motion 下两档都直落。",
+        "en": "JS-type param (the demo subscribes and switches a data attribute). standard = 300ms + cubic-bezier(0.2, 0, 0, 1); expressive = 350ms + cubic-bezier(0.42, 1.67, 0.21, 0.90) (Expressive fast spatial). Both are generic M3 motion tokens (site motion/easing-pairs and m3-spring-tokens schemas, official pages fetched earlier), not official motion numbers for the navigation bar — 23b candidate 11 notes the component's dedicated spring was never published and Standard is the recommended stand-in. The expressive curve has y>1, so the pill width overshoots and settles. Both land directly under prefers-reduced-motion."
+      }
+    },
+    {
+      "type": "enum",
+      "name": "labelProminent",
+      "options": [
+        {
+          "value": "on",
+          "label": {
+            "zh": "开(on:活动项加粗)",
+            "en": "On (active label bold)"
+          }
+        },
+        {
+          "value": "off",
+          "label": {
+            "zh": "关(off:全部常规字重)",
+            "en": "Off (all regular)"
+          }
+        }
+      ],
+      "default": "on",
+      "effect": {
+        "zh": "JS 型参数。on = 活动目的地标签用 label-medium-weight-prominent(md-sys-typescale v0.192,本条目实抓 = weight-bold = 700),其余目的地 label-medium-weight = 500;off = 全部 500,只靠图标色与胶囊区分。中文字形等宽,字重切换不改变目的地宽度。",
+        "en": "JS-type param. on = the active destination's label uses label-medium-weight-prominent (md-sys-typescale v0.192, fetched this session: weight-bold = 700) while the rest use label-medium-weight = 500; off = all 500, leaving icon color and the pill to carry the state. CJK glyphs are fixed-width, so the weight switch never changes destination widths."
+      }
+    },
+    {
+      "type": "enum",
+      "name": "scheme",
+      "options": [
+        {
+          "value": "light",
+          "label": {
+            "zh": "亮色(light)",
+            "en": "Light"
+          }
+        },
+        {
+          "value": "dark",
+          "label": {
+            "zh": "暗色(dark)",
+            "en": "Dark"
+          }
+        }
+      ],
+      "default": "light",
+      "effect": {
+        "zh": "JS 型参数。light / dark 切换 M3 基线的两套角色色(md-sys-color v0.192,经 md-ref-palette 的 tone 取值,本条目实抓):亮色 surface-container = neutral94 #f3edf7、secondary-container = secondary90 #e8def8、on-secondary-container = secondary10 #1d192b、on-surface = neutral10 #1d1b20、on-surface-variant = neutral-variant30 #49454f;暗色 = neutral12 #211f26、secondary30 #4a4458、secondary90 #e8def8、neutral90 #e6e0e9、neutral-variant80 #cac4d0。注意 secondary-container 对 surface-container 的对比只有 1.13:1(亮)/1.75:1(暗)——胶囊是色调层次,不是边界。",
+        "en": "JS-type param. light / dark switches between the two baseline role palettes of M3 (md-sys-color v0.192 resolved through md-ref-palette tones, fetched this session): light surface-container = neutral94 #f3edf7, secondary-container = secondary90 #e8def8, on-secondary-container = secondary10 #1d192b, on-surface = neutral10 #1d1b20, on-surface-variant = neutral-variant30 #49454f; dark = neutral12 #211f26, secondary30 #4a4458, secondary90 #e8def8, neutral90 #e6e0e9, neutral-variant80 #cac4d0. Note that secondary-container sits only 1.13:1 (light) / 1.75:1 (dark) against surface-container — the pill is a tonal layer, not a boundary."
+      }
+    }
+  ],
+  "browserSupport": {
+    "note": {
+      "zh": "纯 CSS(自定义属性 + transition)+ 普通 DOM,现代浏览器全支持,零依赖。几何与角色色全部来自 material-web v0.192 token 文件;阴影数值官方 token 只给层级(container-elevation = level2),demo 的 box-shadow 是演示值,未核官方数值;字体族按站点字体栈,未复刻 token 指定的 Roboto。demo 的目的地切换本页面板,语义走 APG Tabs;真实导航栏若是页面跳转链接,语义改为 nav + a + aria-current=\"page\"(23b 候选 11)。",
+      "en": "Plain CSS (custom properties + transitions) on ordinary DOM, supported in all modern browsers with zero dependencies. All geometry and role colors come from the material-web v0.192 token files; the official token gives only the tier (container-elevation = level2), so the demo's box-shadow is a demo value with no official numbers verified; the font family follows the site stack rather than the token's Roboto. The demo's destinations switch an in-page panel and use APG Tabs semantics; a real navigation bar of page links should use nav + a + aria-current=\"page\" instead (23b candidate 11)."
+    }
+  },
+  "fallback": {
+    "zh": "三级降级:① 无 JS——指示器的显隐完全由 CSS 的 [aria-selected=\"true\"] 选择器决定(宽度、不透明度、颜色三处过渡),不需要任何测量;无 JS 时初始选中项的胶囊、图标色与字重照常呈现,只是无法切换。② 无 View Transitions——不适用:指示器在各自目的地原地展开收拢,不跨元素位移,过渡是普通 CSS transition。③ 无 SVG 滤镜支持——不适用:纯盒模型 + 角色 token,不含滤镜。prefers-reduced-motion: reduce 时直落(宽度与不透明度瞬时切换);信息等价物 = 胶囊 + aria-selected + 图标色 + 字重,四重承载。",
+    "en": "Three-level fallback: (1) No JS — the indicator shows and hides purely through CSS [aria-selected=\"true\"] selectors (width, opacity and color transitions) with no measuring at all; without JS the initially selected item still renders its pill, icon color and weight, it just cannot switch. (2) No View Transitions — not applicable: each indicator unfolds and folds in place at its own destination with no cross-element travel, and the transition is an ordinary CSS transition. (3) No SVG filter support — not applicable: plain box model plus role tokens, no filters. Under prefers-reduced-motion: reduce it lands directly (width and opacity switch instantly); the information equivalent is pill + aria-selected + icon color + font weight, four carriers."
+  },
+  "scenarios": {
+    "use": [
+      {
+        "zh": "移动端 / PWA 的底部主导航:若干同级目的地之间的高频切换(23b 候选 11)",
+        "en": "Primary bottom navigation on mobile / PWAs: frequent switching among peer destinations (23b candidate 11)"
+      },
+      {
+        "zh": "Android / Google 系产品的底部导航形态——Material 官方 specs 视频的 Web token 落地",
+        "en": "The bottom navigation of Android / Google products — the Web-token landing of Material's official specs"
+      },
+      {
+        "zh": "需要把选中反馈做成「色调层次 + 字重」而非高对比填色的克制界面",
+        "en": "Restrained interfaces that want selection feedback as a tonal layer plus weight rather than a high-contrast fill"
+      },
+      {
+        "zh": "与 pill-morph-tabs / slot-spring 对照:同是胶囊指示器,M3 在原位展开,后者跨槽位移动",
+        "en": "As a contrast to pill-morph-tabs / slot-spring: all are pill indicators, but M3 unfolds in place while those travel between slots"
+      }
+    ],
+    "avoid": [
+      {
+        "zh": "把胶囊当成选中态的唯一载体——官方基线下它对容器的对比只有 1.13:1(亮色),必须另有图标色、字重与 aria-selected",
+        "en": "Making the pill the sole carrier of selection — on the official baseline it is only 1.13:1 against the container (light), so icon color, weight and aria-selected must also carry it"
+      },
+      {
+        "zh": "给指示器套跨目的地的位移动画——官方形态是原位展开收拢;滑动式归 pill-morph-tabs 与 slot-spring",
+        "en": "Animating the indicator across destinations — the official form unfolds in place; the traveling kind belongs to pill-morph-tabs and slot-spring"
+      },
+      {
+        "zh": "引用「3–5 个目的地」作为官方口径——specs 页原文未取得,路线图 §1.5-8 明令不写",
+        "en": "Citing '3–5 destinations' as official — the specs page wording was never obtained, and roadmap §1.5-8 forbids writing it"
+      },
+      {
+        "zh": "桌面宽屏全宽铺开——底部导航栏是移动端形态,宽屏应换成侧边导航(rail / drawer)",
+        "en": "Stretching it full-width on desktop — the bottom bar is a mobile form; wide layouts should switch to a rail or drawer"
+      }
+    ]
+  },
+  "a11y": {
+    "zh": "指示器元素 aria-hidden;选中语义只由 aria-selected 承载(demo 的目的地切换本页面板,走 APG Tabs:roving tabindex、←/→ 漫游、Home/End 跳首尾;真实导航栏若是链接,用 nav + a + aria-current=\"page\")。视觉上另有图标色(on-surface-variant → on-secondary-container)与标签字重(500→700)两重表示,不靠胶囊单独传达——官方基线下 secondary-container 对 surface-container 的对比只有 1.13:1(亮)/1.75:1(暗),它是色调层次而非边界;图标与标签文字对各自背景均 ≥7:1(实算)。状态层取 on-surface,不透明度 hover 0.08 / focus 0.12 / pressed 0.12(md-sys-state v0.192;站内 m3-state-layers 条目记的是 m3.material.io 的 10%,两源不一致,本条按 Web token 复刻并如实标注),其上另有独立的 :focus-visible 焦点环(outline 2px、offset 2px),与指示器无关。prefers-reduced-motion 时直落。",
+    "en": "The indicator element is aria-hidden; selection is carried only by aria-selected (the demo's destinations switch an in-page panel, so it follows APG Tabs: roving tabindex, ←/→ roam, Home/End jump to the ends; a real navigation bar of links should use nav + a + aria-current=\"page\"). Visually, icon color (on-surface-variant → on-secondary-container) and label weight (500→700) add two more representations, so the pill never carries the state alone — on the official baseline secondary-container is only 1.13:1 (light) / 1.75:1 (dark) against surface-container, a tonal layer rather than a boundary, while icon and label text each clear 7:1 against their backgrounds (computed). The state layer takes on-surface at hover 0.08 / focus 0.12 / pressed 0.12 (md-sys-state v0.192; the site's m3-state-layers entry records m3.material.io's 10% — the two sources disagree, and this entry replicates the Web token and says so), with a separate :focus-visible ring (outline 2px, offset 2px) independent of the indicator. Under prefers-reduced-motion it lands directly."
+  },
+  "sources": [
+    "https://raw.githubusercontent.com/material-components/material-web/main/tokens/versions/v0_192/_md-comp-navigation-bar.scss",
+    "https://m3.material.io/styles/motion/easing-and-duration/tokens-specs",
+    "https://www.w3.org/WAI/ARIA/apg/patterns/tabs/"
+  ],
+  "promptTemplate": {
+    "goal": {
+      "zh": "复刻 M3 导航栏的活动指示器胶囊:80px 容器、surface-container 底,四个目的地各由 24px 图标、64×32 全圆胶囊(secondary-container)与 label-medium 标签组成;点击或方向键切换时新目的地的胶囊在原位从正圆展宽到 64px 并渐显、旧的收拢渐隐,图标色与字重同步切换;几何与角色色按 M3 token 逐值复刻。",
+      "en": "Replicate the M3 navigation bar's active indicator pill: an 80px container on surface-container with four destinations, each a 24px icon over a fully round 64×32 pill in secondary-container plus a label-medium label; on click or arrow keys the new destination's pill widens in place from a circle to 64px and fades in while the old one contracts and fades out, with icon color and label weight switching in step; geometry and role colors follow the M3 tokens value by value."
+    },
+    "scene": {
+      "zh": "M3 导航栏演示:80px 高的容器,四个目的地,每个由 24px 图标、64×32 胶囊与标签组成。点击「搜索」:新目的地的胶囊从正圆展宽到 64px、渐显,旧目的地的胶囊收拢渐隐,图标色同步切换,300ms 缓动;胶囊不跨目的地滑动。按 → 键,焦点与选中沿轴推进。motion 切到 expressive:同一段动画改走 350ms 的回弹曲线。prefers-reduced-motion 下直落,Done。",
+      "en": "An M3 navigation bar demo: an 80px container with four destinations, each a 24px icon over a 64×32 fully round pill plus a label. Click Search: the new destination's pill widens in place from a circle to 64px and fades in while the old one contracts and fades out, icon colors switching over a 300ms ease; pills never travel between destinations. Press → and focus plus selection advance along the axis. Switch motion to expressive: the same animation runs on a 350ms spring-like curve. Under prefers-reduced-motion it lands directly. Done."
+    },
+    "visualChecks": [
+      "活动指示器为 64×32 全圆胶囊且 24px 图标居中其上,未选中目的地不显示胶囊 / The active indicator is a fully round 64×32 pill with the 24px icon centered on it; unselected destinations show none",
+      "切换时两枚胶囊各自在原位展开 / 收拢,没有任何一枚在目的地之间位移 / On switch both pills unfold / fold in place — neither ever travels between destinations",
+      "状态层只在悬停、聚焦、按压时出现,焦点环独立于胶囊可见 / State layers appear only on hover, focus and press, and the focus ring is visible independent of the pill"
+    ],
+    "interface": {
+      "zh": "栈:原生 DOM + CSS 自定义属性 + CSS transition,零第三方库;几何与角色色逐值取 material-web v0.192 token 文件。无 JS:指示器由 CSS 的 aria-selected 选择器显隐,初始选中项照常呈现;无 View Transitions 与无 SVG 滤镜均不适用。prefers-reduced-motion: reduce 下宽度与不透明度瞬时切换,不播过渡。Done when:点击与 ←/→ 均能切换目的地;胶囊在原位展开收拢、从不跨目的地滑动;indicatorWidth / indicatorHeight / barHeight 的改动即时反映在读数与几何上;reduced-motion 下直落;全程无控制台错误。",
+      "en": "Stack: vanilla DOM + CSS custom properties + CSS transitions, zero third-party libraries; geometry and role colors are taken value by value from the material-web v0.192 token files. No JS: the indicator shows and hides through CSS aria-selected selectors and the initially selected item still renders; no View Transitions and no SVG filter are both not applicable. Under prefers-reduced-motion: reduce width and opacity switch instantly with no transition. Done when: clicking and ←/→ both switch destinations; the pill unfolds and folds in place and never travels; changes to indicatorWidth / indicatorHeight / barHeight show up immediately in the readout and geometry; reduced-motion lands directly; no console errors throughout."
+    },
+    "acceptance": [
+      {
+        "zh": "几何逐值:_md-comp-navigation-bar.scss(v0.192)的 container-height 80px、active-indicator 64×32 corner-full、icon-size 24px、label label-medium、container-elevation level2",
+        "en": "Geometry value by value: container-height 80px, active-indicator 64×32 corner-full, icon-size 24px, label label-medium, container-elevation level2 from _md-comp-navigation-bar.scss (v0.192)"
+      },
+      {
+        "zh": "角色色逐值:surface-container / secondary-container / on-secondary-container / on-surface / on-surface-variant,亮暗两套取自 md-sys-color v0.192",
+        "en": "Role colors value by value: surface-container / secondary-container / on-secondary-container / on-surface / on-surface-variant, light and dark from md-sys-color v0.192"
+      },
+      {
+        "zh": "指示器在各自目的地原位展开收拢(正圆 ↔ 64px 胶囊),不跨目的地位移;动效档如实标为 M3 通用 token 而非组件专属数值",
+        "en": "Each indicator unfolds and folds in place at its own destination (circle ↔ 64px pill) with no cross-destination travel; the motion tier is labeled as a generic M3 token, not component-specific"
+      },
+      {
+        "zh": "三级降级真实存在:无 JS 时 CSS 选择器照常呈现初始选中项;不使用 View Transitions 与 SVG 滤镜;prefers-reduced-motion 直落",
+        "en": "Fallbacks are real: without JS the CSS selectors still render the initially selected item; no View Transitions or SVG filter is used; prefers-reduced-motion lands directly"
+      },
+      {
+        "zh": "指示器 aria-hidden;role=tablist/tab/tabpanel 齐备,aria-selected 承载选中,roving tabindex + ←/→ + Home/End 可用;状态层之外另有独立的 focus-visible 焦点环",
+        "en": "The indicator is aria-hidden; role=tablist/tab/tabpanel in place, aria-selected carries selection, roving tabindex with ←/→ and Home/End works; a separate focus-visible ring exists on top of the state layer"
+      }
+    ],
+    "schemaVersion": 2,
+    "interaction": {
+      "version": 1,
+      "trigger": {
+        "zh": "M3 底部导航的选中标记不是文字变色,而是一枚 64×32 的全圆胶囊垫在 24px 图标后面——图标、胶囊、标签三件套;切换时胶囊在各自目的地原地展开收拢,从不跨目的地滑动。几何与角色色逐值复刻官方 Web token。",
+        "en": "In M3's bottom navigation the selection mark is not a text color but a fully round 64×32 pill seated behind the 24px icon — icon, pill and label as a set; on switch each pill unfolds and folds in place at its own destination and never travels. Geometry and role colors replicate the official Web tokens value by value."
+      },
+      "states": [
+        {
+          "zh": "几何逐值:_md-comp-navigation-bar.scss(v0.192)的 container-height 80px、active-indicator 64×32 corner-full、icon-size 24px、label label-medium、container-elevation level2",
+          "en": "Geometry value by value: container-height 80px, active-indicator 64×32 corner-full, icon-size 24px, label label-medium, container-elevation level2 from _md-comp-navigation-bar.scss (v0.192)"
+        },
+        {
+          "zh": "角色色逐值:surface-container / secondary-container / on-secondary-container / on-surface / on-surface-variant,亮暗两套取自 md-sys-color v0.192",
+          "en": "Role colors value by value: surface-container / secondary-container / on-secondary-container / on-surface / on-surface-variant, light and dark from md-sys-color v0.192"
+        },
+        {
+          "zh": "指示器在各自目的地原位展开收拢(正圆 ↔ 64px 胶囊),不跨目的地位移;动效档如实标为 M3 通用 token 而非组件专属数值",
+          "en": "Each indicator unfolds and folds in place at its own destination (circle ↔ 64px pill) with no cross-destination travel; the motion tier is labeled as a generic M3 token, not component-specific"
+        },
+        {
+          "zh": "三级降级真实存在:无 JS 时 CSS 选择器照常呈现初始选中项;不使用 View Transitions 与 SVG 滤镜;prefers-reduced-motion 直落",
+          "en": "Fallbacks are real: without JS the CSS selectors still render the initially selected item; no View Transitions or SVG filter is used; prefers-reduced-motion lands directly"
+        }
+      ],
+      "interruption": {
+        "zh": "不适用：未声明瞬态交互状态；变更直接生效并保留当前任务。",
+        "en": "Not applicable: no transient interaction state is declared; changes apply directly and preserve the current task."
+      },
+      "keyboard": {
+        "zh": "指示器元素 aria-hidden;选中语义只由 aria-selected 承载(demo 的目的地切换本页面板,走 APG Tabs:roving tabindex、←/→ 漫游、Home/End 跳首尾;真实导航栏若是链接,用 nav + a + aria-current=\"page\")。",
+        "en": "Three-level fallback: (1) No JS — the indicator shows and hides purely through CSS [aria-selected=\"true\"] selectors (width, opacity and color transitions) with no measuring at all; without JS the initially selected item still renders its pill, icon color and weight, it just cannot switch."
+      },
+      "pointerTouch": {
+        "zh": "状态层取 on-surface,不透明度 hover 0.08 / focus 0.12 / pressed 0.12(md-sys-state v0.192;站内 m3-state-layers 条目记的是 m3.material.io 的 10%,两源不一致,本条按 Web token 复刻并如实标注),其上另有独立的 :focus-visible 焦点环(outline 2px、offset 2px),与指示器无关。",
+        "en": "The state layer takes on-surface at hover 0.08 / focus 0.12 / pressed 0.12 (md-sys-state v0.192; the site's m3-state-layers entry records m3.material.io's 10% — the two sources disagree, and this entry replicates the Web token and says so), with a separate :focus-visible ring (outline 2px, offset 2px) independent of the indicator."
+      },
+      "focus": {
+        "zh": "状态层取 on-surface,不透明度 hover 0.08 / focus 0.12 / pressed 0.12(md-sys-state v0.192;站内 m3-state-layers 条目记的是 m3.material.io 的 10%,两源不一致,本条按 Web token 复刻并如实标注),其上另有独立的 :focus-visible 焦点环(outline 2px、offset 2px),与指示器无关。",
+        "en": "The state layer takes on-surface at hover 0.08 / focus 0.12 / pressed 0.12 (md-sys-state v0.192; the site's m3-state-layers entry records m3.material.io's 10% — the two sources disagree, and this entry replicates the Web token and says so), with a separate :focus-visible ring (outline 2px, offset 2px) independent of the indicator."
+      },
+      "feedback": {
+        "zh": "视觉上另有图标色(on-surface-variant → on-secondary-container)与标签字重(500→700)两重表示,不靠胶囊单独传达——官方基线下 secondary-container 对 surface-container 的对比只有 1.13:1(亮)/1.75:1(暗),它是色调层次而非边界;图标与标签文字对各自背景均 ≥7:1(实算)。",
+        "en": "Visually, icon color (on-surface-variant → on-secondary-container) and label weight (500→700) add two more representations, so the pill never carries the state alone — on the official baseline secondary-container is only 1.13:1 (light) / 1.75:1 (dark) against surface-container, a tonal layer rather than a boundary, while icon and label text each clear 7:1 against their backgrounds (computed)."
+      },
+      "motionProfile": "standard",
+      "reducedCalm": {
+        "zh": "prefers-reduced-motion: reduce 时直落(宽度与不透明度瞬时切换);信息等价物 = 胶囊 + aria-selected + 图标色 + 字重,四重承载。",
+        "en": "Under prefers-reduced-motion: reduce it lands directly (width and opacity switch instantly); the information equivalent is pill + aria-selected + icon color + font weight, four carriers."
+      },
+      "fallback": {
+        "zh": "三级降级:① 无 JS——指示器的显隐完全由 CSS 的 [aria-selected=\"true\"] 选择器决定(宽度、不透明度、颜色三处过渡),不需要任何测量;无 JS 时初始选中项的胶囊、图标色与字重照常呈现,只是无法切换。② 无 View Transitions——不适用:指示器在各自目的地原地展开收拢,不跨元素位移,过渡是普通 CSS transition。③ 无 SVG 滤镜支持——不适用:纯盒模型 + 角色 token,不含滤镜。prefers-reduced-motion: reduce 时直落(宽度与不透明度瞬时切换);信息等价物 = 胶囊 + aria-selected + 图标色 + 字重,四重承载。",
+        "en": "Three-level fallback: (1) No JS — the indicator shows and hides purely through CSS [aria-selected=\"true\"] selectors (width, opacity and color transitions) with no measuring at all; without JS the initially selected item still renders its pill, icon color and weight, it just cannot switch. (2) No View Transitions — not applicable: each indicator unfolds and folds in place at its own destination with no cross-element travel, and the transition is an ordinary CSS transition. (3) No SVG filter support — not applicable: plain box model plus role tokens, no filters. Under prefers-reduced-motion: reduce it lands directly (width and opacity switch instantly); the information equivalent is pill + aria-selected + icon color + font weight, four carriers."
+      },
+      "character": {
+        "zh": "不适用：未声明角色层；不得为增加趣味而叠加角色。",
+        "en": "Not applicable: no character layer is declared; do not add a character merely for decoration."
+      },
+      "provenance": {
+        "source": "derived",
+        "review": "pending"
+      }
+    },
+    "captureManifest": {
+      "version": 1,
+      "mode": "static",
+      "fps": 60,
+      "durationSteps": 1,
+      "seed": 17,
+      "checkpoints": [
+        0
+      ],
+      "viewports": [
+        "1440×900",
+        "360×740"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "settleRules": [
+        "document.fonts.ready",
+        "two animation frames"
+      ],
+      "forbiddenInputs": [
+        "Date.now",
+        "Math.random",
+        "network after ready"
+      ],
+      "artifacts": [
+        "screenshot",
+        "trace"
+      ],
+      "provenance": {
+        "source": "derived",
+        "review": "pending"
+      }
+    },
+    "acceptanceEvidence": [
+      {
+        "id": "ev-v18-contract",
+        "checkIds": [
+          "contract-structure",
+          "site-mcp-parity",
+          "capture-manifest"
+        ],
+        "method": "hybrid",
+        "target": "components/m3-navigation-pill",
+        "threshold": {
+          "contractVersion": 1,
+          "captureMode": "static",
+          "siteMcpByteParity": true
+        },
+        "artifact": "evidence/components-contract.json",
+        "environment": "build + Chromium",
+        "required": true
+      }
+    ]
+  }
+}

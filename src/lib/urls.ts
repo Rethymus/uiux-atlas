@@ -46,6 +46,9 @@ export const pathsUrl = (locale: Locale): string => withBase(locale === "en" ? "
 export const pathUrl = (locale: Locale, pathId: string): string =>
   withBase(locale === "en" ? `en/paths/${pathId}/` : `paths/${pathId}/`);
 
+/** 「交互契约」工作台(V18;目录与页脚入口,不新增顶栏导航项) */
+export const contractsUrl = (locale: Locale): string => withBase(locale === "en" ? "en/contracts/" : "contracts/");
+
 /** 「知识图谱」页(站内条目关系网络;/graph/ 与 /en/graph/;页脚与首页入口) */
 export const graphUrl = (locale: Locale): string => withBase(locale === "en" ? "en/graph/" : "graph/");
 

@@ -1,0 +1,94 @@
+## Structure & DOM
+
+In the draw paradigm **every tab owns its own underline** (rather than one line traveling between tabs): a change = erase the old line + draw the new one. In the SVG route the structure is an absolutely positioned `svg` inside the tab, with the path length read on the spot by `getTotalLength()`; without SVG a rectangular underline takes the scaleX route instead:
+
+```html
+<button role="tab" aria-selected="true" aria-controls="ud-panel" tabindex="0">
+  <span class="ud-label">Home</span>
+  <svg class="ud-svg" aria-hidden="true" focusable="false" width="42" height="12">
+    <path class="ud-path" d="M0 6 H42" />
+  </svg>
+</button>
+<!-- The no-SVG fallback route: a rectangular underline -->
+<button role="tab" aria-selected="false" aria-controls="ud-panel" tabindex="-1">
+  <span class="ud-label">Guides</span>
+  <span class="ud-bar" aria-hidden="true"></span>
+</button>
+```
+
+Key points:
+
+- `stroke-dasharray` sets the dash and gap length and `stroke-dashoffset` the phase: together, `offset = L` makes the whole line invisible and `offset = 0` makes it complete — transitioning the offset from L to 0 is the draw (Jake Archibald's recipe);
+- This entry sets the gap to `L + 4 × strokeWidth` instead of the article's `L`: with round line caps an equal gap lets the "not yet started" state leak the next dash's round cap at the far end, and the "erased" state leak one at the start — measured in this session by canvas sampling in headless Edge (a 4px dot each; zero after widening the gap);
+- Which end starts is decided by direction: rightward travel starts from the left end, leftward travel flips the whole svg with `scaleX(-1)` — the flip only happens while the line is fully invisible so a half-drawn line never mirrors abruptly, and a half-erased line that is selected again continues from its current offset;
+- The line's left edge and width come from the text `span`'s `offsetLeft` / `offsetWidth`; after font load a ResizeObserver regenerates the path and re-reads the length;
+- The line is decorative: `aria-hidden="true"` + `focusable="false"`; selection is carried by `aria-selected` and the text style, never by the line alone.
+
+## Styling & Parameters
+
+Eight parameters: two CSS-variable types (`strokeWidth` → `--ud-stroke`, `color` → `--ud-color`) and six JS types (`drawDuration`, `drawEasing`, `relay`, `path`, `engine`, `replay`).
+
+```js
+// Old line, forward erase: offset 0 → −L − sw (100ms, M3 standard-accelerate)
+path.style.transition = "stroke-dashoffset 100ms cubic-bezier(0.3, 0, 1, 1)";
+path.style.strokeDashoffset = String(-(L + sw));
+// New line, draw: offset L + sw → 0 (250ms, standard-decelerate; delayed 100ms in erase-then-draw mode)
+path.style.transition = `stroke-dashoffset ${drawDuration}ms cubic-bezier(0, 0, 0, 1) ${delay}ms`;
+path.style.strokeDashoffset = "0";
+
+// The no-SVG fallback route: transform only, origin swapped by direction
+bar.style.transformOrigin = dirRight ? "left center" : "right center";
+bar.style.transition = `transform ${drawDuration}ms cubic-bezier(0, 0, 0, 1) ${delay}ms`;
+bar.style.transform = "scaleX(1)";
+```
+
+```css
+.ud-svg  { position: absolute; left: 0; bottom: -6px; overflow: visible; pointer-events: none; }
+.ud-path { fill: none; stroke: var(--ud-color, #1677ff); stroke-width: var(--ud-stroke, 2px); }
+.ud-bar  { position: absolute; bottom: -1px; height: var(--ud-stroke, 2px); background: var(--ud-color, #1677ff);
+           transform: scaleX(0); }
+```
+
+Where the numbers come from, with honest labeling:
+
+| Value | Default | Source |
+| --- | --- | --- |
+| Draw duration | 250ms | Suggested demo value of 23b candidate 4; the same value as the official M3 pair Standard decelerate 250ms (site entry `motion/easing-pairs`) |
+| Draw easing | `cubic-bezier(0, 0, 0, 1)` | M3 standard-decelerate (recorded verbatim in the site's `motion/easing-pairs` origin); matches 23b candidate 4's "draw curve std-decel" |
+| Erase duration | 100ms | The demo choreography of 23b candidate 4 ("old line erases in 100ms, then the new line draws"), not official |
+| Erase easing | `cubic-bezier(0.3, 0, 1, 1)` | M3 standard-accelerate (site entry `motion/easing-pairs` origin: exiting-element semantics) |
+| Path length | read by `getTotalLength()` | The article's example value 988.0062255859375 (fetched in this session); the length depends on label width and is never hard-coded |
+| Stroke width | 2px | Ant Design 6 `lineWidthBold` and Arco `@tabs-line-size-ink-stroke: 2px` (23b §2.1); the article's `stroke-width="4.3"` is the heavy stroke of a talk diagram |
+| Color | `#1677ff` | Ant Design primary seed (the same as the site's `components/tabs`); the article uses deeppink and #000 in its examples and sets no color rule |
+| Example transition in the article | 2s ease-in-out | The article's code block (fetched in this session) — talk-diagram pacing, not adopted here |
+| Three path shapes, direction flip | no value | The entry's own demo design (common community practice, unverified) |
+
+## Motion & Interaction
+
+- **Erase–draw relay**: with `relay=sequential` the old line erases within 100ms before the new one starts (implemented with `transition-delay`, no timers); with `relay=parallel` both run at once;
+- **Draw direction follows travel**: rightward changes start from the left end, leftward changes from the right end; the old line always retracts toward the new item's side — the two lines read as one pen stroke moving from the old item to the new;
+- **Every time or once**: `replay=every` draws on every change; `replay=once` draws the current item once on mount and swaps instantly afterwards — 23b §5's verdict for this site's header: drawing time accumulates into waiting under frequent traversal;
+- **Keyboard**: APG Tabs — roving tabindex, `←` / `→` cycle, `Home` / `End` jump to the ends; content is preloaded, so selection follows focus; the focus ring is the site-wide `:focus-visible` (2px, offset 1px), drawn on the tab element and neither appearing nor disappearing with the drawing (the 23b signature craft "focus draws": the focus change and the drawing share one source);
+- **Reduced motion**: `stroke-dashoffset` goes straight to 0, the line simply appears, and the relay is cancelled;
+- Performance, honestly: `stroke-dashoffset` is a paint property — transitioning it repaints rather than composites, so keep it to indicator-sized paths; large-area drawing should move to a transform or mask approach, and the `engine=scaleX` route animates transform only.
+
+## Real-world examples
+
+- **Jake Archibald's talk-opening diagrams** (the 2013-07-29 article, fetched in this session): the author describes starting his Application Cache and rendering-performance talks "with a blank screen" and making the diagrams "appear to draw themselves bit by bit" as he spoke — the origin of this entry's mechanism; the article's interactive demo is a squiggle of length 988.0062255859375 with two sliders for dasharray and dashoffset that reproduce the draw.
+- **The stroke-draw move in the site's `icons/icon-motion`**: the same dashoffset mechanism at icon scale (M3's official use case of 200ms + Standard easing, research 07 §6.2); it insists that "dash's default state must be fully drawn — icons are never hidden by default", and this entry's "unselected items show no line" moves that discipline onto selection semantics — which are carried separately by aria-selected and the text style.
+- **A "current-item signature" for this site's header**: 23b §5's item-by-item verdict holds that underline drawing can "serve as the current item's signature outside reduced-motion" — drawing time accumulates into waiting on a frequently traversed header, so it suits the current item's first appearance rather than every change; an evaluation result, not yet shipped.
+- **Honest note**: 23b lists "underline signature motion on hand-drawn / editorial-style navigation" as a real use case but did not verify specific products site by site, so no unverified product names appear here.
+
+## Parameter Sensitivity
+
+| Parameter | Turning it up… | Turning it down… |
+| --- | --- | --- |
+| `strokeWidth` | 4px and above reads like a marker, suited to hand-drawn paths; a straight line starts to cover the axis | 1px is almost invisible while drawing on high-density screens |
+| `drawDuration` | past 400ms the draw reads as "loading" and piles up waiting in frequent navigation | below 150ms it sits between a jump and a draw and the stroke feel is lost |
+| `drawEasing` | the decelerating default starts fast and settles like a real pen stroke | linear easing reads as a progress bar with no penmanship |
+| `relay` | sequential gives an erase-then-draw narrative at the cost of 100ms | parallel is tighter; the crossing lines look slightly busier |
+| `path` | wave / hand carry a handwritten character suited to editorial styles and take more vertical room | straight is the most neutral, the same form as component-library ink bars |
+| `engine` | svg supports curves and direction control but repaints | scaleX animates transform only and has no curves — the floor when SVG is unavailable |
+| `replay` | every draws on each change, a signature for low-frequency navigation | once draws only on first appearance, the safer choice for frequent-traversal headers |
+
+Working ranges: 150–300ms, a decelerating curve, 2–3px stroke; use `replay=once` on frequently traversed headers; keep `stroke-dashoffset` to indicator-sized paths.

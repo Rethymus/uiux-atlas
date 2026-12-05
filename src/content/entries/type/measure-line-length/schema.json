@@ -1,7 +1,13 @@
 {
   "name": "Measure & Line Length",
   "nameZh": "行长与可读性",
-  "aliases": ["measure", "line length", "行长", "栏宽", "65ch"],
+  "aliases": [
+    "measure",
+    "line length",
+    "行长",
+    "栏宽",
+    "65ch"
+  ],
   "category": "type",
   "system": "web-std",
   "star": 2,
@@ -46,8 +52,20 @@
       "type": "enum",
       "name": "align",
       "options": [
-        { "value": "left", "label": { "zh": "左对齐(不齐行)", "en": "Left-aligned (ragged right)" } },
-        { "value": "justify", "label": { "zh": "两端对齐(齐行)", "en": "Justified" } }
+        {
+          "value": "left",
+          "label": {
+            "zh": "左对齐(不齐行)",
+            "en": "Left-aligned (ragged right)"
+          }
+        },
+        {
+          "value": "justify",
+          "label": {
+            "zh": "两端对齐(齐行)",
+            "en": "Justified"
+          }
+        }
       ],
       "default": "left",
       "cssVar": "--measure-align",
@@ -69,16 +87,40 @@
   },
   "scenarios": {
     "use": [
-      { "zh": "长文正文列(文章页、文档站、博客)——首要可读性约束就是行长", "en": "Long-form body columns (articles, docs, blogs) — measure is the primary readability constraint" },
-      { "zh": "配合流式字阶:clamp() 字号 + ch 上限一起写,窄屏自动收窄", "en": "Paired with fluid type: clamp() font-size plus a ch cap so narrow screens narrow automatically" },
-      { "zh": "多栏布局与卡片内文本块的宽度约束", "en": "Width caps for multi-column layouts and text blocks inside cards" },
-      { "zh": "设计令牌化:--measure: 65ch 一处声明,全文引用", "en": "As a design token: declare --measure: 65ch once, reference everywhere" }
+      {
+        "zh": "长文正文列(文章页、文档站、博客)——首要可读性约束就是行长",
+        "en": "Long-form body columns (articles, docs, blogs) — measure is the primary readability constraint"
+      },
+      {
+        "zh": "配合流式字阶:clamp() 字号 + ch 上限一起写,窄屏自动收窄",
+        "en": "Paired with fluid type: clamp() font-size plus a ch cap so narrow screens narrow automatically"
+      },
+      {
+        "zh": "多栏布局与卡片内文本块的宽度约束",
+        "en": "Width caps for multi-column layouts and text blocks inside cards"
+      },
+      {
+        "zh": "设计令牌化:--measure: 65ch 一处声明,全文引用",
+        "en": "As a design token: declare --measure: 65ch once, reference everywhere"
+      }
     ],
     "avoid": [
-      { "zh": "把整个页面容器当正文列用——导航/页脚不是正文,不需要 65ch 约束", "en": "Treating the whole page container as body copy — nav/footer aren't body text and don't need the cap" },
-      { "zh": "超宽屏上不做任何上限,让正文行拉到 120+ 字符", "en": "No cap on ultrawide screens, letting lines stretch past 120 characters" },
-      { "zh": "表格、代码块等天然宽内容强行套 65ch——它们有自己的滚动/折叠策略", "en": "Force-capping naturally wide content (tables, code blocks) at 65ch — they have their own scroll/collapse strategies" },
-      { "zh": "只写像素宽度不写 ch——换字体/换字号后行长悄悄漂移", "en": "Pixel widths only — the real character measure silently drifts when typeface or size changes" }
+      {
+        "zh": "把整个页面容器当正文列用——导航/页脚不是正文,不需要 65ch 约束",
+        "en": "Treating the whole page container as body copy — nav/footer aren't body text and don't need the cap"
+      },
+      {
+        "zh": "超宽屏上不做任何上限,让正文行拉到 120+ 字符",
+        "en": "No cap on ultrawide screens, letting lines stretch past 120 characters"
+      },
+      {
+        "zh": "表格、代码块等天然宽内容强行套 65ch——它们有自己的滚动/折叠策略",
+        "en": "Force-capping naturally wide content (tables, code blocks) at 65ch — they have their own scroll/collapse strategies"
+      },
+      {
+        "zh": "只写像素宽度不写 ch——换字体/换字号后行长悄悄漂移",
+        "en": "Pixel widths only — the real character measure silently drifts when typeface or size changes"
+      }
     ]
   },
   "a11y": {
@@ -102,11 +144,144 @@
       "en": "Stack: a max-width cap declared in the CSS ch unit (a CSS Values basic unit, all modern browsers) + per-character span offsetTop measurement of every line — zero dependencies, no compatibility risk; if ch were unavailable the entry's fallback takes an em/px or percentage cap — the essence of measure is a column-width cap and units are just the measuring stick."
     },
     "acceptance": [
-      { "zh": "正文列用 max-width: calc(var(--measure) * 1ch) 一类的 ch 上限,而不是硬编码 px", "en": "Body column caps via max-width: calc(var(--measure) * 1ch)-style ch expression, not hard-coded px" },
-      { "zh": "上限数值保证平均行长 45–90 字符,不要超过 90", "en": "The cap keeps average line length within 45–90 characters; never beyond 90" },
-      { "zh": "列宽用 min(100%, …) 包一层,窄屏时让位于容器", "en": "Wrap as min(100%, …) so narrow screens defer to the container" },
-      { "zh": "标题、导航、页脚不套同一上限——行长约束只属于正文", "en": "Headings, nav and footers don't inherit the cap — measure belongs to body copy only" },
-      { "zh": "换行策略交给浏览器,不用 <br> 手工断行", "en": "Let the browser wrap; no manual <br> line breaks" }
+      {
+        "zh": "正文列用已序列化为 ch 的 CSS 变量直接声明 max-width: min(100%, var(--measure-width)),不要再次乘 1ch,也不是硬编码 px",
+        "en": "The body column uses a CSS variable already serialized to ch directly in max-width: min(100%, var(--measure-width)); do not multiply by 1ch again and do not hard-code px"
+      },
+      {
+        "zh": "上限数值保证平均行长 45–90 字符,不要超过 90",
+        "en": "The cap keeps average line length within 45–90 characters; never beyond 90"
+      },
+      {
+        "zh": "列宽用 min(100%, …) 包一层,窄屏时让位于容器",
+        "en": "Wrap as min(100%, …) so narrow screens defer to the container"
+      },
+      {
+        "zh": "标题、导航、页脚不套同一上限——行长约束只属于正文",
+        "en": "Headings, nav and footers don't inherit the cap — measure belongs to body copy only"
+      },
+      {
+        "zh": "换行策略交给浏览器,不用 <br> 手工断行",
+        "en": "Let the browser wrap; no manual <br> line breaks"
+      }
+    ],
+    "schemaVersion": 2,
+    "interaction": {
+      "version": 1,
+      "trigger": {
+        "zh": "用 ch 单位给正文栏定宽上限:平均行长保持 45–90 字符(含空格),过长难以垂直追踪回行,过短频繁换行切碎节奏。",
+        "en": "Cap body copy with the ch unit: keep average line length at 45–90 characters (incl. spaces) — too long strains vertical tracking, too short chops the rhythm."
+      },
+      "states": [
+        {
+          "zh": "正文列用已序列化为 ch 的 CSS 变量直接声明 max-width: min(100%, var(--measure-width)),不要再次乘 1ch,也不是硬编码 px",
+          "en": "The body column uses a CSS variable already serialized to ch directly in max-width: min(100%, var(--measure-width)); do not multiply by 1ch again and do not hard-code px"
+        },
+        {
+          "zh": "上限数值保证平均行长 45–90 字符,不要超过 90",
+          "en": "The cap keeps average line length within 45–90 characters; never beyond 90"
+        },
+        {
+          "zh": "列宽用 min(100%, …) 包一层,窄屏时让位于容器",
+          "en": "Wrap as min(100%, …) so narrow screens defer to the container"
+        },
+        {
+          "zh": "标题、导航、页脚不套同一上限——行长约束只属于正文",
+          "en": "Headings, nav and footers don't inherit the cap — measure belongs to body copy only"
+        }
+      ],
+      "interruption": {
+        "zh": "不适用：未声明瞬态交互状态；变更直接生效并保留当前任务。",
+        "en": "Not applicable: no transient interaction state is declared; changes apply directly and preserve the current task."
+      },
+      "keyboard": {
+        "zh": "不适用：未声明自定义键盘控件；保留原生语义与焦点可见性。",
+        "en": "Not applicable: no custom keyboard control is declared; preserve native semantics and visible focus."
+      },
+      "pointerTouch": {
+        "zh": "不适用：未声明必须依赖指针的手势；所有功能保留非拖拽替代路径。",
+        "en": "Not applicable: no required pointer-only gesture is declared; every function keeps a non-drag alternative."
+      },
+      "focus": {
+        "zh": "不适用：未声明自定义焦点编排；保留原生焦点顺序与焦点环。",
+        "en": "Not applicable: no custom focus choreography is declared; preserve native focus order and focus ring."
+      },
+      "feedback": {
+        "zh": "正文列用已序列化为 ch 的 CSS 变量直接声明 max-width: min(100%, var(--measure-width)),不要再次乘 1ch,也不是硬编码 px",
+        "en": "Overlong lines make vertical tracking error-prone for low-vision and dyslexic readers; a ch cap on body columns is a common way to satisfy WCAG SC 1.4.10 Reflow (no two-dimensional scrolling at 400% zoom) — community practice, SC text not checked verbatim in this research."
+      },
+      "motionProfile": "standard",
+      "reducedCalm": {
+        "zh": "不适用：未声明非必要动效；Calm mode 不改变视觉结果。",
+        "en": "Not applicable: no nonessential motion is declared; Calm mode leaves the visual result unchanged."
+      },
+      "fallback": {
+        "zh": "ch 单位不可用时,退回 max-width 的 em/px 上限或百分比宽度即可——行长约束的本质是「列宽上限」,单位只是度量口径;现代浏览器 ch 均可用,无需兜底。",
+        "en": "If ch is unavailable, fall back to an em/px max-width or a percentage — the essence of measure is a column-width cap; units are just the measuring stick. All modern browsers support ch, so no fallback is needed in practice."
+      },
+      "character": {
+        "zh": "不适用：未声明角色层；不得为增加趣味而叠加角色。",
+        "en": "Not applicable: no character layer is declared; do not add a character merely for decoration."
+      },
+      "provenance": {
+        "source": "derived",
+        "review": "pending"
+      }
+    },
+    "captureManifest": {
+      "version": 1,
+      "mode": "static",
+      "fps": 60,
+      "durationSteps": 1,
+      "seed": 17,
+      "checkpoints": [
+        0
+      ],
+      "viewports": [
+        "1440×900",
+        "360×740"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "settleRules": [
+        "document.fonts.ready",
+        "two animation frames"
+      ],
+      "forbiddenInputs": [
+        "Date.now",
+        "Math.random",
+        "network after ready"
+      ],
+      "artifacts": [
+        "screenshot",
+        "trace"
+      ],
+      "provenance": {
+        "source": "derived",
+        "review": "pending"
+      }
+    },
+    "acceptanceEvidence": [
+      {
+        "id": "ev-v18-contract",
+        "checkIds": [
+          "contract-structure",
+          "site-mcp-parity",
+          "capture-manifest"
+        ],
+        "method": "hybrid",
+        "target": "type/measure-line-length",
+        "threshold": {
+          "contractVersion": 1,
+          "captureMode": "static",
+          "siteMcpByteParity": true
+        },
+        "artifact": "evidence/type-contract.json",
+        "environment": "build + Chromium",
+        "required": true
+      }
     ]
   }
 }

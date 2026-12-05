@@ -14,7 +14,9 @@
 //   (沿用 check:visual 约定);门禁自身故障(harness-error,如截图超时)任何模式都 exit 1,
 //   且绝不写进基线——「没测成」不许被基线吞掉。
 //
-// 每条条目页(默认语言 zh 页;桌面 1440×900@1x;dark;emulate prefers-reduced-motion:reduce)六项断言:
+// 每条条目页(默认语言 zh 页;桌面 1440×900@1x;dark;默认 emulate prefers-reduced-motion:reduce)六项断言:
+//   对 9 条纯动态条目,⑤ 改为 normal-motion/phase-aware recipe:临时切 no-preference 并重载,
+//   通过真实 UI 验证动画时长、阶段、状态或计算样式,再切回 reduce 继续⑥;不使用无关终态像素变化。
 //   ① 页面无 console error 与未捕获异常 —— page.on("console")(type === "error")+
 //      page.on("pageerror"),监听先于导航挂上,整条会话(含交互)全程收集;
 //   ② 演示岛屿已完成水合 —— 信号见下方「水合信号(实测)」;
@@ -139,6 +141,7 @@ import {
   readConfigBase,
   startStaticServer,
 } from "./lib/shot.mjs";
+import { getDemoRecipe } from "./lib/demo-recipes.mjs";
 
 const scriptDir = dirname(fileURLToPath(import.meta.url));
 const root = resolve(scriptDir, "..");
@@ -225,10 +228,22 @@ const PROBE_FACTS = () => {
   };
 };
 
-const PROBE_PICK_STIMULUS = () => {
+const PROBE_PICK_STIMULUS = (spec) => {
   const panel = document.querySelector(".param-panel");
   if (!panel) return null;
-  const slider = panel.querySelector('input[type="range"], input[type="number"]');
+  const findSlider = () => spec
+    ? (spec.kind === "slider" ? Array.from(panel.querySelectorAll('input[type="range"], input[type="number"]')).find((el) => el.getAttribute("aria-label") === spec.label) : null)
+    : panel.querySelector('input[type="range"], input[type="number"]');
+  const findButton = () => {
+    if (!spec) return panel.querySelector('button[aria-pressed]:not([aria-pressed="true"])');
+    if (spec.kind !== "option-button") return null;
+    const root = Array.from(panel.querySelectorAll('[role="group"]')).find((el) => el.getAttribute("aria-label") === spec.group);
+    return root ? Array.from(root.querySelectorAll('button[aria-pressed]:not([aria-pressed="true"])')).find((el) => (el.textContent ?? "").trim().includes(spec.text)) : null;
+  };
+  const findColor = () => spec
+    ? (spec.kind === "color-input" ? Array.from(panel.querySelectorAll('input[type="color"]')).find((el) => el.getAttribute("aria-label") === spec.label) : null)
+    : panel.querySelector('input[type="color"]');
+  const slider = findSlider();
   if (slider) {
     return {
       kind: "slider",
@@ -241,7 +256,7 @@ const PROBE_PICK_STIMULUS = () => {
       disabled: slider.disabled,
     };
   }
-  const button = panel.querySelector('button[aria-pressed]:not([aria-pressed="true"])');
+  const button = findButton();
   if (button) {
     return {
       kind: "option-button",
@@ -252,7 +267,7 @@ const PROBE_PICK_STIMULUS = () => {
       disabled: button.disabled,
     };
   }
-  const color = panel.querySelector('input[type="color"]');
+  const color = findColor();
   if (color) {
     return { kind: "color-input", label: color.getAttribute("aria-label"), value: color.value, disabled: color.disabled };
   }
@@ -262,7 +277,7 @@ const PROBE_PICK_STIMULUS = () => {
 /** 执行刺激,回报是否真的改了值,并带回改值时刻 tS(epoch ms,页内时钟;帧时间戳仪器以它为 0)。
  *  被选中的控件若是 disabled,用户的鼠标/键盘都动不了它,合成事件却能照常触发 onChange——
  *  不拦就会「假通过」,故直接判 control-disabled */
-const PROBE_APPLY_STIMULUS = () => {
+const PROBE_APPLY_STIMULUS = (spec) => {
   const panel = document.querySelector(".param-panel");
   const tS = Math.round(performance.timeOrigin + performance.now());
   const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set;
@@ -270,10 +285,12 @@ const PROBE_APPLY_STIMULUS = () => {
     el.dispatchEvent(new Event("input", { bubbles: true }));
     el.dispatchEvent(new Event("change", { bubbles: true }));
   };
-  const slider = panel.querySelector('input[type="range"], input[type="number"]');
+  const slider = spec
+    ? (spec.kind === "slider" ? Array.from(panel.querySelectorAll('input[type="range"], input[type="number"]')).find((el) => el.getAttribute("aria-label") === spec.label) : null)
+    : panel.querySelector('input[type="range"], input[type="number"]');
   if (slider) {
     if (slider.disabled) {
-      return { ok: false, reason: "control-disabled", detail: `第一个滑杆/数值控件「${slider.getAttribute("aria-label")}」disabled`, tS };
+      return { ok: false, reason: "control-disabled", detail: `滑杆/数值控件「${slider.getAttribute("aria-label")}」disabled`, tS };
     }
     const min = Number(slider.min);
     const max = Number(slider.max);
@@ -281,7 +298,6 @@ const PROBE_APPLY_STIMULUS = () => {
     if (!Number.isFinite(min) || !Number.isFinite(max) || !Number.isFinite(v) || max <= min) {
       return { ok: false, reason: "slider-range-invalid", detail: `min="${slider.min}" max="${slider.max}" value="${slider.value}"`, tS };
     }
-    // 离当前值更远的一端:靠近 max(或正中)→ min,否则 → max;沿用属性字符串免浮点歧义
     const target = v - min >= max - v ? slider.min : slider.max;
     const before = slider.value;
     setter.call(slider, target);
@@ -289,14 +305,23 @@ const PROBE_APPLY_STIMULUS = () => {
     return { ok: true, before, target, tS };
   }
   const keyOf = (b) => b.getAttribute("aria-label") ?? (b.textContent ?? "").trim();
-  const button = panel.querySelector('button[aria-pressed]:not([aria-pressed="true"])');
+  const button = spec
+    ? (spec.kind === "option-button"
+        ? (() => {
+            const root = Array.from(panel.querySelectorAll('[role="group"]')).find((el) => el.getAttribute("aria-label") === spec.group);
+            return root ? Array.from(root.querySelectorAll('button[aria-pressed]:not([aria-pressed="true"])')).find((el) => (el.textContent ?? "").trim().includes(spec.text)) : null;
+          })()
+        : null)
+    : panel.querySelector('button[aria-pressed]:not([aria-pressed="true"])');
   if (button) {
     if (button.disabled) return { ok: false, reason: "control-disabled", detail: `选项按钮「${keyOf(button)}」disabled`, tS };
     const key = keyOf(button);
     button.click();
     return { ok: true, before: button.getAttribute("aria-pressed"), target: "true", key, tS };
   }
-  const color = panel.querySelector('input[type="color"]');
+  const color = spec
+    ? (spec.kind === "color-input" ? Array.from(panel.querySelectorAll('input[type="color"]')).find((el) => el.getAttribute("aria-label") === spec.label) : null)
+    : panel.querySelector('input[type="color"]');
   if (color) {
     if (color.disabled) return { ok: false, reason: "control-disabled", detail: `取色器「${color.getAttribute("aria-label")}」disabled`, tS };
     const cur = color.value;
@@ -309,20 +334,27 @@ const PROBE_APPLY_STIMULUS = () => {
 };
 
 /** 刺激落定后的回读(经 React 重渲染之后):按刺激种类读对应控件的当前值 / 选中态 */
-const PROBE_READ_STIMULUS = (kind) => {
+const PROBE_READ_STIMULUS = (kind, spec) => {
   const panel = document.querySelector(".param-panel");
   if (kind === "slider") {
-    const slider = panel.querySelector('input[type="range"], input[type="number"]');
+    const slider = spec?.label
+      ? Array.from(panel.querySelectorAll('input[type="range"], input[type="number"]')).find((el) => el.getAttribute("aria-label") === spec.label)
+      : panel.querySelector('input[type="range"], input[type="number"]');
     return { kind, value: slider ? slider.value : null };
   }
   if (kind === "option-button") {
-    const pressed = Array.from(panel.querySelectorAll("button[aria-pressed]"))
+    const root = spec?.group
+      ? Array.from(panel.querySelectorAll('[role="group"]')).find((el) => el.getAttribute("aria-label") === spec.group)
+      : panel;
+    const pressed = Array.from(root.querySelectorAll("button[aria-pressed]"))
       .filter((b) => b.getAttribute("aria-pressed") === "true")
       .map((b) => b.getAttribute("aria-label") ?? (b.textContent ?? "").trim());
     return { kind, pressed };
   }
   if (kind === "color-input") {
-    const color = panel.querySelector('input[type="color"]');
+    const color = spec?.label
+      ? Array.from(panel.querySelectorAll('input[type="color"]')).find((el) => el.getAttribute("aria-label") === spec.label)
+      : panel.querySelector('input[type="color"]');
     return { kind, value: color ? color.value : null };
   }
   return { kind, value: null, pressed: [] };
@@ -837,8 +869,41 @@ class StimulusRefused extends Error {
   }
 }
 
-async function assertInteractivity(page, rec, add) {
-  const stimulus = await page.evaluate(PROBE_PICK_STIMULUS);
+async function assertDynamicInteractivity(page, rec, add, id, recipe) {
+  rec.m.motion = "normal";
+  rec.m.dynamicPhaseAware = true;
+  rec.m.recipe = id;
+  rec.m.stimulus = recipe.stimulus;
+  await page.emulateMediaFeatures([
+    { name: "prefers-reduced-motion", value: "no-preference" },
+    { name: "prefers-color-scheme", value: THEME },
+  ]);
+  await navigateAndSettle(page, rec.m.url);
+  const hydrated = await assertHydrated(page, rec, add);
+  if (!hydrated) return;
+  await scrollStageIntoView(page);
+  if (recipe.prepare) await recipe.prepare(page);
+  if (recipe.capture) rec.m.recipeBefore = await recipe.capture(page);
+  const applied = await recipe.apply(page);
+  rec.m.applied = applied;
+  if (!applied?.ok) {
+    add(applied?.reason ?? "recipe-assertion-failed", applied?.detail ?? "dynamic recipe did not apply");
+    return;
+  }
+  if (recipe.verify) await recipe.verify(page, rec, add);
+  await page.emulateMediaFeatures([
+    { name: "prefers-reduced-motion", value: "reduce" },
+    { name: "prefers-color-scheme", value: THEME },
+  ]);
+}
+
+async function assertInteractivity(page, rec, add, id) {
+  const recipe = getDemoRecipe(id);
+  if (recipe?.motion === "normal") return assertDynamicInteractivity(page, rec, add, id, recipe);
+  if (recipe?.prepare) await recipe.prepare(page);
+  if (recipe?.capture) rec.m.recipeBefore = await recipe.capture(page);
+  if (recipe) rec.m.recipe = id;
+  const stimulus = recipe?.stimulus ?? await page.evaluate(PROBE_PICK_STIMULUS, recipe?.stimulusSpec);
   if (!stimulus) {
     add("no-value-control", "参数面板内没有可改值的控件(滑杆/数值框/未选中的 aria-pressed 选项按钮/取色器均无)");
     return;
@@ -846,7 +911,7 @@ async function assertInteractivity(page, rec, add) {
   rec.m.stimulus = stimulus;
   if (stimulus.disabled) {
     // disabled 的控件用户动不了,合成事件却照常触发 onChange——不拦就是假通过
-    const what = stimulus.kind === "slider" ? "第一个滑杆/数值控件" : stimulus.kind === "option-button" ? "选项按钮" : "取色器";
+    const what = stimulus.kind === "slider" ? "滑杆/数值控件" : stimulus.kind === "option-button" ? "选项按钮" : "取色器";
     add("control-disabled", `${what}「${stimulus.label ?? stimulus.text ?? ""}」disabled`);
     return;
   }
@@ -868,7 +933,7 @@ async function assertInteractivity(page, rec, add) {
       page,
       crop,
       async () => {
-        applied = await page.evaluate(PROBE_APPLY_STIMULUS);
+        applied = recipe?.apply ? await recipe.apply(page) : await page.evaluate(PROBE_APPLY_STIMULUS, recipe?.stimulusSpec);
         if (!applied.ok) throw new StimulusRefused(applied);
         return { pageClock: applied.tS };
       },
@@ -916,7 +981,7 @@ async function assertInteractivity(page, rec, add) {
     rec.m.restWindows = 1;
     stableAtRest = !rest.dimensionMismatch && rest.diffPixels === 0;
     const t0 = Date.now();
-    applied = await page.evaluate(PROBE_APPLY_STIMULUS);
+    applied = recipe?.apply ? await recipe.apply(page) : await page.evaluate(PROBE_APPLY_STIMULUS, recipe?.stimulusSpec);
     if (!applied.ok) {
       add(applied.reason, applied.detail);
       return;
@@ -935,7 +1000,9 @@ async function assertInteractivity(page, rec, add) {
   rec.m.changeLatencyMs = latencyMs;
   rec.m.latencySource = latencySource;
 
-  const readback = await page.evaluate(PROBE_READ_STIMULUS, stimulus.kind);
+  const readback = recipe?.stimulus
+    ? { kind: "recipe", value: null, pressed: [] }
+    : await page.evaluate(PROBE_READ_STIMULUS, stimulus.kind, recipe?.stimulusSpec);
   rec.m.readback = readback;
   const stuck =
     (stimulus.kind === "slider" || stimulus.kind === "color-input") && readback.value !== applied.target
@@ -948,7 +1015,9 @@ async function assertInteractivity(page, rec, add) {
   const what =
     stimulus.kind === "slider"
       ? `滑杆「${stimulus.label}」${applied.before}→${applied.target}`
-      : `刺激 ${stimulus.kind}${applied.key ? `「${applied.key}」` : ""}`;
+      : stimulus.kind === "recipe"
+        ? `配方「${stimulus.label}」${applied.before}→${applied.target}`
+        : `刺激 ${stimulus.kind}${applied.key ? `「${applied.key}」` : ""}`;
   if (!stableAtRest) {
     add(
       "stage-unstable",
@@ -972,6 +1041,7 @@ async function assertInteractivity(page, rec, add) {
       `${what}后舞台首个变化帧到 ${latencyMs}ms 才上屏(${latencySource === "frame-timestamp" ? "帧时间戳" : "截图完成,仪器降级"}口径;预算 ${STAGE_CHANGE_BUDGET_MS}ms)`,
     );
   }
+  if (recipe?.verify) await recipe.verify(page, rec, add);
 }
 
 // ── ⑥ 键盘 ──
@@ -1166,7 +1236,11 @@ async function runEntry(browser, origin, base, id, distDir) {
         const panelOk = facts.panel && facts.controlCount > 0;
         if (!facts.panel) add("panel-missing", "页面没有 .param-panel");
         else if (facts.controlCount === 0) add("panel-no-control", ".param-panel 内没有任何控件");
-        if (stageOk && panelOk) await assertInteractivity(page, rec, add);
+        if (stageOk && panelOk) {
+          await assertInteractivity(page, rec, add, id);
+          const recipe = getDemoRecipe(id);
+          if (recipe?.cleanup) await recipe.cleanup(page);
+        }
         if (panelOk) await assertKeyboard(page, rec, add);
       }
     }
@@ -1241,13 +1315,17 @@ function metricsLine(r) {
       m.stimulus.kind === "slider"
         ? `滑杆「${m.stimulus.label}」${a.before}→${a.target}`
         : `${m.stimulus.kind}${a.key ? `「${a.key}」` : ""}${a.before !== undefined ? ` ${a.before}→${a.target}` : ""}`;
-    const first =
-      m.changeLatencyMs === null || m.changeLatencyMs === undefined
-        ? "未见变化帧"
-        : `首变 @${m.changeLatencyMs}ms(${m.latencySource === "frame-timestamp" ? "帧时间戳" : "截图完成·仪器降级"})`;
-    parts.push(
-      `${what} · 静置 ${m.restWaitMs === undefined ? "-" : `${m.restWaitMs}ms`}/相邻帧差 ${m.restDiffPx} · 舞台 +${m.changeDiffPx}px · ${first}`,
-    );
+    if (m.dynamicPhaseAware) {
+      parts.push(`${what} · normal-motion/phase-aware 验证通过`);
+    } else {
+      const first =
+        m.changeLatencyMs === null || m.changeLatencyMs === undefined
+          ? "未见变化帧"
+          : `首变 @${m.changeLatencyMs}ms(${m.latencySource === "frame-timestamp" ? "帧时间戳" : "截图完成·仪器降级"})`;
+      parts.push(
+        `${what} · 静置 ${m.restWaitMs === undefined ? "-" : `${m.restWaitMs}ms`}/相邻帧差 ${m.restDiffPx} · 舞台 +${m.changeDiffPx}px · ${first}`,
+      );
+    }
   }
   if (m.tabPresses !== undefined) parts.push(`Tab×${m.tabPresses}→${m.tabTarget ?? "未入面板"}`);
   if (m.focusDiffPx !== undefined) {

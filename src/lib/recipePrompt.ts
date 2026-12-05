@@ -70,6 +70,12 @@ export function buildRecipePrompt(
       ),
       "```",
     );
+    const pt = c.schema.promptTemplate;
+    if (pt.scene) lines.push("", zh ? "场景:" : "Scene:", pt.scene[locale]);
+    if (pt.creativeDirection) lines.push("", zh ? "创意方向:" : "Creative direction:", pt.creativeDirection[locale]);
+    if (pt.motionChoreography) lines.push("", zh ? "动效编排:" : "Motion choreography:", pt.motionChoreography[locale]);
+    if (pt.characterPerformance) lines.push("", zh ? "角色表演:" : "Character performance:", pt.characterPerformance[locale]);
+    if (pt.interface) lines.push("", zh ? "接口:" : "Interface:", pt.interface[locale]);
   }
 
   lines.push("", zh ? "## 验收要点(逐组件)" : "## Acceptance Criteria (per component)");

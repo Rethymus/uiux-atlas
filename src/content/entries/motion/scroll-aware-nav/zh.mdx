@@ -1,0 +1,93 @@
+## 结构与 DOM
+
+滚动感知页头 = **一个滚动容器** + **停在顶部的 sticky 页头** + **一小段读滚动方向的脚本**。页头本身是普通导航(链接、当前页标记都在),脚本只给它挂状态:越过阈值即「已滚动」,下行超容差即「隐藏」,上行或回到阈值内即「显形」——方向即意图,页头始终为内容让路。
+
+```html
+<div class="page" data-mode="materialize" data-scrolled="false" data-hidden="false" data-focus="false">
+  <div class="scroller" tabindex="0" role="region" aria-label="文档">
+    <header class="header">                      <!-- position: sticky; top: 0 -->
+      <a class="brand" href="/">图集</a>
+      <nav aria-label="文档导航">
+        <a href="/guide" aria-current="page">指南</a>
+        <a href="/motion">动效</a>
+      </nav>
+      <span class="edge" aria-hidden="true"></span>  <!-- 1px 边界线:纯装饰 -->
+    </header>
+    <article>…正文…</article>
+  </div>
+</div>
+```
+
+关键点:
+
+- 页头先靠 `position: sticky` 停住,脚本只改 `data-*` 状态——没有 JS 时它就是一条常驻实底页头,功能零损失;
+- 状态全部写在容器上,页头、边界线、阈值标记各自按状态组合出样式,一条 CSS 规则对应一种状态;
+- 1px 边界线、收缩形变、阈值标记都是装饰:边界线与标记元素 `aria-hidden`,当前页只由 `aria-current="page"` 标记;
+- 方向判定只需要四个量:当前 `scrollY`、上一帧的 `lastScrollY`、方向(下行 / 上行)、单次位移 `distance`——与 Headroom 的结算一一对应。
+
+## 样式与参数
+
+六个参数:`mode`、`threshold`、`tolerance` 为 JS 型(demo 订阅 store 后重算状态);`collapsedHeight`、`blur`、`duration` 为 CSS 型,经 `--san-collapsed` / `--san-blur` / `--san-duration` 注入。
+
+```css
+.header {
+  position: sticky; top: 0; z-index: 2; height: 64px; background: #fff;
+  transition: height var(--san-duration, 200ms) cubic-bezier(0.2, 0, 0, 1),
+              transform var(--san-duration, 200ms) cubic-bezier(0.2, 0, 0, 1),
+              background-color var(--san-duration, 200ms) cubic-bezier(0.2, 0, 0, 1);
+}
+/* 已滚动态:三档逐级叠加——收缩 / 材质化 / 隐藏显形 */
+.page[data-scrolled="true"] .header { height: var(--san-collapsed, 48px); }
+.page[data-scrolled="true"][data-mode="materialize"] .header,
+.page[data-scrolled="true"][data-mode="hide"] .header {
+  background: rgba(255, 255, 255, 0.72);       /* 72% 为演示值 */
+  backdrop-filter: blur(var(--san-blur, 16px));
+}
+.page[data-scrolled="true"][data-mode="materialize"] .edge,
+.page[data-scrolled="true"][data-mode="hide"] .edge { opacity: 1; }
+.page[data-mode="hide"][data-hidden="true"]:not([data-focus="true"]) .header {
+  transform: translateY(-102%);                 /* Headroom 的 unpinned */
+}
+@supports not (backdrop-filter: blur(1px)) {   /* 无模糊支持 → 退实底 */
+  .page[data-scrolled="true"] .header { background: #fff; }
+}
+@media (prefers-reduced-motion: reduce) {       /* 隐藏 → 常驻 */
+  .header, .edge { transition: none; }
+  .page[data-hidden="true"] .header { transform: none; }
+}
+```
+
+数值出处:
+
+- **Headroom.js v0.12.0 dist(库的官方默认值)**:`tolerance` 为 `{up: 0, down: 0}`、`offset` 为 0,类名含 `headroom--pinned` / `headroom--unpinned` / `headroom--top` / `headroom--notTop`(`Headroom.options`,第 414–430 行;unpkg 实抓,与调研 23b 存档逐字一致);
+- **判定同源**:下行、不在顶、位移超容差 → unpin;上行且超容差,或在顶 → pin(dist 第 348–358 行);
+- **演示值(不是任何平台的官方规格)**:展开 64px、收缩 48px、阈值 2px、容差 8px、模糊 16px、材质不透明度 72%;
+- **官方档位**:过渡 200ms + Standard `cubic-bezier(0.2, 0, 0, 1)` 取 M3 short4(选择控件示例档,站内 motion/m3-duration-tokens 条目);
+- **平台口径**:Apple HIG《Tab bars》要求导航条在用户导航时保持可见(调研 23b §2.2 全文核验),所以隐藏显形只作激进变体。
+
+## 动效与交互
+
+- **收缩**:越过 `threshold` 的一瞬进入已滚动态,高度 64px → `collapsedHeight`,回到阈值内即恢复。只动高度这一个布局属性,是状态切换而不是循环动画;
+- **材质化**:背景换半透明加 `backdrop-filter` 模糊,1px 边界线以同一时长淡入——边界线只在滚动后存在,静止时页头与正文之间没有任何描边;
+- **隐藏显形(Headroom 模式)**:每次滚动只在 rAF 里结算一次;`distance` 没超过 `tolerance` 时方向不成立、状态保持,这就是防抖的全部来源。容差为 0 时,任何 1px 位移都可能翻转状态;
+- **焦点强制显形**:焦点落进页头任一链接即进入「焦点在页头」态,隐藏被覆盖;焦点离开后,状态交还给下一次滚动;
+- **键盘与触屏**:滚动容器 `tabindex="0"`,聚焦后方向键原生滚动;「向下 / 向上 / 回到顶部」按钮提供等价操作(reduced-motion 下用瞬时滚动);触屏直接手指滚动;
+- **reduced-motion**:收缩与材质化直切(状态信息保留),隐藏显形整体关闭——隐藏 → 常驻。
+
+## 真实产品案例
+
+- **Headroom.js**:隐藏显形判定的直接出处——默认值即「下行藏、上行显」,页面回到顶部必显(dist 源码核实;年代不写,见路线图 §1.5-9);
+- **iOS 26 标签栏的最小化(HIG《Tab bars》)**:带 accessory(如 Music 迷你播放器)的标签栏在向下滚动时可收成最小化形态,点任一标签或滚回顶部即退出——平台允许「导航随滚动收起」的特例,且要求两条退出路径(调研 23b §2.2 curl 全文核验)。
+
+## 参数敏感度
+
+| 参数 | 调大会… | 调小会… |
+| --- | --- | --- |
+| `mode` | hide:把整条页头让给内容,沉浸感最强;键盘与读屏风险随之而来,必须焦点强制显形 | shrink:只收高度,最保守;页头与正文之间缺少边界提示 |
+| `threshold` | 要滚得更深才变形,首屏更「原样」;过大时读者已看完首屏才见到收缩 | 1–2px:轻滚即变形,材质边界线几乎与首屏同在 |
+| `tolerance` | 对细碎滚动更迟钝,显隐更稳;过大会让慢速上滚迟迟不显形 | 趋向 0:任何 1px 抖动都可能翻转状态,页头来回抽动 |
+| `collapsedHeight` | 收缩感弱,让出的空间少 | 32px 时只剩一行链接,品牌与导航必须同行放下 |
+| `blur` | 玻璃感更重,页头背后的内容更朦胧 | 0:只剩边界线,等价于「实底 + 一条线」的安静形态 |
+| `duration` | 过渡更从容;过长会让形变滞后于滚动,读作拖沓 | 0:纯状态切换,接近 reduced-motion 的形态 |
+
+经验区间:文档站取 `materialize` + 阈值 2px + 容差 5–10px + 200ms(容差区间为调研 23b 的演示建议);只有长阅读页才开 `hide`,并永远保留焦点强制显形。

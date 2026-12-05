@@ -1,0 +1,88 @@
+## Structure & DOM
+
+The panel shift needs no extra component — it is the tab set itself plus one set of keyframes: the tab axis (tablist) and the content panels (tabpanel) are laid out per the APG, the incoming panel gets an "entry direction" attribute, and CSS does the rest. The axis motion reads a peer switch as a spatial relation: horizontal tabs travel horizontally, vertical tabs vertically.
+
+```html
+<div class="tabs" data-position="top">
+  <div role="tablist" aria-label="Detail sections">
+    <button role="tab" id="tab-overview" aria-selected="false" aria-controls="panel-overview" tabindex="-1">Overview</button>
+    <button role="tab" id="tab-spec" aria-selected="true" aria-controls="panel-spec" tabindex="0">Spec</button>
+    <span class="ink" aria-hidden="true"></span>            <!-- sliding indicator: decoration -->
+  </div>
+  <div role="tabpanel" id="panel-overview" aria-labelledby="tab-overview" tabindex="0" hidden>…</div>
+  <div role="tabpanel" id="panel-spec" aria-labelledby="tab-spec" tabindex="0">
+    <div class="pane" data-dir="right">…content is in the DOM from the first frame…</div>   <!-- data-dir picks the entry keyframe -->
+  </div>
+</div>
+```
+
+Key points:
+
+- Every panel stays in the DOM and inactive ones only carry `hidden` — switching never changes the page, content is preloaded, and that satisfies the precondition for APG automatic activation;
+- `data-dir` takes one of five values: `right / left / below / above / fade`, mapping to four directional keyframes plus a pure fade;
+- The sliding indicator is `aria-hidden` and selection is carried only by `aria-selected`; the focus ring is drawn on the tab and never interferes with the indicator;
+- Entry touches only `transform` and `opacity`, and the animation is removed once it ends so no transform stack lingers.
+
+## Styling & Parameters
+
+Five parameters: `position` and `axis` are JS-type (they decide how `data-dir` is computed); `distance`, `duration` and `fade` are CSS-type, injected through `--tp-distance` / `--tp-duration` / `--tp-fade`.
+
+```css
+.pane { animation: tp-in-fade var(--tp-duration, 200ms) ease-in-out 0s both; }
+.pane[data-dir="right"] { animation-name: tp-in-right; }
+.pane[data-dir="left"]  { animation-name: tp-in-left; }
+@keyframes tp-in-right {            /* Semi's leftShow: enters from the right, slides left into place */
+  from { opacity: var(--tp-fade, 0); transform: translateX(var(--tp-distance, 60px)); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+@keyframes tp-in-left {             /* Semi's rightShow: enters from the left */
+  from { opacity: var(--tp-fade, 0); transform: translateX(calc(-1 * var(--tp-distance, 60px))); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pane { animation-name: tp-in-fade !important; }   /* displacement zeroed, fade only */
+}
+```
+
+```js
+// Direction mirrors Semi's TabPane: the new panel enters from the side the new tab sits on
+const forward = to > from;                                   // to / from = tab indexes
+const dir = axis === "fade" ? "fade"
+  : axis === "fixed" ? (position === "top" ? "right" : "below")
+  : position === "top" ? (forward ? "right" : "left")
+  : forward ? "below" : "above";
+```
+
+Where the numbers come from (all first-hand Semi Design Tabs source values, re-verified byte-identical against the main branch this session):
+
+- **±60px displacement**: the offset variables of the four directional keyframes — leftShow 60px, rightShow −60px, topShow 60px, bottomShow −60px (animation.scss lines 26–30; the topShow / bottomShow keyframes use the same variables with translateY);
+- **200ms duration, ease-in-out curve, 0s delay**: lines 34–36 of the same file; `animation-fill-mode: forwards` comes from the pane-animate rules in tabs.scss;
+- **Starting opacity 0**: `$animation_opacity-tabs_tabPanel_show` (line 32 of the same file);
+- **Direction mapping**: getDirection in `semi-ui/tabs/TabPane.tsx` — a newly active tab to the right of the old one takes leftShow, to the left takes rightShow, and non-top placements switch to bottomShow / topShow;
+- **For contrast**: Ant Design's `animated.tabPane` officially defaults to false (design study 23b §2.1).
+
+## Motion & Interaction
+
+- **Entry**: activating a tab slides the indicator to its new position while the new panel travels `distance` from the side of the new tab and fades in from `fade`; the old panel simply hides — entry with no exit, which is Semi's approach and keeps every switch to one pass;
+- **Direction always follows the tab axis**: top tabs travel along X, left tabs along Y, never perpendicular to the axis; `axis = fixed` shows the "direction never flips" comparison and `fade` is the zero-displacement form;
+- **Keyboard**: arrow keys rove with selection following focus (content is preloaded) and Home / End jump to the ends; focus and selection move together, so the `aria-selected` change a screen reader announces lands on the same beat as the visual entry;
+- **Content first**: the panel is interactive from the first frame and the animation is visual only; skip displacement for large panels or dense controls — the indicator motion is already enough;
+- **Reduced motion**: displacement zeroed, fade only; the indicator drops straight onto its target.
+
+## Real-world examples
+
+- **Semi Design Tabs**: the source of this entry's numbers — panel entry at 200ms / 60px / ease-in-out / starting opacity 0, with the source acting as the spec (design study 23b, source-level verification);
+- **Ant Design Tabs**: the pane transition exists but `animated.tabPane` officially ships off, with only the indicator motion on by default — the vendor's conservative stance on panel displacement (design study 23b §2.1);
+- **Arco Design Tabs**: the content animation is `all 0.2s standard` (design study 23b, fetched from `Tabs/style/index.less`), the same order of magnitude as Semi's 200ms — the band component libraries converge on for panel transitions.
+
+## Parameter Sensitivity
+
+| Parameter | Turning it up… | Turning it down… |
+| --- | --- | --- |
+| `position` | left: a vertical shared axis that gives long labels room but takes horizontal space | top: the most common form, displacement along the horizontal |
+| `axis` | follow: direction flips with travel, the clearest spatial relation | fade: displacement zeroed, fade only — the most conservative |
+| `distance` | a more obvious shift with stronger directionality; too large reads as a page slide rather than a panel switch | toward 0, fade only |
+| `duration` | more leisurely; too long drags the switching rhythm | crisper; too short and the direction cannot be read |
+| `fade` | a more opaque start — stronger displacement, weaker fade | 0: full fade, the official default |
+
+Working ranges: take 60px and 200ms straight from Semi's official values; drop large panels to the fade mode; reduced motion always fades only.

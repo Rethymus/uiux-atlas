@@ -1,10 +1,12 @@
-// shadcn registry 生成器:48 条「前端部件」(components 分类:24 基础 + 二批 6
+// shadcn registry 生成器:54 条「前端部件」(components 分类:24 基础 + 二批 6
 // cascader/collapse-panel/rate-score/stepper/timeline/upload-states + command-palette
 // + AI 界面 6 ai-answer-states/ai-generative-ui/ai-streaming-response/
 // ai-streaming-table/ai-suggestion-chips/ai-thinking-indicator
 // + 滑杆与拖拽控件族 11 条 slider-fill/thumb-value-bubble/jelly-thumb/tick-snap-slider/
 // wheel-picker/multi-thumb-range/vertical-fader/arc-dial/scrub-zoom/
-// haptic-click-slider/m3-slider-spec;
+// haptic-click-slider/m3-slider-spec
+// + 导航与标签指示器族 5 条 gooey-tabs/pill-morph-tabs/m3-navigation-pill/
+// magic-line/dock-magnify;
 // 清单 mcp-registry-stale 三口径同步)的 demo 发布为
 // shadcn registry item JSON + registry index(JSON 数组),输出到 public/registry/
 // (Astro 约定 public/ 原样拷贝进 dist/,build 时随 dist 发布,静态托管即可拉取)。
@@ -46,6 +48,9 @@ const AT_MODULE_HINTS = {
     "本站演示舞台组件(.demo-stage:cssVar 注入点 + 舞台铭牌 + #s= 分享参数恢复)," +
     "registry 消费端不可用;接入时请以自有舞台容器(如一个 <div>)替代," +
     "文件体内的 <DemoStage> 标签需同步替换。",
+  "@/lib/demo-kit/deterministic-recorder":
+    "本站 V14 确定性 recorder 表面(window.__READY/__LOOP/__render/__TRACE)," +
+    "registry 消费端不可用;接入时请移除录制分支或改写为宿主自己的逐帧渲染 API。",
   "@/components/CommandPalette":
     "本站全站命令面板组件(PalettePanel 面板本体 + PaletteItem 条目类型," +
     "站点 Ctrl/Cmd+K 检索即它),registry 消费端不可用;接入时请以你自己的" +
@@ -84,8 +89,8 @@ function buildHeader(schema, slug) {
     ` * 来源:uiux-atlas src/content/entries/components/${slug}/demo/Demo.tsx`,
     " *       (由 scripts/generate-registry.mjs 内联生成;源文件保持不动,重跑生成器即刷新)",
     " *",
-    " * 诚实标注:这是教学演示件,不是生产组件。原 demo 依赖的三个 @/ 内部模块",
-    " * (@/lib/store 参数 store、@/lib/types 类型、@/components/DemoStage 演示舞台)",
+    " * 诚实标注:这是教学演示件,不是生产组件。原 demo 依赖的 @/ 内部模块",
+    " * (参数 store、类型、演示舞台;V14 条目另含确定性 recorder)",
     " * 在 registry 消费端不可用,已原位改写为「[registry 改写]」注释;文件体内对应的",
     " * getEntryStore / EntrySchema / DemoStage 引用需按各注释提示替换后,本文件才可编译运行。",
     " * 它记录的是「本站条目页如何实时驱动参数」,供阅读与改写,不可直接安装即用。",
@@ -151,8 +156,8 @@ for (const slug of slugs) {
   items.push(buildItem(schema, slug));
 }
 
-if (problems.length > 0 || items.length !== 48) {
-  problems.push(`期望 48 个部件条目,实际取到 ${items.length} 个(与 verify-entries.mjs 的 COMPONENT_SLUGS 口径应一致)`);
+if (problems.length > 0 || items.length !== 54) {
+  problems.push(`期望 54 个部件条目,实际取到 ${items.length} 个(与 verify-entries.mjs 的 COMPONENT_SLUGS 口径应一致)`);
   console.error(JSON.stringify({ problems }, null, 2));
   process.exit(1);
 }

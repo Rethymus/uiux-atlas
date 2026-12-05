@@ -69,6 +69,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
   const store = getEntryStore(entryId, schema);
   const [placement, setPlacement] = useState(() => store.get("placement") as Placement);
   const [mask, setMask] = useState(() => store.get("mask") === "on");
+  const [thickness, setThickness] = useState(() => store.get("thickness") as number);
   const [open, setOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
@@ -78,6 +79,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
       store.subscribe(() => {
         setPlacement(store.get("placement") as Placement);
         setMask(store.get("mask") === "on");
+        setThickness(store.get("thickness") as number);
       }),
     [store],
   );
@@ -93,6 +95,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
   };
 
   const onPanelKeyDown = (e: ReactKeyboardEvent<HTMLDivElement>) => {
+    if (!open) return;
     if (e.key === "Escape") {
       e.stopPropagation();
       close();
@@ -129,7 +132,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
           打开抽屉 Open drawer
         </button>
         <p className="drw-hint">
-          Esc 关闭 · {mask ? "带遮罩(模态)" : "无遮罩(页面仍可交互)"} ·{" "}
+          Esc 关闭 · 厚度 {thickness}px · {mask ? "带遮罩(模态)" : "无遮罩(页面仍可交互)"} ·{" "}
           {mask ? "masked (modal)" : "no mask (page stays interactive)"}
         </p>
       </div>
@@ -147,7 +150,9 @@ export default function Demo({ entryId, schema }: DemoProps) {
         role="dialog"
         aria-modal={mask ? "true" : "false"}
         aria-labelledby="drw-title"
-        tabIndex={-1}
+        aria-hidden={!open}
+        inert={!open}
+        tabIndex={open ? -1 : undefined}
         onKeyDown={onPanelKeyDown}
       >
         <div className="drw-head">

@@ -1,0 +1,87 @@
+## 结构与 DOM
+
+导航项不再是 hover 开关,而是一个随指针起伏的标量场:指针沿 Dock 横移时,每枚图标按「中心到指针的距离」算出一个缩放,连续、可打断、离开即回落。DOM 只有导航本体——链接、图标、可访问名称——放大全部由脚本逐帧写 `transform`,不为动效多加一层。
+
+```html
+<nav class="dock-nav" aria-label="快捷导航">
+  <ul class="dock">                            <!-- position: relative:槽位几何的参照 -->
+    <li class="slot">                          <!-- 48×48 静止槽位(演示值) -->
+      <a class="item" href="/" aria-current="page">   <!-- 放大的对象:整个链接 -->
+        <svg aria-hidden="true">…</svg>
+        <span class="sr">首页</span>                    <!-- 可访问名称 -->
+        <span class="dot" aria-hidden="true"></span>    <!-- 当前页小圆点:装饰 -->
+      </a>
+      <span class="label" aria-hidden="true">首页</span>  <!-- 静态形态下常显的标签副本 -->
+    </li>
+    <!-- ×6 -->
+  </ul>
+</nav>
+```
+
+关键点:
+
+- 链接本身就是放大的对象,命中区随图标一起变大;槽位(`li`)保持静止,几何只在它身上量一次;
+- 链接的可访问名称来自自身文字(视觉隐藏的 `.sr`),旁边的标签是同一份文本的装饰副本,`aria-hidden`;
+- 当前页只由 `aria-current="page"` 标记,小圆点与图形都 `aria-hidden`;
+- 每帧只写 `transform`(平移 + 缩放):不改 `width`、不逐帧改 CSS 变量,推开让位靠平移累加完成。
+
+## 样式与参数
+
+六个参数:`profile`、`sigma`、`maxScale`、`spread`、`axis` 为 JS 型(demo 订阅 store,每帧读最新值);`settleMs` 为 CSS 型,经 `--dk-settle` 注入回落过渡。
+
+```js
+// 每帧对每枚图标:先量距离 d,再查衰减曲线,最后写 transform
+const scale = 1 + maxScale * falloff(d);   // gaussian: Math.exp(-(d * d) / (2 * sigma * sigma))
+const extra = base * (scale - 1);          // 这枚图标多占的宽度
+const shift = pushedBefore + extra / 2 - total / 2;  // 推开:左侧累计增量平移,整体居中
+item.style.transform = `translateX(${shift}px) scale(${scale})`;
+```
+
+```css
+.slot { position: relative; width: 48px; height: 48px; }   /* 静止槽位:几何只量一次 */
+.item {
+  position: absolute; inset: 0;
+  transform-origin: 50% 100%;            /* 自底缘立起 */
+  will-change: transform;
+}
+/* 指针离开:回落过渡;跟踪期间 transition 置 none */
+.item.is-settling { transition: transform var(--dk-settle, 200ms) cubic-bezier(0.2, 0, 0, 1); }
+@media (hover: none), (prefers-reduced-motion: reduce) {
+  .item { transform: none !important; }  /* 触屏 / 减动效:静态图标条 */
+}
+```
+
+数值出处:
+
+- **衰减公式与数值——社区常见值,未证实**:高斯 `exp(−d²/2σ²)`、σ=80px、峰值增量 0.8(即 1.8×)均出自调研 23b 候选 10 的演示配方;Apple HIG 没有 Dock 页面(四个 slug 均 404),放大曲线与作用半径从未公开;
+- **推开让位**:同步改宽使邻位被推开是 macOS 行为的社区共识(23b 候选 10);本条目改用 transform 平移累加实现,视觉等价、不触发布局;
+- **回落时长**:200ms + Standard `cubic-bezier(0.2, 0, 0, 1)` 取 M3 short4 官方档(站内 motion/m3-duration-tokens),是工程取值而非 Apple 数值;
+- **演示样式值**:槽位 48×48px、图标 28px、间距 8px;
+- **降级纪律**:`(hover: none)` 与 `prefers-reduced-motion` 直出普通态,沿用站内 magnetic-hover 条目的触屏 / 前庭安全口径(调研补研 12§5)。
+
+## 动效与交互
+
+- **连续标量场**:指针每移动一帧,所有图标按各自距离同时更新——放大不是「悬到才开」的开关,而是随指针起伏的一片场;
+- **推开让位**:`spread = push` 时,每枚图标的平移量 = 它左侧所有图标的增量宽度之和(再加自己的一半),再整体居中;整排于是向两侧各扩张增量总和的一半,底板按同一比例 `scale`,与图标同步变宽。`overlap` 则原地放大、彼此叠压,用来对照「不推开会怎样」;
+- **基线**:`axis = bottom` 自底缘立起(`transform-origin` 取底边中点),`side` 自左缘向右展开;
+- **回落**:指针离开后,各图标以 `settleMs` 回到 1×;重新进入时先去掉过渡再逐帧直写,避免回落与跟踪打架;
+- **键盘等价**:焦点(仅 `:focus-visible`)落进链接时,以该链接中心作为「指针位置」触发同款放大——键盘用户看到的是同一片场;
+- **性能与门控**:事件只记录坐标,计算与写入都在 rAF 回调里;图标数量少(23b 建议 ≤10 枚),每帧只写 `transform`;放大只在 `(hover: hover) and (pointer: fine)` 且非 reduced-motion 时启动。
+
+## 真实产品案例
+
+- **macOS Dock**:放大是系统默认行为,「放大」开关在系统设置里人人可开(调研 23b 记为 2001 年至今的系统默认行为)——「眼前一亮」的合法证据是系统级的长期默认存在;但放大曲线与半径 Apple 从未公开(23b:HIG 四个 Dock slug 均 404);
+- **Apple HIG《Sliders》的 live feedback 例**:官方以「拖 Size 滑杆时 Dock 图标动态缩放」说明滑杆应即时反馈——这是 Apple 文档里唯一涉及 Dock 图标缩放的一句,讲的是尺寸设置而非放大曲线(本轮复核,原文在该页 live feedback 段)。
+
+## 参数敏感度
+
+| 参数 | 调大会… | 调小会… |
+| --- | --- | --- |
+| `profile` | gaussian:曲线无限延伸、尾部极小,放大圈读作柔和的光晕 | triangular:线性收尾、到 R 直接归 1,边界干脆;cosine 介于两者之间 |
+| `sigma` | 放大圈更宽,一次带动更多邻位,Dock 整体鼓起 | 只放大指针正下方一两枚,读作「聚光」而非「场」 |
+| `maxScale` | 峰值更高、推开更猛;过大时邻位被挤出视野 | 峰值增量趋近 0,放大不可感,不如不加 |
+| `spread` | push:邻位被推开、互不叠压,最接近系统行为 | overlap:原地放大、彼此叠压——对照形态,生产慎用 |
+| `axis` | side:纵向 Dock 自左缘展开,适合贴边工具条 | bottom:横向 Dock 自底缘立起,最常见的形态 |
+| `settleMs` | 回落更柔和;过长会与下一次进入打架 | 瞬时归位,干脆但略硬 |
+
+经验区间:只在桌面指针环境、图标不多且横向余量充足时使用;σ 从 80px(对 48px 图标)起步再按余量调整(演示值),峰值增量以 1 为上限;触屏与 reduced-motion 永远直出静态图标条。

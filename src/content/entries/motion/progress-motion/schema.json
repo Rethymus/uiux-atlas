@@ -1,7 +1,13 @@
 {
   "name": "Progress Motion",
   "nameZh": "进度反馈动效",
-  "aliases": ["进度反馈动效", "进度动效", "Progress indicator", "不确定进度", "Determinate progress"],
+  "aliases": [
+    "进度反馈动效",
+    "进度动效",
+    "Progress indicator",
+    "不确定进度",
+    "Determinate progress"
+  ],
   "category": "motion",
   "system": "community",
   "star": 2,
@@ -45,10 +51,34 @@
       "type": "enum",
       "name": "phase",
       "options": [
-        { "value": "auto", "label": { "zh": "自动演进", "en": "Auto timeline" } },
-        { "value": "skeleton", "label": { "zh": "骨架(不确定)", "en": "Skeleton" } },
-        { "value": "indeterminate", "label": { "zh": "循环扫光", "en": "Looped bar" } },
-        { "value": "percent", "label": { "zh": "百分比条", "en": "Percent bar" } }
+        {
+          "value": "auto",
+          "label": {
+            "zh": "自动演进",
+            "en": "Auto timeline"
+          }
+        },
+        {
+          "value": "skeleton",
+          "label": {
+            "zh": "骨架(不确定)",
+            "en": "Skeleton"
+          }
+        },
+        {
+          "value": "indeterminate",
+          "label": {
+            "zh": "循环扫光",
+            "en": "Looped bar"
+          }
+        },
+        {
+          "value": "percent",
+          "label": {
+            "zh": "百分比条",
+            "en": "Percent bar"
+          }
+        }
       ],
       "default": "auto",
       "effect": {
@@ -69,14 +99,32 @@
   },
   "scenarios": {
     "use": [
-      { "zh": "预期 ≥10s 的长任务(导出、上传、批量处理)——percent-done + 文字说明 + 完成时间估计(NN/g 阈值)", "en": "Long tasks expected at 10s+ (export, upload, batch processing) — percent-done + descriptive text + ETA (NN/g thresholds)" },
-      { "zh": "「先不确定、后确定」的真实任务:先骨架/循环,拿到可量化进度后切百分比条", "en": "Truly \"uncertain first, certain later\" tasks: skeleton/loop first, switch to the percent bar once quantifiable progress exists" },
-      { "zh": "多阶段流程的总进度(阶段本身是人为进度——预盖章式的起步进度,目标梯度效应,补研 12§14)", "en": "Multi-stage overall progress (the seeded stage is artificial progress — the goal-gradient effect, 12 §14)" }
+      {
+        "zh": "预期 ≥10s 的长任务(导出、上传、批量处理)——percent-done + 文字说明 + 完成时间估计(NN/g 阈值)",
+        "en": "Long tasks expected at 10s+ (export, upload, batch processing) — percent-done + descriptive text + ETA (NN/g thresholds)"
+      },
+      {
+        "zh": "「先不确定、后确定」的真实任务:先骨架/循环,拿到可量化进度后切百分比条",
+        "en": "Truly \"uncertain first, certain later\" tasks: skeleton/loop first, switch to the percent bar once quantifiable progress exists"
+      },
+      {
+        "zh": "多阶段流程的总进度(阶段本身是人为进度——预盖章式的起步进度,目标梯度效应,补研 12§14)",
+        "en": "Multi-stage overall progress (the seeded stage is artificial progress — the goal-gradient effect, 12 §14)"
+      }
     ],
     "avoid": [
-      { "zh": "预期 <1s 的请求——NN/g:用即时状态变化即可,进度指示反而制造等待感", "en": "Requests expected under 1s — NN/g: instant state change suffices; an indicator manufactures waiting" },
-      { "zh": "把循环动画挂在 >10s 的任务上——无终点的旋转让人「盯着钟看」,尽早升级为百分比", "en": "Looped animation on a 10s+ task — an endless spinner makes people watch the clock; upgrade to percent as early as possible" },
-      { "zh": "假装的百分比(均匀爬到 90% 卡住)——比循环动画更伤信任;没有真实进度就诚实用循环形态", "en": "Fake percentages (evenly creeping to 90% then stalling) — worse for trust than a loop; without real progress, honestly stay looped" }
+      {
+        "zh": "预期 <1s 的请求——NN/g:用即时状态变化即可,进度指示反而制造等待感",
+        "en": "Requests expected under 1s — NN/g: instant state change suffices; an indicator manufactures waiting"
+      },
+      {
+        "zh": "把循环动画挂在 >10s 的任务上——无终点的旋转让人「盯着钟看」,尽早升级为百分比",
+        "en": "Looped animation on a 10s+ task — an endless spinner makes people watch the clock; upgrade to percent as early as possible"
+      },
+      {
+        "zh": "假装的百分比(均匀爬到 90% 卡住)——比循环动画更伤信任;没有真实进度就诚实用循环形态",
+        "en": "Fake percentages (evenly creeping to 90% then stalling) — worse for trust than a loop; without real progress, honestly stay looped"
+      }
     ]
   },
   "a11y": {
@@ -103,11 +151,144 @@
       "en": "Stack: pure CSS gradient/transform animation + an rAF timeline + data-attribute switching, available everywhere; the determinate phase syncs aria-valuenow on role=progressbar while the indeterminate phase provides no value; aria-busy + visible status text carry semantics throughout; under prefers-reduced-motion: reduce the pulse/sweep/fade stop while values and status text keep updating."
     },
     "acceptance": [
-      { "zh": "形态按时长阈值演进:骨架(<1s 段)→ 循环(2–10s 区间语义)→ 百分比(≥10s 语义)+ 文字说明与完成时间估计", "en": "Forms evolve by duration thresholds: skeleton (the <1s zone) → loop (the 2–10s semantics) → percent (the ≥10s semantics) + descriptive text and ETA" },
-      { "zh": "脉动/扫光周期取参数快照 --prog-pulse,只动 transform(合成器路径)", "en": "Pulse/sweep period follows the snapshot --prog-pulse, animating only transform (compositor path)" },
-      { "zh": "确定段 role=progressbar 同步 aria-valuenow,不确定段不提供数值(不编造进度)", "en": "The determinate phase syncs aria-valuenow on role=progressbar; the indeterminate phase provides no value (no invented progress)" },
-      { "zh": "完成态内容以 200ms cubic-bezier(0.2, 0, 0, 1)(M3 short4 + Standard)快速淡入", "en": "Done-state content fades in fast at 200ms cubic-bezier(0.2, 0, 0, 1) (M3 short4 + Standard)" },
-      { "zh": "prefers-reduced-motion: reduce 时停用脉动/扫光/淡入,数值与状态文字照常更新", "en": "Under prefers-reduced-motion: reduce, pulse/sweep/fade are disabled while values and status text keep updating" }
+      {
+        "zh": "形态按时长阈值演进:骨架(<1s 段)→ 循环(2–10s 区间语义)→ 百分比(≥10s 语义)+ 文字说明与完成时间估计",
+        "en": "Forms evolve by duration thresholds: skeleton (the <1s zone) → loop (the 2–10s semantics) → percent (the ≥10s semantics) + descriptive text and ETA"
+      },
+      {
+        "zh": "脉动/扫光周期取参数快照 --prog-pulse,只动 transform(合成器路径)",
+        "en": "Pulse/sweep period follows the snapshot --prog-pulse, animating only transform (compositor path)"
+      },
+      {
+        "zh": "确定段 role=progressbar 同步 aria-valuenow,不确定段不提供数值(不编造进度)",
+        "en": "The determinate phase syncs aria-valuenow on role=progressbar; the indeterminate phase provides no value (no invented progress)"
+      },
+      {
+        "zh": "完成态内容以 200ms cubic-bezier(0.2, 0, 0, 1)(M3 short4 + Standard)快速淡入",
+        "en": "Done-state content fades in fast at 200ms cubic-bezier(0.2, 0, 0, 1) (M3 short4 + Standard)"
+      },
+      {
+        "zh": "prefers-reduced-motion: reduce 时停用脉动/扫光/淡入,数值与状态文字照常更新",
+        "en": "Under prefers-reduced-motion: reduce, pulse/sweep/fade are disabled while values and status text keep updating"
+      }
+    ],
+    "schemaVersion": 2,
+    "interaction": {
+      "version": 1,
+      "trigger": {
+        "zh": "进度形态随「确定性」变:骨架块(什么都不知道)→ 循环扫光(知道在加载)→ 百分比条(知道还剩多少)→ 完成快速淡入;形态切换按 NN/g 时长阈值演进,越接近终点动力越强(目标梯度)。",
+        "en": "Progress form follows certainty: skeleton blocks (nothing known) → looping sweep (loading, but not how long) → percent bar (exactly how much is left) → fast fade-in completion; the form switches at NN/g duration thresholds, and momentum builds toward the end (goal-gradient)."
+      },
+      "states": [
+        {
+          "zh": "形态按时长阈值演进:骨架(<1s 段)→ 循环(2–10s 区间语义)→ 百分比(≥10s 语义)+ 文字说明与完成时间估计",
+          "en": "Forms evolve by duration thresholds: skeleton (the <1s zone) → loop (the 2–10s semantics) → percent (the ≥10s semantics) + descriptive text and ETA"
+        },
+        {
+          "zh": "脉动/扫光周期取参数快照 --prog-pulse,只动 transform(合成器路径)",
+          "en": "Pulse/sweep period follows the snapshot --prog-pulse, animating only transform (compositor path)"
+        },
+        {
+          "zh": "确定段 role=progressbar 同步 aria-valuenow,不确定段不提供数值(不编造进度)",
+          "en": "The determinate phase syncs aria-valuenow on role=progressbar; the indeterminate phase provides no value (no invented progress)"
+        },
+        {
+          "zh": "完成态内容以 200ms cubic-bezier(0.2, 0, 0, 1)(M3 short4 + Standard)快速淡入",
+          "en": "Done-state content fades in fast at 200ms cubic-bezier(0.2, 0, 0, 1) (M3 short4 + Standard)"
+        }
+      ],
+      "interruption": {
+        "zh": "不适用：未声明瞬态交互状态；变更直接生效并保留当前任务。",
+        "en": "Not applicable: no transient interaction state is declared; changes apply directly and preserve the current task."
+      },
+      "keyboard": {
+        "zh": "不适用：未声明自定义键盘控件；保留原生语义与焦点可见性。",
+        "en": "Not applicable: no custom keyboard control is declared; preserve native semantics and visible focus."
+      },
+      "pointerTouch": {
+        "zh": "不适用：未声明必须依赖指针的手势；所有功能保留非拖拽替代路径。",
+        "en": "Not applicable: no required pointer-only gesture is declared; every function keeps a non-drag alternative."
+      },
+      "focus": {
+        "zh": "不适用：未声明自定义焦点编排；保留原生焦点顺序与焦点环。",
+        "en": "Not applicable: no custom focus choreography is declared; preserve native focus order and focus ring."
+      },
+      "feedback": {
+        "zh": "加载语义全程经 aria-busy + 可见状态文字传达,不依赖任何动画;不确定段不提供 aria-valuenow(没有真实值,编一个就是撒谎);确定段用 role=progressbar(aria-valuemin/max/now 逐帧同步)并在文字里给出百分比与预计剩余;完成态 aria-busy 置 false 并播报;reduced-motion 下动画停、数值照走。",
+        "en": "Loading semantics ride on aria-busy + visible status text throughout, never on motion alone; the indeterminate phase provides no aria-valuenow (no real value exists — inventing one is lying); the determinate phase uses role=progressbar (aria-valuemin/max/now synced per frame) with percentage and ETA in text; the done state flips aria-busy off and is announced; under reduced-motion the animation stops while values keep updating."
+      },
+      "motionProfile": "expressive",
+      "reducedCalm": {
+        "zh": "prefers-reduced-motion: reduce 时停用脉动/扫光(色块与轨道保持静态)与形态切换的过渡(直切),百分比数值仍按时间轴推进——数值更新是信息不是装饰;完成态不做淡入直接呈现。",
+        "en": "Under prefers-reduced-motion: reduce the pulse/sweep is disabled (blocks and track stay static) and form switches jump instead of tweening, while the percent value still advances on the timeline — numeric updates are information, not decoration; the done state appears without fading."
+      },
+      "fallback": {
+        "zh": "prefers-reduced-motion: reduce 时停用脉动/扫光(色块与轨道保持静态)与形态切换的过渡(直切),百分比数值仍按时间轴推进——数值更新是信息不是装饰;完成态不做淡入直接呈现。「正在加载」的语义不得只靠动画传达:aria-busy + 可见状态文字全程兜底;确定段用 role=progressbar + aria-valuenow 同步。",
+        "en": "Under prefers-reduced-motion: reduce the pulse/sweep is disabled (blocks and track stay static) and form switches jump instead of tweening, while the percent value still advances on the timeline — numeric updates are information, not decoration; the done state appears without fading. The loading semantics must never ride on motion alone: aria-busy + visible status text carry it throughout; the determinate phase syncs role=progressbar + aria-valuenow."
+      },
+      "character": {
+        "zh": "不适用：未声明角色层；不得为增加趣味而叠加角色。",
+        "en": "Not applicable: no character layer is declared; do not add a character merely for decoration."
+      },
+      "provenance": {
+        "source": "derived",
+        "review": "pending"
+      }
+    },
+    "captureManifest": {
+      "version": 1,
+      "mode": "static",
+      "fps": 60,
+      "durationSteps": 1,
+      "seed": 17,
+      "checkpoints": [
+        0
+      ],
+      "viewports": [
+        "1440×900",
+        "360×740"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "settleRules": [
+        "document.fonts.ready",
+        "two animation frames"
+      ],
+      "forbiddenInputs": [
+        "Date.now",
+        "Math.random",
+        "network after ready"
+      ],
+      "artifacts": [
+        "screenshot",
+        "trace"
+      ],
+      "provenance": {
+        "source": "derived",
+        "review": "pending"
+      }
+    },
+    "acceptanceEvidence": [
+      {
+        "id": "ev-v18-contract",
+        "checkIds": [
+          "contract-structure",
+          "site-mcp-parity",
+          "capture-manifest"
+        ],
+        "method": "hybrid",
+        "target": "motion/progress-motion",
+        "threshold": {
+          "contractVersion": 1,
+          "captureMode": "static",
+          "siteMcpByteParity": true
+        },
+        "artifact": "evidence/motion-contract.json",
+        "environment": "build + Chromium",
+        "required": true
+      }
     ]
   }
 }

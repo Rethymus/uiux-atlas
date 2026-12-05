@@ -55,7 +55,7 @@ const css = `
 .m1-needle { position: absolute; top: 4px; bottom: 4px; width: 2px; border-radius: 1px;
   background: currentColor; transition: left 0.25s ease; }
 .m1-column {
-  max-width: min(100%, calc(var(--measure-width) * 1ch));
+  max-width: min(100%, var(--measure-width));
   font-size: var(--measure-font);
   text-align: var(--measure-align);
   line-height: 1.7;

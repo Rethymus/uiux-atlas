@@ -74,6 +74,10 @@ export interface LiquidDebugHooks {
   onProgress?: (progress: number, runId: number) => void;
   /** 运行结束(含中断原因) */
   onEnd?: (info: LiquidEndInfo) => void;
+  /** 真实 View Transition 快照开始前(仅非 instant 路径;观测钩子,不驱动动画) */
+  onSnapshotStart?: (info: LiquidPhaseInfo) => void;
+  /** 真实 View Transition finished 后(仅非 instant 路径;观测钩子,不驱动动画) */
+  onSnapshotEnd?: (info: LiquidPhaseInfo) => void;
 }
 
 /** 逐帧几何参数(全部可选;长度类按填充区域尺寸自适应缩放) */

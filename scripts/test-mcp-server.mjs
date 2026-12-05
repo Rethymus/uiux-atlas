@@ -344,15 +344,46 @@ async function main() {
     `checklist = ${JSON.stringify(pathJson.checklist)?.slice(0, 200)}`,
   );
 
-  // ── 10) 未知 id:三个工具一律 isError ──
+  // ── 10) V14 agent surface: DTCG, Prompt v2, live counts, Selection Lab recipe ──
+  const v2Entry = await request(12, "tools/call", { name: "get_entry", arguments: { id: "components/login-form-mascot" } });
+  const v2EntryText = (v2Entry.result?.content ?? []).map((c) => c?.text ?? "").join("\n");
+  assert(
+    "断言 12a get_entry(V14) 返回 DTCG tokens 地址",
+    v2Entry.result?.isError !== true && v2EntryText.includes("/components/login-form-mascot/tokens.json"),
+    `text 前 300 字: ${JSON.stringify(v2EntryText.slice(0, 300))}`,
+  );
+  const v2Prompt = await request(13, "tools/call", { name: "build_prompt", arguments: { id: "components/login-form-mascot", locale: "zh" } });
+  const v2PromptText = (v2Prompt.result?.content ?? []).map((c) => c?.text ?? "").join("\n");
+  assert(
+    "断言 13 build_prompt(V14) 含八段 v2 与 recorder 契约",
+    v2Prompt.result?.isError !== true &&
+      ["## 目标(Goal)", "## 场景(Scene)", "## 规格(Spec)", "## 验收(Checks)", "## 接口(Interface)", "### 创意方向", "### 参考层级", "### 反默认约束", "### 动效编排", "### 角色表演", "### 验收证据", "### 确定性录制契约"].every((section) => v2PromptText.includes(section)),
+    `text 前 500 字: ${JSON.stringify(v2PromptText.slice(0, 500))}`,
+  );
+  const categories = await request(14, "tools/call", { name: "list_categories", arguments: {} });
+  const categoriesJson = JSON.parse((categories.result?.content ?? []).map((c) => c?.text ?? "").join("\n") || "{}");
+  assert(
+    "断言 14 list_categories 实时计数 247 / components 54 / motion 49",
+    categoriesJson.total === 247 && categoriesJson.categories?.find((c) => c.id === "components")?.count === 54 && categoriesJson.categories?.find((c) => c.id === "motion")?.count === 49,
+    `categories = ${JSON.stringify(categoriesJson)}`,
+  );
+  const selectionRecipe = await request(15, "tools/call", { name: "get_recipe", arguments: { id: "selection-lab", locale: "zh" } });
+  const selectionRecipeText = (selectionRecipe.result?.content ?? []).map((c) => c?.text ?? "").join("\n");
+  assert(
+    "断言 15 get_recipe(selection-lab) 返回复合 Prompt 与 V14 组件",
+    selectionRecipe.result?.isError !== true && selectionRecipeText.includes("selection-lab") && selectionRecipeText.includes("components/tabs") && selectionRecipeText.includes("components/slider-fill") && selectionRecipeText.includes("motion/theme-liquid-reveal") && selectionRecipeText.includes("motion/pointer-guide-expression"),
+    `text 前 500 字: ${JSON.stringify(selectionRecipeText.slice(0, 500))}`,
+  );
+
+  // ── 16) 未知 id:三个工具一律 isError ──
   for (const [idx, call] of [
     ["get_recommendations", { id: "no-such-entry" }],
     ["get_recipe", { id: "no-such-recipe" }],
     ["get_path", { id: "no-such-path" }],
   ].entries()) {
-    const res = await request(10 + idx, "tools/call", { name: call[0], arguments: call[1] });
+    const res = await request(16 + idx, "tools/call", { name: call[0], arguments: call[1] });
     assert(
-      `断言 10${["a", "b", "c"][idx]} ${call[0]}(未知 id)返回 isError`,
+      `断言 16${["a", "b", "c"][idx]} ${call[0]}(未知 id)返回 isError`,
       res.result?.isError === true,
       `result = ${JSON.stringify(res.result)?.slice(0, 300)}`,
     );

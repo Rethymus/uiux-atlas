@@ -37,6 +37,7 @@
 //   另断言 head 内 rel="preload" as="font" 的 LCP 字体预载链接在位(scripts/integration-font-preload.mjs
 //   于 astro:build:done 注入,本轮实测 399/399 页)且 href 指向的 woff2 磁盘实存。
 import { statSync, readFileSync, existsSync } from "node:fs";
+import { gzipSync } from "node:zlib";
 import { join, dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -46,8 +47,8 @@ const dist = join(root, "dist");
 
 // ── 关键页样页(zh/en × 三层路由各一;条目页选 styles/glassmorphism = 首页 hero dogfood 条目)──
 const PAGES = [
-  { label: "zh 首页", rel: "index.html", baselineBytes: 41974, islandCap: 2 }, // 2026-11-29 重锚(原 36655,V4 时代基线;首页随新增模块自然增长)
-  { label: "en 首页", rel: "en/index.html", baselineBytes: 42391, islandCap: 2 }, // 2026-11-29 重锚(原 36983,V4 时代基线)
+  { label: "zh 首页", rel: "index.html", baselineBytes: 49663, islandCap: 2 }, // 2026-12-04 V14 Selection Lab 有意新增后重锚(原 41974)
+  { label: "en 首页", rel: "en/index.html", baselineBytes: 50330, islandCap: 2 }, // 2026-12-04 V14 Selection Lab 有意新增后重锚(原 42391)
   { label: "zh 分类页 styles", rel: "styles/index.html", baselineBytes: 57653, islandCap: 2 }, // 2026-11-29 重锚(原 43584,11-28 锚;超出主因 = R1 验证徽章/四层 prompt + R2-3 techniques props + R2-4 微元数据/预设标记,均早于本锚定批;R2-5 增量约 2.9KB:搜索/排序控件 547B + aliases 岛屿 props 2,388B)
   { label: "en 分类页 styles", rel: "en/styles/index.html", baselineBytes: 59031, islandCap: 2 }, // 2026-11-29 重锚(原 44610,11-28 锚;归因同上,另含 en 词条更长)
   { label: "zh 条目页 styles/glassmorphism", rel: "styles/glassmorphism/index.html", baselineBytes: 78348, islandCap: 4 }, // 2026-11-29 重锚(原 63606,V4 时代基线;条目页随图谱/配方/路径/液体切换模块自然增长)
@@ -62,6 +63,41 @@ const CONFIG_BASE = (readFileSync(join(root, "astro.config.mjs"), "utf8").match(
 const BASE_SLASH = CONFIG_BASE.endsWith("/") ? CONFIG_BASE : `${CONFIG_BASE}/`;
 /** 站内网址 → dist 内磁盘路径;非站内(不以 base 开头)返回 null */
 const toDistPath = (href) => (href.startsWith(BASE_SLASH) ? join(dist, href.slice(BASE_SLASH.length)) : null);
+
+/** 初始路由 JS:inline 非 JSON 脚本 + 外部 script 的静态本地 import 闭包,gzip 后去重计数。 */
+function initialRouteJs(html) {
+  const files = new Set();
+  let inlineBytes = 0;
+  for (const m of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)) {
+    const attrs = m[1] ?? "";
+    const body = m[2] ?? "";
+    if (/type=["']application\/(?:ld\+)?json["']/i.test(attrs)) continue;
+    const src = (attrs.match(/\bsrc=["']([^"']+)["']/) ?? [])[1];
+    if (src) {
+      const f = toDistPath(src);
+      if (f && existsSync(f)) files.add(f);
+    } else if (body.trim()) {
+      inlineBytes += gzipSync(Buffer.from(body, "utf8"), { level: 9 }).length;
+    }
+  }
+  const queue = [...files];
+  const seen = new Set(files);
+  while (queue.length) {
+    const f = queue.shift();
+    const js = readFileSync(f, "utf8");
+    for (const im of js.matchAll(/(?:import|export)\s+(?:[^"';]*?\s+from\s+)?["'](\.\/[^"']+)["']/g)) {
+      const next = resolve(dirname(f), im[1]);
+      if (!seen.has(next) && existsSync(next)) {
+        seen.add(next);
+        files.add(next);
+        queue.push(next);
+      }
+    }
+  }
+  let bytes = inlineBytes;
+  for (const f of files) bytes += gzipSync(readFileSync(f), { level: 9 }).length;
+  return { bytes, inlineBytes, files: files.size };
+}
 
 if (!existsSync(dist)) {
   console.error(`dist missing: ${dist} — run "pnpm -C uiux-atlas run build" first`);
@@ -95,6 +131,16 @@ for (const { label, rel, baselineBytes, islandCap } of PAGES) {
   // ② astro-island 数量上限 = 本轮实测(首页 2 / 分类页 2 / 条目页 4)
   const islands = (html.match(/<astro-island\b/g) ?? []).length;
   check(label, "astro-island 数上限", islands <= islandCap, `${islands} ≤ ${islandCap}(上限 = 本轮 399 页逐页实测)`);
+
+  // ②b 初始路由 JS 预算(含 inline 与静态本地 import 闭包;dynamic import 不计入初始图)
+  const js = initialRouteJs(html);
+  check(label, "初始路由 JS ≤150KB gzip", js.bytes <= 150000, `${js.bytes}B(inline ${js.inlineBytes}B + ${js.files} 个静态 chunk)`);
+
+  if (rel === "index.html" || rel === "en/index.html") {
+    const lab = html.match(/<section[^>]*data-selection-lab[\s\S]*?<\/section>/)?.[0] ?? "";
+    check(label, "Selection Lab 标记存在", lab.length > 0, `${lab.length}B 静态区段`);
+    check(label, "Selection Lab 不含 Astro island", lab.length > 0 && !/<astro-island\b/.test(lab), "无 client directive / 无 hydration");
+  }
 
   // ③ 照片 img 全部含 loading="lazy"(照片 = src 含 "/photos/" 的 <img>;项目页部署时 src 带
   //    部署子路径前缀,故不锚定行首;并断言照片地址确实带 base——否则项目页上会 404)

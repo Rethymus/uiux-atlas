@@ -1,0 +1,134 @@
+---
+import { t } from "@/i18n/ui";
+import { entryUrl, homeUrl } from "@/lib/urls";
+import type { ContractRow } from "@/lib/contracts";
+import type { Locale } from "@/lib/types";
+
+interface Props {
+  locale: Locale;
+  rows: ContractRow[];
+  summary: ReturnType<typeof import("@/lib/contracts").summarizeContracts>;
+}
+
+const { locale, rows, summary } = Astro.props;
+const copy = t(locale).contracts;
+const categories = [...new Set(rows.map((row) => row.categoryName))].sort((a, b) => a.localeCompare(b, locale));
+const nameOf = (row: ContractRow) => locale === "zh" ? row.nameZh : row.name;
+const searchOf = (row: ContractRow) => `${row.id} ${row.name} ${row.nameZh} ${row.categoryName}`.toLowerCase();
+---
+
+<div class="contracts-page">
+  <p class="page-back">
+    <a class="back-link" href={homeUrl(locale)} data-back>
+      <span class="back-arrow" aria-hidden="true">←</span>{copy.backHome}
+    </a>
+  </p>
+  <header class="list-head">
+    <h1 class="list-title">{copy.title}</h1>
+    <p class="list-count"><span class="list-count-num">{summary.entries}</span> {copy.summaryEntries}</p>
+  </header>
+  <p class="res-intro">{copy.intro}</p>
+
+  <section class="contract-summary" aria-label={copy.title}>
+    <div><strong>{summary.v2}</strong><span>{copy.summaryV2}</span></div>
+    <div><strong>{summary.capture}</strong><span>{copy.summaryCapture}</span></div>
+    <div><strong>{summary.deterministic}</strong><span>{copy.summaryDeterministic}</span></div>
+    <div><strong>{summary.evidence}</strong><span>{copy.summaryEvidence}</span></div>
+    <div><strong>{summary.presets}</strong><span>{copy.summaryPresets}</span></div>
+    <div><strong>{summary.techniques}</strong><span>{copy.summaryTechniques}</span></div>
+    <div><strong>{summary.reachable}</strong><span>{copy.summaryReachable}</span></div>
+    <div><strong>{summary.approved}</strong><span>{copy.summaryApproved}</span></div>
+    <div><strong>{summary.pending}</strong><span>{copy.summaryPending}</span></div>
+  </section>
+
+  <form class="contract-filters" data-contract-filters>
+    <label>
+      <span>{copy.filterCategory}</span>
+      <select name="category">
+        <option value="">{copy.all}</option>
+        {categories.map((category) => <option value={category}>{category}</option>)}
+      </select>
+    </label>
+    <label>
+      <span>{copy.filterStatus}</span>
+      <select name="capture">
+        <option value="">{copy.all}</option>
+        <option value="static">{copy.static}</option>
+        <option value="deterministic">{copy.deterministic}</option>
+        <option value="missing">{copy.missing}</option>
+      </select>
+    </label>
+    <label class="contract-filter-search">
+      <span>{copy.filterSearch}</span>
+      <input name="search" type="search" autocomplete="off" />
+    </label>
+  </form>
+
+  <div class="contract-table-wrap">
+    <table class="contract-table">
+      <thead>
+        <tr>
+          <th scope="col">{copy.tableEntry}</th>
+          <th scope="col">{copy.tablePrompt}</th>
+          <th scope="col">{copy.tableMotion}</th>
+          <th scope="col">{copy.tableCapture}</th>
+          <th scope="col">{copy.tableEvidence}</th>
+          <th scope="col">{copy.tablePresets}</th>
+          <th scope="col">{copy.tableTechniques}</th>
+          <th scope="col">{copy.tableReachable}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((row) => (
+          <tr
+            data-contract-row
+            data-category={row.categoryName}
+            data-capture={row.captureMode}
+            data-search={searchOf(row)}
+          >
+            <th scope="row">
+              <a href={entryUrl(locale, row.id)}>{nameOf(row)}</a>
+              <small>{row.id}</small>
+            </th>
+            <td>{row.promptVersion === 2 ? "v2" : copy.missing}</td>
+            <td>{row.motionProfile}</td>
+            <td>{row.captureMode === "static" ? copy.static : row.captureMode === "deterministic" ? copy.deterministic : copy.missing}</td>
+            <td>{row.evidenceCount}</td>
+            <td>{row.presetCount}</td>
+            <td>{row.techniqueCount}</td>
+            <td>{row.reachable ? copy.yes : copy.no}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+    <p class="contract-empty" data-contract-empty hidden>{copy.empty}</p>
+  </div>
+  <p class="contract-footer">{copy.footer}</p>
+</div>
+
+<script is:inline>
+  (() => {
+    const form = document.querySelector("[data-contract-filters]");
+    if (!form) return;
+    const rows = [...document.querySelectorAll("[data-contract-row]")];
+    const empty = document.querySelector("[data-contract-empty]");
+    const apply = () => {
+      const data = new FormData(form);
+      const category = String(data.get("category") || "");
+      const capture = String(data.get("capture") || "");
+      const query = String(data.get("search") || "").trim().toLowerCase();
+      let visible = 0;
+      for (const row of rows) {
+        const ok = (!category || row.dataset.category === category)
+          && (!capture || row.dataset.capture === capture)
+          && (!query || row.dataset.search.includes(query));
+        row.hidden = !ok;
+        if (ok) visible += 1;
+      }
+      if (empty) empty.hidden = visible !== 0;
+    };
+    form.addEventListener("input", apply);
+    form.addEventListener("change", apply);
+    form.addEventListener("submit", (event) => event.preventDefault());
+  })();
+</script>

@@ -1,0 +1,32 @@
+## 结构与 DOM
+
+指针向导由两层组成：原生页面与一枚绝对定位的装饰节点。节点使用 `aria-hidden`、`pointer-events:none` 和不可聚焦的 SVG，不进入 Tab 顺序，也不改变 `elementFromPoint` 的结果。
+
+- 页面按钮、链接与表单保持原生语义。
+- 向导只写 `transform` 与 `opacity`。
+- 点击表情与涟漪是节点内部的装饰层，不承担状态或指令。
+
+## 样式与参数
+
+- `followMs` 控制指数跟随时间常数，默认 50ms。
+- `fadeInMs` 控制出现时长，默认 100ms；离开固定 160ms。
+- `expression` 决定首枚文字 token，后续按 pick → tune → pour 循环。
+- `size` 注入 `--pge-size`，默认 34px，不影响命中区。
+- `enabled` 是演示开关；站点正式接入还要求 `?guide=1` 显式 opt-in。
+
+颜色只继承站点 accent，不新增品牌色。向导像编辑标注，而不是游戏宠物。
+
+## 动效与交互
+
+指针进入后淡入并平滑跟随；位置误差小于 0.1px、透明度误差小于 0.002 时停止 rAF。每次点击只触发一次表情与两个错峰涟漪，第二次延迟 60ms，420ms 后结束。
+
+主题 View Transition 捕获前冻结向导，结束后恢复。粗指针、reduced-motion、forced-colors、后台标签与 `?rec` 全部关闭向导。
+
+## 参数敏感度
+
+- `followMs` 小于 30ms 几乎贴死指针，失去轻盈感；大于 100ms 容易像拖尾。
+- `fadeInMs` 小于 60ms 会闪烁；大于 160ms 让向导显得迟钝。
+- `size` 超过 44px 会开始遮挡内容；默认 34px 更保守。
+- `enabled=on` 只适合展示页；生产任务页应保持 off。
+
+验收重点：命中测试不变、rAF settle 后停止、点击只触发一次、所有禁用路径不可见。

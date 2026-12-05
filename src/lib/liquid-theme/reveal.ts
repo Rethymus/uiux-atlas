@@ -165,6 +165,28 @@ export function createLiquidReveal(options: LiquidRevealOptions): LiquidReveal {
   let tornDown = false;
   let completedByLoop = false;
   let lastStartAt = -Infinity;
+  let snapshotRunId: number | null = null;
+  let snapshotInfo: LiquidPhaseInfo | null = null;
+  const openSnapshot = (info: LiquidPhaseInfo): void => {
+    if (snapshotRunId === info.runId) return;
+    snapshotRunId = info.runId;
+    snapshotInfo = info;
+    try {
+      opts.hooks?.onSnapshotStart?.(info);
+    } catch {
+      /* 观测钩子不得影响动画生命周期 */
+    }
+  };
+  const closeSnapshot = (info: LiquidPhaseInfo): void => {
+    if (snapshotRunId !== info.runId) return;
+    snapshotRunId = null;
+    snapshotInfo = null;
+    try {
+      opts.hooks?.onSnapshotEnd?.(info);
+    } catch {
+      /* 观测钩子不得影响动画生命周期 */
+    }
+  };
 
   const reduceMq = (): MediaQueryList | null =>
     typeof window !== "undefined" && typeof window.matchMedia === "function"
@@ -597,11 +619,13 @@ export function createLiquidReveal(options: LiquidRevealOptions): LiquidReveal {
         return { runId: runSeq, target, instant: true };
       }
       firePhase("pour", ctx); // 点击手势内同步发出(音效引擎此刻创建/恢复 AudioContext)
+      openSnapshot(ctx.info); // 旧 root 快照捕获前冻结装饰动效(观测钩子,不驱动动画)
       try {
         vt = startVT.call(document, () => {
           opts.applyTheme(target); // 同步应用;不返回 promise → 捕获随即进行
         });
       } catch {
+        closeSnapshot(ctx.info);
         teardown("unsupported");
         try {
           opts.applyTheme(target);
@@ -671,11 +695,13 @@ export function createLiquidReveal(options: LiquidRevealOptions): LiquidReveal {
         });
       vt.finished
         .then(() => {
+          closeSnapshot(ctx.info);
           if (isCurrentRun()) teardown(completedByLoop ? "completed" : "external-skip");
           // 只清本 run 的引用(陈旧回调不得动新 run 的 vt;runCtx 为 null = 无新 run)
           if (vt !== null && (runCtx === null || runCtx.runId === myRun)) vt = null;
         })
         .catch(() => {
+          closeSnapshot(ctx.info);
           if (isCurrentRun()) teardown("external-skip");
           if (vt !== null && (runCtx === null || runCtx.runId === myRun)) vt = null;
         });
@@ -693,6 +719,7 @@ export function createLiquidReveal(options: LiquidRevealOptions): LiquidReveal {
     },
     destroy(): void {
       reveal.skip("destroyed");
+      if (snapshotInfo) closeSnapshot(snapshotInfo);
       vt = null;
       runCtx = null;
     },

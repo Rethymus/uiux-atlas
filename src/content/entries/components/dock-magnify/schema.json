@@ -1,0 +1,362 @@
+{
+  "name": "Dock Magnify",
+  "nameZh": "Dock 放大导航",
+  "aliases": [
+    "Dock Magnification",
+    "程序坞放大",
+    "Dock 放大",
+    "Magnifying Dock",
+    "Dock Nav"
+  ],
+  "category": "components",
+  "subgroup": "navigation",
+  "techniques": [
+    "fitts-law",
+    "keyboard-navigation",
+    "reduced-motion-fallback",
+    "css-custom-properties"
+  ],
+  "system": "apple",
+  "star": 3,
+  "tagline": {
+    "zh": "指针沿 Dock 横移时,图标按与指针的距离连续放大、邻位递减,并被推开让位——导航项不再是 hover 开关,而是一个随指针起伏的标量场;触屏与减动效下退回普通图标条。",
+    "en": "As the pointer travels along the dock, icons magnify continuously by their distance to it — nearest largest, neighbors decaying — and get pushed aside to make room; nav items become a scalar field rising under the pointer rather than hover switches, falling back to a plain icon bar on touch and under reduced motion."
+  },
+  "origin": {
+    "zh": "形态来自 macOS Dock 的放大(系统默认行为,「放大」开关在系统设置里人人可开)。但 Apple HIG 没有 Dock 页面——调研 23b 实测 dock.md / the-dock.md / dock-macos.md / macos.md 四个 slug 均 404(本轮复核 the-dock 仍 404),放大曲线与作用半径从未公开:高斯衰减 σ=80px、峰值增量 0.8 是社区常见公式与演示值,未证实。Apple HIG《Sliders》唯一提到 Dock 图标缩放的官方原文讲的是尺寸设置(拖 Size 滑杆时 Dock 图标动态缩放),不是放大曲线。",
+    "en": "The form comes from the macOS Dock magnification (default system behavior, with a Magnification toggle everyone can flip in System Settings). But Apple's HIG has no Dock page — design study 23b found dock.md / the-dock.md / dock-macos.md / macos.md all returning 404 (the-dock re-verified 404 this session) — so the magnification curve and radius were never published: the gaussian σ=80px and the 0.8 peak boost are a community formula and demo values, unverified. The only official Apple sentence about Dock icon scaling, in HIG Sliders, concerns size settings (Dock icons scale dynamically while dragging the Size slider), not the magnification curve."
+  },
+  "params": [
+    {
+      "type": "enum",
+      "name": "profile",
+      "options": [
+        {
+          "value": "gaussian",
+          "label": {
+            "zh": "高斯 gaussian",
+            "en": "Gaussian"
+          }
+        },
+        {
+          "value": "cosine",
+          "label": {
+            "zh": "余弦 cosine",
+            "en": "Cosine"
+          }
+        },
+        {
+          "value": "triangular",
+          "label": {
+            "zh": "三角 triangular",
+            "en": "Triangular"
+          }
+        }
+      ],
+      "default": "gaussian",
+      "effect": {
+        "zh": "JS 型。衰减曲线:放大增量随「图标中心到指针的距离 d」下降的形状。gaussian = 1 + maxScale·exp(−d²/2σ²)(社区通行写法,未证实为 Apple 公式);cosine 与 triangular 在 d ≥ sigma 处归 1(同一个 sigma 当作截止半径 R)。",
+        "en": "JS-type. Falloff curve: how the magnification boost decays with the distance d from an icon's center to the pointer. gaussian = 1 + maxScale·exp(−d²/2σ²) (community formula, not verified as Apple's); cosine and triangular return to 1 at d ≥ sigma (the same sigma acting as the cut-off radius R)."
+      }
+    },
+    {
+      "type": "dimension",
+      "name": "sigma",
+      "unit": "px",
+      "min": 20,
+      "max": 200,
+      "step": 5,
+      "default": 80,
+      "effect": {
+        "zh": "JS 型。衰减半径:gaussian 下是标准差 σ,cosine / triangular 下是截止半径 R。默认 80px 为演示值(23b 候选 10);Apple 从未公布 Dock 的放大半径——未证实。",
+        "en": "JS-type. Falloff radius: the standard deviation σ under gaussian, the cut-off radius R under cosine / triangular. Default 80px is a demo value (23b candidate 10); Apple has never published the Dock's magnification radius — unverified."
+      }
+    },
+    {
+      "type": "number",
+      "name": "maxScale",
+      "min": 0.1,
+      "max": 1.5,
+      "step": 0.05,
+      "default": 0.8,
+      "effect": {
+        "zh": "JS 型。峰值放大的「增量」:指针正下方的图标缩放到 1 + maxScale(默认 0.8 → 1.8×,演示值,未证实)。",
+        "en": "JS-type. The peak magnification boost: the icon directly under the pointer scales to 1 + maxScale (default 0.8 → 1.8x, a demo value, unverified)."
+      }
+    },
+    {
+      "type": "enum",
+      "name": "spread",
+      "options": [
+        {
+          "value": "push",
+          "label": {
+            "zh": "推开邻位 push",
+            "en": "Push neighbors"
+          }
+        },
+        {
+          "value": "overlap",
+          "label": {
+            "zh": "原地放大 overlap",
+            "en": "Overlap in place"
+          }
+        }
+      ],
+      "default": "push",
+      "effect": {
+        "zh": "JS 型。push = 放大的图标把邻位推开让位(macOS 行为,社区共识);overlap = 只做缩放、不平移,图标彼此叠压。推开用 transform 平移累加实现,不改布局。",
+        "en": "JS-type. push = magnified icons shove neighbors aside to make room (macOS behavior, community consensus); overlap = scale only with no translation, so icons overlap. Pushing is done by accumulated transform translation — no layout writes."
+      }
+    },
+    {
+      "type": "enum",
+      "name": "axis",
+      "options": [
+        {
+          "value": "bottom",
+          "label": {
+            "zh": "底缘·横排 bottom",
+            "en": "Bottom · horizontal"
+          }
+        },
+        {
+          "value": "side",
+          "label": {
+            "zh": "侧缘·竖排 side",
+            "en": "Side · vertical"
+          }
+        }
+      ],
+      "default": "bottom",
+      "effect": {
+        "zh": "JS 型。放大基线:bottom = 横向 Dock,图标自底缘立起(transform-origin 取底边中点,沿指针 x 计算距离);side = 纵向 Dock,图标自左缘向右展开(沿指针 y 计算距离)。",
+        "en": "JS-type. Magnification baseline: bottom = a horizontal dock whose icons rise from their bottom edge (transform-origin at bottom center, distance measured along the pointer's x); side = a vertical dock whose icons expand rightward from their left edge (distance measured along the pointer's y)."
+      }
+    },
+    {
+      "type": "dimension",
+      "name": "settleMs",
+      "unit": "ms",
+      "min": 0,
+      "max": 400,
+      "step": 10,
+      "default": 200,
+      "cssVar": "--dk-settle",
+      "effect": {
+        "zh": "CSS 型(--dk-settle)。指针离开 Dock 后各图标回落到 1× 的过渡时长,曲线固定 M3 Standard cubic-bezier(0.2, 0, 0, 1)。默认 200ms 取 M3 short4 官方档(站内 motion/m3-duration-tokens 载)——工程取值,不是 Apple 官方数值。",
+        "en": "CSS-type (--dk-settle). How long icons take to settle back to 1x after the pointer leaves the dock, with the curve fixed to M3 Standard cubic-bezier(0.2, 0, 0, 1). Default 200ms is M3's short4 tier (motion/m3-duration-tokens on this site) — an engineering choice, not an Apple figure."
+      }
+    }
+  ],
+  "browserSupport": {
+    "note": {
+      "zh": "实现是原生 DOM + CSS transform 与 requestAnimationFrame,无第三方库、无 SVG 滤镜。放大只在 (hover: hover) and (pointer: fine) 且非 reduced-motion 时启动;触屏、触控笔悬停不可用的环境与 prefers-reduced-motion 下直出静态图标条。",
+      "en": "The implementation is native DOM + CSS transform with requestAnimationFrame — no third-party library and no SVG filters. Magnification starts only under (hover: hover) and (pointer: fine) without reduced motion; touch screens, environments without hover and prefers-reduced-motion get the static icon bar directly."
+    }
+  },
+  "fallback": {
+    "zh": "无 JS:放大逻辑不启动,Dock 退化为静态图标条——链接标签常显,hover / focus 只变色,功能零损失;无 View Transitions:本条目不依赖 View Transitions,放大是 rAF 逐帧直写 transform,缺少该 API 行为不变;无 SVG 滤镜支持:放大不用滤镜(仅 CSS transform),图标是内联 SVG 图形但不挂 filter,SVG 滤镜缺失不受影响,链接的可访问名称来自自身文字。触屏 (hover: none) 与 prefers-reduced-motion 同样直出静态图标条——放大是给「多出来的注意力」用的,不是任务关键路径。",
+    "en": "Without JS the magnification never starts and the dock degrades to a static icon bar — link labels stay visible, hover / focus only change color, zero functional loss; without View Transitions nothing changes, since magnification is transform written per frame via rAF and that API is never called; without SVG filter support nothing changes either — magnification uses no filters (CSS transform only), the icons are inline SVG shapes without any filter, and each link's accessible name comes from its own text. Touch screens (hover: none) and prefers-reduced-motion get the same static icon bar — magnification is for spare attention, never the task-critical path."
+  },
+  "scenarios": {
+    "use": [
+      {
+        "zh": "应用启动器与工作台底栏:放大 + 悬停标签把「可点性」预告给指针,横向余量充足时最顺手",
+        "en": "App launchers and workbench docks: magnification plus hover labels announce clickability to the pointer, best when horizontal room is plentiful"
+      },
+      {
+        "zh": "创意工具与作品集站点的个性导航:连续的标量场是注意力有余量时「眼前一亮」的合法位置",
+        "en": "Signature navigation on creative tools and portfolio sites: a continuous scalar field is a legitimate wow moment when attention is to spare"
+      },
+      {
+        "zh": "桌面指针环境里的小尺寸图标条:图标小而目标不能小,放大让近旁目标连同命中区一起变大",
+        "en": "Small-icon bars in desktop pointer environments: icons stay small but targets do not — magnification grows the nearby target and its hit area together"
+      }
+    ],
+    "avoid": [
+      {
+        "zh": "以触屏与键盘为主的环境:没有悬停就没有放大,图标条必须不靠放大也独立成立",
+        "en": "Touch- and keyboard-first environments: no hover means no magnification, so the icon bar must stand on its own without it"
+      },
+      {
+        "zh": "密集的多枚文字导航:邻位推开需要大量横向余量,文本链接放大还会破坏可读基线(23b §五对页头的裁决)",
+        "en": "Dense many-item text navigation: pushing neighbors aside needs ample horizontal room and magnified text links break the reading baseline (23b §五 verdict on page headers)"
+      },
+      {
+        "zh": "把放大当作选中态:Dock 图标是动作入口,放大只是指针预告,不承载任何状态",
+        "en": "Treating magnification as a selected state: dock icons are action entries, magnification is only a pointer preview and carries no state"
+      },
+      {
+        "zh": "prefers-reduced-motion 下照常放大:位移与缩放形变是前庭触发源(站内 magnetic-hover 的降级纪律)",
+        "en": "Magnifying as usual under prefers-reduced-motion: displacement and scaling are vestibular triggers (the fallback discipline of magnetic-hover on this site)"
+      }
+    ]
+  },
+  "a11y": {
+    "zh": "Dock 是 nav 地标里的普通链接列表,Tab 逐项可达(APG 没有 Dock 模式,链接组不套 roving tabindex);每枚链接的可访问名称来自自身的视觉隐藏文字,旁边常显 / 悬停的标签只是同一份文本的装饰副本(aria-hidden);当前页只由 aria-current=\"page\" 承载,图标下的小圆点与图形本身都 aria-hidden,放大层不进入无障碍树。键盘焦点落进链接时以该链接中心作为「指针位置」触发同款放大,键盘用户看到等价的场响应;:focus-visible 焦点环独立于放大形变,始终可见。",
+    "en": "The dock is a plain list of links inside a nav landmark, reached item by item with Tab (APG has no Dock pattern, and a link group does not adopt roving tabindex); each link's accessible name comes from its own visually hidden text, while the resident / hover label beside it is a decorative copy of that text (aria-hidden); the current page is carried only by aria-current=\"page\", the small dot and the glyph itself are aria-hidden, and the magnification layer never enters the accessibility tree. When keyboard focus lands on a link, that link's center acts as the \"pointer position\" and triggers the same magnification, so keyboard users see an equivalent field response; the :focus-visible ring is independent of the magnification and always visible."
+  },
+  "sources": [
+    "https://developer.apple.com/design/human-interface-guidelines/sliders"
+  ],
+  "promptTemplate": {
+    "goal": {
+      "zh": "复刻一条 Dock 放大导航:六枚 48px 图标横排,指针横移时图标按与指针的距离高斯衰减放大(σ 80px,峰值 1.8×)并推开邻位,离开后 200ms 回落;焦点落进链接时触发同款放大。",
+      "en": "Replicate a magnifying dock navigation: six 48px icons in a row; as the pointer moves, icons magnify along a gaussian falloff of distance (σ 80px, 1.8x peak) and push their neighbors aside, settling back in 200ms on leave; focus entering a link triggers the same magnification."
+    },
+    "scene": {
+      "zh": "Dock 放大演示:舞台底部一条 Dock,六枚 48px 图标横排。指针从左端划到右端:正下方的图标放大到 1.8 倍,邻位按高斯曲线递减,整排被推开让位;悬停「收藏」,说明行显示它的名字。把 sigma 调到 40px,放大圈收紧;关掉推开,图标原地重叠放大。指针离开,图标在 200ms 内回落到 1 倍;按 Tab 逐项聚焦,放大跟随焦点移动。",
+      "en": "A dock magnification demo: along the bottom of the stage sits a glassy dock with six 48px icons in a row. The pointer sweeps from the left end to the right: the icon directly beneath it grows to 1.8x, neighbors decay along the gaussian curve and the whole row is pushed aside to make room; hovering Saved shows its name in the caption line above. Drag sigma down to 40px and the magnified zone tightens; switch spread off and icons overlap in place instead. When the pointer leaves, every icon settles back to 1x in 200ms; press Tab to move focus item by item and the magnification follows the focus."
+    },
+    "visualChecks": [
+      "指针正下方的图标放大到 1 + maxScale(默认 1.8×),邻位沿所选曲线连续递减、无台阶 / The icon under the pointer scales to 1 + maxScale (1.8x by default) and neighbors decay smoothly along the chosen curve with no steps",
+      "推开开启时相邻图标被挤开且互不叠压;关闭时原地放大、彼此重叠 / With push on, neighbors are shoved apart without overlapping; with push off they scale in place and overlap",
+      "小圆点与图形 aria-hidden,链接名称来自自身的视觉隐藏文字;当前页只由 aria-current 标记 / Dot and glyph are aria-hidden, each link is named by its own visually hidden text, and the current page is marked only by aria-current"
+    ],
+    "interface": {
+      "zh": "技术栈:纯 React + 原生 DOM/CSS(transform 的 translate 与 scale,由 requestAnimationFrame 逐帧直写),零第三方库;回落时长经 CSS 变量 --dk-settle 注入。reduced-motion 声明:prefers-reduced-motion 与触屏 (hover: none) 下不启动放大,Dock 为静态图标条、标签常显。Done when:指针横移的连续放大、推开让位、离开后 200ms 回落、焦点跟随放大与触屏 / 减动效降级均可复现。",
+      "en": "Stack: plain React + native DOM/CSS (transform translate and scale written per frame via requestAnimationFrame), zero third-party libraries; the settle duration is injected through the CSS variable --dk-settle. Reduced-motion declaration: under prefers-reduced-motion and on touch (hover: none) magnification never starts and the dock stays a static icon bar with labels visible. Done when: continuous magnification as the pointer moves, neighbor push, 200ms settle on leave, focus-following magnification and the touch / reduced-motion fallbacks all reproduce."
+    },
+    "acceptance": [
+      {
+        "zh": "每枚图标的缩放 = 1 + maxScale × 衰减(图标中心到指针的距离):gaussian 用 exp(−d²/2σ²),cosine / triangular 在 d ≥ sigma 处归 1",
+        "en": "Each icon scales to 1 + maxScale × falloff(distance from its center to the pointer): gaussian uses exp(−d²/2σ²), cosine / triangular return to 1 at d ≥ sigma"
+      },
+      {
+        "zh": "spread=push 时按各图标增量宽度累加平移并整体居中,只写 transform、不改布局;spread=overlap 时不平移",
+        "en": "spread=push translates by each icon's extra width, accumulated and centered, writing only transform with no layout change; spread=overlap applies no translation"
+      },
+      {
+        "zh": "指针离开 Dock 后图标按 settleMs 回落到 1×;逐帧写入只发生在 requestAnimationFrame 回调里",
+        "en": "After the pointer leaves the dock icons settle back to 1x over settleMs; per-frame writes happen only inside a requestAnimationFrame callback"
+      },
+      {
+        "zh": "链接有可访问名称与独立 :focus-visible 焦点环;当前页只由 aria-current=\"page\" 标记,圆点与图形 aria-hidden",
+        "en": "Links carry accessible names and an independent :focus-visible ring; the current page is marked only with aria-current=\"page\", dot and glyph are aria-hidden"
+      },
+      {
+        "zh": "prefers-reduced-motion 与 (hover: none) 下不放大,标签常显",
+        "en": "No magnification under prefers-reduced-motion or (hover: none), with labels kept visible"
+      }
+    ],
+    "schemaVersion": 2,
+    "interaction": {
+      "version": 1,
+      "trigger": {
+        "zh": "指针沿 Dock 横移时,图标按与指针的距离连续放大、邻位递减,并被推开让位——导航项不再是 hover 开关,而是一个随指针起伏的标量场;触屏与减动效下退回普通图标条。",
+        "en": "As the pointer travels along the dock, icons magnify continuously by their distance to it — nearest largest, neighbors decaying — and get pushed aside to make room; nav items become a scalar field rising under the pointer rather than hover switches, falling back to a plain icon bar on touch and under reduced motion."
+      },
+      "states": [
+        {
+          "zh": "每枚图标的缩放 = 1 + maxScale × 衰减(图标中心到指针的距离):gaussian 用 exp(−d²/2σ²),cosine / triangular 在 d ≥ sigma 处归 1",
+          "en": "Each icon scales to 1 + maxScale × falloff(distance from its center to the pointer): gaussian uses exp(−d²/2σ²), cosine / triangular return to 1 at d ≥ sigma"
+        },
+        {
+          "zh": "spread=push 时按各图标增量宽度累加平移并整体居中,只写 transform、不改布局;spread=overlap 时不平移",
+          "en": "spread=push translates by each icon's extra width, accumulated and centered, writing only transform with no layout change; spread=overlap applies no translation"
+        },
+        {
+          "zh": "指针离开 Dock 后图标按 settleMs 回落到 1×;逐帧写入只发生在 requestAnimationFrame 回调里",
+          "en": "After the pointer leaves the dock icons settle back to 1x over settleMs; per-frame writes happen only inside a requestAnimationFrame callback"
+        },
+        {
+          "zh": "链接有可访问名称与独立 :focus-visible 焦点环;当前页只由 aria-current=\"page\" 标记,圆点与图形 aria-hidden",
+          "en": "Links carry accessible names and an independent :focus-visible ring; the current page is marked only with aria-current=\"page\", dot and glyph are aria-hidden"
+        }
+      ],
+      "interruption": {
+        "zh": "不适用：未声明瞬态交互状态；变更直接生效并保留当前任务。",
+        "en": "Not applicable: no transient interaction state is declared; changes apply directly and preserve the current task."
+      },
+      "keyboard": {
+        "zh": "Dock 是 nav 地标里的普通链接列表,Tab 逐项可达(APG 没有 Dock 模式,链接组不套 roving tabindex);每枚链接的可访问名称来自自身的视觉隐藏文字,旁边常显 / 悬停的标签只是同一份文本的装饰副本(aria-hidden);当前页只由 aria-current=\"page\" 承载,图标下的小圆点与图形本身都 aria-hidden,放大层不进入无障碍树。",
+        "en": "The dock is a plain list of links inside a nav landmark, reached item by item with Tab (APG has no Dock pattern, and a link group does not adopt roving tabindex); each link's accessible name comes from its own visually hidden text, while the resident / hover label beside it is a decorative copy of that text (aria-hidden); the current page is carried only by aria-current=\"page\", the small dot and the glyph itself are aria-hidden, and the magnification layer never enters the accessibility tree."
+      },
+      "pointerTouch": {
+        "zh": "无 JS:放大逻辑不启动,Dock 退化为静态图标条——链接标签常显,hover / focus 只变色,功能零损失;无 View Transitions:本条目不依赖 View Transitions,放大是 rAF 逐帧直写 transform,缺少该 API 行为不变;无 SVG 滤镜支持:放大不用滤镜(仅 CSS transform),图标是内联 SVG 图形但不挂 filter,SVG 滤镜缺失不受影响,链接的可访问名称来自自身文字。",
+        "en": "Without JS the magnification never starts and the dock degrades to a static icon bar — link labels stay visible, hover / focus only change color, zero functional loss; without View Transitions nothing changes, since magnification is transform written per frame via rAF and that API is never called; without SVG filter support nothing changes either — magnification uses no filters (CSS transform only), the icons are inline SVG shapes without any filter, and each link's accessible name comes from its own text."
+      },
+      "focus": {
+        "zh": "无 JS:放大逻辑不启动,Dock 退化为静态图标条——链接标签常显,hover / focus 只变色,功能零损失;无 View Transitions:本条目不依赖 View Transitions,放大是 rAF 逐帧直写 transform,缺少该 API 行为不变;无 SVG 滤镜支持:放大不用滤镜(仅 CSS transform),图标是内联 SVG 图形但不挂 filter,SVG 滤镜缺失不受影响,链接的可访问名称来自自身文字。",
+        "en": "Without JS the magnification never starts and the dock degrades to a static icon bar — link labels stay visible, hover / focus only change color, zero functional loss; without View Transitions nothing changes, since magnification is transform written per frame via rAF and that API is never called; without SVG filter support nothing changes either — magnification uses no filters (CSS transform only), the icons are inline SVG shapes without any filter, and each link's accessible name comes from its own text."
+      },
+      "feedback": {
+        "zh": "Dock 是 nav 地标里的普通链接列表,Tab 逐项可达(APG 没有 Dock 模式,链接组不套 roving tabindex);每枚链接的可访问名称来自自身的视觉隐藏文字,旁边常显 / 悬停的标签只是同一份文本的装饰副本(aria-hidden);当前页只由 aria-current=\"page\" 承载,图标下的小圆点与图形本身都 aria-hidden,放大层不进入无障碍树。",
+        "en": "The dock is a plain list of links inside a nav landmark, reached item by item with Tab (APG has no Dock pattern, and a link group does not adopt roving tabindex); each link's accessible name comes from its own visually hidden text, while the resident / hover label beside it is a decorative copy of that text (aria-hidden); the current page is carried only by aria-current=\"page\", the small dot and the glyph itself are aria-hidden, and the magnification layer never enters the accessibility tree."
+      },
+      "motionProfile": "standard",
+      "reducedCalm": {
+        "zh": "触屏 (hover: none) 与 prefers-reduced-motion 同样直出静态图标条——放大是给「多出来的注意力」用的,不是任务关键路径。",
+        "en": "Touch screens (hover: none) and prefers-reduced-motion get the same static icon bar — magnification is for spare attention, never the task-critical path."
+      },
+      "fallback": {
+        "zh": "无 JS:放大逻辑不启动,Dock 退化为静态图标条——链接标签常显,hover / focus 只变色,功能零损失;无 View Transitions:本条目不依赖 View Transitions,放大是 rAF 逐帧直写 transform,缺少该 API 行为不变;无 SVG 滤镜支持:放大不用滤镜(仅 CSS transform),图标是内联 SVG 图形但不挂 filter,SVG 滤镜缺失不受影响,链接的可访问名称来自自身文字。触屏 (hover: none) 与 prefers-reduced-motion 同样直出静态图标条——放大是给「多出来的注意力」用的,不是任务关键路径。",
+        "en": "Without JS the magnification never starts and the dock degrades to a static icon bar — link labels stay visible, hover / focus only change color, zero functional loss; without View Transitions nothing changes, since magnification is transform written per frame via rAF and that API is never called; without SVG filter support nothing changes either — magnification uses no filters (CSS transform only), the icons are inline SVG shapes without any filter, and each link's accessible name comes from its own text. Touch screens (hover: none) and prefers-reduced-motion get the same static icon bar — magnification is for spare attention, never the task-critical path."
+      },
+      "character": {
+        "zh": "不适用：未声明角色层；不得为增加趣味而叠加角色。",
+        "en": "Not applicable: no character layer is declared; do not add a character merely for decoration."
+      },
+      "provenance": {
+        "source": "derived",
+        "review": "pending"
+      }
+    },
+    "captureManifest": {
+      "version": 1,
+      "mode": "static",
+      "fps": 60,
+      "durationSteps": 1,
+      "seed": 17,
+      "checkpoints": [
+        0
+      ],
+      "viewports": [
+        "1440×900",
+        "360×740"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "settleRules": [
+        "document.fonts.ready",
+        "two animation frames"
+      ],
+      "forbiddenInputs": [
+        "Date.now",
+        "Math.random",
+        "network after ready"
+      ],
+      "artifacts": [
+        "screenshot",
+        "trace"
+      ],
+      "provenance": {
+        "source": "derived",
+        "review": "pending"
+      }
+    },
+    "acceptanceEvidence": [
+      {
+        "id": "ev-v18-contract",
+        "checkIds": [
+          "contract-structure",
+          "site-mcp-parity",
+          "capture-manifest"
+        ],
+        "method": "hybrid",
+        "target": "components/dock-magnify",
+        "threshold": {
+          "contractVersion": 1,
+          "captureMode": "static",
+          "siteMcpByteParity": true
+        },
+        "artifact": "evidence/components-contract.json",
+        "environment": "build + Chromium",
+        "required": true
+      }
+    ]
+  }
+}

@@ -16,6 +16,10 @@ import { partDemoKit } from "./relations.parts/part-demo-kit";
 import { partSliderA } from "./relations.parts/part-slider-a";
 import { partSliderB } from "./relations.parts/part-slider-b";
 import { partSliderC } from "./relations.parts/part-slider-c";
+import { partNavA } from "./relations.parts/part-nav-a";
+import { partNavB } from "./relations.parts/part-nav-b";
+import { partNavC } from "./relations.parts/part-nav-c";
+import { partV14 } from "./relations.parts/part-v14";
 
 /**
  * 「条目关系」数据层 —— 站内条目关系网络(条目页推荐面板 + /graph/ 知识图谱页;
@@ -1798,6 +1802,10 @@ export const curatedRelationSources: CuratedRelationSource[] = [
   { file: "src/data/relations.parts/part-slider-a.ts", enforceEvidence: true, relations: partSliderA },
   { file: "src/data/relations.parts/part-slider-b.ts", enforceEvidence: true, relations: partSliderB },
   { file: "src/data/relations.parts/part-slider-c.ts", enforceEvidence: true, relations: partSliderC },
+  { file: "src/data/relations.parts/part-nav-a.ts", enforceEvidence: true, relations: partNavA },
+  { file: "src/data/relations.parts/part-nav-b.ts", enforceEvidence: true, relations: partNavB },
+  { file: "src/data/relations.parts/part-nav-c.ts", enforceEvidence: true, relations: partNavC },
+  { file: "src/data/relations.parts/part-v14.ts", enforceEvidence: true, relations: partV14 },
 ];
 
 /** 合并后的精选注册表(守卫 / 推荐面板 / 图谱边共用;构建期一次性拼接) */

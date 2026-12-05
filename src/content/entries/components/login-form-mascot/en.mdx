@@ -1,0 +1,32 @@
+## Structure and DOM
+
+Character login splits the task into two semantic layers: a native form on the left and a decorative character on the right. Email, password, submit and status text always exist independently; the character stays out of the accessibility tree and never replaces labels or errors.
+
+- The form uses `form`, `label`, `input`, `button` and `role="status"`.
+- The character is inline SVG with named groups `body / wing-left / wing-right / head / antenna-left / antenna-right`, so state styles only write transform.
+- Desktop uses a 58/42 split; below 900px it becomes one column with the form first; fields and submit remain usable at 360px.
+
+## Styles and parameters
+
+- `reaction` chooses the primary action: gaze, wave or bounce.
+- `intensity` controls head turn, wing lift and travel; 0 is still and 100 is maximum feedback.
+- `duration` feeds `--lfm-duration`, default 240ms; reduced motion treats it as 0.
+- `autoDemo` is off by default; when enabled it plays one focus tour and any pointerdown or keydown stops it permanently.
+- `palette` only changes character and stage atmosphere, never form text or control contrast.
+
+The character uses paper-cut outlines, muted blue-violet and warm-yellow eyes. It wears no hat, holds no magnifier and uses no emoji, avoiding the stock-mascot default.
+
+## Motion and interaction
+
+Focus is the main trigger: email focus turns the head and lifts a wing; password focus turns away; submit salutes; error shakes twice; success raises both wings. Clicking the character fires the current reaction once and never loops.
+
+State transitions write only transform with `cubic-bezier(0.2,0,0,1)`. Reduced motion disables every transition and keyframe, leaving static poses. Touch has no hover, so focus, click and submit provide equivalent paths.
+
+## Parameter sensitivity
+
+- Too much `intensity` steals hierarchy from the form; default to 60% and reserve above 85% for brand showcases.
+- `duration` below 120ms is only a flash; above 400ms drags the login rhythm.
+- `autoDemo=on` belongs in demos; production login should keep it off.
+- `palette=neon` raises stage energy but should not also raise button saturation, or the primary action loses emphasis.
+
+Acceptance focuses on keyboard Tab order, visible focus rings, password never entering the character layer, text for error and success, and no loops or travel under reduced motion.

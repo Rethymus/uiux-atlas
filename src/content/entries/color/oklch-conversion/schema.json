@@ -1,7 +1,12 @@
 {
   "name": "OKLCH Conversion",
   "nameZh": "OKLCH 转换公式",
-  "aliases": ["OKLab", "sRGB to OKLCH", "color space matrix", "Bottosson OKLab"],
+  "aliases": [
+    "OKLab",
+    "sRGB to OKLCH",
+    "color space matrix",
+    "Bottosson OKLab"
+  ],
   "category": "color",
   "system": "web-std",
   "star": 3,
@@ -19,7 +24,13 @@
       "name": "source",
       "format": "hex",
       "default": "#ff0000",
-      "presets": ["#ff0000", "#ffffff", "#767676", "#2563eb", "#16a34a"],
+      "presets": [
+        "#ff0000",
+        "#ffffff",
+        "#767676",
+        "#2563eb",
+        "#16a34a"
+      ],
       "cssVar": "--ok-source",
       "effect": {
         "zh": "转换链输入色(sRGB 8bit hex)。默认 #ff0000 即调研核验参考值:→OKLab (0.628, 0.2249, 0.1258)、→OKLCH (0.628, 0.2577, 29.234°),与 Bottosson 论文发布值及 color.js 测试值一致;#ffffff 应得 OKLab (1, 0, 0);#767676 是对白 4.5422:1 的 AA 临界灰。demo 展示每一步中间值。",
@@ -39,16 +50,40 @@
   },
   "scenarios": {
     "use": [
-      { "zh": "设计系统构建期:把 OKLCH 设计值编译成 sRGB 回退与Wide-gamut双份 token", "en": "Design-system build time: compile OKLCH design values into paired sRGB fallback + wide-gamut tokens" },
-      { "zh": "色阶生成:在 OKLCH 域插值(短弧 H)再回 sRGB 交付,中途不发灰", "en": "Palette generation: interpolate in OKLCH (short-arc H) then hand back sRGB — no mid-curve gray-out" },
-      { "zh": "对比度工具:任何空间先进线性域再算 WCAG 亮度(本条 γ 解码与 WCAG 同口径)", "en": "Contrast tooling: enter linear space first, then compute WCAG luminance (same gamma decode as WCAG)" },
-      { "zh": "教学/评审:展示一条颜色的 L、C、H 从哪里来,数值可逐位审计", "en": "Teaching and review: show where a color's L, C, H come from, auditable digit by digit" }
+      {
+        "zh": "设计系统构建期:把 OKLCH 设计值编译成 sRGB 回退与Wide-gamut双份 token",
+        "en": "Design-system build time: compile OKLCH design values into paired sRGB fallback + wide-gamut tokens"
+      },
+      {
+        "zh": "色阶生成:在 OKLCH 域插值(短弧 H)再回 sRGB 交付,中途不发灰",
+        "en": "Palette generation: interpolate in OKLCH (short-arc H) then hand back sRGB — no mid-curve gray-out"
+      },
+      {
+        "zh": "对比度工具:任何空间先进线性域再算 WCAG 亮度(本条 γ 解码与 WCAG 同口径)",
+        "en": "Contrast tooling: enter linear space first, then compute WCAG luminance (same gamma decode as WCAG)"
+      },
+      {
+        "zh": "教学/评审:展示一条颜色的 L、C、H 从哪里来,数值可逐位审计",
+        "en": "Teaching and review: show where a color's L, C, H come from, auditable digit by digit"
+      }
     ],
     "avoid": [
-      { "zh": "把 OKLCH 中间值当最终交付色——超 sRGB 色域(LMS 非物理值)必须先裁剪", "en": "Shipping raw OKLCH intermediates as final colors — out-of-sRGB-gamut LMS must be clipped first" },
-      { "zh": "在 sRGB gamma 域直接插值再声称『感知均匀』——灰阶中途塌陷正是这条链要解决的问题", "en": "Interpolating in gamma-encoded sRGB and calling it perceptually uniform — the mid-curve collapse is exactly what this chain fixes" },
-      { "zh": "手抄矩阵常数:16 个常数抄错一位全链错位,务必从实现里复制", "en": "Hand-copying matrix constants: one wrong digit in 16 constants derails the whole chain — copy from the implementation" },
-      { "zh": "对 α 通道做矩阵运算——α 是直线插值,不参与 LMS", "en": "Running the alpha channel through the matrices — α interpolates linearly and never enters LMS" }
+      {
+        "zh": "把 OKLCH 中间值当最终交付色——超 sRGB 色域(LMS 非物理值)必须先裁剪",
+        "en": "Shipping raw OKLCH intermediates as final colors — out-of-sRGB-gamut LMS must be clipped first"
+      },
+      {
+        "zh": "在 sRGB gamma 域直接插值再声称『感知均匀』——灰阶中途塌陷正是这条链要解决的问题",
+        "en": "Interpolating in gamma-encoded sRGB and calling it perceptually uniform — the mid-curve collapse is exactly what this chain fixes"
+      },
+      {
+        "zh": "手抄矩阵常数:16 个常数抄错一位全链错位,务必从实现里复制",
+        "en": "Hand-copying matrix constants: one wrong digit in 16 constants derails the whole chain — copy from the implementation"
+      },
+      {
+        "zh": "对 α 通道做矩阵运算——α 是直线插值,不参与 LMS",
+        "en": "Running the alpha channel through the matrices — α interpolates linearly and never enters LMS"
+      }
     ]
   },
   "a11y": {
@@ -74,11 +109,144 @@
       "en": "Stack: a zero-dependency JS math chain (gamma decode → matrix ① → cube roots → matrix ② → cylindrical conversion) driving DOM readout rows and swatches, with the reverse chain reporting the round-trip error; no autonomous animation, nothing to degrade under prefers-reduced-motion; unavailable where Math.cbrt is missing (IE)."
     },
     "acceptance": [
-      { "zh": "16 个矩阵常数与 Bottosson 原文逐位一致,不得手抄 approx 值", "en": "All 16 matrix constants match Bottosson's original bit-for-bit — no approximated hand copies" },
-      { "zh": "γ 解码阈值 0.04045(WCAG 同款;旧值 0.03928 已由官方注 2 背书更新)", "en": "Gamma decode threshold 0.04045 (same as WCAG; the old 0.03928 was superseded per the official note 2)" },
-      { "zh": "白 (#fff) 必须精确得 OKLab (1, 0, 0);纯红得 OKLCH (0.628, 0.2577, 29.234°)", "en": "White (#fff) must yield exactly OKLab (1, 0, 0); pure red yields OKLCH (0.628, 0.2577, 29.234°)" },
-      { "zh": "往返误差 < 1e-6:实现里内置 max|Δchannel| 自检", "en": "Round-trip error below 1e-6: build a max|Δchannel| self-check into the implementation" },
-      { "zh": "H 用 atan2(b,a)×180/π,负角 +360;C≤4e-6 时 H 置 NaN(无色相)", "en": "H via atan2(b,a)×180/π with negative angles +360; NaN H when C≤4e-6 (no hue)" }
+      {
+        "zh": "16 个矩阵常数与 Bottosson 原文逐位一致,不得手抄 approx 值",
+        "en": "All 16 matrix constants match Bottosson's original bit-for-bit — no approximated hand copies"
+      },
+      {
+        "zh": "γ 解码阈值 0.04045(WCAG 同款;旧值 0.03928 已由官方注 2 背书更新)",
+        "en": "Gamma decode threshold 0.04045 (same as WCAG; the old 0.03928 was superseded per the official note 2)"
+      },
+      {
+        "zh": "白 (#fff) 必须精确得 OKLab (1, 0, 0);纯红得 OKLCH (0.628, 0.2577, 29.234°)",
+        "en": "White (#fff) must yield exactly OKLab (1, 0, 0); pure red yields OKLCH (0.628, 0.2577, 29.234°)"
+      },
+      {
+        "zh": "往返误差 < 1e-6:实现里内置 max|Δchannel| 自检",
+        "en": "Round-trip error below 1e-6: build a max|Δchannel| self-check into the implementation"
+      },
+      {
+        "zh": "H 用 atan2(b,a)×180/π,负角 +360;C≤4e-6 时 H 置 NaN(无色相)",
+        "en": "H via atan2(b,a)×180/π with negative angles +360; NaN H when C≤4e-6 (no hue)"
+      }
+    ],
+    "schemaVersion": 2,
+    "interaction": {
+      "version": 1,
+      "trigger": {
+        "zh": "sRGB→线性→LMS→OKLab→OKLCH 的完整矩阵推导:γ 解码、3×3 矩阵、逐通道立方根、柱坐标——零依赖 JS 实现,往返误差 10⁻⁷ 量级。",
+        "en": "The full sRGB→linear→LMS→OKLab→OKLCH matrix chain: gamma decode, two 3×3 matrices, per-channel cube roots, cylindrical coordinates — zero-dependency JS with round-trip error at the 10⁻⁷ scale."
+      },
+      "states": [
+        {
+          "zh": "16 个矩阵常数与 Bottosson 原文逐位一致,不得手抄 approx 值",
+          "en": "All 16 matrix constants match Bottosson's original bit-for-bit — no approximated hand copies"
+        },
+        {
+          "zh": "γ 解码阈值 0.04045(WCAG 同款;旧值 0.03928 已由官方注 2 背书更新)",
+          "en": "Gamma decode threshold 0.04045 (same as WCAG; the old 0.03928 was superseded per the official note 2)"
+        },
+        {
+          "zh": "白 (#fff) 必须精确得 OKLab (1, 0, 0);纯红得 OKLCH (0.628, 0.2577, 29.234°)",
+          "en": "White (#fff) must yield exactly OKLab (1, 0, 0); pure red yields OKLCH (0.628, 0.2577, 29.234°)"
+        },
+        {
+          "zh": "往返误差 < 1e-6:实现里内置 max|Δchannel| 自检",
+          "en": "Round-trip error below 1e-6: build a max|Δchannel| self-check into the implementation"
+        }
+      ],
+      "interruption": {
+        "zh": "不适用：未声明瞬态交互状态；变更直接生效并保留当前任务。",
+        "en": "Not applicable: no transient interaction state is declared; changes apply directly and preserve the current task."
+      },
+      "keyboard": {
+        "zh": "不适用：未声明自定义键盘控件；保留原生语义与焦点可见性。",
+        "en": "Not applicable: no custom keyboard control is declared; preserve native semantics and visible focus."
+      },
+      "pointerTouch": {
+        "zh": "不适用：未声明必须依赖指针的手势；所有功能保留非拖拽替代路径。",
+        "en": "Not applicable: no required pointer-only gesture is declared; every function keeps a non-drag alternative."
+      },
+      "focus": {
+        "zh": "不适用：未声明自定义焦点编排；保留原生焦点顺序与焦点环。",
+        "en": "Not applicable: no custom focus choreography is declared; preserve native focus order and focus ring."
+      },
+      "feedback": {
+        "zh": "16 个矩阵常数与 Bottosson 原文逐位一致,不得手抄 approx 值",
+        "en": "All 16 matrix constants match Bottosson's original bit-for-bit — no approximated hand copies"
+      },
+      "motionProfile": "surface",
+      "reducedCalm": {
+        "zh": "不适用：未声明非必要动效；Calm mode 不改变视觉结果。",
+        "en": "Not applicable: no nonessential motion is declared; Calm mode leaves the visual result unchanged."
+      },
+      "fallback": {
+        "zh": "CSS:@supports not (color: oklch(0.7 0.1 20)) 内用转换链预计算的 sRGB 值兜底(构建期跑一次本条公式即可);JS:往返误差 6.7e-7,直接信任输出,超界(负值/过亮)按 gamut mapping 裁剪后再量化到 8bit。",
+        "en": "CSS: inside @supports not (color: oklch(0.7 0.1 20)), fall back to sRGB values precomputed by running this chain once at build time; JS: with round-trip error at 6.7e-7 you can trust the output directly — clip out-of-gamut results (negatives, overs) before quantizing to 8-bit."
+      },
+      "character": {
+        "zh": "不适用：未声明角色层；不得为增加趣味而叠加角色。",
+        "en": "Not applicable: no character layer is declared; do not add a character merely for decoration."
+      },
+      "provenance": {
+        "source": "derived",
+        "review": "pending"
+      }
+    },
+    "captureManifest": {
+      "version": 1,
+      "mode": "static",
+      "fps": 60,
+      "durationSteps": 1,
+      "seed": 17,
+      "checkpoints": [
+        0
+      ],
+      "viewports": [
+        "1440×900",
+        "360×740"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "settleRules": [
+        "document.fonts.ready",
+        "two animation frames"
+      ],
+      "forbiddenInputs": [
+        "Date.now",
+        "Math.random",
+        "network after ready"
+      ],
+      "artifacts": [
+        "screenshot",
+        "trace"
+      ],
+      "provenance": {
+        "source": "derived",
+        "review": "pending"
+      }
+    },
+    "acceptanceEvidence": [
+      {
+        "id": "ev-v18-contract",
+        "checkIds": [
+          "contract-structure",
+          "site-mcp-parity",
+          "capture-manifest"
+        ],
+        "method": "hybrid",
+        "target": "color/oklch-conversion",
+        "threshold": {
+          "contractVersion": 1,
+          "captureMode": "static",
+          "siteMcpByteParity": true
+        },
+        "artifact": "evidence/color-contract.json",
+        "environment": "build + Chromium",
+        "required": true
+      }
     ]
   }
 }

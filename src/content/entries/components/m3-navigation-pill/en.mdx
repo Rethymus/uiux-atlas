@@ -1,0 +1,99 @@
+## Structure & DOM
+
+Each M3 navigation bar destination = a **24px icon + a fully round 64×32 pill seated behind it + a label** (23b §2.2; numbers in the token table below). The decisive structural fact: every destination **carries its own indicator**, shown and hidden purely by CSS `aria-selected` selectors — so without JS the initially selected item still renders, and on switch the pills unfold and fold in place, never sliding between destinations (the traveling kind belongs to the shared-element pill and slot-spring entries).
+
+```html
+<nav class="bar" role="tablist" aria-label="Primary">   <!-- the demo switches an in-page panel: APG Tabs; real link navigation uses nav + a + aria-current="page" -->
+  <button role="tab" class="dest" aria-selected="true" aria-controls="panel-home" tabindex="0">
+    <span class="stack">
+      <span class="indicator" aria-hidden="true"></span>   <!-- fully round 64×32 pill; folds to a transparent circle when unselected -->
+      <svg class="icon" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24">…</svg>
+    </span>
+    <span class="label">Home</span>                       <!-- label-medium; weight-prominent when active -->
+  </button>
+  <!-- … -->
+</nav>
+<div role="tabpanel" id="panel-home" aria-labelledby="…" tabindex="0">…</div>
+```
+
+Key points:
+
+- **The pill is decoration**: the indicator element is `aria-hidden` and selection is carried only by `aria-selected`; when real destinations are page links, switch the semantics to `nav` + `a` + `aria-current="page"`;
+- **On the official baseline the pill is only 1.13:1 (light) / 1.75:1 (dark) against the container** — a tonal layer rather than a boundary, so icon color (on-surface-variant → on-secondary-container) and label weight (500→700) must switch in step, three carriers together;
+- The container's `container-shape` is `corner-none` (square) and `container-elevation` is `level2`; the 4px gap between "icon centered on the pill" and "label below" is a layout value not present in the token file;
+- Icon and label text each clear 7:1 against their backgrounds (computed: light 13.24 / 14.85 / 8.13, dark 7.19 / 12.57 / 9.56).
+
+## Styling & Parameters
+
+Three CSS-variable params (`indicatorWidth` / `indicatorHeight` / `barHeight`, injected as `--mnp-ind-w` / `--mnp-ind-h` / `--mnp-bar-h`) plus three JS-type ones (`motion` / `labelProminent` / `scheme`, switching `data` attributes on subscribe).
+
+```css
+.bar {
+  height: var(--mnp-bar-h, 80px);           /* container-height: 80px */
+  display: flex;
+  background: var(--surface-container);     /* container-color */
+  border-radius: 0;                         /* container-shape: corner-none */
+}
+.indicator {
+  position: absolute; left: 50%; top: 50%; translate: -50% -50%;
+  width: min(var(--mnp-ind-w, 64px), var(--mnp-ind-h, 32px));  /* unselected: circle */
+  height: var(--mnp-ind-h, 32px);           /* active-indicator-height: 32px */
+  border-radius: 9999px;                    /* active-indicator-shape: corner-full */
+  background: var(--secondary-container);
+  opacity: 0;
+  transition: width var(--dur) var(--ease), opacity var(--dur) var(--ease);
+}
+.dest[aria-selected="true"] .indicator { width: var(--mnp-ind-w, 64px); opacity: 1; }
+.icon  { width: 24px; height: 24px; }       /* icon-size: 24px */
+.label { font: 500 12px/16px sans-serif; letter-spacing: 0.5px; }  /* label-medium */
+```
+
+Where the numbers come from (material-web `tokens/versions/v0_192/_md-comp-navigation-bar.scss`, Design system version v0.192; recorded in 23b §2.2 with the reviewer's independent re-fetch, and re-fetched line by line this session):
+
+| token | value | line |
+| --- | --- | --- |
+| `active-indicator-height` | 32px | 39 |
+| `active-indicator-shape` | corner-full (md-sys-shape: 9999px) | 40 |
+| `active-indicator-width` | 64px | 41 |
+| `active-icon-color` | on-secondary-container | 54–55 |
+| `active-label-text-weight` | label-medium-weight-prominent | 57–58 |
+| `container-color` | surface-container | 65 |
+| `container-elevation` | level2 (md-sys-elevation: 3) | 66 |
+| `container-height` | 80px | 67 |
+| `container-shape` | corner-none | 68 |
+| `icon-size` | 24px | 73 |
+| `inactive-icon-color` / `inactive-label-text-color` | on-surface-variant | 84–86 |
+| `label-text-font` | label-medium | 92 |
+| state layer opacity | hover 0.08 / focus 0.12 / pressed 0.12 (md-sys-state) | 69–72, 112–113 |
+
+Role colors resolved (same version, `md-sys-color` through `md-ref-palette` tones, fetched this session): light surface-container = neutral94 `#f3edf7`, secondary-container = secondary90 `#e8def8`, on-secondary-container = secondary10 `#1d192b`, on-surface = neutral10 `#1d1b20`, on-surface-variant = neutral-variant30 `#49454f`; dark = neutral12 `#211f26`, secondary30 `#4a4458`, secondary90 `#e8def8`, neutral90 `#e6e0e9`, neutral-variant80 `#cac4d0`. Type resolved: `label-medium` = 12px / 16px line height / 0.5px tracking / weight 500, prominent = 700 (md-sys-typescale v0.192).
+
+These color and type values are outside what 23b records (the report stops at token names); this entry completed them first-hand from the same version's token files. The container's `box-shadow` only has a tier token (level2), so the demo's shadow values are demo values with nothing official verified; the font family follows the site stack rather than the token's Roboto.
+
+## Motion & Interaction
+
+- **Unfold and fold in place**: the new destination's indicator widens from a circle (width = height) to 64px and fades in, the old one contracts and fades out, and icon and label colors cross-fade in step — all ordinary CSS `transition`;
+- **The motion tier is labeled honestly**: `standard` = 300ms + `cubic-bezier(0.2, 0, 0, 1)`, `expressive` = 350ms + `cubic-bezier(0.42, 1.67, 0.21, 0.90)` (Expressive fast spatial); both are generic M3 tokens (site easing-pairs / m3-spring-tokens entries) and **not official motion numbers for the navigation bar** — 23b candidate 11 notes the component's dedicated spring was never published and Standard is the recommended stand-in. The expressive curve has y>1, so the pill width overshoots and settles;
+- **State layers**: a full-destination overlay in on-surface at hover 0.08 / focus 0.12 / pressed 0.12 (md-sys-state v0.192). The site's m3-state-layers entry records m3.material.io's 10% for focus and press; the two sources disagree, and this entry replicates the Web token and says so;
+- **Keyboard**: APG Tabs — roving tabindex, ←/→ roam across destinations, Home/End jump to the ends; panel content is preloaded so selection follows focus; the `focus-visible` ring sits on the destination's outer edge (outline 2px, offset 2px), independent of both the state layer and the indicator;
+- **Reduced motion**: under `prefers-reduced-motion: reduce` it lands directly, width and opacity switching instantly; the information equivalent is pill + aria-selected + icon color + font weight;
+- **Fallback**: this entry uses neither View Transitions nor SVG filters (both levels not applicable); without JS the CSS selectors still render the initially selected item, which just cannot switch.
+
+## Real-world examples
+
+- **Bottom navigation in Android / Google products**: the "icon + pill + label" form shown in Material's official specs videos — this entry is its Web-token landing (23b candidate 11).
+- **material-web v0.192's auto-generated token file**: the only fetchable first-hand source of these numbers from Google's official Web implementation — the m3.material.io component specs page is an Angular SPA that yields only a JS shell to curl (23b §2.2).
+- **PWAs in a mobile shell**: a common host that brings the system navigation bar form to the Web (23b candidate 11).
+
+## Parameter Sensitivity
+
+| Parameter | Turning it up… | Turning it down… |
+| --- | --- | --- |
+| `indicatorWidth` | the pill spills further past the icon and reads like a thumb; anything other than 64 is non-official | nears a circle, hard to tell from unselected; below 40 the "unfolding" meaning is lost |
+| `indicatorHeight` | crowds the label; below 24 the icon overflows the pill | the icon overflows the pill and the silhouette breaks |
+| `barHeight` | more whitespace; anything other than 80 is non-official | below 64 the label and icon start touching the edges |
+| `motion` | expressive: width overshoots and settles, expressive but not this component's official motion | standard: no overshoot, restrained settle (the recommended stand-in) |
+| `labelProminent` | on: active label at 700, three carriers with the pill and icon color | off: only icon color and the pill remain, fewer selection carriers |
+| `scheme` | dark: pill at 1.75:1 against the container, the layer reads more clearly | light: pill at just 1.13:1, almost only a tonal difference |
+
+Working ranges: hold the three official geometry values 64×32 / 80px / 24px; take Standard 300ms as the motion stand-in; on the light baseline never let the pill be the only carrier of selection.

@@ -1,0 +1,492 @@
+{
+  "name": "Animated Character Login",
+  "nameZh": "登录页角色动画",
+  "aliases": [
+    "Animated Character Login Page",
+    "Mascot Login",
+    "登录页吉祥物",
+    "几何角色登录",
+    "Character Login"
+  ],
+  "category": "components",
+  "subgroup": "form",
+  "techniques": [
+    "character-performance",
+    "pointer-following",
+    "spring-physics",
+    "reduced-motion-fallback",
+    "keyboard-navigation",
+    "anti-default-constraints"
+  ],
+  "system": "web-std",
+  "star": 3,
+  "tagline": {
+    "zh": "登录表单旁的几何角色读取焦点、输入与提交状态，用注视、姿态和一次短反应提升品牌记忆；所有语义仍由表单与状态文字承担。",
+    "en": "A geometric companion beside a login form reads focus, input and submit states, using gaze, pose and one short reaction to build brand memory while the form and status text carry all meaning."
+  },
+  "origin": {
+    "zh": "官方设计体系没有完整发布 mascot 交互规范；本条是依据 Apple HIG 的有目的动效、可中断、reduced-motion 与键盘可达原则,结合 Web 指针/焦点状态合成的项目配方。角色、名字与插画均为本项目原创,不复制 stock mascot。",
+    "en": "No official design system publishes a complete mascot-interaction specification. This entry synthesizes Apple HIG's purposeful, cancellable, reduced-motion and keyboard-accessible motion principles with Web pointer and focus states. The character, name and artwork are original to this project, not a stock mascot."
+  },
+  "params": [
+    {
+      "type": "enum",
+      "name": "reaction",
+      "options": [
+        {
+          "value": "gaze",
+          "label": {
+            "zh": "注视 gaze",
+            "en": "Gaze"
+          }
+        },
+        {
+          "value": "wave",
+          "label": {
+            "zh": "挥手 wave",
+            "en": "Wave"
+          }
+        },
+        {
+          "value": "bounce",
+          "label": {
+            "zh": "轻弹 bounce",
+            "en": "Bounce"
+          }
+        }
+      ],
+      "default": "gaze",
+      "effect": {
+        "zh": "JS 型。点击角色或聚焦字段时的主动作:gaze 只移动眼睛与头部;wave 抬翼;bounce 做一次短位移。",
+        "en": "JS-type. Primary reaction on character click or field focus: gaze moves eyes and head; wave lifts a wing; bounce makes one short hop."
+      }
+    },
+    {
+      "type": "number",
+      "name": "intensity",
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "default": 60,
+      "effect": {
+        "zh": "JS 型。反应幅度系数,0 = 静止,100 = 最大头部转角、翼展与位移。",
+        "en": "JS-type. Reaction amplitude; 0 is still, 100 gives maximum head turn, wing lift and travel."
+      }
+    },
+    {
+      "type": "dimension",
+      "name": "duration",
+      "unit": "ms",
+      "min": 120,
+      "max": 600,
+      "step": 10,
+      "default": 240,
+      "cssVar": "--lfm-duration",
+      "effect": {
+        "zh": "CSS 型。角色状态过渡时长;reduced-motion 下视作 0。",
+        "en": "CSS-type. Character state transition duration; treated as 0 under reduced motion."
+      }
+    },
+    {
+      "type": "enum",
+      "name": "autoDemo",
+      "options": [
+        {
+          "value": "off",
+          "label": {
+            "zh": "关闭 off",
+            "en": "Off"
+          }
+        },
+        {
+          "value": "on",
+          "label": {
+            "zh": "开启 on",
+            "en": "On"
+          }
+        }
+      ],
+      "default": "off",
+      "effect": {
+        "zh": "JS 型。是否在页面空闲时播放一次状态导览;默认关闭,开启时用户任意输入立即停止且不再自启。",
+        "en": "JS-type. Whether to play one idle state tour; off by default, and any user input stops it permanently."
+      }
+    },
+    {
+      "type": "enum",
+      "name": "palette",
+      "options": [
+        {
+          "value": "paper",
+          "label": {
+            "zh": "纸感 paper",
+            "en": "Paper"
+          }
+        },
+        {
+          "value": "neon",
+          "label": {
+            "zh": "霓虹 neon",
+            "en": "Neon"
+          }
+        },
+        {
+          "value": "mono",
+          "label": {
+            "zh": "单色 mono",
+            "en": "Mono"
+          }
+        }
+      ],
+      "default": "paper",
+      "effect": {
+        "zh": "JS 型。角色与舞台配色;文字与控件对比度不随 palette 改变。",
+        "en": "JS-type. Character and stage palette; text and control contrast remain unchanged."
+      }
+    }
+  ],
+  "browserSupport": {
+    "note": {
+      "zh": "原生 React + DOM + CSS transform 与 inline SVG,无动画库;不支持指针时角色保持静态,表单完整可用。",
+      "en": "Plain React + DOM + CSS transforms and inline SVG, no animation library; without pointer support the character stays static and the form remains fully usable."
+    }
+  },
+  "fallback": {
+    "zh": "无 JS 时显示静态角色与可用表单;reduced-motion 下角色不眨眼、不挥手、不弹跳,只随字段焦点切换静态姿态;触屏没有 hover,所有动作均可由 focus、click 与提交触发。",
+    "en": "Without JS, a static character and usable form remain; under reduced motion the character never blinks, waves or bounces and only changes static pose with field focus; touch has no hover, so every action is available through focus, click and submit."
+  },
+  "scenarios": {
+    "use": [
+      {
+        "zh": "品牌官网、创作者产品与教育平台的登录/注册页",
+        "en": "Login or signup pages for brand sites, creator products and learning platforms"
+      },
+      {
+        "zh": "需要减轻表单焦虑、又不想加入无意义装饰的场景",
+        "en": "Moments that need lower form anxiety without meaningless decoration"
+      }
+    ],
+    "avoid": [
+      {
+        "zh": "金融、医疗与企业后台等高风险表单:角色不得暗示安全或替代错误反馈",
+        "en": "High-risk finance, medical and enterprise forms: the character must never imply safety or replace error feedback"
+      },
+      {
+        "zh": "没有空间容纳独立角色区域的窄屏表单",
+        "en": "Narrow forms with no room for a separate character region"
+      },
+      {
+        "zh": "用户要求完全静止或 forced-colors 的环境",
+        "en": "Environments where the user requests stillness or forced colors"
+      }
+    ]
+  },
+  "a11y": {
+    "zh": "角色整体 aria-hidden,所有状态由可见文字与 role=status 承担;邮箱/密码/提交使用原生 label、input 与 button,Tab 顺序与视觉顺序一致;焦点环独立于角色动画;密码字段聚焦时角色转身,不读取或展示密码;reduced-motion 下静态。",
+    "en": "The character is aria-hidden and every state is carried by visible text and role=status; email, password and submit use native labels, inputs and buttons with matching Tab and visual order; the focus ring is independent of character motion; the character turns away on password focus and never reads or displays the password; reduced motion is static."
+  },
+  "sources": [
+    "https://developer.apple.com/design/human-interface-guidelines/motion",
+    "https://developer.apple.com/design/human-interface-guidelines/text-fields",
+    "https://developer.apple.com/design/human-interface-guidelines/accessibility",
+    "https://www.w3.org/WAI/WCAG22/Understanding/focus-visible.html"
+  ],
+  "promptTemplate": {
+    "schemaVersion": 2,
+    "goal": {
+      "zh": "复刻一个原创几何角色登录页:角色读取字段焦点与提交状态,用注视、转身、挥手或轻弹表达反馈,表单与状态文字保持完整语义。",
+      "en": "Replicate an original geometric-character login page: the character reads field focus and submit states with gaze, turn, wave or bounce while the form and status text keep complete semantics."
+    },
+    "creativeDirection": {
+      "zh": "纸切风格的夜间信使飞蛾:细线轮廓、柔和纸感颗粒、低饱和蓝紫与一枚暖黄强调。角色不是吉祥物贴纸,而是表单旁的第二位操作者;构图 58/42,表单优先,角色只占辅助视觉层级。",
+      "en": "A paper-cut night-courier moth: thin outlines, soft paper grain, muted blue-violet and one warm-yellow accent. The character is not a sticker mascot but a second operator beside the form; use a 58/42 composition with the form first and the character secondary."
+    },
+    "referenceHierarchy": {
+      "zh": "第一优先 Apple HIG 的动效目的、可中断、reduced-motion 与文本字段语义;第二优先 WCAG 2.2 的焦点、标签与状态反馈;第三优先项目内 spring-integrator 与 keyboard-navigation 条目。角色造型与配色为原创,不参考 stock mascot。",
+      "en": "First priority is Apple HIG's purposeful, cancellable, reduced-motion and text-field semantics; second is WCAG 2.2 focus, labels and status feedback; third is the project's spring-integrator and keyboard-navigation entries. Character shape and palette are original, not a stock mascot."
+    },
+    "specContract": {
+      "zh": "1440×900 舞台等比缩放;桌面 58/42 分栏,900px 以下单列且表单先行;邮箱、密码、提交均在 360px 宽度内可用;角色使用命名 SVG group:body、wing-left、wing-right、head、antenna-left、antenna-right;所有状态同时提供文本。",
+      "en": "A 1440×900 stage scales to fit; desktop uses a 58/42 split, below 900px it becomes one column with the form first; email, password and submit remain usable at 360px; the character uses named SVG groups body, wing-left, wing-right, head, antenna-left and antenna-right; every state also has text."
+    },
+    "antiDefaults": {
+      "banned": [
+        {
+          "zh": "禁止渐变 hero、glass card、emoji 图标、stock mascot 与无意义弹簧",
+          "en": "No gradient hero, glass card, emoji icon, stock mascot or purposeless spring"
+        },
+        {
+          "zh": "禁止角色替代表单 label、错误信息或加载状态",
+          "en": "The character must not replace form labels, errors or loading status"
+        }
+      ],
+      "required": [
+        {
+          "zh": "必须有关键字焦点、提交中、错误与成功四类文字状态",
+          "en": "Must include keyboard focus, submitting, error and success text states"
+        },
+        {
+          "zh": "必须有 reduced-motion 静态态与触屏等价操作",
+          "en": "Must include a reduced-motion still state and touch-equivalent actions"
+        }
+      ]
+    },
+    "scene": {
+      "zh": "登录页演示采用 58/42 分栏:用户在邮箱字段聚焦,飞蛾转头注视并抬左翼提示;Tab 到密码字段,飞蛾转身避免读取;点击提交,飞蛾敬礼,按钮显示提交中;邮箱包含 error 时角色轻摇头并显示错误文字,否则抬翼显示成功。角色过渡 240ms,点击角色可手动触发一次反应。",
+      "en": "A 58/42 login demo: focusing email makes the moth look over and lift its left wing; Tab to password and it turns away; submit triggers a salute and submitting text; an email containing error makes it shake its head with error text, otherwise it raises its wings with success. Character transitions take 240ms and clicking the character triggers one manual reaction."
+    },
+    "motionChoreography": {
+      "zh": "状态过渡 240ms,头部/翅膀用 cubic-bezier(0.2,0,0,1);点击反应最多一次,不循环;提交中只保留轻微呼吸,错误摇头两次,成功抬翼 360ms;reduced-motion 全部直切静态姿态。",
+      "en": "State transitions take 240ms with cubic-bezier(0.2,0,0,1); click reactions fire once and never loop; submitting keeps only a subtle breath, error shakes twice, success raises wings for 360ms; reduced motion cuts directly to static poses."
+    },
+    "characterPerformance": {
+      "zh": "角色名 Moth Courier,性格好奇、克制、认真。状态:idle 悬停注视表单;email-focus 栖左肩鼓励;password-focus 转身回避;submitting 敬礼专注;error 摇头歉意;success 抬翼愉悦。键盘与指针到达同一状态,角色 aria-hidden。",
+      "en": "Moth Courier is curious, discreet and conscientious. States: idle hovering toward the form; email-focus perched left and encouraging; password-focus turned away; submitting a focused salute; error an apologetic head shake; success raised wings. Keyboard and pointer reach the same states; the character is aria-hidden."
+    },
+    "acceptance": [
+      {
+        "zh": "表单 label、Tab 顺序、焦点环与状态文字完整,角色不承载唯一语义",
+        "en": "Form labels, Tab order, focus ring and status text are complete; the character never carries unique meaning"
+      },
+      {
+        "zh": "邮箱、密码、提交中、错误与成功状态均有对应角色姿态与文字",
+        "en": "Email, password, submitting, error and success each map to a character pose and text"
+      },
+      {
+        "zh": "reduced-motion 下无循环、位移与缩放,登录功能完整可用",
+        "en": "Reduced motion removes loops, travel and scaling while preserving the full login task"
+      }
+    ],
+    "visualChecks": [
+      "Heading is the first read; the moth silhouette is second; submit is third.",
+      "Password focus turns the moth away and never renders password text inside the character layer.",
+      "No banned gradient hero, glass card, emoji, stock mascot or generic spring bounce appears."
+    ],
+    "acceptanceEvidence": [
+      {
+        "id": "ev-layout",
+        "checkIds": [
+          "layout"
+        ],
+        "method": "computed-style",
+        "target": "[data-login-form]",
+        "threshold": {
+          "formWidthPx": 360,
+          "splitPct": 58,
+          "tolerancePx": 1
+        },
+        "artifact": "evidence/login-layout.json",
+        "environment": "Chromium 1440×900",
+        "required": true
+      },
+      {
+        "id": "ev-character",
+        "checkIds": [
+          "character-identity"
+        ],
+        "method": "screenshot-diff",
+        "target": "[data-character='moth-courier']",
+        "threshold": {
+          "ssimMin": 0.95,
+          "maxChangedPixelPct": 2
+        },
+        "artifact": "evidence/login-character.png",
+        "environment": "Chromium 1440×900",
+        "required": true
+      },
+      {
+        "id": "ev-a11y",
+        "checkIds": [
+          "a11y"
+        ],
+        "method": "hybrid",
+        "target": "form",
+        "threshold": {
+          "tabOrder": [
+            "email",
+            "password",
+            "submit"
+          ],
+          "focusRingPx": 2,
+          "errorRole": "alert"
+        },
+        "artifact": "evidence/login-a11y.md",
+        "environment": "Keyboard + screen reader",
+        "required": true
+      },
+      {
+        "id": "ev-reduced",
+        "checkIds": [
+          "reduced-motion"
+        ],
+        "method": "hybrid",
+        "target": "[data-character='moth-courier']",
+        "threshold": {
+          "autoplay": false,
+          "animatedTransforms": 0
+        },
+        "artifact": "evidence/login-reduced.mp4",
+        "environment": "prefers-reduced-motion: reduce",
+        "required": true
+      }
+    ],
+    "interface": {
+      "zh": "React + TypeScript + inline SVG/CSS,无动画库;无 JS 时静态角色与可用表单保留;reduced-motion 默认静止且不自动播放。",
+      "en": "React + TypeScript + inline SVG/CSS with no animation library; without JS a static character and usable form remain; reduced motion starts still and never autoplays."
+    },
+    "recorder": {
+      "query": "?rec&seed=17&fps=60",
+      "readyHook": "window.__READY",
+      "renderHook": "window.__render(step): Promise<void>",
+      "loopHook": "window.__LOOP = {step, durationSteps, seed}",
+      "traceHook": "window.__TRACE",
+      "clock": "integer-step",
+      "fps": 60,
+      "durationSteps": 480,
+      "seed": 17,
+      "capture": "dom-screenshot-per-step",
+      "selectors": {
+        "root": "[data-scene='character-login']",
+        "character": "[data-character='moth-courier']",
+        "form": "[data-login-form]",
+        "email": "[data-field='email']",
+        "password": "[data-field='password']",
+        "submit": "[data-action='submit']",
+        "status": "[data-role='status']"
+      },
+      "waitFor": [
+        "document.fonts.ready",
+        "inline SVG decoded",
+        "window.__READY === true"
+      ],
+      "outputs": {
+        "screenshots": [
+          0,
+          36,
+          72,
+          108,
+          156,
+          240,
+          300,
+          360,
+          479
+        ],
+        "video": "evidence/login-seed17.webm",
+        "trace": "evidence/login-trace.json"
+      },
+      "determinismRules": [
+        "No Math.random in render path",
+        "No Date.now in render path",
+        "No network after ready",
+        "Same seed and step produce exact=0 pixel diff"
+      ]
+    },
+    "interaction": {
+      "version": 1,
+      "trigger": {
+        "zh": "字段焦点、提交动作与角色点击触发状态；autoDemo 默认关闭，任意输入立即停止导览。",
+        "en": "Field focus, submit and character click trigger states; autoDemo is off by default and any input stops the tour immediately."
+      },
+      "states": [
+        {
+          "zh": "idle：悬停注视表单，不循环。",
+          "en": "idle: hover toward the form without looping."
+        },
+        {
+          "zh": "email-focus：栖左肩并抬翼鼓励。",
+          "en": "email-focus: perch left and lift a wing."
+        },
+        {
+          "zh": "password-focus：转身回避，不读取密码。",
+          "en": "password-focus: turn away without reading the password."
+        },
+        {
+          "zh": "submitting / error / success：敬礼、摇头歉意、抬翼愉悦，并同步可见文字。",
+          "en": "submitting / error / success: salute, apologetic shake, raised wings, each with visible text."
+        }
+      ],
+      "interruption": {
+        "zh": "Escape、pointercancel、focusout、快速重复触发与模式切换回到 idle；提交中不被角色动画中断。",
+        "en": "Escape, pointercancel, focusout, rapid retrigger and mode changes return to idle; character motion never interrupts submission."
+      },
+      "keyboard": {
+        "zh": "Tab 顺序为邮箱、密码、提交；焦点环独立于角色，Enter/空格可激活原生按钮。",
+        "en": "Tab order is email, password, submit; the focus ring is independent of the character and Enter/Space activate native buttons."
+      },
+      "pointerTouch": {
+        "zh": "点击角色最多触发一次反应；触屏通过 focus、click 与 submit 获得等价状态，无 hover-only 路径。",
+        "en": "Clicking the character fires at most one reaction; touch reaches equivalent states through focus, click and submit with no hover-only path."
+      },
+      "focus": {
+        "zh": "密码聚焦时角色转身；焦点返回遵循原生表单顺序，角色不可聚焦。",
+        "en": "The character turns away on password focus; focus return follows native form order and the character is not focusable."
+      },
+      "feedback": {
+        "zh": "所有状态由可见文字与 role=status 承担；角色 aria-hidden，不替代 label、错误或加载状态。",
+        "en": "Visible text and role=status carry every state; the aria-hidden character never replaces labels, errors or loading status."
+      },
+      "motionProfile": "expressive",
+      "reducedCalm": {
+        "zh": "reduced-motion/Calm 下不眨眼、不挥手、不弹跳，只切换静态姿态；功能完整可用。",
+        "en": "Reduced motion/Calm removes blinking, waving and bouncing, leaving static poses with the full task intact."
+      },
+      "fallback": {
+        "zh": "无 JS 时显示静态角色与可用表单；不支持指针时角色保持静止。",
+        "en": "Without JS a static character and usable form remain; without pointer support the character stays still."
+      },
+      "character": {
+        "zh": "Moth Courier：好奇、克制、认真；身份与造型原创，不使用 stock mascot。",
+        "en": "Moth Courier: curious, discreet and conscientious; original identity and artwork, never a stock mascot."
+      },
+      "provenance": {
+        "source": "authored",
+        "review": "approved"
+      }
+    },
+    "captureManifest": {
+      "version": 1,
+      "mode": "deterministic",
+      "fps": 60,
+      "durationSteps": 480,
+      "seed": 17,
+      "checkpoints": [
+        0,
+        36,
+        72,
+        108,
+        156,
+        240,
+        300,
+        360,
+        479
+      ],
+      "viewports": [
+        "1440×900",
+        "360×740"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "settleRules": [
+        "document.fonts.ready",
+        "inline SVG decoded",
+        "window.__READY === true"
+      ],
+      "forbiddenInputs": [
+        "Date.now",
+        "Math.random",
+        "network after ready"
+      ],
+      "artifacts": [
+        "screenshots",
+        "video",
+        "trace"
+      ],
+      "provenance": {
+        "source": "authored",
+        "review": "approved"
+      }
+    }
+  }
+}

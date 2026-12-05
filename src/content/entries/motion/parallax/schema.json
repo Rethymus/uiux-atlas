@@ -139,6 +139,128 @@
         "zh": "prefers-reduced-motion: reduce 时视差整体关闭、静态构图直出,视差层 aria-hidden 且不承载关键信息",
         "en": "Under prefers-reduced-motion: reduce, parallax switches off and static layers render; parallax layers are aria-hidden decoration carrying nothing critical"
       }
+    ],
+    "schemaVersion": 2,
+    "interaction": {
+      "version": 1,
+      "trigger": {
+        "zh": "多层滚动速率差制造深度:背景层跟随滚动慢于前景(跟随比例 p,0=钉在视口、1=与内容同步),用 scroll-driven animations 的 scroll() 时间轴按层下发位移,可运行在主线程之外;reduced-motion 直出静态分层。",
+        "en": "Depth from per-layer scroll-rate differences: background layers follow scrolling slower than the foreground (follow ratio p, 0 = pinned to viewport, 1 = synced with content), implemented per layer with scroll() timelines of scroll-driven animations that can run off the main thread; reduced-motion renders the static layers."
+      },
+      "states": [
+        {
+          "zh": "每层位移 = (1 − p_layer) × 可滚动距离,p_layer = min(rate × 层乘数, 1)",
+          "en": "Per-layer translation = (1 − p_layer) × scrollable distance, with p_layer = min(rate × layer multiplier, 1)"
+        },
+        {
+          "zh": "声明式实现:animation-timeline: scroll() 写在 animation 简写之后,duration 取 auto",
+          "en": "Declarative implementation: animation-timeline: scroll() declared after the animation shorthand, duration auto"
+        },
+        {
+          "zh": "只动画 transform;附 JS(rAF + scroll 事件)对照路径并标注主线程代价",
+          "en": "Animate transform only; include a JS contrast path (rAF + scroll events) labeled with its main-thread cost"
+        },
+        {
+          "zh": "不支持 scroll() 的浏览器自动落到 JS 路径并显示标注;两级降级都保留内容可读",
+          "en": "Browsers without scroll() fall back to the JS path with a label; both fallback tiers keep content readable"
+        }
+      ],
+      "interruption": {
+        "zh": "视差必须响应 prefers-reduced-motion(reduce 时直出静态分层,不允许 JS 路径继续动);视差层不得承载任何关键信息(纯装饰,aria-hidden);大面积持续位移是前庭障碍的常见触发源(MDN),HIG 同时要求动效可取消、不得是关键信息唯一渠道;visionOS 借鉴建议:关键内容置于视口中部安全区,避免全屏视差(调研 11§5)。",
+        "en": "Not applicable: no transient interaction state is declared; changes apply directly and preserve the current task."
+      },
+      "keyboard": {
+        "zh": "不适用：未声明自定义键盘控件；保留原生语义与焦点可见性。",
+        "en": "Two-tier fallback: (1) without animation-timeline: scroll() support the demo switches to a JS path automatically (rAF + scroll events writing transform), keeping the parallax; (2) under prefers-reduced-motion: reduce the parallax switches off entirely and every layer renders in a static composition — parallax is a classic vestibular trigger, and content never depends on the parallax layers."
+      },
+      "pointerTouch": {
+        "zh": "不适用：未声明必须依赖指针的手势；所有功能保留非拖拽替代路径。",
+        "en": "Not applicable: no required pointer-only gesture is declared; every function keeps a non-drag alternative."
+      },
+      "focus": {
+        "zh": "不适用：未声明自定义焦点编排；保留原生焦点顺序与焦点环。",
+        "en": "Not applicable: no custom focus choreography is declared; preserve native focus order and focus ring."
+      },
+      "feedback": {
+        "zh": "每层位移 = (1 − p_layer) × 可滚动距离,p_layer = min(rate × 层乘数, 1)",
+        "en": "Per-layer translation = (1 − p_layer) × scrollable distance, with p_layer = min(rate × layer multiplier, 1)"
+      },
+      "motionProfile": "expressive",
+      "reducedCalm": {
+        "zh": "两级降级:① 浏览器不支持 animation-timeline: scroll() 时,demo 自动切 JS 路径(rAF + scroll 事件直写 transform),视差保留;② prefers-reduced-motion: reduce 时视差整体关闭,所有层按静态构图直出——视差是典型前庭触发源,内容不依赖视差层传达。",
+        "en": "Two-tier fallback: (1) without animation-timeline: scroll() support the demo switches to a JS path automatically (rAF + scroll events writing transform), keeping the parallax; (2) under prefers-reduced-motion: reduce the parallax switches off entirely and every layer renders in a static composition — parallax is a classic vestibular trigger, and content never depends on the parallax layers."
+      },
+      "fallback": {
+        "zh": "两级降级:① 浏览器不支持 animation-timeline: scroll() 时,demo 自动切 JS 路径(rAF + scroll 事件直写 transform),视差保留;② prefers-reduced-motion: reduce 时视差整体关闭,所有层按静态构图直出——视差是典型前庭触发源,内容不依赖视差层传达。",
+        "en": "Two-tier fallback: (1) without animation-timeline: scroll() support the demo switches to a JS path automatically (rAF + scroll events writing transform), keeping the parallax; (2) under prefers-reduced-motion: reduce the parallax switches off entirely and every layer renders in a static composition — parallax is a classic vestibular trigger, and content never depends on the parallax layers."
+      },
+      "character": {
+        "zh": "不适用：未声明角色层；不得为增加趣味而叠加角色。",
+        "en": "Not applicable: no character layer is declared; do not add a character merely for decoration."
+      },
+      "provenance": {
+        "source": "derived",
+        "review": "pending"
+      }
+    },
+    "captureManifest": {
+      "version": 1,
+      "mode": "static",
+      "fps": 60,
+      "durationSteps": 1,
+      "seed": 17,
+      "checkpoints": [
+        0
+      ],
+      "viewports": [
+        "1440×900",
+        "360×740"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "settleRules": [
+        "document.fonts.ready",
+        "two animation frames"
+      ],
+      "forbiddenInputs": [
+        "Date.now",
+        "Math.random",
+        "network after ready"
+      ],
+      "artifacts": [
+        "screenshot",
+        "trace"
+      ],
+      "provenance": {
+        "source": "derived",
+        "review": "pending"
+      }
+    },
+    "interface": {
+      "zh": "栈与依赖：scroll()/view() 时间轴:官方文章快照为 Chrome/Edge 115+(调研 04§4);Firefox/Safari 的精确支持状态调研明确未逐项核实,以 MDN 兼容性表为准——demo 因此内置能力检测:不支持时自动落到 JS 兜底并标注。prefers-reduced-motion: Baseline 2020-01(调研 04§6.1)。 两级降级:① 浏览器不支持 animation-timeline: scroll() 时,demo 自动切 JS 路径(rAF + scroll 事件直写 transform),视差保留;② prefers-reduced-motion: reduce 时视差整体关闭,所有层按静态构图直出——视差是典型前庭触发源,内容不依赖视差层传达。 两级降级:① 浏览器不支持 animation-timeline: scroll() 时,demo 自动切 JS 路径(rAF + scroll 事件直写 transform),视差保留;② prefers-reduced-motion: reduce 时视差整体关闭,所有层按静态构图直出——视差是典型前庭触发源,内容不依赖视差层传达。",
+      "en": "Stack & deps: scroll()/view() timelines: the official article snapshot covers Chrome/Edge 115+ (research 04 §4); Firefox/Safari status was explicitly not audited in the research — defer to the MDN compatibility table. The demo therefore feature-detects and falls back to a JS path with a label. prefers-reduced-motion: Baseline since 2020-01 (research 04 §6.1). Two-tier fallback: (1) without animation-timeline: scroll() support the demo switches to a JS path automatically (rAF + scroll events writing transform), keeping the parallax; (2) under prefers-reduced-motion: reduce the parallax switches off entirely and every layer renders in a static composition — parallax is a classic vestibular trigger, and content never depends on the parallax layers. Two-tier fallback: (1) without animation-timeline: scroll() support the demo switches to a JS path automatically (rAF + scroll events writing transform), keeping the parallax; (2) under prefers-reduced-motion: reduce the parallax switches off entirely and every layer renders in a static composition — parallax is a classic vestibular trigger, and content never depends on the parallax layers."
+    },
+    "acceptanceEvidence": [
+      {
+        "id": "ev-v18-contract",
+        "checkIds": [
+          "contract-structure",
+          "site-mcp-parity",
+          "capture-manifest"
+        ],
+        "method": "hybrid",
+        "target": "motion/parallax",
+        "threshold": {
+          "contractVersion": 1,
+          "captureMode": "static",
+          "siteMcpByteParity": true
+        },
+        "artifact": "evidence/motion-contract.json",
+        "environment": "build + Chromium",
+        "required": true
+      }
     ]
   }
 }

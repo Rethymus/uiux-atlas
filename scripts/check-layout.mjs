@@ -112,6 +112,13 @@ if (CSS) {
   check("dd-13", "数值参数读数默认视觉隐藏(.has-numbox)", /\.param-row\.has-numbox \.param-value/.test(CSS));
   // dd-04 键值行 grid
   check("dd-04", "趋势键值行两列 grid", /grid-template-columns:\s*auto 1fr/.test(CSS));
+  // V14 Selection Lab / 站点级渐进增强
+  check("sel-css", "Selection Lab 规则在位", /\.selection-lab\{/.test(CSS) && /\.selection-stage\{/.test(CSS));
+  check("nav-fx", "顶栏指示条 transform/opacity 规则在位", /\.site-nav-indicator\{[^}]*transform:/.test(CSS) && /transition:\s*transform\s+(?:220ms|\.22s)/.test(CSS));
+  check("guide", "指针 guide 默认隐藏且不拦截事件", /\.pointer-guide\{[^}]*display:\s*none/.test(CSS) && /\.pointer-guide\{[^}]*pointer-events:\s*none/.test(CSS));
+  check("slider", "默认值刻度规则限定在参数面板", /\.pp-slider-wrap\{/.test(CSS) && /\.pp-default-mark\{/.test(CSS));
+  check("v17-dialog", "native dialog / bench 样式在位", /\.cmdk-dialog\{/.test(CSS) && /\.sp-bench\{/.test(CSS));
+  check("v17-no-hero-live", "旧 hero-live 规则已移除", !/\.hero-live\s*\{/.test(CSS));
 }
 
 // ── 页面级产物断言 ──
@@ -130,6 +137,21 @@ for (const rel of ["index.html", "en/index.html"]) {
   // hg-01(视觉评审·首页回归 r4)按「本轮无新导航项」预期回退页头该链接(页脚
   // 与首页入口行仍可达),期望值同步回落 12 → 11(十分类+资源)并留注释。
   check("vd01", `${rel} site-nav 11 枚链接(十分类+资源)`, n === 11, `n=${n}`);
+  const html = readFileSync(join(dist, rel), "utf8");
+  const labs = html.match(/<section[^>]*data-selection-lab\b/g) ?? [];
+  check("sel-01", `${rel} 恰一个 Selection Lab`, labs.length === 1, `n=${labs.length}`);
+  const heroAt = html.indexOf('class="hero"');
+  const hero = html.match(/<section[^>]*class="hero"[\s\S]*?<\/section>/)?.[0] ?? "";
+  const labAt = html.indexOf("data-selection-lab");
+  const bentoAt = html.indexOf('class="bento"');
+  check("v17-order", `${rel} Hero → bento → Selection Lab`, heroAt >= 0 && bentoAt > heroAt && labAt > bentoAt, `${heroAt} < ${bentoAt} < ${labAt}`);
+  check("v17-hero", `${rel} Hero 不含 Selection Lab / Glass live demo`, !hero.includes("data-selection-lab") && !hero.includes("hero-live"));
+  check("v17-islands", `${rel} 首页恰一个 Astro island`, (html.match(/<astro-island\b/g) ?? []).length === 1);
+  check("v17-search", `${rel} Hero 提供可见 Search atlas 按钮`, /data-palette-open/.test(hero));
+  const lab = html.match(/<section[^>]*data-selection-lab[\s\S]*?<\/section>/)?.[0] ?? "";
+  check("sel-03", `${rel} Selection Lab 不含 Astro island`, lab.length > 0 && !/<astro-island\b/.test(lab));
+  check("nav-01", `${rel} 恰一个 aria-hidden 导航指示条`, (html.match(/data-nav-indicator/g) ?? []).length === 1);
+  check("guide-01", `${rel} 恰一个 aria-hidden 指针 guide`, (html.match(/data-pointer-guide/g) ?? []).length === 1 && /data-pointer-guide[^>]*aria-hidden="true"/.test(html));
 }
 
 {
@@ -232,9 +254,10 @@ for (const rel of ["index.html", "en/index.html"]) {
   check("dd-11", "竹筒槽底注含 HIG 徽标类", slChunk.includes("sl-hint-tag"));
   check("dd-11", "竹筒槽底注左对齐", /text-align:\s*left/.test(slChunk));
 
-  // dd-08/VR-09/VR-10:glassmorphism demo(hero 静态 SSR + 条目页异步 chunk 双渲染)
+  // V17:首页恢复目录优先;Precision Slider Lab 是 bento 后的静态实验室附录。
   const home = readFileSync(join(dist, "index.html"), "utf8");
-  check("dd-08", "毛玻璃正文色加深 #131b2e(首页 hero SSR)", /color:\s*#131b2e/.test(home));
+  const hero = home.match(/<section[^>]*class="hero"[\s\S]*?<\/section>/)?.[0] ?? "";
+  check("v17-hero-flagship", "首页 hero 只承担定位与搜索,不含实验室或 Glass 岛屿", !hero.includes("data-selection-lab") && !hero.includes("hero-live") && !hero.includes("HeroGlassDemo"));
   check("dd-08", "毛玻璃正文 opacity 不再 0.82(仅 glassmorphism chunk)", !/opacity:\s*0\.82/.test(gmChunk));
   check("VR-09", "背景切换钮 ::after 热区", /\.gm-toolbar button::after/.test(gmChunk));
   check("VR-10", "双语按钮 nowrap + actions wrap", /white-space:\s*nowrap/.test(gmChunk) && /\.gm-actions\s*\{[^}]*flex-wrap:\s*wrap/.test(gmChunk));

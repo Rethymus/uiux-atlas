@@ -1,0 +1,341 @@
+{
+  "name": "Tab Panel Shift",
+  "nameZh": "标签面板共享轴过渡",
+  "aliases": [
+    "Tab Pane Slide",
+    "标签面板滑移",
+    "面板切换动效",
+    "Shared-axis Tab Transition",
+    "TabPane Motion"
+  ],
+  "category": "motion",
+  "techniques": [
+    "tabs-interface",
+    "aria-apg-patterns",
+    "choreography",
+    "reduced-motion-fallback"
+  ],
+  "system": "component-lib",
+  "star": 3,
+  "tagline": {
+    "zh": "切换标签时,新面板带着方向位移进场:横排标签沿横向、纵排沿纵向,新面板从新标签所在的一侧滑入 60px 并淡入——轴运动把「平级内容切换」读成空间关系。",
+    "en": "When a tab changes, the incoming panel enters with a directional shift: horizontal tabs shift horizontally, vertical tabs vertically — the new panel slides in 60px from the side the new tab sits on while fading in, so the axis motion reads a peer switch as a spatial relation."
+  },
+  "origin": {
+    "zh": "官方数值出自 Semi Design Tabs 源码:packages/semi-foundation/tabs/animation.scss 记载 tabPanel 偏移 ±60px、时长 200ms、曲线 ease-in-out、起始透明度 0、延迟 0s(第 26–36 行;调研 23b 一手抓取,本轮复核与 main 分支逐字一致)。方向判定在同仓库 semi-ui/tabs/TabPane.tsx:新激活标签在旧标签右侧时用 leftShow(translateX 从 60px 到 0),在左侧时用 rightShow(从 −60px 到 0),左置标签改走 topShow / bottomShow(translateY)。对照:Ant Design 的 animated.tabPane 官方默认 false(23b §2.1)——面板过渡存在但默认关闭。",
+    "en": "The official numbers come from the Semi Design Tabs source: packages/semi-foundation/tabs/animation.scss records a tabPanel offset of ±60px, a 200ms duration, an ease-in-out curve, a starting opacity of 0 and a 0s delay (lines 26–36; fetched first-hand in design study 23b and re-verified byte-identical against the main branch this session). Direction is decided in the same repository's semi-ui/tabs/TabPane.tsx: a newly active tab to the right of the old one uses leftShow (translateX from 60px to 0), to the left uses rightShow (from −60px to 0), and left-placed tabs switch to topShow / bottomShow (translateY). For contrast, Ant Design's animated.tabPane officially defaults to false (23b §2.1) — the pane transition exists but ships off."
+  },
+  "params": [
+    {
+      "type": "enum",
+      "name": "position",
+      "options": [
+        {
+          "value": "top",
+          "label": {
+            "zh": "标签在上·横排 top",
+            "en": "Tabs on top · horizontal"
+          }
+        },
+        {
+          "value": "left",
+          "label": {
+            "zh": "标签在左·纵排 left",
+            "en": "Tabs on left · vertical"
+          }
+        }
+      ],
+      "default": "top",
+      "effect": {
+        "zh": "JS 型。标签轴方位决定共享轴:top = 面板沿 X 轴位移(左右方向键切换);left = 沿 Y 轴位移(上下方向键,tablist 声明 aria-orientation=vertical)。Semi 源码同款分叉:tabPosition=top 走 translateX,其余走 translateY。",
+        "en": "JS-type. The tab axis decides the shared axis: top = the panel shifts along X (Left/Right arrows switch); left = along Y (Up/Down arrows, tablist declares aria-orientation=vertical). The same fork exists in Semi's source: tabPosition=top takes translateX, everything else takes translateY."
+      }
+    },
+    {
+      "type": "enum",
+      "name": "axis",
+      "options": [
+        {
+          "value": "follow",
+          "label": {
+            "zh": "跟随标签轴 follow",
+            "en": "Follow the tab axis"
+          }
+        },
+        {
+          "value": "fixed",
+          "label": {
+            "zh": "固定方向 fixed",
+            "en": "Fixed direction"
+          }
+        },
+        {
+          "value": "fade",
+          "label": {
+            "zh": "只淡入 fade",
+            "en": "Fade only"
+          }
+        }
+      ],
+      "default": "follow",
+      "effect": {
+        "zh": "JS 型。进场方向的来源。follow = 新面板从新标签所在一侧进入(向右切→自右滑入,Semi 官方行为);fixed = 无论切向,恒自右(纵排恒自下)滑入;fade = 位移归零,只剩透明度淡入——也是 reduced-motion 的降级形态。",
+        "en": "JS-type. Where the entry direction comes from. follow = the new panel enters from the side the new tab sits on (switch right → slides in from the right, Semi's official behavior); fixed = always from the right (from below when vertical) regardless of travel; fade = displacement zeroed, opacity fade only — also the reduced-motion form."
+      }
+    },
+    {
+      "type": "dimension",
+      "name": "distance",
+      "unit": "px",
+      "min": 0,
+      "max": 120,
+      "step": 2,
+      "default": 60,
+      "cssVar": "--tp-distance",
+      "effect": {
+        "zh": "CSS 型(--tp-distance)。进场起始位移。默认 60px 为 Semi 官方值(animation.scss 第 26–30 行,四个方向 keyframe 均 ±60px)。",
+        "en": "CSS-type (--tp-distance). The panel's starting displacement. Default 60px is Semi's official value (animation.scss lines 26–30, all four directional keyframes at ±60px)."
+      }
+    },
+    {
+      "type": "dimension",
+      "name": "duration",
+      "unit": "ms",
+      "min": 50,
+      "max": 600,
+      "step": 10,
+      "default": 200,
+      "cssVar": "--tp-duration",
+      "effect": {
+        "zh": "CSS 型(--tp-duration)。进场动画时长。默认 200ms 为 Semi 官方值(animation.scss 第 34 行);曲线固定官方 ease-in-out(第 35 行),延迟 0s(第 36 行)。",
+        "en": "CSS-type (--tp-duration). Entry animation duration. Default 200ms is Semi's official value (animation.scss line 34); the curve is fixed to the official ease-in-out (line 35) with a 0s delay (line 36)."
+      }
+    },
+    {
+      "type": "number",
+      "name": "fade",
+      "min": 0,
+      "max": 1,
+      "step": 0.05,
+      "default": 0,
+      "cssVar": "--tp-fade",
+      "effect": {
+        "zh": "CSS 型(--tp-fade)。进场起始透明度。默认 0 为 Semi 官方值($animation_opacity-tabs_tabPanel_show: 0);调到 1 = 不淡入、只位移。",
+        "en": "CSS-type (--tp-fade). The panel's starting opacity. Default 0 is Semi's official value ($animation_opacity-tabs_tabPanel_show: 0); at 1 there is no fade, displacement only."
+      }
+    }
+  ],
+  "browserSupport": {
+    "note": {
+      "zh": "进场用 CSS animation(keyframes)+ 自定义属性,指示条用 transition,无第三方库;自定义属性写进 keyframes 的 from 帧属常规 CSS 能力(各浏览器支持情况本轮未逐项核验)。语义与键盘完全照 APG Tabs 模式,不依赖 View Transitions。",
+      "en": "The entry uses CSS animation (keyframes) with custom properties and the indicator uses transition, with no third-party library; custom properties inside a keyframe's from state are ordinary CSS (per-browser support was not audited this pass). Semantics and keyboard follow the APG Tabs pattern and do not depend on View Transitions."
+    }
+  },
+  "fallback": {
+    "zh": "无 JS:全部面板按顺序平铺展开、标签退化为小节标题(或只留首面板 + 页内锚点),内容零丢失;无 View Transitions:本条目不依赖 View Transitions——面板位移用 CSS animation(keyframes)驱动,缺少 startViewTransition 行为不变(整页 / 路由级的共享轴转场才需要它,见 motion/view-transitions 条目);无 SVG 滤镜支持:位移与淡入只用 transform 与 opacity,指示条是普通元素,SVG 滤镜缺失不受影响。prefers-reduced-motion:位移归零、只剩透明度淡入(本站全局 RM 规则会把它压到瞬时),指示条直落目标位,面板内容立即完整可读。",
+    "en": "Without JS all panels expand in order as flat sections and the tabs degrade to section headings (or keep the first panel plus in-page anchors) — no content is lost; without View Transitions nothing changes, since this entry never depends on it — the panel shift is driven by CSS animation (keyframes), and a missing startViewTransition leaves behavior intact (only whole-page / route-level shared-axis transitions need it, see motion/view-transitions); without SVG filter support nothing changes either — displacement and fade use only transform and opacity and the indicator is an ordinary element. Under prefers-reduced-motion displacement is zeroed, leaving an opacity fade only (this site's global RM rule compresses it to instant), the indicator drops straight onto its target and panel content is fully readable at once."
+  },
+  "scenarios": {
+    "use": [
+      {
+        "zh": "平级内容的标签切换(概览 / 规格 / 动效 / 键盘):轴向位移把「换了一页同级内容」讲清楚",
+        "en": "Peer-content tab switches (overview / spec / motion / keyboard): the axial shift says 'a peer page arrived' clearly"
+      },
+      {
+        "zh": "面板内容较轻、已预载的界面:200ms 的进场不会拖慢阅读节奏",
+        "en": "Interfaces with light, preloaded panels: a 200ms entry never slows the reading rhythm"
+      },
+      {
+        "zh": "与滑动指示条成对使用:指示条说「选中移到哪」,面板位移说「内容从哪来」,两处方向同轴",
+        "en": "Paired with a sliding indicator: the indicator says where selection moved, the panel shift says where content came from — both along one axis"
+      }
+    ],
+    "avoid": [
+      {
+        "zh": "面板内容很大或含密集控件:位移会让整块内容晃动,Ant Design 官方默认关闭面板过渡正是这个态度(23b §2.1)",
+        "en": "Large panels or dense controls: shifting makes the whole block sway — Ant Design shipping the pane transition off by default takes exactly this stance (23b §2.1)"
+      },
+      {
+        "zh": "斜向或与标签轴垂直的位移:方向必须沿标签轴,否则空间暗示与控件布局打架",
+        "en": "Diagonal or cross-axis displacement: direction must follow the tab axis, or the spatial cue fights the layout"
+      },
+      {
+        "zh": "用动画延迟内容的可达性:面板必须首帧即可交互,动画只在视觉层",
+        "en": "Letting animation delay accessibility: the panel must be interactive from the first frame, with motion purely visual"
+      },
+      {
+        "zh": "reduced-motion 下照常位移:大平移是前庭触发源,应退为纯淡入",
+        "en": "Shifting as usual under reduced motion: large translation is a vestibular trigger and should degrade to a pure fade"
+      }
+    ]
+  },
+  "a11y": {
+    "zh": "完整 APG Tabs 模式:tablist / tab / tabpanel,选中只由 aria-selected 承载,aria-controls 与 aria-labelledby 互指;roving tabindex(活动标签 tabindex=0、其余 −1),方向键在标签间漫游并选中随焦点(面板内容全部预载,满足 APG 自动激活条件),Home / End 跳首尾,左置时声明 aria-orientation=\"vertical\" 并改用上下键;横排 tablist 不拦截上下方向键。滑动指示条是装饰(aria-hidden),不是选中态的载体;标签有独立 :focus-visible 焦点环,与指示条动画互不遮蔽;面板切换动画只在视觉层——内容首帧即在 DOM 中、立即可交互。",
+    "en": "The full APG Tabs pattern: tablist / tab / tabpanel, selection carried only by aria-selected, with aria-controls and aria-labelledby pointing at each other; roving tabindex (active tab tabindex=0, the rest −1), arrow keys roving across tabs with selection following focus (all panel content is preloaded, satisfying APG's automatic-activation condition), Home / End jumping to the ends, and a left-placed list declaring aria-orientation=\"vertical\" and switching to Up/Down; a horizontal tablist does not swallow the Up/Down keys. The sliding indicator is decoration (aria-hidden), never the carrier of selection; tabs keep an independent :focus-visible ring that the indicator animation never obscures; the panel transition is visual only — content is in the DOM and interactive from the first frame."
+  },
+  "sources": [
+    "https://github.com/DouyinFE/semi-design/blob/main/packages/semi-foundation/tabs/animation.scss",
+    "https://github.com/DouyinFE/semi-design/blob/main/packages/semi-ui/tabs/TabPane.tsx",
+    "https://www.w3.org/WAI/ARIA/apg/patterns/tabs/",
+    "https://ant.design/components/tabs-cn"
+  ],
+  "promptTemplate": {
+    "goal": {
+      "zh": "复刻一组带共享轴过渡的标签面板:APG Tabs 语义(方向键、roving tabindex),切换时新面板从新标签所在一侧滑入 60px、以 200ms ease-in-out 淡入到位,横排沿横向、纵排沿纵向。",
+      "en": "Replicate a tab set with a shared-axis panel transition: APG Tabs semantics (arrow keys, roving tabindex) where the incoming panel slides in 60px from the side of the new tab and fades into place over 200ms ease-in-out — horizontal for top tabs, vertical for left tabs."
+    },
+    "scene": {
+      "zh": "标签面板过渡演示:舞台中部一组 APG 标签:横排四个标签、一条 2px 指示条和内容面板。点击「规格」:指示条滑到新标签下方,新面板从右侧滑入 60px、在 200ms 内淡入到位;按左方向键切回「概览」,新面板改从左侧滑入。把 position 切到 left:标签纵排在面板左侧,位移改为上下;axis 切到 fade:只淡入不位移,正是 reduced-motion 的形态。",
+      "en": "A tab-panel transition demo: mid-stage sits an APG tab set — four tabs in a row, a 2px indicator, a content panel below. Click Spec: the indicator slides under the new tab while the new panel slides in 60px from the right and fades into place in 200ms; press the Left arrow to return to Overview and the panel now enters from the left. Switch position to left: tabs stack beside the panel and the shift turns vertical; switch axis to fade: fade only with no displacement — exactly the reduced-motion form."
+    },
+    "visualChecks": [
+      "新面板沿标签轴位移 distance 后停在原位,终态 transform 归零、opacity 为 1 / The new panel shifts distance along the tab axis and rests in place, ending with transform back to none and opacity 1",
+      "指示条停在活动标签下方且 aria-hidden;焦点环画在标签上,与指示条互不遮蔽 / The indicator rests under the active tab and is aria-hidden; the focus ring sits on the tab and never clashes with it",
+      "面板内容从首帧起完整在 DOM 中,动画不延迟可交互时间 / Panel content is fully in the DOM from the first frame; the animation never delays interactivity"
+    ],
+    "interface": {
+      "zh": "技术栈:纯 React + 原生 DOM/CSS(CSS animation keyframes + APG Tabs 语义),零第三方库;distance / duration / fade 经 --tp-distance / --tp-duration / --tp-fade 注入。reduced-motion 声明:prefers-reduced-motion 下位移归零、只保留透明度淡入,指示条不播过渡。Done when:点击与方向键切换的面板进场、方向随标签轴翻转、左置纵向位移、fade 档与 reduced-motion 降级均可复现。",
+      "en": "Stack: plain React + native DOM/CSS (CSS animation keyframes + APG Tabs semantics), zero third-party libraries; distance / duration / fade are injected through --tp-distance / --tp-duration / --tp-fade. Reduced-motion declaration: under prefers-reduced-motion displacement is zeroed and only the opacity fade remains, with no indicator transition. Done when: panel entry on click and arrow keys, direction flipping with the tab axis, vertical shift when tabs sit on the left, the fade mode and the reduced-motion fallback all reproduce."
+    },
+    "acceptance": [
+      {
+        "zh": "新面板进场 = translateX(或 translateY)从 distance 到 0 + opacity 从 fade 到 1,时长 duration、曲线 ease-in-out、延迟 0s(默认 60px / 200ms / 0 均为 Semi 官方值)",
+        "en": "Panel entry = translateX (or translateY) from distance to 0 plus opacity from fade to 1, lasting duration with ease-in-out and a 0s delay (defaults 60px / 200ms / 0 are all Semi's official values)"
+      },
+      {
+        "zh": "axis=follow 时进场方向恒沿标签轴:向右 / 向下切换 → 自右 / 自下滑入,反向切换 → 自左 / 自上滑入",
+        "en": "With axis=follow the entry direction always follows the tab axis: switching right / down → enters from the right / below, switching back → from the left / above"
+      },
+      {
+        "zh": "role=tablist/tab/tabpanel 齐备,roving tabindex + 方向键 + Home/End,选中只由 aria-selected 承载;指示条 aria-hidden",
+        "en": "role=tablist/tab/tabpanel in place with roving tabindex, arrow keys and Home/End; selection is carried only by aria-selected and the indicator is aria-hidden"
+      },
+      {
+        "zh": "面板内容首帧即在 DOM 中并可交互;标签与面板各有独立 :focus-visible 焦点环",
+        "en": "Panel content is in the DOM and interactive from the first frame; tabs and the panel each keep an independent :focus-visible ring"
+      },
+      {
+        "zh": "prefers-reduced-motion:位移归零、只剩淡入;axis=fade 与之等价",
+        "en": "prefers-reduced-motion: displacement zeroed, fade only; axis=fade is its equivalent"
+      }
+    ],
+    "schemaVersion": 2,
+    "interaction": {
+      "version": 1,
+      "trigger": {
+        "zh": "切换标签时,新面板带着方向位移进场:横排标签沿横向、纵排沿纵向,新面板从新标签所在的一侧滑入 60px 并淡入——轴运动把「平级内容切换」读成空间关系。",
+        "en": "When a tab changes, the incoming panel enters with a directional shift: horizontal tabs shift horizontally, vertical tabs vertically — the new panel slides in 60px from the side the new tab sits on while fading in, so the axis motion reads a peer switch as a spatial relation."
+      },
+      "states": [
+        {
+          "zh": "新面板进场 = translateX(或 translateY)从 distance 到 0 + opacity 从 fade 到 1,时长 duration、曲线 ease-in-out、延迟 0s(默认 60px / 200ms / 0 均为 Semi 官方值)",
+          "en": "Panel entry = translateX (or translateY) from distance to 0 plus opacity from fade to 1, lasting duration with ease-in-out and a 0s delay (defaults 60px / 200ms / 0 are all Semi's official values)"
+        },
+        {
+          "zh": "axis=follow 时进场方向恒沿标签轴:向右 / 向下切换 → 自右 / 自下滑入,反向切换 → 自左 / 自上滑入",
+          "en": "With axis=follow the entry direction always follows the tab axis: switching right / down → enters from the right / below, switching back → from the left / above"
+        },
+        {
+          "zh": "role=tablist/tab/tabpanel 齐备,roving tabindex + 方向键 + Home/End,选中只由 aria-selected 承载;指示条 aria-hidden",
+          "en": "role=tablist/tab/tabpanel in place with roving tabindex, arrow keys and Home/End; selection is carried only by aria-selected and the indicator is aria-hidden"
+        },
+        {
+          "zh": "面板内容首帧即在 DOM 中并可交互;标签与面板各有独立 :focus-visible 焦点环",
+          "en": "Panel content is in the DOM and interactive from the first frame; tabs and the panel each keep an independent :focus-visible ring"
+        }
+      ],
+      "interruption": {
+        "zh": "不适用：未声明瞬态交互状态；变更直接生效并保留当前任务。",
+        "en": "Not applicable: no transient interaction state is declared; changes apply directly and preserve the current task."
+      },
+      "keyboard": {
+        "zh": "完整 APG Tabs 模式:tablist / tab / tabpanel,选中只由 aria-selected 承载,aria-controls 与 aria-labelledby 互指;roving tabindex(活动标签 tabindex=0、其余 −1),方向键在标签间漫游并选中随焦点(面板内容全部预载,满足 APG 自动激活条件),Home / End 跳首尾,左置时声明 aria-orientation=\"vertical\" 并改用上下键;横排 tablist 不拦截上下方向键。",
+        "en": "Without JS all panels expand in order as flat sections and the tabs degrade to section headings (or keep the first panel plus in-page anchors) — no content is lost; without View Transitions nothing changes, since this entry never depends on it — the panel shift is driven by CSS animation (keyframes), and a missing startViewTransition leaves behavior intact (only whole-page / route-level shared-axis transitions need it, see motion/view-transitions); without SVG filter support nothing changes either — displacement and fade use only transform and opacity and the indicator is an ordinary element."
+      },
+      "pointerTouch": {
+        "zh": "不适用：未声明必须依赖指针的手势；所有功能保留非拖拽替代路径。",
+        "en": "Not applicable: no required pointer-only gesture is declared; every function keeps a non-drag alternative."
+      },
+      "focus": {
+        "zh": "完整 APG Tabs 模式:tablist / tab / tabpanel,选中只由 aria-selected 承载,aria-controls 与 aria-labelledby 互指;roving tabindex(活动标签 tabindex=0、其余 −1),方向键在标签间漫游并选中随焦点(面板内容全部预载,满足 APG 自动激活条件),Home / End 跳首尾,左置时声明 aria-orientation=\"vertical\" 并改用上下键;横排 tablist 不拦截上下方向键。",
+        "en": "The full APG Tabs pattern: tablist / tab / tabpanel, selection carried only by aria-selected, with aria-controls and aria-labelledby pointing at each other; roving tabindex (active tab tabindex=0, the rest −1), arrow keys roving across tabs with selection following focus (all panel content is preloaded, satisfying APG's automatic-activation condition), Home / End jumping to the ends, and a left-placed list declaring aria-orientation=\"vertical\" and switching to Up/Down; a horizontal tablist does not swallow the Up/Down keys."
+      },
+      "feedback": {
+        "zh": "新面板进场 = translateX(或 translateY)从 distance 到 0 + opacity 从 fade 到 1,时长 duration、曲线 ease-in-out、延迟 0s(默认 60px / 200ms / 0 均为 Semi 官方值)",
+        "en": "Panel entry = translateX (or translateY) from distance to 0 plus opacity from fade to 1, lasting duration with ease-in-out and a 0s delay (defaults 60px / 200ms / 0 are all Semi's official values)"
+      },
+      "motionProfile": "expressive",
+      "reducedCalm": {
+        "zh": "prefers-reduced-motion:位移归零、只剩透明度淡入(本站全局 RM 规则会把它压到瞬时),指示条直落目标位,面板内容立即完整可读。",
+        "en": "Under prefers-reduced-motion displacement is zeroed, leaving an opacity fade only (this site's global RM rule compresses it to instant), the indicator drops straight onto its target and panel content is fully readable at once."
+      },
+      "fallback": {
+        "zh": "无 JS:全部面板按顺序平铺展开、标签退化为小节标题(或只留首面板 + 页内锚点),内容零丢失;无 View Transitions:本条目不依赖 View Transitions——面板位移用 CSS animation(keyframes)驱动,缺少 startViewTransition 行为不变(整页 / 路由级的共享轴转场才需要它,见 motion/view-transitions 条目);无 SVG 滤镜支持:位移与淡入只用 transform 与 opacity,指示条是普通元素,SVG 滤镜缺失不受影响。prefers-reduced-motion:位移归零、只剩透明度淡入(本站全局 RM 规则会把它压到瞬时),指示条直落目标位,面板内容立即完整可读。",
+        "en": "Without JS all panels expand in order as flat sections and the tabs degrade to section headings (or keep the first panel plus in-page anchors) — no content is lost; without View Transitions nothing changes, since this entry never depends on it — the panel shift is driven by CSS animation (keyframes), and a missing startViewTransition leaves behavior intact (only whole-page / route-level shared-axis transitions need it, see motion/view-transitions); without SVG filter support nothing changes either — displacement and fade use only transform and opacity and the indicator is an ordinary element. Under prefers-reduced-motion displacement is zeroed, leaving an opacity fade only (this site's global RM rule compresses it to instant), the indicator drops straight onto its target and panel content is fully readable at once."
+      },
+      "character": {
+        "zh": "不适用：未声明角色层；不得为增加趣味而叠加角色。",
+        "en": "Not applicable: no character layer is declared; do not add a character merely for decoration."
+      },
+      "provenance": {
+        "source": "derived",
+        "review": "pending"
+      }
+    },
+    "captureManifest": {
+      "version": 1,
+      "mode": "static",
+      "fps": 60,
+      "durationSteps": 1,
+      "seed": 17,
+      "checkpoints": [
+        0
+      ],
+      "viewports": [
+        "1440×900",
+        "360×740"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "settleRules": [
+        "document.fonts.ready",
+        "two animation frames"
+      ],
+      "forbiddenInputs": [
+        "Date.now",
+        "Math.random",
+        "network after ready"
+      ],
+      "artifacts": [
+        "screenshot",
+        "trace"
+      ],
+      "provenance": {
+        "source": "derived",
+        "review": "pending"
+      }
+    },
+    "acceptanceEvidence": [
+      {
+        "id": "ev-v18-contract",
+        "checkIds": [
+          "contract-structure",
+          "site-mcp-parity",
+          "capture-manifest"
+        ],
+        "method": "hybrid",
+        "target": "motion/tab-panel-shift",
+        "threshold": {
+          "contractVersion": 1,
+          "captureMode": "static",
+          "siteMcpByteParity": true
+        },
+        "artifact": "evidence/motion-contract.json",
+        "environment": "build + Chromium",
+        "required": true
+      }
+    ]
+  }
+}

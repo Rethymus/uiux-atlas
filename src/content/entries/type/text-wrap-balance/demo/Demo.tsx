@@ -36,7 +36,7 @@ const css = `
   background: color-mix(in srgb, currentColor 8%, transparent); }
 .twb-head {
   margin: 0;
-  max-width: calc(var(--tw-width) * 1ch);
+  max-width: var(--tw-width);
   text-wrap: var(--tw-heading);
   font-size: 24px;
   font-weight: 700;
@@ -44,7 +44,7 @@ const css = `
 }
 .twb-body {
   margin: 0;
-  max-width: calc(var(--tw-width) * 1ch);
+  max-width: var(--tw-width);
   text-wrap: var(--tw-body);
   line-height: 1.8;
   padding: 12px 14px;

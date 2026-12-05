@@ -64,6 +64,8 @@ export const GET: APIRoute = ({ props }) => {
     `- 页面 / Page: ${entryUrl("zh", entryId)}`,
     `- English page: ${entryUrl("en", entryId)}`,
     `- 本页 / This file: ${withBase(`${entryId}/index.md`)}`,
+    `- DTCG tokens: ${withBase(`${entryId}/tokens.json`)}`,
+    `- Agent Skill: ${withBase("skills/uiux-atlas/SKILL.md")}`,
     `- 分类 / Category: ${category} ${cat ? `${cat.zh} / ${cat.en}` : ""}`,
     `- 来源体系 / System: ${sys ? `${sys.zh} / ${sys.en}` : schema.system}`,
     `- 参数化程度 / Parameterization: ${schema.star}/3`,

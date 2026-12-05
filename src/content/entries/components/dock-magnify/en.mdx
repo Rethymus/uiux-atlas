@@ -1,0 +1,87 @@
+## Structure & DOM
+
+Nav items stop being hover switches and become a scalar field rising and falling under the pointer: as the pointer travels along the dock, every icon computes a scale from the distance between its center and the pointer — continuous, interruptible, settling back on leave. The DOM holds nothing but the navigation itself (links, icons, accessible names); all magnification is the script writing `transform` per frame, with no extra layer added for motion.
+
+```html
+<nav class="dock-nav" aria-label="Quick navigation">
+  <ul class="dock">                            <!-- position: relative: the origin for slot geometry -->
+    <li class="slot">                          <!-- 48×48 resting slot (demo value) -->
+      <a class="item" href="/" aria-current="page">   <!-- what magnifies: the whole link -->
+        <svg aria-hidden="true">…</svg>
+        <span class="sr">Home</span>                    <!-- accessible name -->
+        <span class="dot" aria-hidden="true"></span>    <!-- current-page dot: decoration -->
+      </a>
+      <span class="label" aria-hidden="true">Home</span>  <!-- label copy, always shown in the static form -->
+    </li>
+    <!-- ×6 -->
+  </ul>
+</nav>
+```
+
+Key points:
+
+- The link itself is what magnifies, so its hit area grows together with the icon; the slot (`li`) stays still and geometry is measured on it once;
+- Each link's accessible name comes from its own text (the visually hidden `.sr`); the label beside it is a decorative copy of that text and is `aria-hidden`;
+- The current page is marked only by `aria-current="page"`; the dot and the glyph are `aria-hidden`;
+- Only `transform` (translate + scale) is written per frame — never `width`, never a per-frame CSS variable — and making room is done by accumulated translation.
+
+## Styling & Parameters
+
+Six parameters: `profile`, `sigma`, `maxScale`, `spread` and `axis` are JS-type (the demo subscribes to the store and reads the latest values every frame); `settleMs` is CSS-type, injected as the settle transition through `--dk-settle`.
+
+```js
+// Per frame, per icon: measure the distance d, look up the falloff, write transform
+const scale = 1 + maxScale * falloff(d);   // gaussian: Math.exp(-(d * d) / (2 * sigma * sigma))
+const extra = base * (scale - 1);          // how much more width this icon takes
+const shift = pushedBefore + extra / 2 - total / 2;  // push: translate by the accumulated boost on the left, centered
+item.style.transform = `translateX(${shift}px) scale(${scale})`;
+```
+
+```css
+.slot { position: relative; width: 48px; height: 48px; }   /* resting slot: geometry measured once */
+.item {
+  position: absolute; inset: 0;
+  transform-origin: 50% 100%;            /* rises from the bottom edge */
+  will-change: transform;
+}
+/* Pointer left: settle transition; transition is none while tracking */
+.item.is-settling { transition: transform var(--dk-settle, 200ms) cubic-bezier(0.2, 0, 0, 1); }
+@media (hover: none), (prefers-reduced-motion: reduce) {
+  .item { transform: none !important; }  /* touch / reduced motion: static icon bar */
+}
+```
+
+Where the numbers come from:
+
+- **Falloff formula and values — community values, unverified**: the gaussian `exp(−d²/2σ²)`, σ=80px and the 0.8 peak boost (1.8x) all come from the demo recipe in design study 23b candidate 10; Apple's HIG has no Dock page (four slugs all 404), so the magnification curve and radius were never published;
+- **Making room**: growing the width so neighbors get shoved aside is the community reading of macOS behavior (23b candidate 10); this entry implements it with accumulated transform translation — visually equivalent, no layout writes;
+- **Settle duration**: 200ms with the Standard `cubic-bezier(0.2, 0, 0, 1)` curve is M3's short4 tier (motion/m3-duration-tokens on this site) — an engineering choice, not an Apple figure;
+- **Demo styling values**: 48×48px slots, 28px glyphs, 8px gaps;
+- **Fallback discipline**: `(hover: none)` and `prefers-reduced-motion` fall back to the plain state, following the touch / vestibular-safety wording of the magnetic-hover entry (research supplement 12§5).
+
+## Motion & Interaction
+
+- **A continuous scalar field**: every frame the pointer moves, all icons update together by their own distance — magnification is not a switch that flips on hover but a field rising and falling under the pointer;
+- **Making room**: with `spread = push`, each icon's translation is the summed extra width of every icon to its left (plus half its own), then centered as a whole — so the row expands by half the total extra on each side, and the backdrop plate scales by the same ratio, widening in step with the icons; `overlap` scales in place so icons overlap, shown for comparison;
+- **Baseline**: `axis = bottom` rises from the bottom edge (`transform-origin` at bottom center); `side` expands rightward from the left edge;
+- **Settling**: after the pointer leaves, every icon returns to 1x over `settleMs`; on re-entry the transition is removed before per-frame writes so settling and tracking never fight;
+- **Keyboard equivalent**: when focus (`:focus-visible` only) lands on a link, that link's center acts as the "pointer position" and triggers the same magnification — keyboard users see the same field;
+- **Performance and gating**: events only record coordinates; computation and writes happen inside the rAF callback; the icon count stays small (23b suggests ≤10) and only `transform` is written per frame; magnification starts only under `(hover: hover) and (pointer: fine)` without reduced motion.
+
+## Real-world examples
+
+- **macOS Dock**: magnification is default system behavior, with a Magnification toggle everyone can flip in System Settings (design study 23b records it as the default since 2001) — the legitimate wow credential is a long-standing system default; yet Apple never published the magnification curve or radius (23b: all four HIG Dock slugs return 404);
+- **The live-feedback example in Apple's HIG Sliders**: the guide cites Dock icons scaling dynamically while the Size slider is dragged to argue that sliders should give instant feedback — the one Apple sentence that touches Dock icon scaling, and it is about size settings rather than the magnification curve (re-verified this session in the page's live-feedback section).
+
+## Parameter Sensitivity
+
+| Parameter | Turning it up… | Turning it down… |
+| --- | --- | --- |
+| `profile` | gaussian: an endless curve with a tiny tail, reading as a soft halo | triangular: linear decay that snaps to 1 at R; cosine sits between the two |
+| `sigma` | a wider magnified zone that sweeps more neighbors along — the whole dock swells | only the icon or two under the pointer grow, reading as a spotlight rather than a field |
+| `maxScale` | a higher peak and a harder push; too large and neighbors leave the view | a boost nearing 0 that cannot be felt — better not to add it |
+| `spread` | push: neighbors shoved apart without overlapping, closest to the system behavior | overlap: scale in place and overlap — a comparison form, use with care in production |
+| `axis` | side: a vertical dock expanding from its left edge, suited to edge-pinned tool strips | bottom: a horizontal dock rising from its bottom edge, the most common form |
+| `settleMs` | a softer settle; too long and it fights the next entry | an instant return — crisp but slightly stiff |
+
+Working ranges: desktop pointer environments only, with few icons and ample horizontal room; start at σ 80px (against 48px icons, a demo value) and adjust to the room available, keeping the peak boost at or below 1; touch and reduced motion always get the static icon bar.

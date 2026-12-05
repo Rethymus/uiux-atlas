@@ -1,7 +1,15 @@
 {
   "name": "Liquid Theme Reveal",
   "nameZh": "液体主题切换",
-  "aliases": ["liquid theme switch", "liquid reveal", "theme pour", "液体切换", "倾倒主题", "液态主题过渡", "theme liquid transition"],
+  "aliases": [
+    "liquid theme switch",
+    "liquid reveal",
+    "theme pour",
+    "液体切换",
+    "倾倒主题",
+    "液态主题过渡",
+    "theme liquid transition"
+  ],
   "category": "motion",
   "system": "web-std",
   "star": 3,
@@ -70,7 +78,7 @@
   "browserSupport": {
     "note": {
       "zh": "主通路依赖 View Transitions L1(document.startViewTransition + ::view-transition-* 伪元素):Chromium 111+ / Safari 18+ 支持;Firefox 未实现 → 自动直切降级(与站点 global.css 的 @view-transition MPA 渐进增强同一先例)。rAF + SVG path d 逐帧重算、clipPath userSpaceOnUse 裁剪全浏览器可用。SVG 滤镜不做液缘(S5 实测滤镜挂过渡伪元素被忽略)。Web Audio 全浏览器可用;不可用时音效静默、切换照常。",
-        "en": "The main path needs View Transitions L1 (document.startViewTransition + ::view-transition-* pseudo-elements): Chromium 111+ / Safari 18+; unimplementing Firefox degrades to a direct switch (same progressive-enhancement precedent as the site's @view-transition MPA rule in global.css). rAF + per-frame SVG path d and clipPath userSpaceOnUse clipping work everywhere. No SVG filters for the edge (S5 measured filters ignored on transition pseudo-elements). Web Audio works everywhere; if unavailable the sound silently drops and the switch completes."
+      "en": "The main path needs View Transitions L1 (document.startViewTransition + ::view-transition-* pseudo-elements): Chromium 111+ / Safari 18+; unimplementing Firefox degrades to a direct switch (same progressive-enhancement precedent as the site's @view-transition MPA rule in global.css). rAF + per-frame SVG path d and clipPath userSpaceOnUse clipping work everywhere. No SVG filters for the edge (S5 measured filters ignored on transition pseudo-elements). Web Audio works everywhere; if unavailable the sound silently drops and the switch completes."
     }
   },
   "fallback": {
@@ -79,16 +87,40 @@
   },
   "scenarios": {
     "use": [
-      { "zh": "主题/外观切换的「品牌瞬间」:深浅两套完整主题像液体一样从触发按钮处铺开,与站点既有 data-theme 切换语义互补(调研 20§8 候扩)", "en": "The branded moment of a theme/appearance switch: two complete themes pour from the trigger button, complementing the site's existing data-theme switch semantics (research 20 §8 candidates)" },
-      { "zh": "需要「过程可读」的主题迁移:液体经过处逐块切换,用户能看见新主题如何铺满界面,而非整页同切", "en": "Theme migrations where the process should be legible: regions switch as the liquid passes so users see how the new theme floods in, instead of an instant whole-page swap" },
-      { "zh": "从明确交互点发起的局部→全屏揭示:起点来自实际按钮位置,填充范围来自实际舞台/视口尺寸,手机到桌面同一套几何自适应", "en": "Local-to-fullscreen reveals launched from an explicit interaction point: origin from the real button position, fill range from the real stage/viewport size — one adaptive geometry from phone to desktop" },
-      { "zh": "同族条目组合:与 theme-reveal-wipes(固定形状)/ theme-water-fill(液面档位)互补——需要「从按钮流出 + 联合轮廓」时用本条目", "en": "Family pairing with theme-reveal-wipes (fixed shapes) / theme-water-fill (level tiers): pick this entry when the liquid must pour from the button as a joint outline" }
+      {
+        "zh": "主题/外观切换的「品牌瞬间」:深浅两套完整主题像液体一样从触发按钮处铺开,与站点既有 data-theme 切换语义互补(调研 20§8 候扩)",
+        "en": "The branded moment of a theme/appearance switch: two complete themes pour from the trigger button, complementing the site's existing data-theme switch semantics (research 20 §8 candidates)"
+      },
+      {
+        "zh": "需要「过程可读」的主题迁移:液体经过处逐块切换,用户能看见新主题如何铺满界面,而非整页同切",
+        "en": "Theme migrations where the process should be legible: regions switch as the liquid passes so users see how the new theme floods in, instead of an instant whole-page swap"
+      },
+      {
+        "zh": "从明确交互点发起的局部→全屏揭示:起点来自实际按钮位置,填充范围来自实际舞台/视口尺寸,手机到桌面同一套几何自适应",
+        "en": "Local-to-fullscreen reveals launched from an explicit interaction point: origin from the real button position, fill range from the real stage/viewport size — one adaptive geometry from phone to desktop"
+      },
+      {
+        "zh": "同族条目组合:与 theme-reveal-wipes(固定形状)/ theme-water-fill(液面档位)互补——需要「从按钮流出 + 联合轮廓」时用本条目",
+        "en": "Family pairing with theme-reveal-wipes (fixed shapes) / theme-water-fill (level tiers): pick this entry when the liquid must pour from the button as a joint outline"
+      }
     ],
     "avoid": [
-      { "zh": "高频切换入口(拖动滑杆连续改主题):整段 1.6s 动画 + 快照捕获成本不该挂在连续输入上;高频路径用直切(motion/theme-transition 同诫)", "en": "High-frequency theme inputs (a slider scrubbing themes): a 1.6s animation plus snapshot cost must not ride continuous input; use a direct switch on the fast path (same caveat as motion/theme-transition)" },
-      { "zh": "首屏自动播放:液体切换必须由用户手势发起(AudioContext 手势约束 + 快照捕获 57–94ms 的主线程成本不该花在用户没要求的动画上)", "en": "Auto-playing on first paint: the reveal must originate from a user gesture (AudioContext gesture constraint + a 57–94ms main-thread snapshot cost that shouldn't be spent unprompted)" },
-      { "zh": "在动画期间叠加整页遮罩或复用旧遮罩层:揭示层由过渡伪元素承载,再叠遮罩会双份变色;临时层必须随结束/中断/卸载移除", "en": "Stacking a full-page mask during the run or reusing stale overlay layers: the reveal already rides the transition pseudo-elements; an extra mask doubles the color change — temp layers must be removed on end/interrupt/unmount" },
-      { "zh": "把静态快照说成「能自动重绘另一主题」:过渡快照是捕获瞬间的像素——Canvas/WebGL/视频在揭示层里是静态像,活重绘需双层渲染方案(docs/liquid-theme.md 如实标注)", "en": "Claiming the static snapshot 're-renders the other theme by itself': a transition snapshot is pixels captured at one instant — Canvas/WebGL/video are static inside the reveal layer; live re-painting needs a two-layer rendering scheme (stated honestly in docs/liquid-theme.md)" }
+      {
+        "zh": "高频切换入口(拖动滑杆连续改主题):整段 1.6s 动画 + 快照捕获成本不该挂在连续输入上;高频路径用直切(motion/theme-transition 同诫)",
+        "en": "High-frequency theme inputs (a slider scrubbing themes): a 1.6s animation plus snapshot cost must not ride continuous input; use a direct switch on the fast path (same caveat as motion/theme-transition)"
+      },
+      {
+        "zh": "首屏自动播放:液体切换必须由用户手势发起(AudioContext 手势约束 + 快照捕获 57–94ms 的主线程成本不该花在用户没要求的动画上)",
+        "en": "Auto-playing on first paint: the reveal must originate from a user gesture (AudioContext gesture constraint + a 57–94ms main-thread snapshot cost that shouldn't be spent unprompted)"
+      },
+      {
+        "zh": "在动画期间叠加整页遮罩或复用旧遮罩层:揭示层由过渡伪元素承载,再叠遮罩会双份变色;临时层必须随结束/中断/卸载移除",
+        "en": "Stacking a full-page mask during the run or reusing stale overlay layers: the reveal already rides the transition pseudo-elements; an extra mask doubles the color change — temp layers must be removed on end/interrupt/unmount"
+      },
+      {
+        "zh": "把静态快照说成「能自动重绘另一主题」:过渡快照是捕获瞬间的像素——Canvas/WebGL/视频在揭示层里是静态像,活重绘需双层渲染方案(docs/liquid-theme.md 如实标注)",
+        "en": "Claiming the static snapshot 're-renders the other theme by itself': a transition snapshot is pixels captured at one instant — Canvas/WebGL/video are static inside the reveal layer; live re-painting needs a two-layer rendering scheme (stated honestly in docs/liquid-theme.md)"
+      }
     ]
   },
   "a11y": {
@@ -114,11 +146,144 @@
       "en": "Stack: View Transitions L1 (document.startViewTransition + ::view-transition-* pseudo-elements, Chromium 111+ / Safari 18+; Firefox degrades to a direct switch) + a single rAF loop after vt.ready rebuilding the in-document SVG clipPath's joint outline d per frame (the liquid edge lives in the d, never a filter); the Web Audio four-stage score is off by default with the context created in the gesture; RM/no-VT/resize degrade to direct switch, re-clicks debounce and finish instantly, and end/interrupt/unmount all clean the animation frame and temp nodes (style+svg)."
     },
     "acceptance": [
-      { "zh": "揭示层 = ::view-transition-new(root) 挂 clip-path:url(#id) 引用文档内 clipPath(userSpaceOnUse),rAF 每帧只改一个 <path d> 属性;过渡生命期用 opacity 1→1 无视觉效果 WAAPI 守护动画拉长", "en": "The reveal layer = ::view-transition-new(root) with clip-path:url(#id) referencing an in-document clipPath (userSpaceOnUse); the rAF loop changes exactly one <path d> attribute per frame; the transition is kept alive by an opacity 1→1 no-visual WAAPI keeper animation" },
-      { "zh": "联合轮廓 = 液柱 + 分离液滴 + 飞溅液滴 + 波浪液面的同向顺时针子路径并集(nonzero),坐标定点数;液缘烘进 d,不用 SVG 滤镜(挂过渡伪元素会被忽略)", "en": "The joint outline = union (nonzero) of same-winding clockwise subpaths: column + separating droplets + splash droplets + wave surface, fixed-point coordinates; the liquid edge lives in the d, never an SVG filter (filters are ignored on transition pseudo-elements)" },
-      { "zh": "液体从实际按钮位置流出、按实际舞台/视口尺寸计算填充范围(振幅/重力按高度自适应),液柱落底触发飞溅与涟漪,液面上涨覆盖全区域,未被覆盖区域保持旧主题;不允许圆形扩散/渐变淡入/纯色遮罩/整页同切", "en": "The liquid pours from the real button position and fills the real stage/viewport range (amplitude/gravity scale with height); the column's landing fires splash and ripples, the surface rises to cover the whole region, uncovered areas keep the old theme; no circular expansion, gradient fade, solid mask, or whole-page swap" },
-      { "zh": "音效四阶段(流出滴落/落底水花/上涨低音量流水/完成柔和收尾)由动画实际进度触发,同一运行每阶段至多一次;切深色偏低沉、切浅色偏清亮;默认关、开关+音量持久化、手势内创建 AudioContext、中断停流水不播收尾、静音/后台/卸载即停断连、音频不可用时切换照常", "en": "The four sound stages (pour drip / splash / low-volume rise flow / soft finish) are fired by actual animation progress, at most once per stage per run; to-dark sits lower, to-light brighter; off by default with persisted switch+volume, AudioContext created in the gesture, interrupting stops the flow without the finish cue, mute/background/unmount stop and disconnect, and the switch completes even when audio is unavailable" },
-      { "zh": "降级与状态一致:无 startViewTransition / prefers-reduced-motion → 直切(时长视作 0,data-fx-duration=0);resize 中途 → 浏览器跳过 + 主动 skip;重复点击防抖窗口外即时收尾不停半途;动画结束/中断/卸载都清理动画帧、临时节点(style+svg)与监听器;表单与业务状态保持", "en": "Degradation and state consistency: without startViewTransition / under prefers-reduced-motion → direct switch (duration 0, data-fx-duration=0); resize mid-run → browser skip + proactive skip; re-clicks outside the debounce window finish instantly, never half-way; end/interrupt/unmount all clean the animation frame, temp nodes (style+svg) and listeners; form and business state survive" }
+      {
+        "zh": "揭示层 = ::view-transition-new(root) 挂 clip-path:url(#id) 引用文档内 clipPath(userSpaceOnUse),rAF 每帧只改一个 <path d> 属性;过渡生命期用 opacity 1→1 无视觉效果 WAAPI 守护动画拉长",
+        "en": "The reveal layer = ::view-transition-new(root) with clip-path:url(#id) referencing an in-document clipPath (userSpaceOnUse); the rAF loop changes exactly one <path d> attribute per frame; the transition is kept alive by an opacity 1→1 no-visual WAAPI keeper animation"
+      },
+      {
+        "zh": "联合轮廓 = 液柱 + 分离液滴 + 飞溅液滴 + 波浪液面的同向顺时针子路径并集(nonzero),坐标定点数;液缘烘进 d,不用 SVG 滤镜(挂过渡伪元素会被忽略)",
+        "en": "The joint outline = union (nonzero) of same-winding clockwise subpaths: column + separating droplets + splash droplets + wave surface, fixed-point coordinates; the liquid edge lives in the d, never an SVG filter (filters are ignored on transition pseudo-elements)"
+      },
+      {
+        "zh": "液体从实际按钮位置流出、按实际舞台/视口尺寸计算填充范围(振幅/重力按高度自适应),液柱落底触发飞溅与涟漪,液面上涨覆盖全区域,未被覆盖区域保持旧主题;不允许圆形扩散/渐变淡入/纯色遮罩/整页同切",
+        "en": "The liquid pours from the real button position and fills the real stage/viewport range (amplitude/gravity scale with height); the column's landing fires splash and ripples, the surface rises to cover the whole region, uncovered areas keep the old theme; no circular expansion, gradient fade, solid mask, or whole-page swap"
+      },
+      {
+        "zh": "音效四阶段(流出滴落/落底水花/上涨低音量流水/完成柔和收尾)由动画实际进度触发,同一运行每阶段至多一次;切深色偏低沉、切浅色偏清亮;默认关、开关+音量持久化、手势内创建 AudioContext、中断停流水不播收尾、静音/后台/卸载即停断连、音频不可用时切换照常",
+        "en": "The four sound stages (pour drip / splash / low-volume rise flow / soft finish) are fired by actual animation progress, at most once per stage per run; to-dark sits lower, to-light brighter; off by default with persisted switch+volume, AudioContext created in the gesture, interrupting stops the flow without the finish cue, mute/background/unmount stop and disconnect, and the switch completes even when audio is unavailable"
+      },
+      {
+        "zh": "降级与状态一致:无 startViewTransition / prefers-reduced-motion → 直切(时长视作 0,data-fx-duration=0);resize 中途 → 浏览器跳过 + 主动 skip;重复点击防抖窗口外即时收尾不停半途;动画结束/中断/卸载都清理动画帧、临时节点(style+svg)与监听器;表单与业务状态保持",
+        "en": "Degradation and state consistency: without startViewTransition / under prefers-reduced-motion → direct switch (duration 0, data-fx-duration=0); resize mid-run → browser skip + proactive skip; re-clicks outside the debounce window finish instantly, never half-way; end/interrupt/unmount all clean the animation frame, temp nodes (style+svg) and listeners; form and business state survive"
+      }
+    ],
+    "schemaVersion": 2,
+    "interaction": {
+      "version": 1,
+      "trigger": {
+        "zh": "新主题像液体一样从按钮下方流出:视图过渡真揭示 + 动态 SVG clipPath,液柱/液滴/飞溅/波浪的联合轮廓由单一 rAF 逐帧重算 path d(液缘烘进 d,不用滤镜);旧快照垫底、逐像素对齐,配合 Web Audio 本地合成的四阶段音效(默认关)。",
+        "en": "The new theme pours out from under the button: a true view-transition reveal + dynamic SVG clipPath, where the joint outline of column, droplets, splash and waves is rebuilt per frame as one path d by a single rAF loop (the liquid edge lives in the d — no filters); the old snapshot underlays with pixel-perfect alignment, plus a four-stage Web Audio score (off by default)."
+      },
+      "states": [
+        {
+          "zh": "揭示层 = ::view-transition-new(root) 挂 clip-path:url(#id) 引用文档内 clipPath(userSpaceOnUse),rAF 每帧只改一个 <path d> 属性;过渡生命期用 opacity 1→1 无视觉效果 WAAPI 守护动画拉长",
+          "en": "The reveal layer = ::view-transition-new(root) with clip-path:url(#id) referencing an in-document clipPath (userSpaceOnUse); the rAF loop changes exactly one <path d> attribute per frame; the transition is kept alive by an opacity 1→1 no-visual WAAPI keeper animation"
+        },
+        {
+          "zh": "联合轮廓 = 液柱 + 分离液滴 + 飞溅液滴 + 波浪液面的同向顺时针子路径并集(nonzero),坐标定点数;液缘烘进 d,不用 SVG 滤镜(挂过渡伪元素会被忽略)",
+          "en": "The joint outline = union (nonzero) of same-winding clockwise subpaths: column + separating droplets + splash droplets + wave surface, fixed-point coordinates; the liquid edge lives in the d, never an SVG filter (filters are ignored on transition pseudo-elements)"
+        },
+        {
+          "zh": "液体从实际按钮位置流出、按实际舞台/视口尺寸计算填充范围(振幅/重力按高度自适应),液柱落底触发飞溅与涟漪,液面上涨覆盖全区域,未被覆盖区域保持旧主题;不允许圆形扩散/渐变淡入/纯色遮罩/整页同切",
+          "en": "The liquid pours from the real button position and fills the real stage/viewport range (amplitude/gravity scale with height); the column's landing fires splash and ripples, the surface rises to cover the whole region, uncovered areas keep the old theme; no circular expansion, gradient fade, solid mask, or whole-page swap"
+        },
+        {
+          "zh": "音效四阶段(流出滴落/落底水花/上涨低音量流水/完成柔和收尾)由动画实际进度触发,同一运行每阶段至多一次;切深色偏低沉、切浅色偏清亮;默认关、开关+音量持久化、手势内创建 AudioContext、中断停流水不播收尾、静音/后台/卸载即停断连、音频不可用时切换照常",
+          "en": "The four sound stages (pour drip / splash / low-volume rise flow / soft finish) are fired by actual animation progress, at most once per stage per run; to-dark sits lower, to-light brighter; off by default with persisted switch+volume, AudioContext created in the gesture, interrupting stops the flow without the finish cue, mute/background/unmount stop and disconnect, and the switch completes even when audio is unavailable"
+        }
+      ],
+      "interruption": {
+        "zh": "临时节点(style + svg)、动画帧、resize/visibilitychange/RM 监听在结束、中断、卸载三条路径上都清理;表单内容与业务状态在真 DOM 上,揭示不触碰输入焦点。",
+        "en": "Temp nodes (style + svg), the animation frame and the resize/visibilitychange/RM listeners are cleaned on all three exits — end, interrupt, unmount; form contents and business state live on the real DOM and the reveal never steals input focus."
+      },
+      "keyboard": {
+        "zh": "揭示层(过渡伪元素树)不进键盘焦点与无障碍阅读顺序;0×0 aria-hidden SVG 宿主只是 clipPath 载体,无重复 ID。",
+        "en": "The reveal layer (transition pseudo-element tree) never enters keyboard focus or the accessibility tree; the 0×0 aria-hidden SVG host is just a clipPath carrier with no duplicate IDs."
+      },
+      "pointerTouch": {
+        "zh": "重复点击:防抖窗口(200ms)内忽略;窗口外即时收尾(显式 skip,主题已提交),绝不卡在半途。",
+        "en": "Re-clicks: ignored inside the debounce window (200ms); outside it the current run finishes instantly (explicit skip, theme already committed) — never stuck half-way."
+      },
+      "focus": {
+        "zh": "揭示层(过渡伪元素树)不进键盘焦点与无障碍阅读顺序;0×0 aria-hidden SVG 宿主只是 clipPath 载体,无重复 ID。",
+        "en": "The reveal layer (transition pseudo-element tree) never enters keyboard focus or the accessibility tree; the 0×0 aria-hidden SVG host is just a clipPath carrier with no duplicate IDs."
+      },
+      "feedback": {
+        "zh": "主题状态由 data-fx-theme 属性承载(舞台作用域,不动站点主题)。",
+        "en": "The reveal layer = ::view-transition-new(root) with clip-path:url(#id) referencing an in-document clipPath (userSpaceOnUse); the rAF loop changes exactly one <path d> attribute per frame; the transition is kept alive by an opacity 1→1 no-visual WAAPI keeper animation"
+      },
+      "motionProfile": "expressive",
+      "reducedCalm": {
+        "zh": "三层直切降级(S8/S9 实测纪律):① 无 document.startViewTransition(如旧 Firefox)→ 直接 applyTheme(站点已有 @view-transition 渐进增强先例);② prefers-reduced-motion: reduce → 直切(时长视作 0,data-fx-duration 同步为 0);开启音效时只保留一段简短切换反馈、跳过长流水;③ 运行中窗口 resize → 浏览器自动跳过过渡(S8),模块再主动 skip 保证状态一致。",
+        "en": "Three-tier direct-switch degradation (S8/S9 discipline): 1) without document.startViewTransition (older Firefox) → apply the theme directly (the site already has the @view-transition progressive-enhancement precedent); 2) prefers-reduced-motion: reduce → direct switch (duration treated as 0, data-fx-duration synced to 0); with sound on, only a short switch feedback plays, no long flow; 3) a window resize mid-run → the browser auto-skips the transition (S8) and the module skip()s proactively for a consistent state."
+      },
+      "fallback": {
+        "zh": "三层直切降级(S8/S9 实测纪律):① 无 document.startViewTransition(如旧 Firefox)→ 直接 applyTheme(站点已有 @view-transition 渐进增强先例);② prefers-reduced-motion: reduce → 直切(时长视作 0,data-fx-duration 同步为 0);开启音效时只保留一段简短切换反馈、跳过长流水;③ 运行中窗口 resize → 浏览器自动跳过过渡(S8),模块再主动 skip 保证状态一致。重复点击:防抖窗口(200ms)内忽略;窗口外即时收尾(显式 skip,主题已提交),绝不卡在半途。进入后台 → 即时收尾 + 停声。",
+        "en": "Three-tier direct-switch degradation (S8/S9 discipline): 1) without document.startViewTransition (older Firefox) → apply the theme directly (the site already has the @view-transition progressive-enhancement precedent); 2) prefers-reduced-motion: reduce → direct switch (duration treated as 0, data-fx-duration synced to 0); with sound on, only a short switch feedback plays, no long flow; 3) a window resize mid-run → the browser auto-skips the transition (S8) and the module skip()s proactively for a consistent state. Re-clicks: ignored inside the debounce window (200ms); outside it the current run finishes instantly (explicit skip, theme already committed) — never stuck half-way. Backgrounding the page finishes instantly and stops sound."
+      },
+      "character": {
+        "zh": "不适用：未声明角色层；不得为增加趣味而叠加角色。",
+        "en": "Not applicable: no character layer is declared; do not add a character merely for decoration."
+      },
+      "provenance": {
+        "source": "derived",
+        "review": "pending"
+      }
+    },
+    "captureManifest": {
+      "version": 1,
+      "mode": "static",
+      "fps": 60,
+      "durationSteps": 1,
+      "seed": 17,
+      "checkpoints": [
+        0
+      ],
+      "viewports": [
+        "1440×900",
+        "360×740"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "settleRules": [
+        "document.fonts.ready",
+        "two animation frames"
+      ],
+      "forbiddenInputs": [
+        "Date.now",
+        "Math.random",
+        "network after ready"
+      ],
+      "artifacts": [
+        "screenshot",
+        "trace"
+      ],
+      "provenance": {
+        "source": "derived",
+        "review": "pending"
+      }
+    },
+    "acceptanceEvidence": [
+      {
+        "id": "ev-v18-contract",
+        "checkIds": [
+          "contract-structure",
+          "site-mcp-parity",
+          "capture-manifest"
+        ],
+        "method": "hybrid",
+        "target": "motion/theme-liquid-reveal",
+        "threshold": {
+          "contractVersion": 1,
+          "captureMode": "static",
+          "siteMcpByteParity": true
+        },
+        "artifact": "evidence/motion-contract.json",
+        "environment": "build + Chromium",
+        "required": true
+      }
     ]
   }
 }

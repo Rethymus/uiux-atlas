@@ -1,0 +1,32 @@
+## Structure and DOM
+
+The pointer guide has two layers: the native page and one absolutely positioned decorative node. The node is `aria-hidden`, `pointer-events:none` and non-focusable, so it stays out of the Tab order and never changes `elementFromPoint`.
+
+- Buttons, links and forms keep native semantics.
+- The guide writes only `transform` and `opacity`.
+- Click expressions and rings are decoration inside the node, never state or commands.
+
+## Styles and parameters
+
+- `followMs` controls the exponential follow constant, default 50ms.
+- `fadeInMs` controls appearance, default 100ms; leave is fixed at 160ms.
+- `expression` chooses the first token, then cycles pick → tune → pour.
+- `size` feeds `--pge-size`, default 34px, without changing hit targets.
+- `enabled` is the demo switch; site integration still requires explicit `?guide=1` opt-in.
+
+Color inherits the site accent only. The guide reads as an editorial annotation, not a game pet.
+
+## Motion and interaction
+
+The guide fades in and follows smoothly; rAF stops below 0.1px position error and 0.002 opacity error. Each click fires one expression and two staggered rings, the second delayed 60ms, finishing after 420ms.
+
+It freezes before theme View Transition capture and returns afterward. Coarse pointers, reduced motion, forced colors, hidden tabs and `?rec` all disable it.
+
+## Parameter sensitivity
+
+- `followMs` below 30ms feels glued to the pointer; above 100ms feels like a trail.
+- `fadeInMs` below 60ms flashes; above 160ms feels sluggish.
+- `size` above 44px starts covering content; 34px is the conservative default.
+- `enabled=on` belongs in showcases; production task pages should stay off.
+
+Acceptance focuses on unchanged hit testing, rAF stopping after settle, one expression per click and invisibility on every disabled path.

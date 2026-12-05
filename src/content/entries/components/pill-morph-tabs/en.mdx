@@ -1,0 +1,91 @@
+## Structure & DOM
+
+The pill is a **shared element**: the pill on the old tab and the pill on the new tab answer to the same `view-transition-name`, so the transition engine tweens position and size and the pill morphs between two tabs of different widths (23b candidate 5; mechanics live in the site's motion/view-transitions, hand-rolled FLIP in motion/flip-technique). This entry's own recipe is to split the pill into **left cap + middle rectangle + right cap** and name each piece.
+
+```html
+<div class="tab-bar">
+  <div class="pill" aria-hidden="true">
+    <span class="mid"   style="view-transition-name: pill-m"></span>   <!-- middle rectangle: stretches only -->
+    <span class="cap-l" style="view-transition-name: pill-l"></span>   <!-- left cap: translates only -->
+    <span class="cap-r" style="view-transition-name: pill-r"></span>   <!-- right cap: translates only -->
+  </div>
+  <div class="tabs" role="tablist" aria-label="Detail sections">
+    <button role="tab" id="tab-overview" aria-selected="true"
+            aria-controls="panel-overview" tabindex="0">Overview</button>
+    <button role="tab" id="tab-spec" aria-selected="false"
+            aria-controls="panel-spec" tabindex="-1">Design spec</button>
+    <!-- … -->
+  </div>
+</div>
+<div role="tabpanel" id="panel-overview" aria-labelledby="tab-overview" tabindex="0">…</div>
+```
+
+Key points:
+
+- **Why three pieces**: Chrome's official doc states that in the default transition the group tweens from the before size to the after size while the old and new snapshots stay 100% of the group's width with `auto` height — they keep their own aspect ratio whatever the group does. Name a single whole pill and either route has a defect (measured in Edge 158: width 100→200, height 36, group width 149 at the midpoint): (1) pure default — the old snapshot scales uniformly to 149×53.7 and the new one down to 149×26.8, so the caps stay round but the pill's height is not conserved (the old one overflows, the new one falls short); (2) the official aspect-ratio recipe, `height: 100%` on the snapshots with the default `object-fit: fill` — height is conserved, but the old snapshot is stretched wide and the new one squeezed narrow, turning the caps into ellipses. Split into pieces, the two caps' groups never change size (18×36, translate only) and the middle is a flat rectangle whose horizontal stretch shows nothing — round caps throughout, 36px tall throughout;
+- **A shared element need not be one DOM node**: give the old pose a name before the transition, let the new pose carry the same name, and `::view-transition-group(name)` tweens position and size (the view-transitions entry's explanation); here there is one pill, so each of the three names always has exactly one holder;
+- **Names must be unique at all times**: two elements sharing a name at once skip the whole transition (official warning); in the None corner tier both caps are zero-width, so the demo neither renders nor names them;
+- The three pieces are `aria-hidden` as a whole and hold no focusable elements; their position is measured by script from the active tab — without JS they do not exist.
+
+## Styling & Parameters
+
+`engine` and `shape` are JS-type (the demo subscribes to the store to pick the route and corner tier); `duration` and `easing` are JS-type too, because the VT pseudo-element tree hangs off html and does not inherit the demo stage's variables — duration and easing are written straight into the pseudo-element rules.
+
+```css
+::view-transition-group(pill-l), ::view-transition-group(pill-m), ::view-transition-group(pill-r) {
+  animation-duration: 300ms; animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+}
+::view-transition-old(pill-l), ::view-transition-new(pill-l) { /* same for m and r */
+  animation-duration: 300ms; animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  height: 100%;   /* snapshots fill the group: caps are never scaled, the middle only stretches */
+}
+/* Everything else hard-cuts: the official doc's own recipe (both views stay opaque, the new one covers the old) */
+::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+
+.cap-l { border-radius: 18px 0 0 18px; }   /* full tier: radius = half the pill height */
+.cap-r { border-radius: 0 18px 18px 0; }
+.mid   { transform-origin: left center; }  /* anchor for the width tween on the FLIP route */
+```
+
+```js
+const apply = () => flushSync(() => setActive(next));   // DOM update completes synchronously in the callback
+if (!document.startViewTransition || reduced) apply();  // hard cut
+else document.startViewTransition(apply).finished.catch(() => undefined);
+```
+
+Where the numbers come from:
+
+- `300ms` + `cubic-bezier(0.4, 0, 0.2, 1)` = **the main segment of the Material shared-axis example in Chrome's same-document doc** (exit 90ms + main 300ms, enter 210ms delayed 90ms; research 04 §3.2, same value in the site's view-transitions schema, re-fetched and confirmed this session);
+- Corner tiers **None 0 / Small 8 / Medium 12 / Large 16 / Full** = the M3 corner radius scale, verbatim (m3.material.io/styles/shape/corner-radius-scale, recorded in 21e §A2); in the Web tokens Full is `corner-full: 9999px` (material-web md-sys-shape v0.192, fetched this session), which on the 36px-tall pill means an 18px radius;
+- Browser versions (same-document since Chrome 111, Safari 18+, Firefox 144+) = the Chrome docs table: the Chrome 111 sentence was confirmed on the page re-fetched this session, but the static HTML carries no version table, so Safari / Firefox follow what research 04 §3.1 recorded;
+- **Demo values (not official)**: 44px tab height, 4px pill inset, the uneven tab labels, the 0.5px seam-covering lip on each cap, and the three-piece recipe itself;
+- **Demo palette** `#12161f / #f4f7fb / #3562e0`: text/bg 16.84:1, text/pill 4.92:1, pill/bg 3.43:1 (computed with WCAG relative luminance).
+
+## Motion & Interaction
+
+- **Route vt (View Transitions)**: click a tab → the callback updates the DOM via `flushSync` → the browser snapshots before and after, the three groups tween on one timing, caps translate, the middle stretches, and the pill morphs between widths; root does not cross-fade, so everything else hard-cuts;
+- **Route flip (hand-rolled FLIP)**: measure First (the pieces' current visual boxes — `getBoundingClientRect` includes in-flight transforms) → `flushSync` the update → measure Last → invert with `transform` → return via WAAPI; click again mid-flight and it continues from the current pose (FLIP's interruptibility is covered in the flip-technique entry);
+- **Route transition (CSS fallback)**: the same inverted pose lands without a transition, a forced reflow, then a `transform` transition returns it — runs without any WAAPI;
+- **A difference worth remembering**: View Transitions allows one transition at a time and a new one skips the old straight to its end (official behavior); FLIP continues from halfway. The former snapshots with zero measuring boilerplate, the latter gives more control;
+- **Keyboard**: APG Tabs — roving tabindex, ←/→ roam across tabs, Home/End jump to the ends; panels are preloaded so selection follows focus (automatic activation);
+- **Reduced motion**: under `prefers-reduced-motion: reduce` it hard-cuts with no transition (Chrome's doc suggests `animation: none !important` on the pseudo-elements; this entry simply never starts a transition). Information equivalent: solid pill + aria-selected + font weight;
+- **Fallback chain**: no `startViewTransition` → flip; no WAAPI → transition; same path, zero functional loss.
+
+## Real-world examples
+
+- **The shared-element example in Chrome's same-document doc**: a thumbnail and the enlarged main embed (`full-embed`) need not be one DOM node — on click the thumbnail is given the same name for the duration of the transition while the group tweens position and size; the same page walks through a 1:1 thumbnail becoming a 16:9 image, making it the official source and demo of this mechanism (research 04 §3.2; 23b candidate 5).
+- **Motion's `layoutId` shared layout animation — BuildUI AnimatedTabs**: one bubble with a shared `layoutId` morphing across slots at `bounce 0.2 / duration 0.6` (23b §2.2, hit by grepping the page source; recorded in the site's slot-spring entry) — the same "one pill across slots", implemented inside a library.
+- **M3 Expressive button group (official specs)**: the selected button reshapes while neighbors briefly make room, the official binding of "reshape" to selection feedback — complementary to this entry's "one pill moving between tabs" (23b candidate 5).
+
+No named large-scale page shipping a View-Transitions tab pill was given in 23b — none is invented here.
+
+## Parameter Sensitivity
+
+| Parameter | One side… | The other side… |
+| --- | --- | --- |
+| `engine` | vt: the browser snapshots, zero measuring boilerplate; a new transition skips the old to its end | flip / transition: continues from the current pose with more control, but you measure First/Last yourself |
+| `duration` | the spatial morph reads more clearly; past 500ms it starts to drag and lengthens the render freeze | nears a hard cut; below 150ms it is only a flash |
+| `easing` | out-of-range y (>1) makes the pill overshoot the target and pull back | control points near the diagonal read as linear and the morph's acceleration disappears |
+| `shape` | full: semicircular ends, the classic shared-element outline | none: a pure rectangle whose snapshot stretches distortion-free; the middle tiers trade roundness for stable straight edges |
+
+Working ranges: 200–300ms for small in-place state changes; prefer non-overshooting curves (overshoot on page-scale motion easily nauseates); the always-unique-name discipline (one holder per name) comes ahead of any effect.

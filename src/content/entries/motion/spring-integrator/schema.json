@@ -1,7 +1,12 @@
 {
   "name": "Spring Integrator",
   "nameZh": "弹簧积分器",
-  "aliases": ["semi-implicit Euler", "symplectic Euler", "damped harmonic oscillator", "spring simulation"],
+  "aliases": [
+    "semi-implicit Euler",
+    "symplectic Euler",
+    "damped harmonic oscillator",
+    "spring simulation"
+  ],
   "category": "motion",
   "system": "community",
   "star": 3,
@@ -76,16 +81,40 @@
   },
   "scenarios": {
     "use": [
-      { "zh": "自研弹簧动画引擎:手写积分器而非依赖库,先算 ζ 再定参数", "en": "In-house spring engines: hand-write the integrator instead of pulling a library; compute ζ before picking parameters" },
-      { "zh": "弹簧→linear() 采样编译的采样端:物理步长积分后输出关键帧(linear-easing 条目的上游)", "en": "The sampling side of spring→linear() compilation: integrate at the physics step, emit keyframes (upstream of the linear-easing entry)" },
-      { "zh": "设计系统动效 token 定标:给定目标过冲/整定时间反解 ζ 与 k", "en": "Calibrating motion tokens for a design system: solve ζ and k back from target overshoot/settling time" },
-      { "zh": "评审弹簧手感:用 OS=e^(−πζ/√(1−ζ²)) 与 t_s≈4/(ζω₀) 把「感觉」换算成数字", "en": "Reviewing spring feel: convert 'vibes' into numbers with OS=e^(−πζ/√(1−ζ²)) and t_s≈4/(ζω₀)" }
+      {
+        "zh": "自研弹簧动画引擎:手写积分器而非依赖库,先算 ζ 再定参数",
+        "en": "In-house spring engines: hand-write the integrator instead of pulling a library; compute ζ before picking parameters"
+      },
+      {
+        "zh": "弹簧→linear() 采样编译的采样端:物理步长积分后输出关键帧(linear-easing 条目的上游)",
+        "en": "The sampling side of spring→linear() compilation: integrate at the physics step, emit keyframes (upstream of the linear-easing entry)"
+      },
+      {
+        "zh": "设计系统动效 token 定标:给定目标过冲/整定时间反解 ζ 与 k",
+        "en": "Calibrating motion tokens for a design system: solve ζ and k back from target overshoot/settling time"
+      },
+      {
+        "zh": "评审弹簧手感:用 OS=e^(−πζ/√(1−ζ²)) 与 t_s≈4/(ζω₀) 把「感觉」换算成数字",
+        "en": "Reviewing spring feel: convert 'vibes' into numbers with OS=e^(−πζ/√(1−ζ²)) and t_s≈4/(ζω₀)"
+      }
     ],
     "avoid": [
-      { "zh": "显式欧拉做生产积分——同一参数同一 dt 下比半隐式更早发散、能量持续注入", "en": "Explicit Euler in production — it diverges earlier and pumps energy where semi-implicit conserves" },
-      { "zh": "把帧间隔原样当 dt 而不设上限——掉帧到 200ms 的一帧会把弹簧炸飞", "en": "Using raw frame gaps as dt without a cap — one 200ms hiccup flings the spring off screen" },
-      { "zh": "只调 k 不看 ζ——k 只改节奏不改过冲比例,「弹多少」永远由 ζ 说了算", "en": "Tuning k while ignoring ζ — k changes only the tempo; how far it overshoots is ζ's verdict alone" },
-      { "zh": "超大 m 配小 c 的「仪式感」参数——ω₀ 掉到个位数,整定时间以秒计,交互像陷进泥里", "en": "Ceremonial giant-m + tiny-c combos — ω₀ drops to single digits and settling takes seconds, interactions sink into mud" }
+      {
+        "zh": "显式欧拉做生产积分——同一参数同一 dt 下比半隐式更早发散、能量持续注入",
+        "en": "Explicit Euler in production — it diverges earlier and pumps energy where semi-implicit conserves"
+      },
+      {
+        "zh": "把帧间隔原样当 dt 而不设上限——掉帧到 200ms 的一帧会把弹簧炸飞",
+        "en": "Using raw frame gaps as dt without a cap — one 200ms hiccup flings the spring off screen"
+      },
+      {
+        "zh": "只调 k 不看 ζ——k 只改节奏不改过冲比例,「弹多少」永远由 ζ 说了算",
+        "en": "Tuning k while ignoring ζ — k changes only the tempo; how far it overshoots is ζ's verdict alone"
+      },
+      {
+        "zh": "超大 m 配小 c 的「仪式感」参数——ω₀ 掉到个位数,整定时间以秒计,交互像陷进泥里",
+        "en": "Ceremonial giant-m + tiny-c combos — ω₀ drops to single digits and settling takes seconds, interactions sink into mud"
+      }
     ]
   },
   "a11y": {
@@ -111,11 +140,144 @@
       "en": "Stack: zero-dependency JS numerical integration (semi-implicit Euler) + SVG dual-curve plotting + text readouts, with analytic and simulated columns cross-checking each other; the replay ball is aria-hidden and diverging traces are truncated and labeled; replay skips under prefers-reduced-motion while curves and readouts persist."
     },
     "acceptance": [
-      { "zh": "迭代顺序必须是先速度后位置:v_{n+1}=v_n+(−k(x_n−target)−c·v_n)/m×dt;x_{n+1}=x_n+v_{n+1}×dt", "en": "Velocity first, position second: v_{n+1}=v_n+(−k(x_n−target)−c·v_n)/m×dt; x_{n+1}=x_n+v_{n+1}×dt" },
-      { "zh": "解析读数齐全:ω₀=√(k/m)、c_crit=2√(km)、ζ=c/(2√(km))、OS=e^(−πζ/√(1−ζ²))、t_s≈4/(ζω₀)", "en": "Full analytic readouts: ω₀=√(k/m), c_crit=2√(km), ζ=c/(2√(km)), OS=e^(−πζ/√(1−ζ²)), t_s≈4/(ζω₀)" },
-      { "zh": "Motion 默认参数 (100,10,1) 必须得 ζ=0.5、OS≈16.3%、c_crit=20", "en": "Motion's defaults (100,10,1) must yield ζ=0.5, OS≈16.3%, c_crit=20" },
-      { "zh": "dt 默认 ≤1/120s;单步 dt 有上限保护,显式欧拉只作对照不进生产", "en": "Default dt ≤1/120s; per-step dt is capped; explicit Euler is for comparison only, never production" },
-      { "zh": "仿真与解析互相验证:仿真过冲与 OS 差 <1%(dt=1/240 时约 0.3%)", "en": "Simulation cross-checks analytics: sim overshoot within <1% of OS (≈0.3% at dt=1/240)" }
+      {
+        "zh": "迭代顺序必须是先速度后位置:v_{n+1}=v_n+(−k(x_n−target)−c·v_n)/m×dt;x_{n+1}=x_n+v_{n+1}×dt",
+        "en": "Velocity first, position second: v_{n+1}=v_n+(−k(x_n−target)−c·v_n)/m×dt; x_{n+1}=x_n+v_{n+1}×dt"
+      },
+      {
+        "zh": "解析读数齐全:ω₀=√(k/m)、c_crit=2√(km)、ζ=c/(2√(km))、OS=e^(−πζ/√(1−ζ²))、t_s≈4/(ζω₀)",
+        "en": "Full analytic readouts: ω₀=√(k/m), c_crit=2√(km), ζ=c/(2√(km)), OS=e^(−πζ/√(1−ζ²)), t_s≈4/(ζω₀)"
+      },
+      {
+        "zh": "Motion 默认参数 (100,10,1) 必须得 ζ=0.5、OS≈16.3%、c_crit=20",
+        "en": "Motion's defaults (100,10,1) must yield ζ=0.5, OS≈16.3%, c_crit=20"
+      },
+      {
+        "zh": "dt 默认 ≤1/120s;单步 dt 有上限保护,显式欧拉只作对照不进生产",
+        "en": "Default dt ≤1/120s; per-step dt is capped; explicit Euler is for comparison only, never production"
+      },
+      {
+        "zh": "仿真与解析互相验证:仿真过冲与 OS 差 <1%(dt=1/240 时约 0.3%)",
+        "en": "Simulation cross-checks analytics: sim overshoot within <1% of OS (≈0.3% at dt=1/240)"
+      }
+    ],
+    "schemaVersion": 2,
+    "interaction": {
+      "version": 1,
+      "trigger": {
+        "zh": "UI 弹簧的物理内核:m·ẍ+c·ẋ+k·(x−target)=0 用半隐式欧拉离散——先更新速度、再用新速度推进位置;ζ=c/2√(km) 一行锁死手感,dt 决定能量守恒还是爆炸。",
+        "en": "The physics core of UI springs: m·ẍ+c·ẋ+k·(x−target)=0 discretized with semi-implicit Euler — update velocity first, then push position with the NEW velocity; ζ=c/2√(km) pins the feel in one line, dt decides energy conservation vs explosion."
+      },
+      "states": [
+        {
+          "zh": "迭代顺序必须是先速度后位置:v_{n+1}=v_n+(−k(x_n−target)−c·v_n)/m×dt;x_{n+1}=x_n+v_{n+1}×dt",
+          "en": "Velocity first, position second: v_{n+1}=v_n+(−k(x_n−target)−c·v_n)/m×dt; x_{n+1}=x_n+v_{n+1}×dt"
+        },
+        {
+          "zh": "解析读数齐全:ω₀=√(k/m)、c_crit=2√(km)、ζ=c/(2√(km))、OS=e^(−πζ/√(1−ζ²))、t_s≈4/(ζω₀)",
+          "en": "Full analytic readouts: ω₀=√(k/m), c_crit=2√(km), ζ=c/(2√(km)), OS=e^(−πζ/√(1−ζ²)), t_s≈4/(ζω₀)"
+        },
+        {
+          "zh": "Motion 默认参数 (100,10,1) 必须得 ζ=0.5、OS≈16.3%、c_crit=20",
+          "en": "Motion's defaults (100,10,1) must yield ζ=0.5, OS≈16.3%, c_crit=20"
+        },
+        {
+          "zh": "dt 默认 ≤1/120s;单步 dt 有上限保护,显式欧拉只作对照不进生产",
+          "en": "Default dt ≤1/120s; per-step dt is capped; explicit Euler is for comparison only, never production"
+        }
+      ],
+      "interruption": {
+        "zh": "不适用：未声明瞬态交互状态；变更直接生效并保留当前任务。",
+        "en": "Not applicable: no transient interaction state is declared; changes apply directly and preserve the current task."
+      },
+      "keyboard": {
+        "zh": "不适用：未声明自定义键盘控件；保留原生语义与焦点可见性。",
+        "en": "Spring parameters ultimately drive CSS transform animation and must honor prefers-reduced-motion globally (skip or jump to the end state); overshoot is not decoration — large overshoot causes genuine vestibular discomfort, making ζ≥0.8 the safe accessibility tier; the plotted curve carries no sole information, readings are duplicated as text."
+      },
+      "pointerTouch": {
+        "zh": "不适用：未声明必须依赖指针的手势；所有功能保留非拖拽替代路径。",
+        "en": "Not applicable: no required pointer-only gesture is declared; every function keeps a non-drag alternative."
+      },
+      "focus": {
+        "zh": "不适用：未声明自定义焦点编排；保留原生焦点顺序与焦点环。",
+        "en": "Not applicable: no custom focus choreography is declared; preserve native focus order and focus ring."
+      },
+      "feedback": {
+        "zh": "迭代顺序必须是先速度后位置:v_{n+1}=v_n+(−k(x_n−target)−c·v_n)/m×dt;x_{n+1}=x_n+v_{n+1}×dt",
+        "en": "Spring parameters ultimately drive CSS transform animation and must honor prefers-reduced-motion globally (skip or jump to the end state); overshoot is not decoration — large overshoot causes genuine vestibular discomfort, making ζ≥0.8 the safe accessibility tier; the plotted curve carries no sole information, readings are duplicated as text."
+      },
+      "motionProfile": "expressive",
+      "reducedCalm": {
+        "zh": "弹簧参数最终都落回 CSS transform 动画,必须全局尊重 prefers-reduced-motion(跳过或直落终态);过冲不是装饰——对前庭障碍用户大幅度过冲是真实的生理不适,ζ≥0.8 是无障碍弹簧的稳妥档;数值曲线 demo 不承载唯一信息,读数以文本同步输出。",
+        "en": "Spring parameters ultimately drive CSS transform animation and must honor prefers-reduced-motion globally (skip or jump to the end state); overshoot is not decoration — large overshoot causes genuine vestibular discomfort, making ζ≥0.8 the safe accessibility tier; the plotted curve carries no sole information, readings are duplicated as text."
+      },
+      "fallback": {
+        "zh": "数值发散(显式欧拉、dt 过大)时钳制单步 dt(如 ≤1/120s)并视作能量泄漏处理;不支持高精度定时器的环境按帧长积分即可——弹簧积分对精度不敏感,ζ 定形状、dt 只定保真度。",
+        "en": "On numerical divergence (explicit Euler, oversized dt), clamp the per-step dt (e.g. ≤1/120s) and treat it as energy leakage; on environments without high-resolution timers, integrate per frame length — the integrator is precision-tolerant: ζ sets the shape, dt only the fidelity."
+      },
+      "character": {
+        "zh": "不适用：未声明角色层；不得为增加趣味而叠加角色。",
+        "en": "Not applicable: no character layer is declared; do not add a character merely for decoration."
+      },
+      "provenance": {
+        "source": "derived",
+        "review": "pending"
+      }
+    },
+    "captureManifest": {
+      "version": 1,
+      "mode": "static",
+      "fps": 60,
+      "durationSteps": 1,
+      "seed": 17,
+      "checkpoints": [
+        0
+      ],
+      "viewports": [
+        "1440×900",
+        "360×740"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "settleRules": [
+        "document.fonts.ready",
+        "two animation frames"
+      ],
+      "forbiddenInputs": [
+        "Date.now",
+        "Math.random",
+        "network after ready"
+      ],
+      "artifacts": [
+        "screenshot",
+        "trace"
+      ],
+      "provenance": {
+        "source": "derived",
+        "review": "pending"
+      }
+    },
+    "acceptanceEvidence": [
+      {
+        "id": "ev-v18-contract",
+        "checkIds": [
+          "contract-structure",
+          "site-mcp-parity",
+          "capture-manifest"
+        ],
+        "method": "hybrid",
+        "target": "motion/spring-integrator",
+        "threshold": {
+          "contractVersion": 1,
+          "captureMode": "static",
+          "siteMcpByteParity": true
+        },
+        "artifact": "evidence/motion-contract.json",
+        "environment": "build + Chromium",
+        "required": true
+      }
     ]
   }
 }

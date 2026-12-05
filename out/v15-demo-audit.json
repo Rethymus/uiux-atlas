@@ -1,0 +1,536 @@
+{
+  "generatedAt": "2026-12-04T10:39:33.519Z",
+  "sourceWorkflow": "wf_ed6c22cd431c4eba",
+  "findings": [
+    {
+      "id": "components/ai-streaming-response",
+      "classification": "mixed",
+      "rootCause": "Not a demo defect. The gate selected animDurationMs, a motion-duration CSS variable, after its quiet wait had already allowed the autoplay stream to finish. The parameter affects only per-token entrance animations, and the gate forces prefers-reduced-motion:reduce, which disables those animations. The completed resting frame is therefore invariant.",
+      "evidence": "scripts/check-demos.mjs:231,273 selects the first range/number control; :508-510 forces reduced motion; :712-719 waits for a 3.5s quiet window; :958-968 emits stage-no-change after the 600ms budget and 650ms late window. schema.json:48-59 defines animDurationMs/--srd-anim-ms as per-token entrance duration. demo/Demo.tsx:186-191 uses it only in animation shorthand, :231-234 disables those animations under reduced motion, and :252-278 autoplays to done. zh.mdx:52-59 and en.mdx:52-59 explicitly say reduced motion cancels entrance animation while streaming continues. The 2026-12-04 summary at out/demo-gate-proof/demo-gate-summary.json:931-978 records 150→300, two rest windows/7063ms, changeDiffPx=0, and stage-no-change as the only reason.",
+      "fix": "No demo change. Retain and document the baseline limitation; do not add a static readout solely to satisfy the gate. If duration regressions need coverage, add a separate normal-motion, phase-aware animation test rather than a resting-frame interaction recipe.",
+      "gateChange": "Remain a documented baseline item. Under the current reduced-motion resting-state harness, no per-entry recipe can make animation duration observable; a motion-enabled test is required.",
+      "risk": "medium",
+      "files": [
+        "src/content/entries/components/ai-streaming-response/schema.json",
+        "src/content/entries/components/ai-streaming-response/demo/Demo.tsx",
+        "src/content/entries/components/ai-streaming-response/zh.mdx",
+        "src/content/entries/components/ai-streaming-response/en.mdx",
+        "scripts/check-demos.mjs",
+        "out/demo-gate-proof/demo-gate-summary.json",
+        "out/demo-gate-baseline.json",
+        "README.md"
+      ]
+    },
+    {
+      "id": "components/ai-streaming-table",
+      "classification": "dynamic-only",
+      "rootCause": "Not a demo defect. skeletonRows is consumed only while the table is streaming. The gate's quiet window waits for autoplay to reach done, where skeletonCount is forced to zero, so changing 3→8 updates state but cannot alter the completed table.",
+      "evidence": "schema.json:32-41 defines skeletonRows as a mid-stream skeleton count. demo/Demo.tsx:145-148 sets skeletonCount to skeletonRows only while phase is streaming and to 0 when done; :177-183 renders those skeleton rows. The gate selected 3→8 after two quiet windows/7141ms, by which time all eight data rows had arrived; out/demo-gate-proof/demo-gate-summary.json:981-1028 records changeDiffPx=0 through the late seal. demo/Demo.tsx:99-102 only disables skeleton animation under reduced motion, so reduced motion is not why skeletons would be invisible during streaming. zh.mdx:68-74 and en.mdx:68-74 state that remaining skeletons clear when streaming ends.",
+      "fix": "No demo change. Keep the baseline item and do not render skeletons after completion merely to satisfy the gate. If static interactivity coverage is desired, test a resting-visible control such as maxBodyHeight separately; testing skeletonRows itself requires a phase-aware streaming check.",
+      "gateChange": "Remain a documented baseline item for the first-control check. A simple replay-plus-change recipe would be confounded by replay and 450ms row-arrival pixels, and the current 3.5s quiet requirement cannot be met during the stream. A separately labeled resting-control check would not validate skeletonRows.",
+      "risk": "medium",
+      "files": [
+        "src/content/entries/components/ai-streaming-table/schema.json",
+        "src/content/entries/components/ai-streaming-table/demo/Demo.tsx",
+        "src/content/entries/components/ai-streaming-table/zh.mdx",
+        "src/content/entries/components/ai-streaming-table/en.mdx",
+        "scripts/check-demos.mjs",
+        "out/demo-gate-proof/demo-gate-summary.json",
+        "out/demo-gate-baseline.json",
+        "README.md"
+      ]
+    },
+    {
+      "id": "components/ai-thinking-indicator",
+      "classification": "mixed",
+      "rootCause": "Not a demo defect. shimmerDurationMs controls only the shimmer animation duration. The gate waits through the approximately 11.1s state machine until the demo is done and collapsed, and reduced motion explicitly removes the shimmer animation and gradient. Neither the resting phase nor reduced motion can expose a duration change.",
+      "evidence": "schema.json:56-68 defines shimmerDurationMs as the sweep-loop duration. demo/Demo.tsx:44-52 uses it only in the sti-sweep animation; :108-117 sets animation:none, background:none, and a static text color under reduced motion; :164-186 runs submitted→thinking→done; :234-239 renders .sti-shimmer only during thinking. zh.mdx:58-65 and en.mdx:58-65 say reduced motion stops the sweep and retains a static label. out/demo-gate-proof/demo-gate-summary.json:1071-1118 records five rest windows/18045ms, stimulus 2000→6000, changeDiffPx=0, and stage-no-change as the only reason.",
+      "fix": "No demo change. Keep this as a documented baseline limitation of the reduced-motion resting-frame gate. If the parameter needs regression coverage, add a separate normal-motion test that enters and controls the thinking phase; do not add a static duration badge solely for the gate.",
+      "gateChange": "Remain a documented baseline item. A per-entry interaction recipe under the current reduced-motion harness cannot validate shimmer duration; coverage requires a separate motion-enabled, phase-aware test.",
+      "risk": "medium",
+      "files": [
+        "src/content/entries/components/ai-thinking-indicator/schema.json",
+        "src/content/entries/components/ai-thinking-indicator/demo/Demo.tsx",
+        "src/content/entries/components/ai-thinking-indicator/zh.mdx",
+        "src/content/entries/components/ai-thinking-indicator/en.mdx",
+        "scripts/check-demos.mjs",
+        "out/demo-gate-proof/demo-gate-summary.json",
+        "out/demo-gate-baseline.json",
+        "README.md"
+      ]
+    },
+    {
+      "id": "components/cascader",
+      "classification": "gate-mismatch",
+      "rootCause": "Not a demo defect. expandTrigger is behavior-only. The gate clicks the hover option while the popup is closed; the new value is stored, but only hoverPick reads it, and that handler exists on options inside the conditionally rendered open popup.",
+      "evidence": "schema.json:19-29 defines expandTrigger as a JS interaction parameter. demo/Demo.tsx:172-193 subscribes to the store; :290-293 makes hoverPick return unless expandTrigger is hover and otherwise drills into the hovered parent; :391-431 renders the popup only when open and attaches onMouseEnter to its options. The initial open state is false at :176. out/demo-gate-proof/demo-gate-summary.json:1398-1444 records the gate clicking option-button '悬停 hover', no value-not-applied failure, and changeDiffPx=0. zh.mdx:57-64 and en.mdx:57-64 describe flipping to hover and then sweeping a parent, not expecting a static change from the parameter alone.",
+      "fix": "Add an opt-in per-entry interaction recipe: open .cs-trigger, wait for the first column to become static, set expandTrigger=hover, mouseenter a parent option such as 广东省, and assert that the next column appears. No Demo.tsx change is needed.",
+      "gateChange": "Needs a per-entry interaction recipe. Reduced motion only removes the popup transitions at demo/Demo.tsx:156-159; hover behavior remains testable, so this item should not remain a permanent baseline exception once the recipe exists.",
+      "risk": "low",
+      "files": [
+        "src/content/entries/components/cascader/schema.json",
+        "src/content/entries/components/cascader/demo/Demo.tsx",
+        "src/content/entries/components/cascader/zh.mdx",
+        "src/content/entries/components/cascader/en.mdx",
+        "scripts/check-demos.mjs",
+        "out/demo-gate-proof/demo-gate-summary.json",
+        "out/demo-gate-baseline.json",
+        "README.md"
+      ]
+    },
+    {
+      "id": "components/collapse-panel",
+      "classification": "gate-mismatch",
+      "rootCause": "Not a demo defect. accordion changes toggle() behavior only when opening a closed panel. The default resting state already has exactly one panel, basic, open, so switching accordion off→on alone changes no pixels; the gate never opens another panel.",
+      "evidence": "schema.json:19-29 defines accordion as controlling whether opening one panel closes the others. demo/Demo.tsx:107 initializes openKeys to ['basic']; :121-127 enforces single-open only when a closed key is opened; no effect reconciles existing open panels when accordion changes. out/demo-gate-proof/demo-gate-summary.json:1486-1532 records option-button '单开 on(手风琴)' being applied, no value-not-applied failure, and changeDiffPx=0. zh.mdx:59-65 and en.mdx:59-65 explicitly describe flipping accordion on and then clicking another panel.",
+      "fix": "Add an opt-in per-entry interaction recipe: while accordion is off, open a second panel and capture that as the resting reference; then set accordion=on and open a third panel, asserting that the prior panels collapse and the third expands. No Demo.tsx change is needed.",
+      "gateChange": "Needs a per-entry interaction recipe. Reduced motion only removes the height and arrow transitions at demo/Demo.tsx:91-93; the final accordion layout still changes visibly, so the behavior is testable under the current media configuration.",
+      "risk": "low",
+      "files": [
+        "src/content/entries/components/collapse-panel/schema.json",
+        "src/content/entries/components/collapse-panel/demo/Demo.tsx",
+        "src/content/entries/components/collapse-panel/zh.mdx",
+        "src/content/entries/components/collapse-panel/en.mdx",
+        "scripts/check-demos.mjs",
+        "out/demo-gate-proof/demo-gate-summary.json",
+        "out/demo-gate-baseline.json",
+        "README.md"
+      ]
+    },
+    {
+      "id": "principles/doherty-threshold",
+      "classification": "demo-defect",
+      "rootCause": "delay is read from the store during render, but the subscription only calls setFeedback with the unchanged feedback value, so React bails out and the threshold badge never rerenders.",
+      "evidence": "The 2026-12-04 summary records delay 700 to 2000 with changeDiffPx 0 through the 1250ms late window. Demo.tsx:121,128-134,138,195,245-249 shows feedback-only subscription and a render-time store read; schema.json:26-28 and zh.mdx:16 promise a live threshold badge. A live Edge probe changed --dt-delay from 700ms to 2000ms while the badge stayed at 700ms.",
+      "fix": "Add delay state initialized from store.get(delay), update it in the existing store subscription alongside feedback, and render the threshold from that state.",
+      "gateChange": "No per-entry recipe; the generic gate is correct. After the demo fix, regenerate the baseline so this id is no longer listed.",
+      "risk": "low",
+      "files": [
+        "src/content/entries/principles/doherty-threshold/schema.json",
+        "src/content/entries/principles/doherty-threshold/demo/Demo.tsx",
+        "src/content/entries/principles/doherty-threshold/zh.mdx",
+        "scripts/check-demos.mjs",
+        "out/demo-gate-proof/demo-gate-summary.json"
+      ]
+    },
+    {
+      "id": "principles/keyboard-navigation",
+      "classification": "gate-mismatch",
+      "rootCause": "The generic stimulus priority selects the first numeric control, ringWidth, but that variable is consumed only by strong :focus-visible rules. The default ring is native and the resting stage has no focused demo control, so the value can change without any possible pixel change.",
+      "evidence": "check-demos.mjs:228-259 prioritizes range/number over enum buttons. Demo.tsx:65-74 applies --kn-ring-width only under data-ring=strong and :focus-visible; Demo.tsx:160-179 defaults ring from the store, and schema.json:54-90 defaults it to native. The summary records ringWidth 3 to 8 with changeDiffPx 0. A live probe with ring=strong and a focused toolbar button changed the outline from 3px to 8px, confirming the demo is responsive once the required state exists.",
+      "fix": "No demo change. Add an entry recipe that selects a visibly changing enum such as scene=tabs, or, to test ringWidth itself, first sets ring=strong and focuses a stage control with :focus-visible before changing ringWidth.",
+      "gateChange": "Use a per-entry interaction recipe; do not keep this as a baseline failure.",
+      "risk": "medium",
+      "files": [
+        "src/content/entries/principles/keyboard-navigation/schema.json",
+        "src/content/entries/principles/keyboard-navigation/demo/Demo.tsx",
+        "src/content/entries/principles/keyboard-navigation/zh.mdx",
+        "src/components/ParamPanel.tsx",
+        "scripts/check-demos.mjs",
+        "out/demo-gate-proof/demo-gate-summary.json"
+      ]
+    },
+    {
+      "id": "principles/millers-law",
+      "classification": "dynamic-only",
+      "rootCause": "digits and chunk are workflow inputs consumed by start(); the idle resting view renders neither the current digit count nor digit cards, so changing digits alone produces identical markup until a round is started.",
+      "evidence": "Demo.tsx:125-158 stores digits and chunk and uses them only inside start(); Demo.tsx:176-193 renders the idle prompt and only renders digit cards in phase showing. The summary records digits 10 to 4 with changeDiffPx 0. A live probe confirmed the idle prompt was unchanged after setting digits=4, then Start rendered exactly four .ml-digit cards.",
+      "fix": "No demo change. Add a recipe that sets digits, clicks Start, and measures the stage from that click rather than requiring the idle parameter change to repaint.",
+      "gateChange": "Use a per-entry workflow recipe; do not baseline this as a defect.",
+      "risk": "low",
+      "files": [
+        "src/content/entries/principles/millers-law/schema.json",
+        "src/content/entries/principles/millers-law/demo/Demo.tsx",
+        "src/content/entries/principles/millers-law/zh.mdx",
+        "scripts/check-demos.mjs",
+        "out/demo-gate-proof/demo-gate-summary.json"
+      ]
+    },
+    {
+      "id": "principles/prefers-contrast",
+      "classification": "gate-mismatch",
+      "rootCause": "ringWidth affects only :focus-visible outlines. The gate changes it while no stage control is focused, so the resting auto/no-preference card has no outline whose width could change.",
+      "evidence": "Demo.tsx:40-43 and 54-57 use --pc-ring only in :focus-visible; Demo.tsx:103-127 keeps auto mode media-driven, and schema.json:16-45 defaults mode to auto. The summary records ringWidth 2 to 8 with changeDiffPx 0. A live probe focusing .pc-input changed the computed outline from 2px to 8px after the same slider update.",
+      "fix": "No demo change. Add a recipe that focuses .pc-input or .pc-btn with :focus-visible, optionally selects mode=more, waits for rest, and then changes ringWidth; using the mode enum is a simpler visible-stimulus alternative.",
+      "gateChange": "Use a per-entry focus recipe; do not keep this as a baseline failure.",
+      "risk": "medium",
+      "files": [
+        "src/content/entries/principles/prefers-contrast/schema.json",
+        "src/content/entries/principles/prefers-contrast/demo/Demo.tsx",
+        "src/content/entries/principles/prefers-contrast/zh.mdx",
+        "src/components/ParamPanel.tsx",
+        "scripts/check-demos.mjs",
+        "out/demo-gate-proof/demo-gate-summary.json"
+      ]
+    },
+    {
+      "id": "styles/spatial-ui",
+      "classification": "demo-defect",
+      "rootCause": "saturation declares unit ×, and number serialization appends that unit into --sp-sat. CSS saturate(var(--sp-sat)) therefore computes from the invalid token 1.4×, invalidating the entire backdrop-filter declaration and making blur visually inert.",
+      "evidence": "schema.json:32-43 defines saturation as a number with unit × and cssVar --sp-sat. store.ts:102-108 appends number units, DemoStage.tsx:53-57 and 72 injects the serialized value, and Demo.tsx:43-47 consumes it in saturate(var(--sp-sat)). A live Edge probe found --sp-sat=1.4× and computed backdropFilter=none before and after --sp-blur changed 20px to 0px, while CSS.supports accepted the intended filter. The summary records blur 20 to 0 with changeDiffPx 0.",
+      "fix": "Remove the × unit from the saturation schema so --sp-sat serializes as the unitless CSS number 1.4; keep the multiplier meaning in the label/effect. No Demo.tsx or gate change is needed.",
+      "gateChange": "No per-entry recipe; keep the generic gate and remove this id from the baseline after the schema fix.",
+      "risk": "low",
+      "files": [
+        "src/content/entries/styles/spatial-ui/schema.json",
+        "src/content/entries/styles/spatial-ui/demo/Demo.tsx",
+        "src/content/entries/styles/spatial-ui/zh.mdx",
+        "src/lib/store.ts",
+        "src/components/DemoStage.tsx",
+        "scripts/check-demos.mjs",
+        "out/demo-gate-proof/demo-gate-summary.json"
+      ]
+    },
+    {
+      "id": "components/dropdown",
+      "classification": "gate-mismatch",
+      "rootCause": "The gate changes the first parameter, trigger=hover→click, while the menu is closed. That parameter only selects future open handlers and has no resting-state visual representation, so the generic first-control pixel assertion is the wrong probe.",
+      "evidence": "check-demos.mjs:228-259 picks the first unpressed aria-pressed option when no range/number exists, and :508-510 forces prefers-reduced-motion=reduce. The 2026-12-04 summary records 点击(click) false→true, restDiffPx=0, changeDiffPx=0, and no change frame through 1250ms. schema.json:17-59 exposes only trigger/placement/arrow. Demo.tsx:129 initializes open=false; :168-172 closes on trigger changes; :72-83 hides .dd-menu with visibility:hidden/opacity:0. A read-only Edge probe under reduce opened .dd-btn and changed placement bottomLeft→bottomRight; the menu stayed open and its x coordinate moved 662.8125→633, proving the demo responds once the relevant surface is visible.",
+      "fix": "No demo change. Add an opt-in check-demos recipe that opens .dd-btn, waits for .dd-menu[data-open], changes placement or arrow through the parameter store, and compares the stage/menu geometry while open.",
+      "gateChange": "Use a per-entry interaction recipe; after it passes, remove components/dropdown from the stage-no-change baseline. Keep the generic first-control baseline only for controls with a resting-state visual effect.",
+      "risk": "low",
+      "files": [
+        "src/content/entries/components/dropdown/schema.json",
+        "src/content/entries/components/dropdown/demo/Demo.tsx",
+        "src/content/entries/components/dropdown/zh.mdx",
+        "src/content/entries/components/dropdown/en.mdx",
+        "scripts/check-demos.mjs",
+        "out/demo-gate-proof/demo-gate-summary.json"
+      ]
+    },
+    {
+      "id": "components/modal",
+      "classification": "gate-mismatch",
+      "rootCause": "The first parameter is the dialog width, but the dialog is closed at rest. Changing --modal-width updates an unrendered surface, so no stage pixels can change until the modal is opened.",
+      "evidence": "check-demos.mjs:228-259 always prefers the first range/number control, and :508-510 runs reduced-motion. The 2026-12-04 summary records width 480→720 with restDiffPx=0 and changeDiffPx=0 through 1250ms. schema.json:18-31 defines width as the first parameter. Demo.tsx:75 initializes open=false and :146-181 renders .mdl-overlay/.mdl-dialog only when open; width is consumed only by .mdl-dialog at :32-38. A read-only Edge probe under reduce opened .mdl-trigger and then changed width 480→720; the rendered dialog width changed 480→720.",
+      "fix": "No demo change. Add a per-entry check-demos recipe that clicks .mdl-trigger, waits for role=dialog, sets the width control to its other endpoint, and compares the stage or asserts the dialog width.",
+      "gateChange": "Use a per-entry interaction recipe; after it passes, remove components/modal from the stage-no-change baseline. The reduced-motion resting state cannot validate a closed modal’s geometry.",
+      "risk": "low",
+      "files": [
+        "src/content/entries/components/modal/schema.json",
+        "src/content/entries/components/modal/demo/Demo.tsx",
+        "src/content/entries/components/modal/zh.mdx",
+        "src/content/entries/components/modal/en.mdx",
+        "scripts/check-demos.mjs",
+        "out/demo-gate-proof/demo-gate-summary.json"
+      ]
+    },
+    {
+      "id": "components/toast",
+      "classification": "dynamic-only",
+      "rootCause": "duration is a timer parameter and there is no toast at rest. The generic pixel probe changes 3000→6000 while the stack is empty, so there is no timer or visible row to observe; even with a toast, duration changes the future dismissal time rather than immediate geometry.",
+      "evidence": "check-demos.mjs:228-259 selects the first range/number, and :508-510 forces reduced-motion. The 2026-12-04 summary records duration 3000→6000 with restDiffPx=0 and changeDiffPx=0 through 1250ms. schema.json:18-30 defines duration first. Demo.tsx:206 initializes toasts=[]; :270-281 renders no ToastRow until a trigger is clicked; duration is used only by the ToastRow timeout at :132-135. A read-only Edge probe under reduce clicked .tst-btn and changed placement top-center→top-right; the toast x coordinate moved 425.265625→714.546875, confirming a deterministic visible recipe exists.",
+      "fix": "No demo change for this failure. Add a per-entry recipe that clicks .tst-btn, waits for role=alert, changes placement, and compares the toast position. Cover duration separately with a timer-aware assertion or controlled clock rather than a 600ms pixel diff.",
+      "gateChange": "Use a per-entry interaction recipe; do not keep components/toast as unexplained baseline debt. The generic first-control baseline is not meaningful for timer-only behavior, while the interaction recipe can still verify visible toast behavior deterministically.",
+      "risk": "medium",
+      "files": [
+        "src/content/entries/components/toast/schema.json",
+        "src/content/entries/components/toast/demo/Demo.tsx",
+        "src/content/entries/components/toast/zh.mdx",
+        "src/content/entries/components/toast/en.mdx",
+        "scripts/check-demos.mjs",
+        "out/demo-gate-proof/demo-gate-summary.json"
+      ]
+    },
+    {
+      "id": "components/tooltip",
+      "classification": "gate-mismatch",
+      "rootCause": "placement is the first parameter, but every tooltip is hidden at rest. Changing data-placement on an opacity:0/visibility:hidden bubble changes no painted pixels, so the first-control probe cannot observe the parameter.",
+      "evidence": "check-demos.mjs:228-259 picks the first unpressed aria-pressed option when no range/number exists, and :508-510 forces reduced-motion. The 2026-12-04 summary records option 右 with restDiffPx=0 and changeDiffPx=0 through 1250ms. schema.json:17-32 defines placement first. Demo.tsx:90 initializes shown=null; :37-47 hides .ttp-pop; :145-154 applies placement to the hidden bubble. A read-only Edge probe under reduce focused .ttp-btn, waited 180ms, and changed placement top→right; the shown tooltip moved from x/y 327.2734375/607.71875 to 484.859375/648.21875.",
+      "fix": "No demo change. Add a per-entry check-demos recipe that focuses or hovers .ttp-btn, waits for .ttp-pop.is-shown, changes placement, and compares the tooltip geometry or stage pixels.",
+      "gateChange": "Use a per-entry interaction recipe; after it passes, remove components/tooltip from the stage-no-change baseline. Keep the documented generic baseline only for parameters visible in the resting state.",
+      "risk": "low",
+      "files": [
+        "src/content/entries/components/tooltip/schema.json",
+        "src/content/entries/components/tooltip/demo/Demo.tsx",
+        "src/content/entries/components/tooltip/zh.mdx",
+        "src/content/entries/components/tooltip/en.mdx",
+        "scripts/check-demos.mjs",
+        "out/demo-gate-proof/demo-gate-summary.json"
+      ]
+    },
+    {
+      "id": "components/upload-states",
+      "classification": "mixed",
+      "rootCause": "The reported stage-no-change is a gate mismatch because maxCount is consulted only when files are added and the list starts empty. The same parameter also has a real demo defect: maxCount=1 is documented to replace the current file, but the demo refuses the new file instead.",
+      "evidence": "check-demos.mjs:228-259 selects the first range/number, and :508-510 forces reduced-motion. The 2026-12-04 summary records maxCount 3→1 with restDiffPx=0 and changeDiffPx=0 through 1250ms. Demo.tsx:174 initializes files=[] and :221-240 consults maxCount only inside addFiles, so an empty resting list cannot change. However, schema.json:80-81 and zh.mdx/en.mdx:57,80 state the antd maxCount=1 replacement semantics, while Demo.tsx:223-226 returns at room<=0 and never replaces. A read-only Edge probe set maxCount=1, uploaded package.json, then README.md; the list remained [package.json] and displayed 已达上限 1 个文件 Limit reached.",
+      "fix": "In addFiles, special-case maxCount===1 with an existing file so a new selection replaces that file instead of taking the room<=0 early return; preserve the current refuse-extras behavior for maxCount>1. Add a per-entry recipe that uses .up-input to add files, verifies rows, sets maxCount=1, uploads another file, and asserts replacement; separately verify the cap notice for maxCount>1.",
+      "gateChange": "Use a per-entry interaction recipe after fixing the demo defect; do not baseline the maxCount=1 replacement mismatch. The empty-list stage-no-change itself is dynamic-only, but the documented behavior defect requires code coverage rather than an accepted baseline entry.",
+      "risk": "medium",
+      "files": [
+        "src/content/entries/components/upload-states/schema.json",
+        "src/content/entries/components/upload-states/demo/Demo.tsx",
+        "src/content/entries/components/upload-states/zh.mdx",
+        "src/content/entries/components/upload-states/en.mdx",
+        "scripts/check-demos.mjs",
+        "out/demo-gate-proof/demo-gate-summary.json"
+      ]
+    },
+    {
+      "id": "color/color-psychology-ui",
+      "classification": "demo-defect",
+      "rootCause": "The demo subscribes only to the JS-type textColor parameter. Changes to hue/chroma/lightness update the store and CSS variables but do not trigger a React render, while the card face and readouts are computed from values captured during render.",
+      "evidence": "The gate selected the first range control, hue 20→360, and recorded restDiffPx=0, changeDiffPx=0, with no change through the 1250ms late window. In Demo.tsx, readParams/useState/subscribe only track textColor; L/C/H are read with store.get during render, faceCss is computed from them, and the card uses inline backgroundColor rather than --psy-hue. A live Edge probe confirmed --psy-hue changed to 360deg while the computed background remained oklch(0.87 0.17 20) and the readout remained H 20°. Both MDX files state that the three sliders drive the card and hue changes swap the warm/cool copy, so a visible change is required.",
+      "fix": "Subscribe to every store change with a tick state or store snapshot, then derive textColor/L/C/H from that state so hue changes rerender the card, contrast readouts, and band copy. No schema change is needed.",
+      "gateChange": "No per-entry recipe is needed. Keep the generic first-slider assertion, rerun after the demo fix, and remove this id from the baseline once it passes; it should not remain a documented baseline item.",
+      "risk": "low",
+      "files": [
+        "src/content/entries/color/color-psychology-ui/demo/Demo.tsx"
+      ]
+    },
+    {
+      "id": "color/light-dark",
+      "classification": "mixed",
+      "rootCause": "The generic gate chooses an inactive light-side swatch while the page rests in dark mode, so that stimulus cannot change the selected light-dark() result. Independently, the demo shadows the injected --ld-light/--ld-dark variables with local defaults and does not rerender on color-parameter changes, so even active-side color changes are inert.",
+      "evidence": "The gate recorded option-button #3f2575 from the lightValue presets group with changeDiffPx=0 through the 1250ms late window. check-demos.mjs falls back to the first unpressed aria-pressed button when no range/number exists; under dark prefers-color-scheme and default scheme=system, light-dark() selects darkValue, not lightValue. Demo.tsx declares local --ld-light/--ld-dark defaults on .ld-scene, shadowing the values written by ParamStore on .demo-stage, and its subscription only updates scheme. A live probe changing a darkValue preset changed the stage variable to #a18dcd but the computed .ld-scene variable stayed #D0BCFF, the chip stayed rgb(208,188,255), and the code readout stayed stale. The MDX files explicitly say both colors are injected through --ld-* and the active side must flip.",
+      "fix": "Remove the local --ld-light/--ld-dark declarations so the demo inherits DemoStage's injected values, and subscribe to all store changes with a tick/snapshot so the color readouts and swatches rerender. For the gate, add a per-entry recipe that targets an unpressed darkValue swatch while dark, or first sets scheme=light and then changes lightValue.",
+      "gateChange": "A per-entry interaction recipe is required because the first parameter is not visible in the reduced-motion dark resting state. Do not keep this as a baseline item; after the demo and recipe fixes, rerun and regenerate the baseline.",
+      "risk": "medium",
+      "files": [
+        "src/content/entries/color/light-dark/demo/Demo.tsx",
+        "scripts/check-demos.mjs"
+      ]
+    },
+    {
+      "id": "type/measure-line-length",
+      "classification": "demo-defect",
+      "rootCause": "The CSS variable already includes its ch unit, but the demo multiplies it by 1ch again. The resulting calc(120ch * 1ch) is invalid for max-width, so the column remains unconstrained and measure changes produce no layout change.",
+      "evidence": "The gate changed measure 65→120 and recorded changeDiffPx=0 through the 1250ms late window. serializeParamValue in src/lib/store.ts serializes dimension values as `${value}${unit}`, so --measure-width becomes 65ch/120ch. Demo.tsx uses max-width: min(100%, calc(var(--measure-width) * 1ch)). A live Edge probe returned CSS.supports('max-width','calc(65ch * 1ch)')=false, computed max-width=none before and after, and width=792px before and after while --measure-width became 120ch. Both MDX files repeat the same invalid unit-doubling formula.",
+      "fix": "Change the declaration to max-width: min(100%, var(--measure-width)); and update the zh/en MDX snippets to match. The schema and generic gate stimulus are correct.",
+      "gateChange": "No per-entry recipe is needed. Keep the generic first-slider assertion, rerun after the CSS/documentation fix, and remove this id from the baseline once it passes.",
+      "risk": "low",
+      "files": [
+        "src/content/entries/type/measure-line-length/demo/Demo.tsx",
+        "src/content/entries/type/measure-line-length/zh.mdx",
+        "src/content/entries/type/measure-line-length/en.mdx"
+      ]
+    },
+    {
+      "id": "type/text-wrap-balance",
+      "classification": "demo-defect",
+      "rootCause": "The width variable already contains ch, but both heading and body multiply it by 1ch again. The invalid max-width declarations compute to none, leaving both blocks at full stage width and making the width slider visually inert.",
+      "evidence": "The gate changed width 30→90 and recorded changeDiffPx=0 through the 1250ms late window. Demo.tsx declares max-width: calc(var(--tw-width) * 1ch) on both .twb-head and .twb-body, while ParamStore serializes the dimension as 30ch/90ch. A live Edge probe showed computed max-width=none for both elements and heading width unchanged at 792px after --tw-width became 90ch. Both MDX files show the same invalid formula.",
+      "fix": "Replace both occurrences with max-width: var(--tw-width); and update the zh/en MDX snippets. No schema or gate-stimulus change is needed.",
+      "gateChange": "No per-entry recipe is needed. Keep the generic first-slider assertion, rerun after the fix, and remove this id from the baseline once it passes.",
+      "risk": "low",
+      "files": [
+        "src/content/entries/type/text-wrap-balance/demo/Demo.tsx",
+        "src/content/entries/type/text-wrap-balance/zh.mdx",
+        "src/content/entries/type/text-wrap-balance/en.mdx"
+      ]
+    },
+    {
+      "id": "materials/breathing-glow",
+      "classification": "gate-mismatch",
+      "rootCause": "The gate selects the first range control, period, but period only controls animation-duration. Under prefers-reduced-motion the demo correctly disables the animation and renders a static mid-frame halo, so changing period cannot change the resting stage.",
+      "evidence": "schema.json:16-43 orders period before amplitude/glowColor and defines period as --brg-period/animation-duration. Demo.tsx:34 uses --brg-period only in animation; Demo.tsx:84-89 sets animation:none and a static box-shadow under reduce. check-demos.mjs:228-289 always picks the first range and moves it to the farther endpoint. The 2026-12-04 summary records period 3.2→8 with restDiffPx=0 and changeDiffPx=0 through the 1250ms late seal. A quiet-state browser probe computed animationName=none and an identical box-shadow before/after; amplitude 55→0 changes the static alpha from 0.385 to 0.11.",
+      "fix": "Leave the demo and schema unchanged. Add a per-entry stimulus recipe that selects amplitude instead of period, since amplitude directly drives the reduced-motion static box-shadow.",
+      "gateChange": "Add a per-entry recipe for materials/breathing-glow targeting amplitude; retain the generic first-control fallback for other entries. Do not keep this as a baseline failure after the recipe passes.",
+      "risk": "low",
+      "files": [
+        "src/content/entries/materials/breathing-glow/schema.json",
+        "src/content/entries/materials/breathing-glow/demo/Demo.tsx",
+        "src/content/entries/materials/breathing-glow/zh.mdx",
+        "src/content/entries/materials/breathing-glow/en.mdx",
+        "scripts/check-demos.mjs",
+        "out/demo-gate-proof/demo-gate-summary.json"
+      ]
+    },
+    {
+      "id": "materials/clear-frost",
+      "classification": "demo-defect",
+      "rootCause": "The saturate parameter has unit '×', which the shared serializer appends to the CSS custom property. Demo.tsx inserts that value into saturate(var(--cf-sat)), but saturate() accepts a number or percentage, not a dimension. The invalid function invalidates the entire backdrop-filter declaration, so frost changes nothing.",
+      "evidence": "schema.json:30-38 declares saturate with unit '×'. src/lib/store.ts:102-108 serializes number parameters as value+unit, producing --cf-sat: 1.8×. Demo.tsx:40-41 uses saturate(var(--cf-sat)) in both backdrop-filter declarations. The summary records frost 0.25→1 with changeDiffPx=0. Browser inspection computed --cf-sat='1.8×' and getComputedStyle(.cf-card).backdropFilter='none'; overriding saturate to unitless 1.8 while setting frost=1 produced blur(10px) saturate(1.8) and 11,041 changed stage pixels.",
+      "fix": "Remove the unit property from the saturate number parameter, or set it to an empty string, so --cf-sat serializes as a unitless CSS number. Keep the × notation in human-readable effect copy if desired. No Demo.tsx change is required.",
+      "gateChange": "No per-entry recipe is needed; the generic first-slider assertion is correct and exposed a real defect. After fixing the schema, rerun check:demos --all and rebuild the baseline so this failure is removed.",
+      "risk": "high",
+      "files": [
+        "src/content/entries/materials/clear-frost/schema.json",
+        "src/content/entries/materials/clear-frost/demo/Demo.tsx",
+        "src/content/entries/materials/clear-frost/zh.mdx",
+        "src/content/entries/materials/clear-frost/en.mdx",
+        "src/lib/store.ts",
+        "scripts/check-demos.mjs",
+        "out/demo-gate-proof/demo-gate-summary.json"
+      ]
+    },
+    {
+      "id": "materials/gel-material",
+      "classification": "gate-mismatch",
+      "rootCause": "ParamPanel groups numeric geometry controls before color controls, so the gate's first range is squish even though candy is first in schema order. Squish only affects the :active transform, and the reduced-motion branch explicitly removes that transform and transition; therefore squish cannot alter the resting stage.",
+      "evidence": "ParamPanel.tsx:210-223 and 488-511 group number/dimension parameters as geometry before color, placing squish first among range inputs. schema.json:38-49 defines squish solely as the press-deformation scale axis. Demo.tsx:49-52 uses --gm-squish only in .gm-jelly:active, and Demo.tsx:88-91 sets transform:none and transition:none under reduce. The summary records squish 1→0 with changeDiffPx=0. A quiet-state probe computed transform=none before/after; highlight 18→45 changes the radial gradient to 'at 30% 45%' and changes stage pixels.",
+      "fix": "Leave the demo and schema unchanged. Add a per-entry stimulus recipe selecting highlight, which changes the static radial highlight position in the reduced-motion resting state.",
+      "gateChange": "Add a per-entry recipe for materials/gel-material targeting highlight; retain the generic first-control fallback for other entries. Do not keep this as a baseline failure after the recipe passes.",
+      "risk": "low",
+      "files": [
+        "src/content/entries/materials/gel-material/schema.json",
+        "src/content/entries/materials/gel-material/demo/Demo.tsx",
+        "src/content/entries/materials/gel-material/zh.mdx",
+        "src/content/entries/materials/gel-material/en.mdx",
+        "src/components/ParamPanel.tsx",
+        "scripts/check-demos.mjs",
+        "out/demo-gate-proof/demo-gate-summary.json"
+      ]
+    },
+    {
+      "id": "materials/iridescent-glass",
+      "classification": "gate-mismatch",
+      "rootCause": "The first range, drift, controls only the rotation period and whether live rotation is enabled. Reduced motion already freezes the pseudo-elements at 90deg with animation:none, so changing drift from 6 to 0 reaches the same static state and cannot change the resting stage.",
+      "evidence": "schema.json:23-36 defines drift as --ig-period/animation duration and documents 0 as frozen at 90deg. Demo.tsx:73 animates with --ig-period; Demo.tsx:83-85 freezes data-live=off at 90deg; Demo.tsx:140-144 applies the same 90deg freeze under reduced motion. The summary records drift 6→0 with changeDiffPx=0. A quiet-state probe computed animationName=none, --ig-spin=90deg, and an identical conic gradient before/after; hue 32→360 changes the computed gradient colors.",
+      "fix": "Leave the demo and schema unchanged. Add a per-entry stimulus recipe selecting hue or bleed, both of which alter the static ring or inner glow under reduced motion.",
+      "gateChange": "Add a per-entry recipe for materials/iridescent-glass targeting hue; retain the generic first-control fallback for other entries. Do not keep this as a baseline failure after the recipe passes.",
+      "risk": "low",
+      "files": [
+        "src/content/entries/materials/iridescent-glass/schema.json",
+        "src/content/entries/materials/iridescent-glass/demo/Demo.tsx",
+        "src/content/entries/materials/iridescent-glass/zh.mdx",
+        "src/content/entries/materials/iridescent-glass/en.mdx",
+        "scripts/check-demos.mjs",
+        "out/demo-gate-proof/demo-gate-summary.json"
+      ]
+    },
+    {
+      "id": "materials/m3-state-layers",
+      "classification": "dynamic-only",
+      "rootCause": "All four parameters control opacity of state layers that are zero unless their corresponding hover/focus/press/drag state is active. The demo starts with every flag false, and the gate changes the hover slider without activating the demo button, so the hover layer remains opacity 0. Reduced motion only removes the transition; it is not the underlying cause.",
+      "evidence": "Demo.tsx:42-57 initializes each layer at opacity:0 and applies --m3-* opacity only under matching data-state selectors. Demo.tsx:104-109 initializes all flags false, while Demo.tsx:118-149 activates them through pointer/focus events or the internal chips. The summary records hover 8→30 with changeDiffPx=0. A browser probe computed resting hover opacity 0; clicking the Hover chip raised it to 0.3 and changed 3,561 stage pixels, after which hover 30→0 changed 27,175 pixels.",
+      "fix": "No demo change is needed. Keep this entry as a documented baseline item for the generic reduced-motion resting-state parameter gate. If interaction coverage is desired later, add a separate per-entry recipe that first activates the Hover chip or hovers/focuses .m3-btn and then changes the matching opacity control.",
+      "gateChange": "Remain a documented baseline item; do not force it through the generic first-parameter resting-state rule. A dedicated interaction recipe would be a separate enhancement, not required to clear this baseline classification.",
+      "risk": "medium",
+      "files": [
+        "src/content/entries/materials/m3-state-layers/schema.json",
+        "src/content/entries/materials/m3-state-layers/demo/Demo.tsx",
+        "src/content/entries/materials/m3-state-layers/zh.mdx",
+        "src/content/entries/materials/m3-state-layers/en.mdx",
+        "scripts/check-demos.mjs",
+        "out/demo-gate-proof/demo-gate-summary.json"
+      ]
+    },
+    {
+      "id": "motion/count-up",
+      "classification": "dynamic-only",
+      "rootCause": "duration only controls rAF pacing; the reduced-motion branch returns before using it, so the resting final frame is invariant.",
+      "evidence": "The gate changed duration 1200->4000 and recorded restDiffPx=0, changeDiffPx=0, postFrames=5, and no change through the 1250ms late window. Demo.tsx:141-166 sets the final endValue and scaleX(1), then returns when reducedRef.current is true before params.duration is read. The schema fallback and both MDX files require direct final-value output. A probe confirmed duration diff=0, while changing endValue to 99999 changed 2,026->99,999 with 5182 differing pixels, proving the demo is wired but duration has no reduced-motion static manifestation.",
+      "fix": "No Demo.tsx change. Keep duration as an explicit dynamic-only reduced-motion baseline item; if static parameter coverage is required, add a separate endValue recipe rather than inventing a duration response.",
+      "gateChange": "Remain a documented baseline item with a dynamic-only/reduced-motion reason. Do not count an unrelated endValue change as proof that duration responded; cover duration in a targeted non-reduced-motion test.",
+      "risk": "low",
+      "files": [
+        "src/content/entries/motion/count-up/schema.json",
+        "src/content/entries/motion/count-up/demo/Demo.tsx",
+        "src/content/entries/motion/count-up/zh.mdx",
+        "src/content/entries/motion/count-up/en.mdx",
+        "scripts/check-demos.mjs",
+        "out/demo-gate-proof/demo-gate-summary.json",
+        "out/demo-gate-baseline.json"
+      ]
+    },
+    {
+      "id": "motion/flip-technique",
+      "classification": "dynamic-only",
+      "rootCause": "duration only controls the Play transition; reduced motion forces transition:none, so the final reordered layout cannot encode duration.",
+      "evidence": "The gate changed duration 350->800 and measured zero stage pixels through the late window. Demo.tsx:175-186 chooses transition:none under reducedRef.current and clears transforms; --flip-duration is only used by the non-reduced transition. The schema and both MDX files explicitly say Play is skipped and the final state lands directly. A probe showed duration diff=0, while clicking tile #2 produced order #2,#1,#3,#4,#5,#6, phase done, and 95184 differing pixels; that verifies reorder, not duration.",
+      "fix": "No Demo.tsx change. Keep duration as a documented dynamic-only baseline item. A supplemental tile-click recipe may verify reduced-motion reorder, but it must not be reported as duration coverage.",
+      "gateChange": "Remain a documented baseline item with a dynamic-only/reduced-motion reason; retain the 600ms assertion for controls that can change the resting frame and test duration separately without reduced motion.",
+      "risk": "low",
+      "files": [
+        "src/content/entries/motion/flip-technique/schema.json",
+        "src/content/entries/motion/flip-technique/demo/Demo.tsx",
+        "src/content/entries/motion/flip-technique/zh.mdx",
+        "src/content/entries/motion/flip-technique/en.mdx",
+        "scripts/check-demos.mjs",
+        "out/demo-gate-proof/demo-gate-summary.json",
+        "out/demo-gate-baseline.json"
+      ]
+    },
+    {
+      "id": "motion/inertia-gesture",
+      "classification": "gate-mismatch",
+      "rootCause": "The generic stimulus changes power at rest, but power is consumed only on release or flick; the reduced-motion parameter effect deliberately skips release, so the required interaction is missing.",
+      "evidence": "The gate changed power 0.8->2 and recorded zero stage change. Demo.tsx:167-193 computes predicted landing from power and jumps directly to it under reduced motion; Demo.tsx:221-231 skips release on parameter changes while reduced. A probe showed power-only diff=0, then power=0.1 plus Flick placed marker and ball at -214px; changing power to 2 alone stayed at -214px, and the second Flick moved both to -364px with 58396 differing pixels. Thus power has a valid reduced-motion static witness, but only after a controlled flick sequence.",
+      "fix": "No Demo.tsx change. Add a per-entry recipe: set up power=min and flick once, then measure power=max plus the second flick, asserting the predicted marker and ball move. The two-stage setup avoids both endpoints clamping to the same wall.",
+      "gateChange": "Needs a per-entry interaction recipe; the generic first-slider stimulus is invalid for this entry. Keep timeConstant as a documented dynamic-only baseline item because it only controls decay and remains invisible when the glide is skipped.",
+      "risk": "medium",
+      "files": [
+        "src/content/entries/motion/inertia-gesture/schema.json",
+        "src/content/entries/motion/inertia-gesture/demo/Demo.tsx",
+        "src/content/entries/motion/inertia-gesture/zh.mdx",
+        "src/content/entries/motion/inertia-gesture/en.mdx",
+        "scripts/check-demos.mjs",
+        "out/demo-gate-proof/demo-gate-summary.json",
+        "out/demo-gate-baseline.json"
+      ]
+    },
+    {
+      "id": "motion/motion-spring",
+      "classification": "dynamic-only",
+      "rootCause": "stiffness only shapes the spring passed to animate; reduced motion bypasses animate and jumps to the existing target, so no resting frame can encode stiffness.",
+      "evidence": "The gate changed stiffness 1->800 and measured zero stage change. Demo.tsx:113-125 puts stiffness in the transition object, while Demo.tsx:169-183 stops animation and calls x.jump to the current target when reduced. Demo.tsx:200-209 also jumps directly on retarget, independent of stiffness. A probe confirmed stiffness diff=0; Enter moved the ball from transform none to matrix(1,0,0,1,-367,0) with 16115 differing pixels, but that is target changes, not stiffness. The schema and both MDX files require direct final-state output.",
+      "fix": "No Demo.tsx change. Keep stiffness as a documented dynamic-only baseline item. An optional track click or Enter recipe can verify retargeting, but it cannot validate stiffness under reduced motion.",
+      "gateChange": "Remain a documented baseline item with a dynamic-only/reduced-motion reason. Do not use an unrelated retarget as proof of stiffness response; cover stiffness in a non-reduced-motion spring test.",
+      "risk": "low",
+      "files": [
+        "src/content/entries/motion/motion-spring/schema.json",
+        "src/content/entries/motion/motion-spring/demo/Demo.tsx",
+        "src/content/entries/motion/motion-spring/zh.mdx",
+        "src/content/entries/motion/motion-spring/en.mdx",
+        "scripts/check-demos.mjs",
+        "out/demo-gate-proof/demo-gate-summary.json",
+        "out/demo-gate-baseline.json"
+      ]
+    },
+    {
+      "id": "motion/press-feedback",
+      "classification": "dynamic-only",
+      "rootCause": "pressScale only drives transform while pressed, and the reduced-motion stylesheet explicitly removes that transform; the unpressed resting frame is invariant.",
+      "evidence": "The gate changed pressScale 0.97->0.9 and recorded zero stage change. Demo.tsx:26-29 applies scale(var(--press-scale)) only for data-pressed=true, and Demo.tsx:57-60 sets transform:none for that same state under prefers-reduced-motion. A probe confirmed pressScale diff=0; holding the primary button produced data-pressed=true, opacity=0.8, transform=none, badge highlighted, and 10783 differing pixels. The schema and both MDX files require scale and transitions to be removed while the instant alpha/color state survives.",
+      "fix": "No Demo.tsx change. Keep pressScale as a documented dynamic-only baseline item. A supplemental hold recipe can verify pressed-state opacity and readout, but not pressScale under reduced motion.",
+      "gateChange": "Remain a documented baseline item with a dynamic-only/reduced-motion reason. Do not re-enable scale just to satisfy the gate; test pressScale separately without reduced motion.",
+      "risk": "low",
+      "files": [
+        "src/content/entries/motion/press-feedback/schema.json",
+        "src/content/entries/motion/press-feedback/demo/Demo.tsx",
+        "src/content/entries/motion/press-feedback/zh.mdx",
+        "src/content/entries/motion/press-feedback/en.mdx",
+        "scripts/check-demos.mjs",
+        "out/demo-gate-proof/demo-gate-summary.json",
+        "out/demo-gate-baseline.json"
+      ]
+    },
+    {
+      "id": "motion/skeleton-loading",
+      "classification": "dynamic-only",
+      "rootCause": "pulse only sets the shimmer animation duration; reduced motion disables that animation, so the static skeleton or content frame cannot encode pulse.",
+      "evidence": "The gate changed pulse 1200->3000 and measured zero stage change. Demo.tsx:50-59 uses --skeleton-duration only in animation:sk-sweep, and Demo.tsx:115-117 sets animation:none under prefers-reduced-motion. A probe confirmed pulse diff=0; Reload changed aria-busy to true and status to Loading, then direction=diagonal changed the static ::after geometry to width=88px and left=-22px, with 15194 differing pixels. The schema and both MDX files explicitly require the sweep to stop and content to appear without fade.",
+      "fix": "No Demo.tsx change. Keep pulse as a documented dynamic-only baseline item. An optional Reload-plus-direction recipe can verify loading state and static sweep geometry, but not pulse.",
+      "gateChange": "Remain a documented baseline item with a dynamic-only/reduced-motion reason. Do not count Reload or direction changes as pulse coverage; test pulse separately without reduced motion.",
+      "risk": "low",
+      "files": [
+        "src/content/entries/motion/skeleton-loading/schema.json",
+        "src/content/entries/motion/skeleton-loading/demo/Demo.tsx",
+        "src/content/entries/motion/skeleton-loading/zh.mdx",
+        "src/content/entries/motion/skeleton-loading/en.mdx",
+        "scripts/check-demos.mjs",
+        "out/demo-gate-proof/demo-gate-summary.json",
+        "out/demo-gate-baseline.json"
+      ]
+    },
+    {
+      "id": "motion/theme-liquid-reveal",
+      "classification": "dynamic-only",
+      "rootCause": "duration is forced to zero under reduced motion and the stage reports duration 0, so no liquid reveal runs and the resting theme frame is invariant.",
+      "evidence": "The gate changed duration 1600->600 and recorded zero stage change. Demo.tsx:187-193 passes duration: reduced ? 0 : params.duration; Demo.tsx:243-260 sets data-fx-duration and the visible chip to 0 under reduced motion. A probe confirmed duration diff=0, data-fx-duration=0, and chip duration 0 (reduce); clicking Toggle changed data-fx-theme dark->light and background to rgb(243,245,248), with 252303 differing pixels. The schema and both MDX files require a direct switch with duration treated as 0.",
+      "fix": "No Demo.tsx change. Keep duration as a documented dynamic-only baseline item. A supplemental Toggle recipe can verify the reduced-motion direct switch, but not duration.",
+      "gateChange": "Remain a documented baseline item with a dynamic-only/reduced-motion reason. Do not treat the direct theme switch as duration coverage; test the liquid timing separately without reduced motion.",
+      "risk": "low",
+      "files": [
+        "src/content/entries/motion/theme-liquid-reveal/schema.json",
+        "src/content/entries/motion/theme-liquid-reveal/demo/Demo.tsx",
+        "src/content/entries/motion/theme-liquid-reveal/zh.mdx",
+        "src/content/entries/motion/theme-liquid-reveal/en.mdx",
+        "scripts/check-demos.mjs",
+        "out/demo-gate-proof/demo-gate-summary.json",
+        "out/demo-gate-baseline.json"
+      ]
+    }
+  ]
+}

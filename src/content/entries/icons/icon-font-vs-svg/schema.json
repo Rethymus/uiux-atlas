@@ -191,6 +191,128 @@
         "zh": "多色图标用 SVG 分部染色实现,不用字体近似",
         "en": "Multicolor icons are implemented with per-part SVG tinting, not approximated with fonts"
       }
+    ],
+    "schemaVersion": 2,
+    "interaction": {
+      "version": 1,
+      "trigger": {
+        "zh": "两种图标交付形态的正面对照:icon font 靠「码位→字体字形→color 染色」,失败面大(加载失败/CORS/PUA 撞 emoji);inline SVG 真矢量、CSS 可控、内嵌文档无怪异失败态——IE9+ 时代起几乎全面胜出。",
+        "en": "The two icon delivery formats head-to-head: icon fonts go codepoint → font glyph → color, with a wide failure surface (load failure / CORS / PUA-vs-emoji collisions); inline SVG is true vector, CSS-controllable, embedded in the document with no weird failure states — winning near-across-the-board since the IE9+ era."
+      },
+      "states": [
+        {
+          "zh": "图标一律内联 SVG,stroke/fill 用 currentColor,宿主只设一处 color",
+          "en": "Icons are inline SVG with stroke/fill on currentColor; the host sets a single color"
+        },
+        {
+          "zh": "不引入图标字体文件;如确需字体路线(IE8 遗留),单独说明失败面与兜底",
+          "en": "No icon font files; if the font route is truly required (IE8 legacy), document its failure surface and fallback separately"
+        },
+        {
+          "zh": "尺寸默认 24px(24 网格),显示尺寸只改 width/height,不改线宽",
+          "en": "Default size 24px (the 24 grid); display size changes only width/height, never stroke width"
+        },
+        {
+          "zh": "装饰图标 aria-hidden=\"true\" 且不在可聚焦容器内;功能图标按钮另配可访问名",
+          "en": "Decorative icons get aria-hidden=\"true\" and never sit in focusable containers; functional icon buttons carry their own accessible names"
+        }
+      ],
+      "interruption": {
+        "zh": "不适用：未声明瞬态交互状态；变更直接生效并保留当前任务。",
+        "en": "Not applicable: no transient interaction state is declared; changes apply directly and preserve the current task."
+      },
+      "keyboard": {
+        "zh": "不适用：未声明自定义键盘控件；保留原生语义与焦点可见性。",
+        "en": "Not applicable: no custom keyboard control is declared; preserve native semantics and visible focus."
+      },
+      "pointerTouch": {
+        "zh": "不适用：未声明必须依赖指针的手势；所有功能保留非拖拽替代路径。",
+        "en": "Not applicable: no required pointer-only gesture is declared; every function keeps a non-drag alternative."
+      },
+      "focus": {
+        "zh": "不适用：未声明自定义焦点编排；保留原生焦点顺序与焦点环。",
+        "en": "The two routes start accessibility from different points: SVG can carry <title>/<desc> and take ARIA attributes, and decorates via aria-hidden (07 §4); a font glyph is a plain text node that must get aria-hidden=\"true\" and must never sit inside a focusable container (focusable elements must not be aria-hidden — the MDN red line)."
+      },
+      "feedback": {
+        "zh": "图标一律内联 SVG,stroke/fill 用 currentColor,宿主只设一处 color",
+        "en": "The two routes start accessibility from different points: SVG can carry <title>/<desc> and take ARIA attributes, and decorates via aria-hidden (07 §4); a font glyph is a plain text node that must get aria-hidden=\"true\" and must never sit inside a focusable container (focusable elements must not be aria-hidden — the MDN red line)."
+      },
+      "motionProfile": "static",
+      "reducedCalm": {
+        "zh": "不适用：未声明非必要动效；Calm mode 不改变视觉结果。",
+        "en": "Not applicable: no nonessential motion is declared; Calm mode leaves the visual result unchanged."
+      },
+      "fallback": {
+        "zh": "SVG 路线无需回退(内嵌文档,无外部失败态);若团队仍困于 IE8,icon font 是 CSS-Tricks 承认的仅存优势场景。字体路线的兜底写法:CSS 先给字形容器一个可读的备用形态(tofu 方框占位/裸连字文本),字体加载完成后再展示字形——demo 的 font-missing 档就是字体永远没来的样子。",
+        "en": "The SVG route needs no fallback (embedded in the document, no external failure states); if a team is still stuck on IE8, icon fonts are the one scenario CSS-Tricks concedes. For the font route, the defensive pattern: give the glyph container a readable stand-in (tofu box / raw ligature text) until the font loads — the demo's font-missing option is exactly what 'the font never arrived' looks like."
+      },
+      "character": {
+        "zh": "不适用：未声明角色层；不得为增加趣味而叠加角色。",
+        "en": "Not applicable: no character layer is declared; do not add a character merely for decoration."
+      },
+      "provenance": {
+        "source": "derived",
+        "review": "pending"
+      }
+    },
+    "captureManifest": {
+      "version": 1,
+      "mode": "static",
+      "fps": 60,
+      "durationSteps": 1,
+      "seed": 17,
+      "checkpoints": [
+        0
+      ],
+      "viewports": [
+        "1440×900",
+        "360×740"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "settleRules": [
+        "document.fonts.ready",
+        "two animation frames"
+      ],
+      "forbiddenInputs": [
+        "Date.now",
+        "Math.random",
+        "network after ready"
+      ],
+      "artifacts": [
+        "screenshot",
+        "trace"
+      ],
+      "provenance": {
+        "source": "derived",
+        "review": "pending"
+      }
+    },
+    "interface": {
+      "zh": "栈与依赖：SVG 图标全绿(12 §12);icon font 本身是兼容方案,但支持面即其失败面:依赖 @font-face(Opera Mini 不支持)、跨域字体受 CORS、加载失败即整批图标失效。字形模拟使用的系统符号字形(⌂ ⚙ ★)与 emoji 变体行为因平台字体栈而异,演示已在界面上如实标注。 SVG 路线无需回退(内嵌文档,无外部失败态);若团队仍困于 IE8,icon font 是 CSS-Tricks 承认的仅存优势场景。字体路线的兜底写法:CSS 先给字形容器一个可读的备用形态(tofu 方框占位/裸连字文本),字体加载完成后再展示字形——demo 的 font-missing 档就是字体永远没来的样子。 不适用：未声明非必要动效；Calm mode 不改变视觉结果。",
+      "en": "Stack & deps: SVG icons are fully green (12 §12); icon fonts are the compat option, but their support surface is their failure surface: they depend on @font-face (unsupported in Opera Mini), cross-origin fonts hit CORS, and one load failure wipes out the whole icon set. The system symbol glyphs (⌂ ⚙ ★) used in the simulation and emoji-variant behavior vary by platform font stack — labeled honestly in the demo. The SVG route needs no fallback (embedded in the document, no external failure states); if a team is still stuck on IE8, icon fonts are the one scenario CSS-Tricks concedes. For the font route, the defensive pattern: give the glyph container a readable stand-in (tofu box / raw ligature text) until the font loads — the demo's font-missing option is exactly what 'the font never arrived' looks like. Not applicable: no nonessential motion is declared; Calm mode leaves the visual result unchanged."
+    },
+    "acceptanceEvidence": [
+      {
+        "id": "ev-v18-contract",
+        "checkIds": [
+          "contract-structure",
+          "site-mcp-parity",
+          "capture-manifest"
+        ],
+        "method": "hybrid",
+        "target": "icons/icon-font-vs-svg",
+        "threshold": {
+          "contractVersion": 1,
+          "captureMode": "static",
+          "siteMcpByteParity": true
+        },
+        "artifact": "evidence/icons-contract.json",
+        "environment": "build + Chromium",
+        "required": true
+      }
     ]
   }
 }

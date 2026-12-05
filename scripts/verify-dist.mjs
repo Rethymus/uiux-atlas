@@ -27,12 +27,14 @@ const EXPECTED = {
   // motion 第 8 批 8 个 + b14 批(动效补全)6 条 + b19 批(微交互补全·二)6 条
   // + 公式批(b25-math)spring-integrator / easing-math 2 条
   // + 液态主题切换批(b35-theme-liquid,调研 20)theme-* 10 条
-  // + demo-kit 批(b36-demo-kit,调研 22§7 R2-1)demo-clock 1 条,共 44 个
+  // + demo-kit 批(b36-demo-kit,调研 22§7 R2-1)demo-clock 1 条
+  // + 导航与标签指示器族 4 条(scroll-aware-nav / stretchy-indicator /
+  // tab-panel-shift / underline-draw),共 48 个
   // (与 scripts/verify-entries.mjs 的 motion 同一清单;
   //  与 scripts/check-theme-fx.mjs 的 PAGES 同源;
   //  demo-clock 另有 scripts/check-demo-kit.mjs 确定性证明门禁覆盖);
   // 条目页 zh 标记照通用规则 = nameZh ?? name,en = name(见下方逐条全检循环)。
-  motion: ["motion-spring", "cubic-bezier", "swiftui-spring", "m3-spring-tokens", "scroll-driven-animations", "view-transitions", "count-up", "inertia-gesture", "skeleton-loading", "stagger-orchestration", "linear-easing", "press-feedback", "toast-spring", "overlay-entrance", "damping-craft", "smooth-craft", "slot-spring", "shake-decay", "scroll-overflow", "m3-duration-tokens", "easing-pairs", "choreography", "parallax", "haptics-web", "page-transitions", "flip-technique", "scroll-snap", "magnetic-hover", "kinetic-typography", "progress-motion", "handoff-curves", "spring-integrator", "easing-math", "theme-wave-flood", "theme-turbulence-edge", "theme-reveal-wipes", "theme-flip-stagger", "theme-toggle-morph", "theme-metaball-bridge", "theme-goo-filter", "theme-css-blobbing", "theme-water-fill", "theme-liquid-reveal", "demo-clock"],
+  motion: ["motion-spring", "cubic-bezier", "swiftui-spring", "m3-spring-tokens", "scroll-driven-animations", "view-transitions", "count-up", "inertia-gesture", "skeleton-loading", "stagger-orchestration", "linear-easing", "press-feedback", "toast-spring", "overlay-entrance", "damping-craft", "smooth-craft", "slot-spring", "shake-decay", "scroll-overflow", "m3-duration-tokens", "easing-pairs", "choreography", "parallax", "haptics-web", "page-transitions", "flip-technique", "scroll-snap", "magnetic-hover", "kinetic-typography", "progress-motion", "handoff-curves", "spring-integrator", "easing-math", "theme-wave-flood", "theme-turbulence-edge", "theme-reveal-wipes", "theme-flip-stagger", "theme-toggle-morph", "theme-metaball-bridge", "theme-goo-filter", "theme-css-blobbing", "theme-water-fill", "theme-liquid-reveal", "demo-clock", "scroll-aware-nav", "stretchy-indicator", "tab-panel-shift", "underline-draw", "pointer-guide-expression"],
   // color 9 条基础 + b12-color 批 5 条 + b18-color2 批(色彩与主题二批)5 条
   // + 公式批(b25-math)oklch-conversion 1 条,共 20 个
   // (与 scripts/verify-entries.mjs 的 color 同一清单)。
@@ -52,7 +54,8 @@ const EXPECTED = {
   // + 滑杆与拖拽控件族 11 条(slider-fill / thumb-value-bubble / jelly-thumb /
   // tick-snap-slider / wheel-picker / multi-thumb-range / vertical-fader / arc-dial /
   // scrub-zoom / haptic-click-slider / m3-slider-spec)
-  // 共 48 个(与 scripts/verify-entries.mjs 的 COMPONENT_SLUGS 同一清单,
+  // + 导航与标签指示器族 5 条(gooey-tabs / pill-morph-tabs / m3-navigation-pill /
+  // magic-line / dock-magnify),共 53 个(与 scripts/verify-entries.mjs 的 COMPONENT_SLUGS 同一清单,
   // 子分组序 basic/form/feedback/data/navigation/other/ai)——
   // 缺失检查并入常规逐条全检。
   components: [
@@ -69,6 +72,8 @@ const EXPECTED = {
     "slider-fill", "thumb-value-bubble", "jelly-thumb", "tick-snap-slider",
     "wheel-picker", "multi-thumb-range", "vertical-fader", "arc-dial",
     "scrub-zoom", "haptic-click-slider", "m3-slider-spec",
+    "gooey-tabs", "pill-morph-tabs", "m3-navigation-pill", "magic-line", "dock-magnify",
+    "login-form-mascot",
   ],
   // 第八/第九分类 icons(图标体系,8+4=12 slug)与 dataviz(数据可视化,8+3+1=12 slug)——
   // icons 二批 b22(icon-font-vs-svg / icon-button / favicon-stack / icon-system-design)
@@ -146,8 +151,8 @@ if (!existsSync(dist)) {
 // 首页 ×2(含「授人以渔」资源入口行 + 「趋势追踪」入口行的稳定文案;
 // 另检站内搜索钮标记:全站页头搜索钮 data-palette-open + 双语 aria-label,
 // 命令面板条目 components/command-palette 落地后纳入产物核验)
-checkPage("index.html", ["UI/UX 设计全解图集", "授人以渔", "趋势追踪 →", "data-palette-open", "搜索 / Search"], "zh home");
-checkPage(join("en", "index.html"), ["UI/UX Design Atlas", "Go beyond", "Design trends →", "data-palette-open", "Search / 搜索"], "en home");
+checkPage("index.html", ["UI/UX 设计全解图集", "授人以渔", "趋势追踪 →", "data-palette-open", "搜索 / Search", "data-selection-lab", "data-nav-indicator", "data-pointer-guide"], "zh home");
+checkPage(join("en", "index.html"), ["UI/UX Design Atlas", "Go beyond", "Design trends →", "data-palette-open", "Search / 搜索", "data-selection-lab", "data-nav-indicator", "data-pointer-guide"], "en home");
 
 // 资源页 ×2:标记 = 页面标题 + 五个组名 + 页尾「趋势追踪」互链(稳定文案)
 checkPage(
@@ -214,9 +219,49 @@ for (const [cat, slugs] of Object.entries(EXPECTED)) {
     } catch {
       contentFails.push(`cannot read schema name for ${cat}/${slug}`);
     }
-    checkPage(join(cat, slug, "index.html"), [asRenderedText(zhName), "复制复刻 Prompt", "继续深入"], `zh entry ${cat}/${slug}`);
-    checkPage(join("en", cat, slug, "index.html"), [asRenderedText(enName), "Copy replication prompt", "Go deeper"], `en entry ${cat}/${slug}`);
+    checkPage(join(cat, slug, "index.html"), [asRenderedText(zhName), "复制复刻 Prompt", "继续深入", "tokens.json", "skills/uiux-atlas/SKILL.md"], `zh entry ${cat}/${slug}`);
+    checkPage(join("en", cat, slug, "index.html"), [asRenderedText(enName), "Copy replication prompt", "Go deeper", "tokens.json", "skills/uiux-atlas/SKILL.md"], `en entry ${cat}/${slug}`);
+    const tokenPath = join(dist, cat, slug, "tokens.json");
+    if (!existsSync(tokenPath)) missing.push(`${cat}/${slug}/tokens.json`);
+    else {
+      try {
+        const token = JSON.parse(readFileSync(tokenPath, "utf8"));
+        if (token?.$type !== "group" || !token?.name) contentFails.push(`${cat}/${slug}/tokens.json invalid DTCG group`);
+      } catch (error) {
+        contentFails.push(`${cat}/${slug}/tokens.json unreadable: ${error instanceof Error ? error.message : String(error)}`);
+      }
+    }
   }
+}
+
+// ── 条目页集合守卫:旧清单只能证明“期望页存在”,不能发现“清单外新增页”。
+// 扫描 dist 中十分类下的实际条目页,与 EXPECTED 精确对账;多一页少一页都失败。
+{
+  const expectedEntryPages = new Set();
+  for (const [cat, slugs] of Object.entries(EXPECTED)) {
+    for (const slug of slugs) {
+      expectedEntryPages.add(`${cat}/${slug}/index.html`);
+      expectedEntryPages.add(`en/${cat}/${slug}/index.html`);
+    }
+  }
+  const actualEntryPages = [];
+  for (const cat of Object.keys(EXPECTED)) {
+    for (const relRoot of [cat, `en/${cat}`]) {
+      const dir = join(dist, relRoot);
+      if (!existsSync(dir)) continue;
+      for (const e of readdirSync(dir, { withFileTypes: true })) {
+        if (e.isDirectory() && existsSync(join(dir, e.name, "index.html"))) {
+          actualEntryPages.push(`${relRoot}/${e.name}/index.html`);
+        }
+      }
+    }
+  }
+  const actualSet = new Set(actualEntryPages);
+  const extra = actualEntryPages.filter((p) => !expectedEntryPages.has(p)).sort();
+  const missingFromScan = [...expectedEntryPages].filter((p) => !actualSet.has(p)).sort();
+  if (extra.length > 0) contentFails.push(`条目页集合存在清单外页面:${extra.join(", ")}`);
+  if (missingFromScan.length > 0) contentFails.push(`条目页集合缺少期望页面:${missingFromScan.join(", ")}`);
+  console.log(`条目页集合核对:期望 ${expectedEntryPages.size},实际 ${actualEntryPages.length},额外 ${extra.length},缺失 ${missingFromScan.length}`);
 }
 
 // ── 配方页:列表页 ×2 + 配方详情页 ×2 ×N(清单 = out/recipes-manifest.json)──

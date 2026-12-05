@@ -196,6 +196,128 @@
         "zh": "零第三方图表库,动效尊重 prefers-reduced-motion",
         "en": "Zero third-party chart libraries; motion respects prefers-reduced-motion"
       }
+    ],
+    "schemaVersion": 2,
+    "interaction": {
+      "version": 1,
+      "trigger": {
+        "zh": "先判断数据关系再挑图表:比较→柱状、趋势→折线、分布→直方图、构成→堆叠柱;柱/面积必须零基线,折线可例外。",
+        "en": "Identify the data relationship first, then pick the chart: compare → bars, trend → lines, distribution → histogram, composition → stacked bars; columns/areas must start at zero, line charts may not."
+      },
+      "states": [
+        {
+          "zh": "图表类型与数据关系一一对应:比较→柱状、趋势→折线、分布→直方图、构成→堆叠柱",
+          "en": "Chart type matches relationship one-to-one: compare → bars, trend → lines, distribution → histogram, composition → stacked bars"
+        },
+        {
+          "zh": "柱状/直方/堆叠/面积图 y 轴从 0 开始;确需截断时改用折线/点图而非柱系",
+          "en": "Bar/histogram/stacked/area charts start the y axis at 0; if truncation is truly needed, switch to a line or dot plot instead"
+        },
+        {
+          "zh": "数值或系列名直标在图形上,图例仅作直标放不下时的回退",
+          "en": "Values or series names are labeled on the marks; a legend is only the fallback when labels do not fit"
+        },
+        {
+          "zh": "SVG 带 role=\"img\" 与 aria-label,相邻色 ≥3:1 非文本对比(WCAG SC 1.4.11)",
+          "en": "SVG carries role=\"img\" and an aria-label; adjacent colors hold ≥3:1 non-text contrast (WCAG SC 1.4.11)"
+        }
+      ],
+      "interruption": {
+        "zh": "不适用：未声明瞬态交互状态；变更直接生效并保留当前任务。",
+        "en": "Not applicable: no transient interaction state is declared; changes apply directly and preserve the current task."
+      },
+      "keyboard": {
+        "zh": "图表元素对相邻颜色保持 ≥3:1 非文本对比(WCAG 2.1 SC 1.4.11,调研 06§17);直标减少读者远处对色的认知负担(jfly CUD);SVG 需 role=\"img\" 与概述图表目的的 aria-label,逐点数值给原生 <title>,完整悬停三件套(Esc 可关/可悬停/常驻)见 dataviz-tooltip-legend;颜色只作冗余通道,关键区分靠文字与位置兜底(CUD 原则 2)。",
+        "en": "No browser-compat fallback; the real 'fallback' is selection correction: when the relationship was misjudged (a time trend drawn as composition, a distribution drawn as a line), go back to the relationship question and change the chart type instead of polishing styles."
+      },
+      "pointerTouch": {
+        "zh": "图表元素对相邻颜色保持 ≥3:1 非文本对比(WCAG 2.1 SC 1.4.11,调研 06§17);直标减少读者远处对色的认知负担(jfly CUD);SVG 需 role=\"img\" 与概述图表目的的 aria-label,逐点数值给原生 <title>,完整悬停三件套(Esc 可关/可悬停/常驻)见 dataviz-tooltip-legend;颜色只作冗余通道,关键区分靠文字与位置兜底(CUD 原则 2)。",
+        "en": "Chart elements hold ≥3:1 non-text contrast against adjacent colors (WCAG 2.1 SC 1.4.11, research 06 §17); direct labels spare readers long-distance color matching (jfly CUD); the SVG needs role=\"img\" plus an aria-label stating the chart's purpose, per-point values via native <title>, and the full hover triad (dismissible/hoverable/persistent) lives in dataviz-tooltip-legend; color stays a redundant channel — text and position carry the key distinctions (CUD principle 2)."
+      },
+      "focus": {
+        "zh": "不适用：未声明自定义焦点编排；保留原生焦点顺序与焦点环。",
+        "en": "Not applicable: no custom focus choreography is declared; preserve native focus order and focus ring."
+      },
+      "feedback": {
+        "zh": "图表元素对相邻颜色保持 ≥3:1 非文本对比(WCAG 2.1 SC 1.4.11,调研 06§17);直标减少读者远处对色的认知负担(jfly CUD);SVG 需 role=\"img\" 与概述图表目的的 aria-label,逐点数值给原生 <title>,完整悬停三件套(Esc 可关/可悬停/常驻)见 dataviz-tooltip-legend;颜色只作冗余通道,关键区分靠文字与位置兜底(CUD 原则 2)。",
+        "en": "Chart elements hold ≥3:1 non-text contrast against adjacent colors (WCAG 2.1 SC 1.4.11, research 06 §17); direct labels spare readers long-distance color matching (jfly CUD); the SVG needs role=\"img\" plus an aria-label stating the chart's purpose, per-point values via native <title>, and the full hover triad (dismissible/hoverable/persistent) lives in dataviz-tooltip-legend; color stays a redundant channel — text and position carry the key distinctions (CUD principle 2)."
+      },
+      "motionProfile": "standard",
+      "reducedCalm": {
+        "zh": "不适用：未声明非必要动效；Calm mode 不改变视觉结果。",
+        "en": "Not applicable: no nonessential motion is declared; Calm mode leaves the visual result unchanged."
+      },
+      "fallback": {
+        "zh": "无浏览器兼容回退;真正的「回退」是选型纠偏:发现关系判断错误(时间趋势被画成构成、分布被画成折线)时,先回到四关系判断再换图表类型,而不是继续调样式。空间放不下直标时退回图例,并保持 swatch 与系列一一对应。SVG 文字用 <text> 而非位图,保证缩放、选中与读屏可达。",
+        "en": "No browser-compat fallback; the real 'fallback' is selection correction: when the relationship was misjudged (a time trend drawn as composition, a distribution drawn as a line), go back to the relationship question and change the chart type instead of polishing styles. Where direct labels do not fit, fall back to a legend with swatches mapped one-to-one to series. SVG text uses <text>, not bitmaps, so it scales, selects and reads out."
+      },
+      "character": {
+        "zh": "不适用：未声明角色层；不得为增加趣味而叠加角色。",
+        "en": "Not applicable: no character layer is declared; do not add a character merely for decoration."
+      },
+      "provenance": {
+        "source": "derived",
+        "review": "pending"
+      }
+    },
+    "captureManifest": {
+      "version": 1,
+      "mode": "static",
+      "fps": 60,
+      "durationSteps": 1,
+      "seed": 17,
+      "checkpoints": [
+        0
+      ],
+      "viewports": [
+        "1440×900",
+        "360×740"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "settleRules": [
+        "document.fonts.ready",
+        "two animation frames"
+      ],
+      "forbiddenInputs": [
+        "Date.now",
+        "Math.random",
+        "network after ready"
+      ],
+      "artifacts": [
+        "screenshot",
+        "trace"
+      ],
+      "provenance": {
+        "source": "derived",
+        "review": "pending"
+      }
+    },
+    "interface": {
+      "zh": "栈与依赖：demo 为手绘 SVG + React,不依赖新 CSS/JS 特性,所有现代浏览器可用;y 轴域与柱高全部由 JS 计算,无 layout 引擎依赖。 无浏览器兼容回退;真正的「回退」是选型纠偏:发现关系判断错误(时间趋势被画成构成、分布被画成折线)时,先回到四关系判断再换图表类型,而不是继续调样式。空间放不下直标时退回图例,并保持 swatch 与系列一一对应。SVG 文字用 <text> 而非位图,保证缩放、选中与读屏可达。 不适用：未声明非必要动效；Calm mode 不改变视觉结果。",
+      "en": "Stack & deps: The demo is hand-drawn SVG + React with no reliance on new CSS/JS features; available in all modern browsers. The y domain and bar geometry are computed in JS with no layout-engine dependency. No browser-compat fallback; the real 'fallback' is selection correction: when the relationship was misjudged (a time trend drawn as composition, a distribution drawn as a line), go back to the relationship question and change the chart type instead of polishing styles. Where direct labels do not fit, fall back to a legend with swatches mapped one-to-one to series. SVG text uses <text>, not bitmaps, so it scales, selects and reads out. Not applicable: no nonessential motion is declared; Calm mode leaves the visual result unchanged."
+    },
+    "acceptanceEvidence": [
+      {
+        "id": "ev-v18-contract",
+        "checkIds": [
+          "contract-structure",
+          "site-mcp-parity",
+          "capture-manifest"
+        ],
+        "method": "hybrid",
+        "target": "dataviz/dataviz-chart-selection",
+        "threshold": {
+          "contractVersion": 1,
+          "captureMode": "static",
+          "siteMcpByteParity": true
+        },
+        "artifact": "evidence/dataviz-contract.json",
+        "environment": "build + Chromium",
+        "required": true
+      }
     ]
   }
 }

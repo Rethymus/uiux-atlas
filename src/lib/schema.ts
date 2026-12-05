@@ -55,6 +55,42 @@ export const paramSchema = z.discriminatedUnion("type", [
   }),
 ]);
 
+const provenanceSchema = z.object({
+  source: z.enum(["authored", "derived"]),
+  review: z.enum(["approved", "pending"]),
+});
+
+export const interactionContractSchema = z.object({
+  version: z.literal(1),
+  trigger: localizedText,
+  states: z.array(localizedText).min(1),
+  interruption: localizedText,
+  keyboard: localizedText,
+  pointerTouch: localizedText,
+  focus: localizedText,
+  feedback: localizedText,
+  motionProfile: z.enum(["static", "standard", "surface", "expressive"]),
+  reducedCalm: localizedText,
+  fallback: localizedText,
+  character: localizedText,
+  provenance: provenanceSchema,
+});
+
+export const captureManifestSchema = z.object({
+  version: z.literal(1),
+  mode: z.enum(["static", "deterministic"]),
+  fps: z.number().int().min(1).max(120),
+  durationSteps: z.number().int().positive(),
+  seed: z.number().int().nonnegative(),
+  checkpoints: z.array(z.number().int().nonnegative()).min(1),
+  viewports: z.array(z.string().min(1)).min(1),
+  themes: z.array(z.enum(["light", "dark"])).min(1),
+  settleRules: z.array(z.string().min(1)).min(1),
+  forbiddenInputs: z.array(z.string().min(1)).min(1),
+  artifacts: z.array(z.string().min(1)).min(1),
+  provenance: provenanceSchema,
+});
+
 export const entrySchemaZod = z.object({
   name: z.string().min(1),
   nameZh: z.string().min(1).optional(),
@@ -96,8 +132,44 @@ export const entrySchemaZod = z.object({
   a11y: localizedText,
   sources: z.array(z.string().url()).min(1),
   promptTemplate: z.object({
+    schemaVersion: z.literal(2).optional(),
     goal: localizedText,
     acceptance: z.array(localizedText).min(1),
+    creativeDirection: localizedText.optional(),
+    referenceHierarchy: localizedText.optional(),
+    specContract: localizedText.optional(),
+    antiDefaults: z.object({ banned: z.array(localizedText), required: z.array(localizedText) }).optional(),
+    motionChoreography: localizedText.optional(),
+    characterPerformance: localizedText.optional(),
+    acceptanceEvidence: z.array(z.object({
+      id: z.string().min(1),
+      checkIds: z.array(z.string().min(1)),
+      method: z.enum(["computed-style", "screenshot-diff", "pixel-diff", "trace", "static-scan", "hybrid", "manual"]),
+      target: z.string().min(1),
+      threshold: z.record(z.unknown()),
+      artifact: z.string().min(1),
+      environment: z.string().min(1),
+      required: z.boolean().optional(),
+    })).optional(),
+    recorder: z.object({
+      query: z.string().min(1),
+      readyHook: z.string().min(1),
+      renderHook: z.string().min(1),
+      loopHook: z.string().min(1),
+      traceHook: z.string().optional(),
+      clock: z.literal("integer-step"),
+      fps: z.number().int().min(1).max(120),
+      durationSteps: z.number().int().positive(),
+      seed: z.number().int().nonnegative(),
+      capture: z.string().min(1),
+      selectors: z.record(z.string().min(1)),
+      waitFor: z.array(z.string().min(1)),
+      outputs: z.record(z.unknown()),
+      determinismRules: z.array(z.string().min(1)),
+    }).optional(),
+    /** V18 交互契约与确定性捕获清单;缺失时保持既有输出兼容。 */
+    interaction: interactionContractSchema.optional(),
+    captureManifest: captureManifestSchema.optional(),
     /** 四层结构可选字段(scene/visualChecks/interface):缺失合法,zod 须显式收编 */
     scene: localizedText.optional(),
     visualChecks: z.array(z.string().min(1)).optional(),

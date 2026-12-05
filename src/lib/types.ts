@@ -148,6 +148,43 @@ export interface SnapshotItem {
   value: string;
 }
 
+export interface InteractionContract {
+  version: 1;
+  trigger: LocalizedText;
+  states: LocalizedText[];
+  interruption: LocalizedText;
+  keyboard: LocalizedText;
+  pointerTouch: LocalizedText;
+  focus: LocalizedText;
+  feedback: LocalizedText;
+  motionProfile: "static" | "standard" | "surface" | "expressive";
+  reducedCalm: LocalizedText;
+  fallback: LocalizedText;
+  character: LocalizedText;
+  provenance: {
+    source: "authored" | "derived";
+    review: "approved" | "pending";
+  };
+}
+
+export interface CaptureManifest {
+  version: 1;
+  mode: "static" | "deterministic";
+  fps: number;
+  durationSteps: number;
+  seed: number;
+  checkpoints: number[];
+  viewports: string[];
+  themes: Array<"light" | "dark">;
+  settleRules: string[];
+  forbiddenInputs: string[];
+  artifacts: string[];
+  provenance: {
+    source: "authored" | "derived";
+    review: "approved" | "pending";
+  };
+}
+
 /** 条目 schema(schema.json 的形状) */
 export interface EntrySchema {
   name: string;
@@ -186,8 +223,57 @@ export interface EntrySchema {
    * (无 scene 条目行为零变化);scene 存在时才启用四层结构。
    */
   promptTemplate: {
+    /** v2 结构化复刻契约;缺失时保持既有四层输出逐字节兼容 */
+    schemaVersion?: 2;
     goal: LocalizedText;
     acceptance: LocalizedText[];
+    /** 创意方向:艺术主张、隐喻、构图、材质光感、语气与不变项 */
+    creativeDirection?: LocalizedText;
+    /** 参考层级:官方/社区/项目内参考的优先级、必须匹配与可适配区域 */
+    referenceHierarchy?: LocalizedText;
+    /** 非参数规格:视口、布局、内容、资产、状态与设计令牌角色 */
+    specContract?: LocalizedText;
+    /** 反默认约束:明确禁止与必须出现的替代方案 */
+    antiDefaults?: {
+      banned: LocalizedText[];
+      required: LocalizedText[];
+    };
+    /** 动效编排:触发、相位、时长、缓动、交错、中断与循环接缝 */
+    motionChoreography?: LocalizedText;
+    /** 角色表演:身份、姿态、表情、注视、手势、次级运动与无障碍处理 */
+    characterPerformance?: LocalizedText;
+    /** 验收证据:把 acceptance 映射到可复跑的方法、阈值、产物与环境 */
+    acceptanceEvidence?: Array<{
+      id: string;
+      checkIds: string[];
+      method: "computed-style" | "screenshot-diff" | "pixel-diff" | "trace" | "static-scan" | "hybrid" | "manual";
+      target: string;
+      threshold: Record<string, unknown>;
+      artifact: string;
+      environment: string;
+      required?: boolean;
+    }>;
+    /** 确定性录制契约 */
+    recorder?: {
+      query: string;
+      readyHook: string;
+      renderHook: string;
+      loopHook: string;
+      traceHook?: string;
+      clock: "integer-step";
+      fps: number;
+      durationSteps: number;
+      seed: number;
+      capture: string;
+      selectors: Record<string, string>;
+      waitFor: string[];
+      outputs: Record<string, unknown>;
+      determinismRules: string[];
+    };
+    /** V18 交互契约:触发、状态、中断、键盘、指针/触摸、焦点、反馈与降级。 */
+    interaction?: InteractionContract;
+    /** V18 确定性捕获清单;static 表示无需逐帧录制。 */
+    captureManifest?: CaptureManifest;
     /**
      * 可选场景层(四层结构①):体裁标签+舞台+主体物 → 时序剧本(用户操作或
      * 自播剧本)→ 物理词汇 → 循环/降级闭合,60–120 词。存在时 buildPrompt 在

@@ -1,0 +1,102 @@
+## Structure & DOM
+
+Gooey tabs = a plain **tab axis** (tablist) + one **liquid indicator layer** running the goo filter. The two are siblings: the filter touches only the liquid layer, and the text layer sits above it, never inside the filter — the thresholded blur halo fattens glyph outlines, so text must stay outside (23b candidate 3 says "text labels need atop"; this entry goes further with "text never enters the filter", keeping atop only as the last primitive). The liquid layer holds just three same-colored shapes: the persistent indicator pill, plus an origin residue and a target seed that exist only in flight.
+
+```html
+<svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute">
+  <filter id="goo-tabs" x="-15%" y="-80%" width="130%" height="260%">  <!-- expanded region -->
+    <feGaussianBlur in="SourceGraphic" stdDeviation="10" result="blur"/>
+    <feColorMatrix in="blur" type="matrix"
+      values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 18 -7" result="goo"/>
+    <feComposite in="SourceGraphic" in2="goo" operator="atop"/>
+  </filter>
+</svg>
+
+<div class="tab-bar">                                  <!-- never filtered -->
+  <div class="liquid" aria-hidden="true" style="filter:url(#goo-tabs)">
+    <!-- liquid layer: inset:-28px bleed, the only goo container; three same-colored shapes -->
+    <span class="residue"></span>                      <!-- origin residue, shown in flight only -->
+    <span class="seed"></span>                         <!-- target seed, shown in flight only -->
+    <span class="pill"></span>                         <!-- indicator pill, persistent -->
+  </div>
+  <div class="tabs" role="tablist" aria-label="Detail sections">  <!-- text layer: outside the filter -->
+    <button role="tab" id="tab-overview" aria-selected="true"
+            aria-controls="panel-overview" tabindex="0">Overview</button>
+    <button role="tab" id="tab-flow" aria-selected="false"
+            aria-controls="panel-flow" tabindex="-1">Mechanism</button>
+    <!-- … -->
+  </div>
+</div>
+<div role="tabpanel" id="panel-overview" aria-labelledby="tab-overview" tabindex="0">…</div>
+```
+
+Key points:
+
+- **The filter rides the liquid container**, not the moving shapes; leave a bleed area around it (the demo uses `inset:-28px` plus an expanded filter region) or the blur is clipped at the container edge — the first two of the article's three rules;
+- **The alpha row `… 18 -7` = alpha ×18 minus 7×255**: it thresholds opacity only while the three RGB rows stay identity, so color survives; the threshold sits at `α×18 − 7 ≥ 1` → α≈0.44;
+- **Fusion test = blur + threshold**: as two shapes approach, each one's blur lifts the other's alpha until it crosses the threshold and they stick — the critical fusion gap is ≈ 1σ–1.3σ (spike 20a S6), making σ the knob for when the thread breaks;
+- **Text and liquid are decoupled**: the text color never changes; selection is echoed by font weight (500→700) and pill position, so the liquid can flow under any tab without a transient low-contrast state;
+- The liquid layer is `aria-hidden` as a whole, holds no focusable elements and is script-mounted — without JS it simply does not exist.
+
+## Styling & Parameters
+
+All five params are JS-type (the demo subscribes to the store): `stdDeviation` writes straight into `feGaussianBlur`, `duration` and `easing` are the slide time base, `stretch` is the thread peak, and `goo` switches between the filter and the plain-sliding-bar render paths.
+
+```css
+.liquid { position: absolute; inset: -28px; }          /* bleed: shapes stay ≥ about 3σ from the edge */
+.pill, .residue, .seed {
+  position: absolute; border-radius: 999px; background: #3562e0;
+}
+.tab { color: #f4f7fb; font-weight: 500; }             /* one text color throughout */
+.tab[aria-selected="true"] { font-weight: 700; }       /* selection = weight + pill position */
+.tab:focus-visible { outline: 2px solid #f4f7fb; outline-offset: 2px; } /* ring independent of the liquid */
+```
+
+```js
+// One slide: the pill is already laid out at the target (FLIP-style inverted start), stretching back from its leading edge
+const E = "cubic-bezier(0.4, 0, 0.2, 1)";
+pill.style.transformOrigin = dirRight ? "right center" : "left center";
+pill.animate([
+  { transform: `translate(${x1 + dx}px, ${y}px) scaleX(${w0 / w1})`, easing: E },
+  { transform: `translate(${x1 + dx * 0.55}px, ${y}px) scaleX(${sxMid * 1.5})`, easing: E, offset: 0.45 },
+  { transform: `translate(${x1}px, ${y}px) scaleX(1)` },
+], { duration: 300 });
+```
+
+Where the numbers come from:
+
+- `stdDeviation 10`, the alpha row `18 -7` and `feComposite atop` (the fancy-goo form) = **Bebber's "The Gooey Effect", verbatim** (CSS-Tricks 2015-02-04; verified in the site's motion/theme-goo-filter schema, same values in 23b candidate 3);
+- Critical fusion gap ≈ 1σ–1.3σ = spike 20a S6 gap sweep (site theme-goo-filter entry);
+- `300ms` aligns with the **M3 Standard 300ms duration tier** (research 20 §5); `cubic-bezier(0.4, 0, 0.2, 1)` is the **main-segment curve of the Material shared-axis example in Chrome's same-document doc** (research 04 §3.2; re-fetched and confirmed this session). 23b candidate 3 labels this pair "M3 Standard" — the M3 Standard curve itself is `(0.2, 0, 0, 1)`, so this entry cites it the way the existing entries do;
+- **Demo values (not official)**: 28px bleed, 4px pill inset, 28px seed diameter, 1.5 stretch peak, 0.45 stretch split, residue at 1.25×D, seed at 0.35×D, and the residue/seed choreography itself;
+- **Demo palette** `#12161f / #f4f7fb / #3562e0`: computed with WCAG relative luminance — text/bg 16.84:1, text/pill 4.92:1, pill/bg 3.43:1, so text passes AA on both backgrounds and the pill clears the 3:1 non-text floor.
+
+## Motion & Interaction
+
+- **Three things make the thread**: on switch the pill stretches backward from its leading edge (`scaleX` up to `stretch`), so its trailing edge lags into a long liquid; the origin residue lingers for about 45% of the duration, then shrinks toward travel, and the goo filter draws a tapering bridge between it and the departing pill until the gap passes about 1.3σ and the thread breaks; a seed droplet condenses at the target first and merges into the arriving pill (23b §6-4, "goo merge on the current item");
+- **Interruptible**: clicking another tab mid-flight cancels the running animations and takes the pill's current visual box (`getBoundingClientRect` includes the in-flight transform) as the new start — never stalling halfway, never queueing;
+- **Keyboard**: APG Tabs — roving tabindex, ←/→ roam across tabs, Home/End jump to the ends; panels are preloaded so selection follows focus (automatic activation);
+- **Reduced motion**: under `prefers-reduced-motion: reduce` the whole chain is off (roadmap §5-2, "filter chain → entire chain off"): no filter, no choreography, the pill lands directly. The site's theme-goo-filter keeps the static fused look in the reduce tier (the filter is image processing, not motion); this entry follows the roadmap's R2 acceptance ⑤ and is stricter — here the filter exists only to serve motion, and once motion stops it is pure cost. Information equivalent: solid pill + aria-selected + font weight, with the readout still showing params;
+- **Fallback**: `goo=off`, or a failed `CSS.supports('filter','url(#x)')` probe, strips the filter from the liquid layer and the pill only translates and tweens width (a plain sliding bar); without WAAPI it jumps;
+- **Performance**: the filter chain recomputes every frame inside the container — exactly the article's "heavy cost on large areas" warning. A tab bar is a small container and therefore a legal goo host; keep tabs to five or fewer and animate only `transform`.
+
+## Real-world examples
+
+- **Lucas Bebber's Gooey Pagination (2014)**: the earliest goo demo — Coyier's "Shape Blobbing in CSS" credits it as the first goo he saw; neighboring dots stick into a liquid strip, the direct ancestor of goo in navigation-like controls (23b candidate 3);
+- **Lucas Bebber's Gooey Menu / "The Gooey Effect" (CSS-Tricks, 2015-02-04)**: where the filter recipe comes from; menu items stay connected by necks while expanding (verified in full in the site's theme-goo-filter entry);
+- **KittenYang/GooeyTabbar (iOS, 934★)**: an iOS bezier-membrane take on the same family, evidence of product demand for "tab bar + liquid fusion" (research 20 §4, recorded in the site's theme-goo-filter entry);
+- **luukdv/gooey-react (676★)**: a ready componentized reference for this filter, self-described as adding Safari support (same source).
+
+No named large-scale web implementation of the tab-bar host was verified in 23b — none is invented here.
+
+## Parameter Sensitivity
+
+| Parameter | Turning it up… | Turning it down… |
+| --- | --- | --- |
+| `stdDeviation` | fatter membranes and a stickier thread; with a 28px seed the seed is swallowed by its own blur past roughly σ 13 (blurred-disc peak 1−e^(−r²/2σ²), an estimate) | the critical gap shrinks to a few pixels and shapes must nearly overlap; below 4 the liquid feel is gone |
+| `duration` | all three beats of the thread read; past 600ms it fights rapid switching | under 200ms the thread flashes by |
+| `easing` | overshooting curves (y>1) fling the pill past the target and back, reading as a flung thread | control points near the diagonal read as linear, weakening the pull |
+| `stretch` | the trailing edge lags longer and the thread lives longer; at ≥1.8 the whole pill seems dragged | 1 = pure slide, leaving only the residue/seed merges |
+| `goo` | on: filter plus the three-part choreography | off: plain sliding bar, zero functional loss, one layer of texture fewer |
+
+Working ranges (this entry's own experience, not official): start from the original 10/18/−7 in a small container; stretch 1.3–1.6; duration 250–400ms; **never goo a full-width header or a full-screen backdrop** — the article's performance caveat, and 23b §5 rejects header goo for this site too.

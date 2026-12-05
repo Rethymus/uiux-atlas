@@ -83,6 +83,10 @@ export default function Demo({ entryId, schema }: DemoProps) {
 
   // 轨 A:rAF 循环逐帧直写样式(正弦往返)+ 帧率统计(同一循环测量)
   useEffect(() => {
+    if (reduced) {
+      setStats({ avg: 16.7, long: 0 });
+      return;
+    }
     let raf = 0;
     let last = performance.now();
     let sum = 0;
@@ -119,7 +123,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
     };
     raf = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(raf);
-  }, []);
+  }, [reduced]);
 
   // layerHint:事件级设置提层提示(MDN:动画前置、结束后移除;demo 按参数切换)
   // transform 的 translateZ(0) 提层在 rAF 循环内与位移一并写入,避免两条写者打架

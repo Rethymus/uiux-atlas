@@ -1,0 +1,345 @@
+{
+  "name": "Scroll-Aware Nav",
+  "nameZh": "滚动感知页头",
+  "aliases": [
+    "滚动感知导航",
+    "自动隐藏页头",
+    "Hide on Scroll",
+    "Header Shrink",
+    "Headroom"
+  ],
+  "category": "motion",
+  "techniques": [
+    "sticky-positioning",
+    "backdrop-filter",
+    "keyboard-navigation",
+    "reduced-motion-fallback"
+  ],
+  "system": "community",
+  "star": 3,
+  "tagline": {
+    "zh": "页头随滚动意图变形:下行越过阈值就收缩并材质化(背景模糊 + 1px 边界线),上行即恢复;激进变体是下行藏、上行显——方向即意图,页头始终为内容让路。",
+    "en": "The header bends to scroll intent: scrolling down past a threshold shrinks it and turns its surface to glass (backdrop blur plus a 1px edge line), scrolling up restores it; the aggressive variant hides on the way down and reappears on the way up — direction is intent, and the header always yields to content."
+  },
+  "origin": {
+    "zh": "隐藏显形的判定照搬 Headroom.js v0.12.0 的 dist 源码:默认 tolerance 为 {up: 0, down: 0}、offset 为 0,类名含 pinned / unpinned / top / notTop(Headroom.options,第 414–430 行,unpkg 实抓,见调研 23b 候选 9;按路线图 §1.5-9 口径不写年代)。Apple HIG《Tab bars》要求导航条在用户导航时保持可见(23b §2.2 curl 全文),因此本条目把「收缩 + 材质化」设为默认、「隐藏显形」降为激进变体。收缩 64→48px、阈值 2px、容差 8px、模糊 16px、材质不透明度 72% 均为演示值;过渡 200ms + Standard 曲线取 M3 short4 官方档(站内 motion/m3-duration-tokens)。",
+    "en": "The show/hide decision mirrors Headroom.js v0.12.0's dist source: default tolerance {up: 0, down: 0}, offset 0, and class names pinned / unpinned / top / notTop (Headroom.options, lines 414–430, fetched from unpkg, see design study 23b candidate 9; per roadmap §1.5-9 no founding year is claimed). Apple's HIG for tab bars asks that the bar stay visible while people navigate (23b §2.2, full-text curl), so this entry defaults to shrink + materialize and demotes hide-on-scroll to an aggressive variant. The 64→48px shrink, 2px threshold, 8px tolerance, 16px blur and 72% surface opacity are demo values; the 200ms Standard transition is M3's short4 tier (motion/m3-duration-tokens on this site)."
+  },
+  "params": [
+    {
+      "type": "enum",
+      "name": "mode",
+      "options": [
+        {
+          "value": "shrink",
+          "label": {
+            "zh": "只收缩 shrink",
+            "en": "Shrink only"
+          }
+        },
+        {
+          "value": "materialize",
+          "label": {
+            "zh": "收缩 + 材质化 materialize",
+            "en": "Shrink + materialize"
+          }
+        },
+        {
+          "value": "hide",
+          "label": {
+            "zh": "隐藏显形 hide",
+            "en": "Hide on scroll"
+          }
+        }
+      ],
+      "default": "materialize",
+      "effect": {
+        "zh": "JS 型。三档行为逐级叠加:shrink = 越过阈值只收缩高度(64→48px);materialize = 收缩 + 背景模糊与 1px 边界线显形(默认档,23b §五给文档站的推荐);hide = 材质化之上再叠 Headroom 式下行隐藏、上行显形。Apple HIG 反对导航随滚动消失,hide 只适合长阅读页且必须配焦点强制显形。",
+        "en": "JS-type. Three stacked behaviors: shrink = past the threshold the bar only shrinks (64→48px); materialize = shrink plus backdrop blur and a 1px edge line (the default, recommended for documentation sites in 23b §五); hide = Headroom-style hide-on-scroll-down / reveal-on-scroll-up layered on top of materialize. Apple's HIG argues against navigation that vanishes while people navigate, so hide suits long reading pages only and must keep focus-forced reveal."
+      }
+    },
+    {
+      "type": "dimension",
+      "name": "threshold",
+      "unit": "px",
+      "min": 0,
+      "max": 120,
+      "step": 1,
+      "default": 2,
+      "effect": {
+        "zh": "JS 型。越过该滚动深度(px)即进入「已滚动」态,收缩与材质化从这里开始;hide 档下它同时充当 Headroom 的 offset——未越过时永不隐藏。默认 2px 为演示值(23b §六-2「滚过 2px 阈值」);Headroom 官方默认 offset = 0(dist 第 419 行)。",
+        "en": "JS-type. Past this scroll depth (px) the header enters its scrolled state, where shrink and materialize begin; in hide mode it doubles as Headroom's offset — never hidden before it. Default 2px is a demo value (23b §六-2); Headroom's official default offset is 0 (dist line 419)."
+      }
+    },
+    {
+      "type": "dimension",
+      "name": "tolerance",
+      "unit": "px",
+      "min": 0,
+      "max": 40,
+      "step": 1,
+      "default": 8,
+      "effect": {
+        "zh": "JS 型。方向判定的抖动容差:相邻两帧的滚动距离超过它,「上行 / 下行」才成立。默认 8px 为演示值(23b 候选 9 建议 5–10px);Headroom 官方默认 tolerance 为 {up: 0, down: 0}(dist 第 415–418 行)——0 意味着任意 1px 位移都触发,极易抖动。",
+        "en": "JS-type. Jitter tolerance for direction detection: the scroll distance between two consecutive frames must exceed it before up / down counts. Default 8px is a demo value (23b candidate 9 suggests 5–10px); Headroom's official default tolerance is {up: 0, down: 0} (dist lines 415–418) — at 0 every single pixel triggers, which jitters easily."
+      }
+    },
+    {
+      "type": "dimension",
+      "name": "collapsedHeight",
+      "unit": "px",
+      "min": 32,
+      "max": 64,
+      "step": 2,
+      "default": 48,
+      "cssVar": "--san-collapsed",
+      "effect": {
+        "zh": "CSS 型(--san-collapsed)。已滚动态的页头高度;展开态固定 64px。默认 48px 为演示值(23b §五签名配置「收缩 64→48px」),非任何平台官方规格。",
+        "en": "CSS-type (--san-collapsed). Header height in the scrolled state; the expanded height is fixed at 64px. Default 48px is a demo value (23b §五 signature setup, 64→48px), not any platform's official spec."
+      }
+    },
+    {
+      "type": "dimension",
+      "name": "blur",
+      "unit": "px",
+      "min": 0,
+      "max": 24,
+      "step": 1,
+      "default": 16,
+      "cssVar": "--san-blur",
+      "effect": {
+        "zh": "CSS 型(--san-blur)。材质化的 backdrop-filter 模糊半径;0 = 只加边界线不模糊。默认 16px 为演示值(23b §五「blur 8→16px」);Apple 液态玻璃的模糊数值从未公布,本值不是官方规格。",
+        "en": "CSS-type (--san-blur). Backdrop blur radius of the materialized surface; 0 = edge line only, no blur. Default 16px is a demo value (23b §五, blur 8→16px); Apple has never published Liquid Glass blur figures, so this is not an official spec."
+      }
+    },
+    {
+      "type": "dimension",
+      "name": "duration",
+      "unit": "ms",
+      "min": 0,
+      "max": 400,
+      "step": 10,
+      "default": 200,
+      "cssVar": "--san-duration",
+      "effect": {
+        "zh": "CSS 型(--san-duration)。收缩、材质化与隐藏显形的过渡时长;曲线固定 M3 Standard cubic-bezier(0.2, 0, 0, 1)。默认 200ms 取 M3 short4 官方档(选择控件示例,站内 motion/m3-duration-tokens 载);prefers-reduced-motion 下不播过渡。",
+        "en": "CSS-type (--san-duration). Transition duration for shrink, materialize and show/hide; the curve is fixed to M3 Standard cubic-bezier(0.2, 0, 0, 1). Default 200ms is M3's short4 tier (the selection-control example, motion/m3-duration-tokens on this site); no transition plays under prefers-reduced-motion."
+      }
+    }
+  ],
+  "browserSupport": {
+    "note": {
+      "zh": "结构是普通 DOM + CSS:position: sticky、transition、backdrop-filter,无第三方库。backdrop-filter 需 @supports 守卫,不支持时材质化退实底;方向判定只用 scroll 事件 + requestAnimationFrame,不依赖 CSS 滚动驱动动画(animation-timeline)或 View Transitions。",
+      "en": "Plain DOM + CSS: position: sticky, transition and backdrop-filter, no third-party library. backdrop-filter needs an @supports guard and falls back to a solid surface; direction detection uses only scroll events + requestAnimationFrame and depends on neither CSS scroll-driven animations (animation-timeline) nor View Transitions."
+    }
+  },
+  "fallback": {
+    "zh": "无 JS:页头退回常驻的 position: sticky 实底形态——始终可见、不收缩不隐藏,导航链接照常可用(滚动感知是纯增强);无 View Transitions:本条目不依赖 View Transitions API,三态全部由 data-* 状态切换 + CSS transition 驱动,缺少该 API 行为不变;无 SVG 滤镜支持:材质模糊用的是 CSS backdrop-filter 而非 SVG 滤镜,SVG 滤镜缺失不受影响——若 backdrop-filter 本身不受支持(@supports 不通过),材质化退化为实底 + 1px 边界线。prefers-reduced-motion:收缩与材质化直切、不播过渡,隐藏显形整体关闭、页头常驻(隐藏 → 常驻),导航信息零损失。",
+    "en": "Without JS the header falls back to a resident position: sticky solid bar — always visible, never shrinking or hiding, links fully usable (scroll awareness is pure enhancement); without View Transitions nothing changes, since this entry never calls that API — all three states are data-* switches plus CSS transitions; without SVG filter support nothing changes either, because the material blur is CSS backdrop-filter rather than an SVG filter — and when backdrop-filter itself is unsupported (the @supports guard fails) materialize degrades to a solid surface plus the 1px edge line. Under prefers-reduced-motion shrink and materialize switch instantly with no transition, hide-on-scroll is switched off entirely (hide → always resident), and no navigation information is lost."
+  },
+  "scenarios": {
+    "use": [
+      {
+        "zh": "长文档与文档站的常驻页头:滚动后收缩并材质化,把纵向空间还给内容,同时保持导航可达",
+        "en": "Long-document and documentation-site headers: shrink and materialize once scrolled to hand vertical space back to content while keeping navigation reachable"
+      },
+      {
+        "zh": "阅读型长页需要沉浸时,用隐藏显形换回整屏——必须配上行即显与焦点强制显形",
+        "en": "Immersion-focused long reading pages trade the header for a full screen with hide-on-scroll — upward scroll must reveal at once and focus must force it visible"
+      },
+      {
+        "zh": "深浅内容混排的页面:材质化后的模糊底比固定实底更安静,边界线只在滚动后存在",
+        "en": "Pages mixing dark and light content: a blurred material reads quieter than a fixed solid bar, and the edge line exists only after scrolling"
+      },
+      {
+        "zh": "视口紧张的单页应用:收缩后的页头仍保留站点标识与主导航入口",
+        "en": "Viewport-starved single-page apps: a shrunken header still keeps the site mark and the main navigation entry"
+      }
+    ],
+    "avoid": [
+      {
+        "zh": "主导航随滚动整体消失却没有焦点强制显形——键盘用户会把焦点送进看不见的区域(23b 候选 9 红线)",
+        "en": "A main nav that vanishes on scroll with no focus-forced reveal — keyboard users would tab into an invisible region (23b candidate 9 red line)"
+      },
+      {
+        "zh": "容差为 0 还开隐藏显形:任意 1px 抖动都可能翻转状态(Headroom 官方默认即 0,需显式调高)",
+        "en": "Hide-on-scroll with tolerance 0: every 1px jitter can flip the state (Headroom's official default is 0, raise it explicitly)"
+      },
+      {
+        "zh": "把页头形变当作导航动作本身:收缩是状态提示,「回到顶部」等确定操作要另有入口",
+        "en": "Treating header morphing as the navigation action itself: shrinking is a state cue, deterministic actions like back-to-top need their own control"
+      },
+      {
+        "zh": "锚点跳转后页头盖住目标标题——给滚动容器补 scroll-padding-top,让定位落点避开页头",
+        "en": "Anchored targets hidden under the header after a jump — add scroll-padding-top to the scroll container so the landing point clears the header"
+      }
+    ]
+  },
+  "a11y": {
+    "zh": "页头是 nav 地标里的普通链接,当前页只由 aria-current=\"page\" 标记;1px 边界线、收缩形变与阈值标记都是装饰,不承载任何状态语义(边界线与标记元素 aria-hidden)。隐藏显形下焦点落入页头任一链接即强制显形(焦点进入页头即保持显形),键盘用户永不把焦点送进看不见的区域;滚动容器 tabindex=0 可聚焦并用方向键滚动,另有「向下 / 向上 / 回到顶部」按钮提供等价操作;链接有独立 :focus-visible 焦点环,不被页头过渡吞掉;prefers-reduced-motion 下不做位移动画。",
+    "en": "The header is a nav landmark of plain links and the current page is marked only with aria-current=\"page\"; the 1px edge line, the shrink and the threshold marker are decoration carrying no state semantics (edge line and marker are aria-hidden). Under hide-on-scroll, focus entering any header link forces it visible (focusin → stays revealed), so keyboard users never tab into an invisible region; the scroll container takes tabindex=0 and scrolls with arrow keys, and down / up / back-to-top buttons offer an equivalent operation; links keep an independent :focus-visible ring that the header transition never swallows; no displacement motion plays under prefers-reduced-motion."
+  },
+  "sources": [
+    "https://unpkg.com/headroom.js@0.12.0/dist/headroom.js",
+    "https://developer.apple.com/design/human-interface-guidelines/tab-bars"
+  ],
+  "promptTemplate": {
+    "goal": {
+      "zh": "复刻一个滚动感知页头:内滚文档里的 sticky 页头,向下滚动越过 2px 阈值后以 200ms 收缩到 48px 并材质化(模糊 16px + 1px 边界线),向上滚动即恢复;切到 hide 档演示下行隐藏、上行显形与焦点强制显形。",
+      "en": "Replicate a scroll-aware header: a sticky header inside a scrolling document that shrinks to 48px over 200ms and materializes (16px blur + 1px edge line) once scrolling passes a 2px threshold and restores on upward scroll; switch to hide mode to demonstrate hide-on-scroll-down, reveal-on-scroll-up and focus-forced reveal."
+    },
+    "scene": {
+      "zh": "滚动感知页头演示:舞台中部一页可滚动文档,顶部停着 64px 高的页头,内含四枚导航链接。向下滚动文档:越过 2px 阈值,页头在 200ms 内收缩到 48px,背景模糊 16px,1px 边界线显形;向上滚动,页头恢复 64px。切到 hide 档再向下滚动:页头上移隐藏;按 Tab 让焦点落入页头链接,隐藏的页头立即显形。prefers-reduced-motion 下直切状态。",
+      "en": "A scroll-aware header demo: mid-stage sits a scrollable document with a 64px header pinned at its top, holding four nav links. The pointer scrolls down through the document: past the 2px threshold the header shrinks to 48px in 200ms, its background blurs by 16px and a 1px edge line appears; scrolling up restores 64px. Switch to hide mode and scroll down again: the whole header slides away; press Tab so focus lands on a header link and the hidden header reappears at once. Under prefers-reduced-motion states switch without transition."
+    },
+    "visualChecks": [
+      "收缩后页头高度为 48px,1px 边界线仅在滚动后可见 / The shrunken header measures 48px and a 1px edge line is visible only after scrolling",
+      "模糊只作用于页头背景(backdrop-filter),页头下方滚动的内容保持清晰 / Blur applies only to the header backdrop; content scrolling beneath stays crisp",
+      "边界线与阈值标记 aria-hidden,当前页只由 aria-current 标记 / Edge line and threshold marker are aria-hidden; the current page is marked only by aria-current"
+    ],
+    "interface": {
+      "zh": "技术栈:纯 React + 原生 DOM/CSS(position: sticky、transition、backdrop-filter),零第三方库;Headroom 式方向判定用 scroll 事件 + requestAnimationFrame 自写。reduced-motion 声明:prefers-reduced-motion 下收缩与材质化直切、不播过渡,隐藏显形关闭、页头常驻。Done when:向下滚动收缩并材质化、向上恢复、hide 档下行隐藏上行显形、焦点强制显形与 reduced-motion 降级均可复现。",
+      "en": "Stack: plain React + native DOM/CSS (position: sticky, transition, backdrop-filter), zero third-party libraries; the Headroom-style direction detection is hand-written with scroll events + requestAnimationFrame. Reduced-motion declaration: under prefers-reduced-motion shrink and materialize switch instantly with no transition and hide-on-scroll is disabled (the header stays resident). Done when: shrink + materialize on downward scroll, restore on upward scroll, hide and reveal in hide mode, focus-forced reveal and the reduced-motion fallback all reproduce."
+    },
+    "acceptance": [
+      {
+        "zh": "越过 threshold 进入已滚动态:页头高度由 64px 过渡到 collapsedHeight,回到阈值内即恢复",
+        "en": "Past threshold the header enters its scrolled state, transitioning from 64px to collapsedHeight; scrolling back above the threshold restores it"
+      },
+      {
+        "zh": "materialize 与 hide 档在已滚动态启用 backdrop-filter: blur(blur) 并显形 1px 边界线;@supports 不通过时退实底",
+        "en": "materialize and hide modes apply backdrop-filter: blur(blur) in the scrolled state and reveal a 1px edge line; a solid surface when @supports fails"
+      },
+      {
+        "zh": "hide 档:下行且单次滚动距离超过 tolerance 时隐藏,上行或回到阈值内时显形;焦点进入页头立即显形",
+        "en": "hide mode: hides on downward scroll once the distance exceeds tolerance, reveals on upward scroll or above the threshold; focus entering the header reveals it immediately"
+      },
+      {
+        "zh": "边界线与阈值标记 aria-hidden,当前页仅由 aria-current=\"page\" 标记;链接有独立 :focus-visible 焦点环",
+        "en": "The edge line and threshold marker are aria-hidden; the current page is marked only with aria-current=\"page\"; links keep an independent :focus-visible ring"
+      },
+      {
+        "zh": "prefers-reduced-motion:不播过渡,状态直切;hide 档关闭隐藏,页头常驻",
+        "en": "prefers-reduced-motion: no transitions, states switch instantly; hide mode stops hiding and the header stays resident"
+      }
+    ],
+    "schemaVersion": 2,
+    "interaction": {
+      "version": 1,
+      "trigger": {
+        "zh": "页头随滚动意图变形:下行越过阈值就收缩并材质化(背景模糊 + 1px 边界线),上行即恢复;激进变体是下行藏、上行显——方向即意图,页头始终为内容让路。",
+        "en": "The header bends to scroll intent: scrolling down past a threshold shrinks it and turns its surface to glass (backdrop blur plus a 1px edge line), scrolling up restores it; the aggressive variant hides on the way down and reappears on the way up — direction is intent, and the header always yields to content."
+      },
+      "states": [
+        {
+          "zh": "越过 threshold 进入已滚动态:页头高度由 64px 过渡到 collapsedHeight,回到阈值内即恢复",
+          "en": "Past threshold the header enters its scrolled state, transitioning from 64px to collapsedHeight; scrolling back above the threshold restores it"
+        },
+        {
+          "zh": "materialize 与 hide 档在已滚动态启用 backdrop-filter: blur(blur) 并显形 1px 边界线;@supports 不通过时退实底",
+          "en": "materialize and hide modes apply backdrop-filter: blur(blur) in the scrolled state and reveal a 1px edge line; a solid surface when @supports fails"
+        },
+        {
+          "zh": "hide 档:下行且单次滚动距离超过 tolerance 时隐藏,上行或回到阈值内时显形;焦点进入页头立即显形",
+          "en": "hide mode: hides on downward scroll once the distance exceeds tolerance, reveals on upward scroll or above the threshold; focus entering the header reveals it immediately"
+        },
+        {
+          "zh": "边界线与阈值标记 aria-hidden,当前页仅由 aria-current=\"page\" 标记;链接有独立 :focus-visible 焦点环",
+          "en": "The edge line and threshold marker are aria-hidden; the current page is marked only with aria-current=\"page\"; links keep an independent :focus-visible ring"
+        }
+      ],
+      "interruption": {
+        "zh": "不适用：未声明瞬态交互状态；变更直接生效并保留当前任务。",
+        "en": "Without JS the header falls back to a resident position: sticky solid bar — always visible, never shrinking or hiding, links fully usable (scroll awareness is pure enhancement); without View Transitions nothing changes, since this entry never calls that API — all three states are data-* switches plus CSS transitions; without SVG filter support nothing changes either, because the material blur is CSS backdrop-filter rather than an SVG filter — and when backdrop-filter itself is unsupported (the @supports guard fails) materialize degrades to a solid surface plus the 1px edge line."
+      },
+      "keyboard": {
+        "zh": "隐藏显形下焦点落入页头任一链接即强制显形(焦点进入页头即保持显形),键盘用户永不把焦点送进看不见的区域;滚动容器 tabindex=0 可聚焦并用方向键滚动,另有「向下 / 向上 / 回到顶部」按钮提供等价操作;链接有独立 :focus-visible 焦点环,不被页头过渡吞掉;prefers-reduced-motion 下不做位移动画。",
+        "en": "Under hide-on-scroll, focus entering any header link forces it visible (focusin → stays revealed), so keyboard users never tab into an invisible region; the scroll container takes tabindex=0 and scrolls with arrow keys, and down / up / back-to-top buttons offer an equivalent operation; links keep an independent :focus-visible ring that the header transition never swallows; no displacement motion plays under prefers-reduced-motion."
+      },
+      "pointerTouch": {
+        "zh": "不适用：未声明必须依赖指针的手势；所有功能保留非拖拽替代路径。",
+        "en": "Not applicable: no required pointer-only gesture is declared; every function keeps a non-drag alternative."
+      },
+      "focus": {
+        "zh": "隐藏显形下焦点落入页头任一链接即强制显形(焦点进入页头即保持显形),键盘用户永不把焦点送进看不见的区域;滚动容器 tabindex=0 可聚焦并用方向键滚动,另有「向下 / 向上 / 回到顶部」按钮提供等价操作;链接有独立 :focus-visible 焦点环,不被页头过渡吞掉;prefers-reduced-motion 下不做位移动画。",
+        "en": "Under hide-on-scroll, focus entering any header link forces it visible (focusin → stays revealed), so keyboard users never tab into an invisible region; the scroll container takes tabindex=0 and scrolls with arrow keys, and down / up / back-to-top buttons offer an equivalent operation; links keep an independent :focus-visible ring that the header transition never swallows; no displacement motion plays under prefers-reduced-motion."
+      },
+      "feedback": {
+        "zh": "页头是 nav 地标里的普通链接,当前页只由 aria-current=\"page\" 标记;1px 边界线、收缩形变与阈值标记都是装饰,不承载任何状态语义(边界线与标记元素 aria-hidden)。",
+        "en": "Past threshold the header enters its scrolled state, transitioning from 64px to collapsedHeight; scrolling back above the threshold restores it"
+      },
+      "motionProfile": "expressive",
+      "reducedCalm": {
+        "zh": "prefers-reduced-motion:收缩与材质化直切、不播过渡,隐藏显形整体关闭、页头常驻(隐藏 → 常驻),导航信息零损失。",
+        "en": "Under prefers-reduced-motion shrink and materialize switch instantly with no transition, hide-on-scroll is switched off entirely (hide → always resident), and no navigation information is lost."
+      },
+      "fallback": {
+        "zh": "无 JS:页头退回常驻的 position: sticky 实底形态——始终可见、不收缩不隐藏,导航链接照常可用(滚动感知是纯增强);无 View Transitions:本条目不依赖 View Transitions API,三态全部由 data-* 状态切换 + CSS transition 驱动,缺少该 API 行为不变;无 SVG 滤镜支持:材质模糊用的是 CSS backdrop-filter 而非 SVG 滤镜,SVG 滤镜缺失不受影响——若 backdrop-filter 本身不受支持(@supports 不通过),材质化退化为实底 + 1px 边界线。prefers-reduced-motion:收缩与材质化直切、不播过渡,隐藏显形整体关闭、页头常驻(隐藏 → 常驻),导航信息零损失。",
+        "en": "Without JS the header falls back to a resident position: sticky solid bar — always visible, never shrinking or hiding, links fully usable (scroll awareness is pure enhancement); without View Transitions nothing changes, since this entry never calls that API — all three states are data-* switches plus CSS transitions; without SVG filter support nothing changes either, because the material blur is CSS backdrop-filter rather than an SVG filter — and when backdrop-filter itself is unsupported (the @supports guard fails) materialize degrades to a solid surface plus the 1px edge line. Under prefers-reduced-motion shrink and materialize switch instantly with no transition, hide-on-scroll is switched off entirely (hide → always resident), and no navigation information is lost."
+      },
+      "character": {
+        "zh": "不适用：未声明角色层；不得为增加趣味而叠加角色。",
+        "en": "Not applicable: no character layer is declared; do not add a character merely for decoration."
+      },
+      "provenance": {
+        "source": "derived",
+        "review": "pending"
+      }
+    },
+    "captureManifest": {
+      "version": 1,
+      "mode": "static",
+      "fps": 60,
+      "durationSteps": 1,
+      "seed": 17,
+      "checkpoints": [
+        0
+      ],
+      "viewports": [
+        "1440×900",
+        "360×740"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "settleRules": [
+        "document.fonts.ready",
+        "two animation frames"
+      ],
+      "forbiddenInputs": [
+        "Date.now",
+        "Math.random",
+        "network after ready"
+      ],
+      "artifacts": [
+        "screenshot",
+        "trace"
+      ],
+      "provenance": {
+        "source": "derived",
+        "review": "pending"
+      }
+    },
+    "acceptanceEvidence": [
+      {
+        "id": "ev-v18-contract",
+        "checkIds": [
+          "contract-structure",
+          "site-mcp-parity",
+          "capture-manifest"
+        ],
+        "method": "hybrid",
+        "target": "motion/scroll-aware-nav",
+        "threshold": {
+          "contractVersion": 1,
+          "captureMode": "static",
+          "siteMcpByteParity": true
+        },
+        "artifact": "evidence/motion-contract.json",
+        "environment": "build + Chromium",
+        "required": true
+      }
+    ]
+  }
+}

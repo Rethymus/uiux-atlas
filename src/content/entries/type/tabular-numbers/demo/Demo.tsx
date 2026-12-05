@@ -115,7 +115,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
       jitMin: jitStats.current.min,
       jitMax: jitStats.current.max,
     });
-  });
+  }, [numericStyle, values]);
 
   const jitSpread = probe.jitMax - probe.jitMin;
   const aligned = probe.delta < 0.5;
@@ -132,6 +132,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
             {live ? "计数中 counting" : "已暂停 paused"} · 列宽波动 jitter {fmtPx(jitSpread)}
           </span>
           <span className="tn-badge">font-variant-numeric: {numericStyle}{slashedZero === "on" ? " slashed-zero" : ""}</span>
+          <span className="tn-badge">countSpeed: {countSpeed} · period {Math.max(100, 1000 - countSpeed * 100)}ms</span>
         </div>
         <div className="tn-board" data-zero={slashedZero}>
           <div className="tn-row">

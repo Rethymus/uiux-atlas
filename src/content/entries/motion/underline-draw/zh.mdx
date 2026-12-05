@@ -1,0 +1,94 @@
+## 结构与 DOM
+
+描画范式下**每枚标签自带一条下划线**(不是一枚在标签之间移动的线):换项 = 旧线擦除 + 新线描画。SVG 通路的结构是标签内一个绝对定位的 `svg`,路径长度用 `getTotalLength()` 现场取;无 SVG 时换成一枚矩形下划线走 scaleX 通路:
+
+```html
+<button role="tab" aria-selected="true" aria-controls="ud-panel" tabindex="0">
+  <span class="ud-label">首页</span>
+  <svg class="ud-svg" aria-hidden="true" focusable="false" width="28" height="12">
+    <path class="ud-path" d="M0 6 H28" />
+  </svg>
+</button>
+<!-- 无 SVG 的降级通路:一枚矩形下划线 -->
+<button role="tab" aria-selected="false" aria-controls="ud-panel" tabindex="-1">
+  <span class="ud-label">指南</span>
+  <span class="ud-bar" aria-hidden="true"></span>
+</button>
+```
+
+关键点:
+
+- `stroke-dasharray` 定「实段长、间隙长」,`stroke-dashoffset` 定「相位」:两者配合,`offset = L` 时整条线不可见,`offset = 0` 时完整——把 offset 从 L 过渡到 0 就是描画(Jake Archibald 原文配方);
+- 本条目把间隙取为 `L + 4 × 线宽` 而非原文的 `L`:圆头线帽下,等长间隙会让「未起笔」态在线的另一端露出下一截虚线的圆头,「已擦除」态则在起点露出——本会话在 Edge 无头环境用 canvas 采样实测,两者各露一枚 4px 圆点,加宽间隙后为 0;
+- 起笔端由方向决定:向右走从左端起笔,向左走把整个 svg `scaleX(-1)` 翻转——翻转只在线完全不可见时执行,避免半截线突然镜像;擦到一半又被重新选中的线从当前 offset 续接;
+- 线的左缘与宽度取自文字 `span` 的 `offsetLeft` / `offsetWidth`,字体加载后由 ResizeObserver 重生成路径并重新取长度;
+- 线是装饰层:`aria-hidden="true"` + `focusable="false"`,选中由 `aria-selected` 与文字样式承载,不是选中的唯一线索。
+
+## 样式与参数
+
+八个参数:两个 CSS 变量型(`strokeWidth` → `--ud-stroke`、`color` → `--ud-color`),六个 JS 型(`drawDuration`、`drawEasing`、`relay`、`path`、`engine`、`replay`)。
+
+```js
+// 旧线向前擦除:offset 0 → −L − sw(100ms,M3 standard-accelerate)
+path.style.transition = "stroke-dashoffset 100ms cubic-bezier(0.3, 0, 1, 1)";
+path.style.strokeDashoffset = String(-(L + sw));
+// 新线描画:offset L + sw → 0(250ms,standard-decelerate;先擦后画时延迟 100ms)
+path.style.transition = `stroke-dashoffset ${drawDuration}ms cubic-bezier(0, 0, 0, 1) ${delay}ms`;
+path.style.strokeDashoffset = "0";
+
+// 无 SVG 的降级通路:只动 transform,origin 随方向左右互换
+bar.style.transformOrigin = dirRight ? "left center" : "right center";
+bar.style.transition = `transform ${drawDuration}ms cubic-bezier(0, 0, 0, 1) ${delay}ms`;
+bar.style.transform = "scaleX(1)";
+```
+
+```css
+.ud-svg  { position: absolute; left: 0; bottom: -6px; overflow: visible; pointer-events: none; }
+.ud-path { fill: none; stroke: var(--ud-color, #1677ff); stroke-width: var(--ud-stroke, 2px); }
+.ud-bar  { position: absolute; bottom: -1px; height: var(--ud-stroke, 2px); background: var(--ud-color, #1677ff);
+           transform: scaleX(0); }
+```
+
+数值出处与诚实标注:
+
+| 数值 | 默认 | 出处 |
+| --- | --- | --- |
+| 描画时长 | 250ms | 23b 候选 4 建议值(演示);与 M3 官方配对 Standard decelerate 250ms 同值(站内 `motion/easing-pairs`) |
+| 描画曲线 | `cubic-bezier(0, 0, 0, 1)` | M3 standard-decelerate(站内 `motion/easing-pairs` origin 逐字记载);对应 23b 候选 4「描画曲线 std-decel」 |
+| 擦除时长 | 100ms | 23b 候选 4「旧线 100ms 擦除 → 新线描画」的演示编排值,非官方 |
+| 擦除曲线 | `cubic-bezier(0.3, 0, 1, 1)` | M3 standard-accelerate(站内 `motion/easing-pairs` origin:退出语义) |
+| 路径长度 | `getTotalLength()` 现场取 | Jake 原文例值 988.0062255859375(本会话实抓);长度随标签宽度而定,不写死 |
+| 线宽 | 2px | Ant Design 6 `lineWidthBold`、Arco `@tabs-line-size-ink-stroke: 2px`(23b §2.1);Jake 原文示例 `stroke-width="4.3"` 是演讲图示的粗描边 |
+| 颜色 | `#1677ff` | Ant Design 主色种子(站内 `components/tabs` 同款);Jake 原文示例用 deeppink 与 #000,未规定颜色 |
+| 原文示例过渡 | 2s ease-in-out | Jake 原文代码块(本会话实抓),演讲图示节奏,本条目未采用 |
+| 三种路径与方向翻转 | 无数值 | 条目自推导的演示设计(社区常见做法,未证实) |
+
+## 动效与交互
+
+- **擦除—描画接力**:`relay=sequential` 时旧线 100ms 擦净后新线起笔(用 `transition-delay` 实现,不加定时器);`relay=parallel` 时两者同时进行;
+- **描画方向跟随行进方向**:向右换项从左端起笔、向左换项从右端起笔;旧线总是朝新项一侧收缩——两条线的动作读作同一支笔从旧项划到新项;
+- **每次 or 仅一次**:`replay=every` 每次换项都描画;`replay=once` 只在挂载时为当前项描画一次,之后瞬时换线——23b §五对本站页头的判断:描画耗时在高频跳转里会累积成等待感;
+- **键盘**:APG Tabs——roving tabindex,`←` / `→` 循环、`Home` / `End` 跳首尾;内容预载,选中随焦点;焦点环沿用全站 `:focus-visible`(2px、offset 1px),画在标签元素上,不随描画出现或消失(23b 签名巧思「focus 即描画」:焦点变化与描画同源);
+- **reduced-motion**:`stroke-dashoffset` 直接为 0,线直接出现,接力取消;
+- 性能诚实说明:`stroke-dashoffset` 是绘制属性,过渡会触发重绘而非合成——只适合指示器尺寸的小路径;大面积描画应改用 transform 或 mask 方案;`engine=scaleX` 通路只动 transform。
+
+## 真实产品案例
+
+- **Jake Archibald 的演讲开场图**(2013-07-29 原文,本会话实抓):作者自述在讲 Application Cache 与渲染性能时,「从一张空白屏幕开始,让图示随着讲解一笔一笔自己画出来」——本条目机制的出处;原文交互示例是一条 squiggle 路径,长度 988.0062255859375,拖 dasharray 与 dashoffset 两个滑杆即可复现描画。
+- **站内 `icons/icon-motion` 的描边绘制招**:同一 dashoffset 机制在图标尺度上的应用(M3 官方用例 200ms + Standard easing,07 §6.2);它约束「dash 默认态必须全绘、图标不可默认隐藏」,本条目的「未选中项不显示线」正是把这一纪律换到选中语义上——选中另有 aria-selected 与文字样式承载。
+- **本站页头的「当前项签名」**:23b §五逐式裁决,下划线描画「可作 reduced-motion 外的当前项签名」——描画耗时在高频跳转的页头会累积等待感,适合用在当前项首次出现而非每次切换;这是评估结论,尚未落地。
+- **未证实说明**:23b 把「手绘风/编辑风页面导航的下划线签名动效」列作真实用例,但未逐站核验具体产品,本节不列未证实产品名。
+
+## 参数敏感度
+
+| 参数 | 调大会… | 调小会… |
+| --- | --- | --- |
+| `strokeWidth` | 4px 以上像记号笔,适合手绘路径;直线型会盖住轴底线 | 1px 细线在高分屏上描画过程几乎不可见 |
+| `drawDuration` | 超过 400ms 描画读成「加载中」,高频导航里累积等待 | 低于 150ms 介于瞬跳与描画之间,笔画感消失 |
+| `drawEasing` | 减速形(默认)起笔快、收笔稳,像真的落笔 | 线性曲线像进度条,缺少笔势 |
+| `relay` | sequential 有「先擦后画」的先后叙事,总时长多 100ms | parallel 更紧凑,两线交叉时略乱 |
+| `path` | wave / hand 有手写气质,适合编辑风;占用的纵向空间更大 | straight 最中性,与组件库 ink bar 同形 |
+| `engine` | svg 支持曲线与方向控制,但走重绘 | scaleX 只动 transform、无曲线,是无 SVG 时的底线 |
+| `replay` | every 每次切换都有笔画,低频导航的签名感 | once 只在首次出现描画,高频页头的稳妥解 |
+
+经验区间:150–300ms、减速曲线、线宽 2–3px;高频跳转的页头用 `replay=once`;`stroke-dashoffset` 只用于指示器尺寸的小路径。

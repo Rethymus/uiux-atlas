@@ -886,6 +886,8 @@ function RangeControl({
   const valueText = paramAriaValueText(param, value, locale); // 23a §4-5:effect + 单位自动生成
   const snapPoints = calcSnapPoints(param.min, param.max, param.step); // 23a §4-3:WinUI ≤10 刻度阈值
   const norm = normVal(value, param.min, param.max);
+  const normDefault = normVal(param.default, param.min, param.max);
+  const dirty = Math.abs(value - param.default) > 1e-9;
 
   /* 23a §4-6 拖拽数值放大(候选 10 Scrub Zoom + M3 28px value label)与 §4-3/§4-7 刻度脉冲 */
   const [dragging, setDragging] = useState(false);
@@ -961,11 +963,14 @@ function RangeControl({
     <div className="slider-row">
       <div
         className="pp-slider-wrap"
+        data-dirty={dirty ? "true" : "false"}
+        style={{ "--default-val": `${(normDefault * 100).toFixed(2)}%` } as CSSProperties}
         data-dragging={dragging ? "true" : undefined}
         data-focused={focused ? "true" : undefined}
         data-snap-pulse={snapPulse ? "true" : undefined}
         data-has-ticks={snapPoints.length > 0 ? "true" : undefined}
       >
+        <span className="pp-default-mark" aria-hidden="true"></span>
         {snapPoints.length > 0 && (
           <div className="pp-ticks" aria-hidden="true">
             {snapPoints.map((pt) => (

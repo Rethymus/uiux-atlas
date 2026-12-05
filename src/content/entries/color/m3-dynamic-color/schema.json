@@ -178,6 +178,128 @@
         "zh": "输出处标注官方手调基线参照值(#6750A4 系)并说明生成值与基线的关系",
         "en": "Annotate the official hand-tuned baseline reference (#6750A4 family) and how generated values relate to it"
       }
+    ],
+    "schemaVersion": 2,
+    "interaction": {
+      "version": 1,
+      "trigger": {
+        "zh": "从一个 source 色相出发,按变体配方展开 5 个调色板,再按角色 tone 映射成 primary/on-primary/container 等语义色——亮暗主题共用同一套 token。",
+        "en": "From one source hue, expand five palettes per a variant recipe, then map role tones into primary/on-primary/container semantics — light and dark share the same tokens."
+      },
+      "states": [
+        {
+          "zh": "调色板按变体配方生成(tonal-spot/neutral/vibrant/expressive 各自的色度档与色相旋转)",
+          "en": "Palettes follow the variant recipes (per-variant chroma levels and hue rotations)"
+        },
+        {
+          "zh": "角色由 tone 映射生成:accent 40/80、container 90/30、on-类 100↔20/30↔90、surface 98/6(contrastLevel 0)",
+          "en": "Roles come from tone mapping: accents 40/80, containers 90/30, on-colors 100↔20/30↔90, surfaces 98/6 (contrastLevel 0)"
+        },
+        {
+          "zh": "亮暗共用同一组角色名,只换 tone;切换即时可见",
+          "en": "Light/dark share role names and differ only in tone; switching is instantly visible"
+        },
+        {
+          "zh": "HCT→sRGB 用 material-color-utilities 求解算法,不引第三方包",
+          "en": "HCT→sRGB uses the material-color-utilities solver, no third-party packages"
+        }
+      ],
+      "interruption": {
+        "zh": "不适用：未声明瞬态交互状态；变更直接生效并保留当前任务。",
+        "en": "Not applicable: no transient interaction state is declared; changes apply directly and preserve the current task."
+      },
+      "keyboard": {
+        "zh": "不适用：未声明自定义键盘控件；保留原生语义与焦点可见性。",
+        "en": "Not applicable: no custom keyboard control is declared; preserve native semantics and visible focus."
+      },
+      "pointerTouch": {
+        "zh": "不适用：未声明必须依赖指针的手势；所有功能保留非拖拽替代路径。",
+        "en": "Not applicable: no required pointer-only gesture is declared; every function keeps a non-drag alternative."
+      },
+      "focus": {
+        "zh": "不适用：未声明自定义焦点编排；保留原生焦点顺序与焦点环。",
+        "en": "Not applicable: no custom focus choreography is declared; preserve native focus order and focus ring."
+      },
+      "feedback": {
+        "zh": "调色板按变体配方生成(tonal-spot/neutral/vibrant/expressive 各自的色度档与色相旋转)",
+        "en": "Role tones carry contrast constraints (library contrastLevel 0): an on-color ≥50 tones from its base guarantees ≥4.5:1 body text (AA); a ≥40-tone gap guarantees ≥3:1 for non-text/large text."
+      },
+      "motionProfile": "surface",
+      "reducedCalm": {
+        "zh": "不适用：未声明非必要动效；Calm mode 不改变视觉结果。",
+        "en": "Not applicable: no nonessential motion is declared; Calm mode leaves the visual result unchanged."
+      },
+      "fallback": {
+        "zh": "Web 端建议构建期生成两套角色变量(--md-primary/--md-on-primary/…)并按 prefers-color-scheme 或主题类切换;不支持变量切换的极端环境退回单主题固定 hex。角色值一律整值输出,不做运行时插值。",
+        "en": "On the web, generate both role token sets at build time (--md-primary/--md-on-primary/…) and switch via prefers-color-scheme or a theme class; in environments without variable switching, fall back to a single fixed theme. Output whole role values; no runtime interpolation."
+      },
+      "character": {
+        "zh": "不适用：未声明角色层；不得为增加趣味而叠加角色。",
+        "en": "Not applicable: no character layer is declared; do not add a character merely for decoration."
+      },
+      "provenance": {
+        "source": "derived",
+        "review": "pending"
+      }
+    },
+    "captureManifest": {
+      "version": 1,
+      "mode": "static",
+      "fps": 60,
+      "durationSteps": 1,
+      "seed": 17,
+      "checkpoints": [
+        0
+      ],
+      "viewports": [
+        "1440×900",
+        "360×740"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "settleRules": [
+        "document.fonts.ready",
+        "two animation frames"
+      ],
+      "forbiddenInputs": [
+        "Date.now",
+        "Math.random",
+        "network after ready"
+      ],
+      "artifacts": [
+        "screenshot",
+        "trace"
+      ],
+      "provenance": {
+        "source": "derived",
+        "review": "pending"
+      }
+    },
+    "interface": {
+      "zh": "栈与依赖：角色色以 hex/CSS 变量落地,任何浏览器可用;Android 平台由 DynamicColors 在运行时应用。demo 的调色板与角色计算是内嵌 TS 移植(material-color-utilities 官方提供 C++/Dart/Java/Swift/TypeScript/Kotlin 实现),无 CSS 特性依赖。 Web 端建议构建期生成两套角色变量(--md-primary/--md-on-primary/…)并按 prefers-color-scheme 或主题类切换;不支持变量切换的极端环境退回单主题固定 hex。角色值一律整值输出,不做运行时插值。 不适用：未声明非必要动效；Calm mode 不改变视觉结果。",
+      "en": "Stack & deps: Roles land as hex/CSS variables usable in any browser; on Android the system applies them at runtime via DynamicColors. The demo's palette and role computation is an embedded TS port (material-color-utilities ships C++/Dart/Java/Swift/TypeScript/Kotlin implementations) with no CSS feature dependency. On the web, generate both role token sets at build time (--md-primary/--md-on-primary/…) and switch via prefers-color-scheme or a theme class; in environments without variable switching, fall back to a single fixed theme. Output whole role values; no runtime interpolation. Not applicable: no nonessential motion is declared; Calm mode leaves the visual result unchanged."
+    },
+    "acceptanceEvidence": [
+      {
+        "id": "ev-v18-contract",
+        "checkIds": [
+          "contract-structure",
+          "site-mcp-parity",
+          "capture-manifest"
+        ],
+        "method": "hybrid",
+        "target": "color/m3-dynamic-color",
+        "threshold": {
+          "contractVersion": 1,
+          "captureMode": "static",
+          "siteMcpByteParity": true
+        },
+        "artifact": "evidence/color-contract.json",
+        "environment": "build + Chromium",
+        "required": true
+      }
     ]
   }
 }

@@ -1,0 +1,91 @@
+## 结构与 DOM
+
+胶囊是一枚**共享元素**:旧标签上的胶囊与新标签上的胶囊响应同一个 `view-transition-name`,过渡引擎自动补间位置与尺寸,胶囊就在两个不等宽的标签之间 morph(23b 候选 5;机制归站内 motion/view-transitions,手写 FLIP 归 motion/flip-technique)。本条目的配方是把胶囊拆成**左圆帽 + 中段矩形 + 右圆帽**三片、分别命名。
+
+```html
+<div class="tab-bar">
+  <div class="pill" aria-hidden="true">
+    <span class="mid"   style="view-transition-name: pill-m"></span>   <!-- 中段矩形:只横拉 -->
+    <span class="cap-l" style="view-transition-name: pill-l"></span>   <!-- 左圆帽:只平移 -->
+    <span class="cap-r" style="view-transition-name: pill-r"></span>   <!-- 右圆帽:只平移 -->
+  </div>
+  <div class="tabs" role="tablist" aria-label="详情分区">
+    <button role="tab" id="tab-overview" aria-selected="true"
+            aria-controls="panel-overview" tabindex="0">概览</button>
+    <button role="tab" id="tab-spec" aria-selected="false"
+            aria-controls="panel-spec" tabindex="-1">设计规范</button>
+    <!-- … -->
+  </div>
+</div>
+<div role="tabpanel" id="panel-overview" aria-labelledby="tab-overview" tabindex="0">…</div>
+```
+
+关键点:
+
+- **为什么拆三片**:Chrome 官方文档写明,默认过渡下 group 在前后尺寸之间补间,旧/新快照的宽是 group 的 100%、高为 `auto`——无论 group 尺寸怎样都保持自身长宽比。单枚胶囊整体命名,两条路都有缺陷(Edge 158 实测:宽 100→200、高 36,过渡中点 group 宽 149):① 纯默认——旧快照被等比放大到 149×53.7、新快照等比缩到 149×26.8,圆帽仍是圆的,但胶囊高度在补间中不守恒(旧的溢出、新的不足);② 按官方 aspect-ratio 配方给快照设 `height: 100%`(`object-fit` 取默认 `fill`)——高度守恒,但旧快照被横向拉宽、新快照被压窄,圆帽成了椭圆。拆片之后两枚圆帽的 group 尺寸全程不变(18×36,只平移),中段是纯色矩形,横向拉伸看不出变形——圆帽全程正圆、高度全程 36px;
+- **共享元素不要求同一个 DOM 节点**:过渡前给旧位姿赋名、过渡后新位姿带同名,`::view-transition-group(name)` 自动补间位置与尺寸(站内 view-transitions 条目的原理解释);本条只有一枚胶囊,三枚名字各自恒有且仅有一个持有者;
+- **名字必须同时唯一**:同一时刻两个元素同名,整个过渡被跳过(官方警告);圆角档位为 None 时两枚圆帽宽度为 0,demo 既不渲染也不给它们命名;
+- 胶囊三片整体 `aria-hidden`、不含可聚焦元素,位置由脚本按活动标签测量——无 JS 时它们不存在。
+
+## 样式与参数
+
+`engine` 与 `shape` 是 JS 型(demo 订阅 store 决定通路与圆角档位);`duration` 与 `easing` 也是 JS 型,因为 VT 伪元素树挂在 html 下、不继承演示舞台上的变量——时长与曲线直接写进伪元素规则。
+
+```css
+::view-transition-group(pill-l), ::view-transition-group(pill-m), ::view-transition-group(pill-r) {
+  animation-duration: 300ms; animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+}
+::view-transition-old(pill-l), ::view-transition-new(pill-l) { /* m、r 同 */
+  animation-duration: 300ms; animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  height: 100%;   /* 快照填满 group:圆帽不被缩放,中段只横拉 */
+}
+/* 其余内容直切:官方文档同款写法(两视图保持不透明,新视图压住旧视图) */
+::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+
+.cap-l { border-radius: 18px 0 0 18px; }   /* full 档:半径 = 胶囊高度的一半 */
+.cap-r { border-radius: 0 18px 18px 0; }
+.mid   { transform-origin: left center; }  /* FLIP 通路下宽度补间的锚点 */
+```
+
+```js
+const apply = () => flushSync(() => setActive(next));   // DOM 更新在回调内同步完成
+if (!document.startViewTransition || reduced) apply();  // 直切
+else document.startViewTransition(apply).finished.catch(() => undefined);
+```
+
+数值出处:
+
+- `300ms` + `cubic-bezier(0.4, 0, 0.2, 1)` = **Chrome 官方 same-document 文档 Material shared-axis 示例的主段**(退出 90ms + 主段 300ms,进入 210ms 延迟 90ms;调研 04§3.2,站内 view-transitions schema 同值,本条目会话重抓该页核对一致);
+- 圆角档位 **None 0 / Small 8 / Medium 12 / Large 16 / Full** = M3 corner radius scale 原文数值(m3.material.io/styles/shape/corner-radius-scale,21e §A2 记载);Web token 的 Full 是 `corner-full: 9999px`(material-web md-sys-shape v0.192,本条目实抓),落到 36px 高的胶囊上即半径 18px;
+- 浏览器版本(Chrome 111 起支持同文档过渡、Safari 18+、Firefox 144+)= Chrome 文档表格:Chrome 111 这一句本条目会话重抓该页核对到了,抓到的静态 HTML 里不含版本表,Safari / Firefox 两项沿用调研 04§3.1 的记载;
+- **演示值(非官方)**:标签高 44px、胶囊内缩 4px、标签不等宽的文案、圆帽比自身宽 0.5px 的防缝压边、「拆三片」的配方本身;
+- **演示配色** `#12161f / #f4f7fb / #3562e0`:文字/底 16.84:1、文字/胶囊 4.92:1、胶囊/底 3.43:1(WCAG 相对亮度实算)。
+
+## 动效与交互
+
+- **通路 vt(View Transitions)**:点击标签 → 回调内 `flushSync` 更新 DOM → 浏览器拍前后快照,三条 group 以同一时长曲线补间,圆帽只平移、中段只横拉,胶囊在两个宽度之间 morph;root 不做交叉淡化,其余内容直切;
+- **通路 flip(手写 FLIP)**:量 First(三片此刻的视觉位姿,`getBoundingClientRect` 含进行中的 transform)→ `flushSync` 更新 → 量 Last → 反向 `transform` → WAAPI 归位;飞行途中再点,从当前位姿续接(FLIP 的可中断性见 flip-technique 条目);
+- **通路 transition(CSS 过渡兜底)**:同样的反向位姿先无过渡落定、强制回流,再开 `transform` 过渡归位——零 WAAPI 也能跑;
+- **两条通路的差别值得记住**:View Transitions 同一时刻只允许一个过渡,新过渡把旧过渡直接跳到结尾(官方行为);FLIP 则能从半途续接。前者浏览器拍快照、零量测样板,后者可控性更强;
+- **键盘**:APG Tabs——roving tabindex,←/→ 在标签间漫游,Home/End 跳首尾;面板内容已预载,故选中随焦点(自动激活);
+- **reduced-motion**:`prefers-reduced-motion: reduce` 时直切、不播任何过渡(Chrome 官方文档的 reduce 写法即给伪元素 `animation: none !important`;本条直接不发起过渡)。信息等价物:纯色胶囊 + aria-selected + 字重;
+- **降级链**:无 `startViewTransition` → flip;无 WAAPI → transition;轨迹一致,功能零损失。
+
+## 真实产品案例
+
+- **Chrome 官方 same-document 文档的共享元素示例**:缩略图与放大后的主视频嵌入(`full-embed`)不必是同一个 DOM 节点——点击时给缩略图临时赋同名,group 自动补间位置与尺寸;同一页还用「缩略图 1:1、主图 16:9」讲长宽比变化,是本机制的官方出处与演示范本(调研 04§3.2;23b 候选 5)。
+- **Motion 的 `layoutId` 共享布局动画——BuildUI AnimatedTabs**:同一 `layoutId` 的单气泡跨槽位 morph,`bounce 0.2 / duration 0.6`(23b §2.2 页面源码 grep 命中;站内 slot-spring 条目记载)——同一种「单胶囊跨槽位」在库内的实现。
+- **M3 Expressive button group(官方 specs)**:选中按钮形变并让邻钮瞬时让位,官方把「形变」绑定为选中反馈——与本条「一枚胶囊在标签间移动」语义互补(23b 候选 5)。
+
+标签胶囊的 View Transitions 产品级落地,23b 未给出具名大厂页面——不虚构。
+
+## 参数敏感度
+
+| 参数 | 切到这一侧会… | 切到另一侧会… |
+| --- | --- | --- |
+| `engine` | vt:浏览器拍快照,零量测样板;新过渡把旧过渡推到结尾 | flip / transition:从当前位姿续接,可控性更强,但要自己量 First/Last |
+| `duration` | morph 的空间关系更可辨;超过 500ms 开始拖沓,渲染冻结期变长 | 接近直切;150ms 以下只剩闪变 |
+| `easing` | y 越界(>1)会让胶囊冲过目标再回拉 | 两控制点贴近对角线读作匀速,morph 的加减速读不出 |
+| `shape` | full:胶囊两端半圆,共享元素 morph 最经典的轮廓 | none:纯矩形,快照横拉零变形;中间档位兼得圆角与稳定的直边 |
+
+经验区间:小范围状态切换 200–300ms;无过冲曲线优先(整页级位移过冲极易晕);名字恒唯一的纪律(三枚名字各只有一个持有者)永远排在效果之前。

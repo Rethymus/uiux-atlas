@@ -184,6 +184,128 @@
         "zh": "带内容/尖角的变体走 fancy-goo(alpha 19/-9 + feComposite atop),不用基础 feBlend 糊内容",
         "en": "Content/sharp-corner variants use fancy-goo (alpha 19/-9 + feComposite atop), never the base feBlend that mushes content"
       }
+    ],
+    "schemaVersion": 2,
+    "interaction": {
+      "version": 1,
+      "trigger": {
+        "zh": "feGaussianBlur 把 alpha 抹开、feColorMatrix 只对 alpha 行做 ×18−7 的阈值二值化(RGB 行恒等保色):靠近元素的模糊区互相抬升 alpha 即融合。Bebber 原方,液态变形与菜单融合的 SVG 通路。",
+        "en": "feGaussianBlur smears the alpha channel and feColorMatrix re-binarizes only the alpha row (×18 then −7, RGB rows untouched): blurred regions of nearby elements lift each other's alpha and fuse. Bebber's original recipe — the SVG route to liquid morphing and menu fusion."
+      },
+      "states": [
+        {
+          "zh": "滤镜链逐字:feGaussianBlur stdDeviation=10(可调)→ feColorMatrix values 前 12 个数保持 1/0 恒等、alpha 行 0 0 0 18 -7(可调)→ feBlend 或 feComposite atop;数值改动只影响该三处",
+          "en": "Verbatim filter chain: feGaussianBlur stdDeviation=10 (tunable) → feColorMatrix with the first 12 values at 1/0 identity and the alpha row 0 0 0 18 -7 (tunable) → feBlend or feComposite atop; changes only touch those three places"
+        },
+        {
+          "zh": "滤镜加在容器上而非滑块上,容器留出血区(滤镜 region 外扩 + 形状离边 ≥ blur);RGB 行恒等保证颜色不被搅乱",
+          "en": "The filter rides the container, not the knob, with a bleed area (expanded filter region + shapes ≥ blur from edges); identity RGB rows keep colors un-mushed"
+        },
+        {
+          "zh": "滑移 300ms + cubic-bezier(0.4, 0, 0.2, 1)(M3 Standard 档);进行中再次点击立即重定向,主题到位瞬间原子提交,data-fx-duration 与实际时长一致",
+          "en": "Slide at 300ms on cubic-bezier(0.4, 0, 0.2, 1) (M3 Standard tier); a mid-flight re-click retargets immediately, the theme commits atomically on arrival, and data-fx-duration matches the real duration"
+        },
+        {
+          "zh": "prefers-reduced-motion: reduce 时滑移直落(时长视作 0,data-fx-duration=0);滤镜失效时滑块仍滑动(功能零损失)",
+          "en": "Under prefers-reduced-motion: reduce the slide lands directly (duration treated as 0, data-fx-duration=0); if the filter is unavailable the knob still slides (zero functional loss)"
+        }
+      ],
+      "interruption": {
+        "zh": "高频切换遵守 HIG『高频交互避免加动效』:300ms 滑移可被再次点击中断重定向(CSS transition 天然可中断),不排队不卡死。",
+        "en": "For rapid toggling honor HIG's 'avoid motion on frequent interactions': the 300ms slide retargets mid-flight under re-click (CSS transitions interrupt by nature) — never queueing or freezing."
+      },
+      "keyboard": {
+        "zh": "不适用：未声明自定义键盘控件；保留原生语义与焦点可见性。",
+        "en": "Keep a readable state behind the knob position (this demo shows the current end in a text chip)."
+      },
+      "pointerTouch": {
+        "zh": "高频切换遵守 HIG『高频交互避免加动效』:300ms 滑移可被再次点击中断重定向(CSS transition 天然可中断),不排队不卡死。",
+        "en": "For rapid toggling honor HIG's 'avoid motion on frequent interactions': the 300ms slide retargets mid-flight under re-click (CSS transitions interrupt by nature) — never queueing or freezing."
+      },
+      "focus": {
+        "zh": "不适用：未声明自定义焦点编排；保留原生焦点顺序与焦点环。",
+        "en": "Not applicable: no custom focus choreography is declared; preserve native focus order and focus ring."
+      },
+      "feedback": {
+        "zh": "滤镜是纯装饰的图形处理:全部液态元素置于 aria-hidden 层,主题/选中状态由 data-fx-theme、文字读数与颜色承载,绝不依赖融合形态传达信息(HIG:动效不得是重要信息的唯一通道)。",
+        "en": "The filter is purely decorative image processing: all liquid elements live in an aria-hidden layer, and theme/selected state is carried by data-fx-theme, text readouts and color — never by the fused shape alone (HIG: motion never the sole channel)."
+      },
+      "motionProfile": "expressive",
+      "reducedCalm": {
+        "zh": "prefers-reduced-motion: reduce 时关闭过渡、滑块直落目标端(时长视作 0,data-fx-duration 同步为 0);goo 滤镜本身是静态图形处理(非运动动画),reduce 档可保留融合外观。",
+        "en": "Under prefers-reduced-motion: reduce the transition is off and the knob lands directly (duration treated as 0, data-fx-duration synced to 0); the goo filter itself is static image processing (not motion), so the fused look may stay in the reduce tier."
+      },
+      "fallback": {
+        "zh": "滤镜失效或被禁时,液态元素退化为普通图形渲染:滑块照常滑动、菜照常弹出,只是没有融合(功能零损失,只是无融合——调研 §6.4 降级写法)。prefers-reduced-motion: reduce 时关闭过渡、滑块直落目标端(时长视作 0,data-fx-duration 同步为 0);goo 滤镜本身是静态图形处理(非运动动画),reduce 档可保留融合外观。大面积使用(整屏背景、长列表)按原文三诫中的性能告诫降级为小容器局部 goo。",
+        "en": "If the filter fails or is disabled, the liquid elements degrade to plain shapes: the knob still slides and menus still open — just without fusion (zero functional loss, per research §6.4's degradation note). Under prefers-reduced-motion: reduce the transition is off and the knob lands directly (duration treated as 0, data-fx-duration synced to 0); the goo filter itself is static image processing (not motion), so the fused look may stay in the reduce tier. For large areas (full-screen backdrops, long lists) follow the article's performance caveat and scope goo to a small container."
+      },
+      "character": {
+        "zh": "不适用：未声明角色层；不得为增加趣味而叠加角色。",
+        "en": "Not applicable: no character layer is declared; do not add a character merely for decoration."
+      },
+      "provenance": {
+        "source": "derived",
+        "review": "pending"
+      }
+    },
+    "captureManifest": {
+      "version": 1,
+      "mode": "static",
+      "fps": 60,
+      "durationSteps": 1,
+      "seed": 17,
+      "checkpoints": [
+        0
+      ],
+      "viewports": [
+        "1440×900",
+        "360×740"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "settleRules": [
+        "document.fonts.ready",
+        "two animation frames"
+      ],
+      "forbiddenInputs": [
+        "Date.now",
+        "Math.random",
+        "network after ready"
+      ],
+      "artifacts": [
+        "screenshot",
+        "trace"
+      ],
+      "provenance": {
+        "source": "derived",
+        "review": "pending"
+      }
+    },
+    "interface": {
+      "zh": "栈与依赖：滤镜通路:CSS filter: url(#id) 引用文档内 SVG <filter> 作用于 HTML 元素,Chrome/Firefox 长期支持;Safari 在 2015 年曾对 DOM 元素套 SVG 滤镜支持差(Bebber 告诫,年代久远,调研 20§9 明确列为『未复测』),真机需验证;不可用时元素退化为无滤镜渲染(滑块仍正常滑动,功能零损失)。注意:该滤镜绝不能挂 ::view-transition-* 伪元素——spike 20a S5 实证滤镜在过渡伪元素上被忽略(冻结 seed 帧间 diff=0)。 滤镜失效或被禁时,液态元素退化为普通图形渲染:滑块照常滑动、菜照常弹出,只是没有融合(功能零损失,只是无融合——调研 §6.4 降级写法)。prefers-reduced-motion: reduce 时关闭过渡、滑块直落目标端(时长视作 0,data-fx-duration 同步为 0);goo 滤镜本身是静态图形处理(非运动动画),reduce 档可保留融合外观。大面积使用(整屏背景、长列表)按原文三诫中的性能告诫降级为小容器局部 goo。 prefers-reduced-motion: reduce 时关闭过渡、滑块直落目标端(时长视作 0,data-fx-duration 同步为 0);goo 滤镜本身是静态图形处理(非运动动画),reduce 档可保留融合外观。",
+      "en": "Stack & deps: Filter path: CSS filter: url(#id) referencing an in-document SVG <filter> on HTML elements — long supported in Chrome/Firefox; Safari historically handled SVG filters on DOM elements poorly in 2015 (Bebber's caveat, dated — research 20 §9 lists it as 'not retested'), verify on real devices; when unavailable the element degrades to unfiltered rendering (the knob still slides, zero functional loss). Never hang this filter on ::view-transition-* pseudo-elements — spike 20a S5 proved filters are ignored there (frozen-seed frames diff = 0). If the filter fails or is disabled, the liquid elements degrade to plain shapes: the knob still slides and menus still open — just without fusion (zero functional loss, per research §6.4's degradation note). Under prefers-reduced-motion: reduce the transition is off and the knob lands directly (duration treated as 0, data-fx-duration synced to 0); the goo filter itself is static image processing (not motion), so the fused look may stay in the reduce tier. For large areas (full-screen backdrops, long lists) follow the article's performance caveat and scope goo to a small container. Under prefers-reduced-motion: reduce the transition is off and the knob lands directly (duration treated as 0, data-fx-duration synced to 0); the goo filter itself is static image processing (not motion), so the fused look may stay in the reduce tier."
+    },
+    "acceptanceEvidence": [
+      {
+        "id": "ev-v18-contract",
+        "checkIds": [
+          "contract-structure",
+          "site-mcp-parity",
+          "capture-manifest"
+        ],
+        "method": "hybrid",
+        "target": "motion/theme-goo-filter",
+        "threshold": {
+          "contractVersion": 1,
+          "captureMode": "static",
+          "siteMcpByteParity": true
+        },
+        "artifact": "evidence/motion-contract.json",
+        "environment": "build + Chromium",
+        "required": true
+      }
     ]
   }
 }

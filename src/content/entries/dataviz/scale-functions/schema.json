@@ -184,6 +184,128 @@
         "zh": "domain 倒置(d0>d1)时输出随之倒置,行为与 d3 一致(镜像映射合法)",
         "en": "Inverted domains (d0>d1) flip the output, matching d3 (mirrored maps are legal)"
       }
+    ],
+    "schemaVersion": 2,
+    "interaction": {
+      "version": 1,
+      "trigger": {
+        "zh": "一切映射的母公式:linear 标度 = normalize ∘ interpolate,即 y = r0 + (x−d0)/(d1−d0) × (r1−r0);log 标度在对数域跑同一管线——domain→[0,1]→range,demo 可调 domain/range 实时算。",
+        "en": "The mother formula of all mapping: a linear scale is normalize ∘ interpolate, y = r0 + (x−d0)/(d1−d0) × (r1−r0); the log scale runs the same pipeline in log space — domain→[0,1]→range, with adjustable domain/range computed live."
+      },
+      "states": [
+        {
+          "zh": "linear 严格为 normalize ∘ interpolate 两段仿射,与 d3 continuous.js 同构",
+          "en": "linear is strictly the normalize ∘ interpolate two-segment affine, isomorphic to d3's continuous.js"
+        },
+        {
+          "zh": "log 在 log 域跑同一管线:t=(log x − log d0)/(log d1 − log d0)",
+          "en": "log runs the same pipeline in log space: t=(log x − log d0)/(log d1 − log d0)"
+        },
+        {
+          "zh": "核验样本必须复现:scaleLinear(0,100,0,640)(50)=320;scaleLog(1,1000,0,640)(10)≈213.33",
+          "en": "The verified samples must reproduce: scaleLinear(0,100,0,640)(50)=320; scaleLog(1,1000,0,640)(10)≈213.33"
+        },
+        {
+          "zh": "提供 invert(y) 反查与 clamp 选项;log 模式对 d≤0 明确报错或移位策略",
+          "en": "Provide invert(y) and a clamp option; log mode must error or shift policy on d≤0"
+        }
+      ],
+      "interruption": {
+        "zh": "不适用：未声明瞬态交互状态；变更直接生效并保留当前任务。",
+        "en": "Not applicable: no transient interaction state is declared; changes apply directly and preserve the current task."
+      },
+      "keyboard": {
+        "zh": "不适用：未声明自定义键盘控件；保留原生语义与焦点可见性。",
+        "en": "Not applicable: no custom keyboard control is declared; preserve native semantics and visible focus."
+      },
+      "pointerTouch": {
+        "zh": "不适用：未声明必须依赖指针的手势；所有功能保留非拖拽替代路径。",
+        "en": "Not applicable: no required pointer-only gesture is declared; every function keeps a non-drag alternative."
+      },
+      "focus": {
+        "zh": "不适用：未声明自定义焦点编排；保留原生焦点顺序与焦点环。",
+        "en": "Not applicable: no custom focus choreography is declared; preserve native focus order and focus ring."
+      },
+      "feedback": {
+        "zh": "linear 严格为 normalize ∘ interpolate 两段仿射,与 d3 continuous.js 同构",
+        "en": "linear is strictly the normalize ∘ interpolate two-segment affine, isomorphic to d3's continuous.js"
+      },
+      "motionProfile": "standard",
+      "reducedCalm": {
+        "zh": "不适用：未声明非必要动效；Calm mode 不改变视觉结果。",
+        "en": "Not applicable: no nonessential motion is declared; Calm mode leaves the visual result unchanged."
+      },
+      "fallback": {
+        "zh": "log 模式遇到 ≤0 的数据:按领域惯例先移位(整体 +offset)或按 d3 的对称镜像 −log(−x) 分支处理,demo 取「钳到最小正域」的最保守策略并警告;线性标度不存在非法输入(除 d0=d1 除零,demo 拦截)。",
+        "en": "For ≤0 data in log mode: shift the domain by an offset or use d3's symmetric mirror −log(−x) per domain convention — the demo takes the most conservative route (clamping to the smallest legal domain) with a warning; linear scales have no illegal inputs (only the d0=d1 divide-by-zero, which the demo intercepts)."
+      },
+      "character": {
+        "zh": "不适用：未声明角色层；不得为增加趣味而叠加角色。",
+        "en": "Not applicable: no character layer is declared; do not add a character merely for decoration."
+      },
+      "provenance": {
+        "source": "derived",
+        "review": "pending"
+      }
+    },
+    "captureManifest": {
+      "version": 1,
+      "mode": "static",
+      "fps": 60,
+      "durationSteps": 1,
+      "seed": 17,
+      "checkpoints": [
+        0
+      ],
+      "viewports": [
+        "1440×900",
+        "360×740"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "settleRules": [
+        "document.fonts.ready",
+        "two animation frames"
+      ],
+      "forbiddenInputs": [
+        "Date.now",
+        "Math.random",
+        "network after ready"
+      ],
+      "artifacts": [
+        "screenshot",
+        "trace"
+      ],
+      "provenance": {
+        "source": "derived",
+        "review": "pending"
+      }
+    },
+    "interface": {
+      "zh": "栈与依赖：纯 JS 数学,无平台差异;输出到 SVG/Canvas/CSS 时才引入各图形 API 的支持面(全 evergreen)。CSS 侧没有原生标度函数——插值都要么 JS 预算,要么用 CSS clamp()/calc() 承担线性段(log 段 CSS 无对应物)。 log 模式遇到 ≤0 的数据:按领域惯例先移位(整体 +offset)或按 d3 的对称镜像 −log(−x) 分支处理,demo 取「钳到最小正域」的最保守策略并警告;线性标度不存在非法输入(除 d0=d1 除零,demo 拦截)。 不适用：未声明非必要动效；Calm mode 不改变视觉结果。",
+      "en": "Stack & deps: Pure JS math with no platform variance; SVG/Canvas/CSS outputs bring their own evergreen support. CSS has no native scale function — either precompute in JS or let clamp()/calc() carry the linear segment (CSS has no log equivalent). For ≤0 data in log mode: shift the domain by an offset or use d3's symmetric mirror −log(−x) per domain convention — the demo takes the most conservative route (clamping to the smallest legal domain) with a warning; linear scales have no illegal inputs (only the d0=d1 divide-by-zero, which the demo intercepts). Not applicable: no nonessential motion is declared; Calm mode leaves the visual result unchanged."
+    },
+    "acceptanceEvidence": [
+      {
+        "id": "ev-v18-contract",
+        "checkIds": [
+          "contract-structure",
+          "site-mcp-parity",
+          "capture-manifest"
+        ],
+        "method": "hybrid",
+        "target": "dataviz/scale-functions",
+        "threshold": {
+          "contractVersion": 1,
+          "captureMode": "static",
+          "siteMcpByteParity": true
+        },
+        "artifact": "evidence/dataviz-contract.json",
+        "environment": "build + Chromium",
+        "required": true
+      }
     ]
   }
 }

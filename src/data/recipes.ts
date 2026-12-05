@@ -34,7 +34,8 @@ export type RecipeDemoKey =
   | "MediaHero"
   | "NotificationStack"
   | "OnboardingJourney"
-  | "AnalyticsTable";
+  | "AnalyticsTable"
+  | "SelectionLab";
 
 /** 配方 prompt 种子(配方级;逐组件参数/验收由条目 schema 供给) */
 export interface RecipePromptSeeds {
@@ -126,10 +127,11 @@ export const RECIPE_IDS = [
   "notification-stack",
   "onboarding-journey",
   "analytics-table",
+  "selection-lab",
 ] as const;
 
 /** 配方总数(页头 mono 计数用;含撰写中占位) */
-export const RECIPE_COUNT = 8;
+export const RECIPE_COUNT = 9;
 
 /** 注册顺序 = 16 号调研 §7 配方 a–h 顺序 */
 export const RECIPES: Recipe[] = [
@@ -546,6 +548,41 @@ export const RECIPES: Recipe[] = [
           zh: "小倍数点缀(small-multiples 条目默认):四面板共用 0–100 同标度(shared,量级跨面板可直接比)、面板 gap 8px(Grafana GRID_CELL_VMARGIN 源码值);M3 无官方图表指引(未证实,sitemap 实测)——图表层全部依据出自 AntV",
           en: "Small-multiples accent (small-multiples entry defaults): four panels share one 0–100 scale (shared, magnitudes comparable across panels), panel gap 8px (Grafana GRID_CELL_VMARGIN source value); M3 has no chart guidance (unverified, sitemap checked) — every chart-layer basis comes from AntV",
         },
+      ],
+    },
+  },
+  /* ── 配方 i · Selection Lab(V14 站点同源标本)── */
+  {
+    id: "selection-lab",
+    nameZh: "选择动作实验室",
+    name: "Selection Lab",
+    status: "published",
+    tagline: {
+      zh: "Tabs 选择编排 + 滑杆精确输入 + 液体主题切换 + 指针向导:一份可复现的前沿交互标本。",
+      en: "Tab-selection choreography + precision slider + liquid theme switch + pointer guide: a reproducible frontier-interaction specimen.",
+    },
+    combines: [
+      { category: "components", slug: "tabs" },
+      { category: "components", slug: "slider-fill" },
+      { category: "motion", slug: "theme-liquid-reveal" },
+      { category: "motion", slug: "pointer-guide-expression" },
+    ],
+    rationale: {
+      zh: "22 号调研与 V14 设计裁决:Tabs 保留 APG 语义骨架,滑杆提供精确数值与键盘大步进,主题 pour 由页头单一引擎负责,指针向导默认关闭且不承载信息。四者组合成首页 Selection Lab,用来证明「参数 → 状态 → 动效 → 验收」的完整闭环。",
+      en: "Research 22 and the V14 design decision: Tabs keeps the APG semantic skeleton, the slider provides precise values and keyboard steps, theme pour stays owned by the single header engine, and the pointer guide is opt-in and non-informational. Together they form the homepage Selection Lab and prove the full parameter → state → motion → acceptance loop.",
+    },
+    source: "out/design-study/22-uberdesigner-frontier.md §4 + out/plan-v14.md Phase 2",
+    demo: "SelectionLab",
+    promptSeeds: {
+      goal: {
+        zh: "组合一个 Selection Lab:三种选择语气、可调反馈强度、12 秒确定性时间轴,以及由页头引擎执行的主题 pour;指针向导仅作可选装饰。",
+        en: "Compose a Selection Lab with three selection temperaments, adjustable feedback force, a 12-second deterministic timeline and a theme pour owned by the header engine; the pointer guide is optional decoration.",
+      },
+      acceptance: [
+        { zh: "Tabs 使用 APG 语义与方向键,滑杆与数值输入同步并支持 PageUp/PageDown/Home/End", "en": "Tabs use APG semantics and arrows; slider and number stay synchronized with PageUp/PageDown/Home/End" },
+        { zh: "12.0s / 60fps / 720 帧,同 seed 同 step 三次运行逐像素一致", en: "12.0s / 60fps / 720 frames with pixel-identical output across three runs for the same seed and step" },
+        { zh: "reduced-motion 下时间轴静止,主题 pour 直切,指针向导关闭", en: "Reduced motion freezes the timeline, cuts the theme pour and disables the pointer guide" },
+        { zh: "不新增 Astro island、远程资产、追踪或存储键", en: "No new Astro island, remote asset, tracking or storage key" },
       ],
     },
   },

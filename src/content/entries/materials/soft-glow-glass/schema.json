@@ -147,7 +147,7 @@
       "en": "Recreate a soft-glow glass card: glass base (backdrop blur + low-alpha fill) + inward light bleed + outward bloom + a lit top edge, with the glow color hsl(hue 90% 78%) in the same family as the content's key color, floating over a colorful photo or gradient."
     },
     "scene": {
-      "zh": "柔光玻璃演示:一张彩色照片铺满演示台,其上悬浮一块玻璃卡——backdrop blur 14px 让背景退后,30% 的向内渗光(hsl(32 90% 78%) 暖琥珀)沿内缘衰减,40px 外泛光把面板变成场景光源,顶缘 45% 白高光勾出受光亮边。光标把 bloom 拖过配方建议域:alpha 越过 .45 警戒,面板开始被「洗白」;bleed 拖到 50%,内缘开始糊字。glowHue 拨向内容主色同族:光与内容重新同源,面板自己成为光源之一,Done。",
+      "zh": "柔光玻璃演示:彩色照片铺满舞台,玻璃卡以 blur 14px 退后背景,30% 暖琥珀内渗光沿内缘衰减,40px 外泛光把面板变成光源,45% 白高光勾出亮边。拖动 bloom 越过 .45 警戒,面板开始洗白;bleed 到 50% 时内缘糊字。glowHue 拨向内容主色同族,光与内容重新同源,面板成为场景光源之一。Done。",
       "en": "A soft-glow-glass demo: a color photo floods the stage, a glass card hovering above — backdrop blur 14px pushes the background back, a 30% inward bleed (hsl(32 90% 78%) warm amber) decays from the inner rim, a 40px outer bloom turns the panel into a scene light, and a 45% white top highlight draws the lit edge. A cursor drags bloom past the recipe’s band: past the .45 alpha guard the panel starts washing out; bleed to 50%, the inner rim starts smearing the text. glowHue turned toward the content’s own hue family: light and content re-align, the panel itself one of the scene’s sources. Done."
     },
     "acceptance": [
@@ -170,6 +170,128 @@
       {
         "zh": "可选:顶部定向 radial-gradient 单一环境光层(::after),模拟单一光源",
         "en": "Optional: a single directional radial-gradient light layer (::after) simulating one ambient light source"
+      }
+    ],
+    "schemaVersion": 2,
+    "interaction": {
+      "version": 1,
+      "trigger": {
+        "zh": "玻璃基底 + 向内渗光(inner bleed)+ 向外泛光(bloom)+ 受光亮边(lit edge)三件套:面板自己成为场景里的光源之一,而不只是被动模糊背景。",
+        "en": "Glass base + inward light bleed + outward bloom + a lit edge: the panel becomes a light source in the scene instead of passively blurring what's behind it."
+      },
+      "states": [
+        {
+          "zh": "box-shadow 五层按「最亮在最上、落影在最下」顺序写:顶缘高光 → 内渗光 → 1px 亮描边 → 外泛光 → 落影(MDN:先声明的在最上)",
+          "en": "Write the five box-shadow layers in brightest-first order: top-edge highlight → inner bleed → 1px light stroke → outer bloom → drop shadow (MDN: earlier layers paint on top)"
+        },
+        {
+          "zh": "glowHue / blur / bleed / bloom / edge 五参数严格使用快照值,经 --sgg-* 变量注入",
+          "en": "The five params glowHue / blur / bleed / bloom / edge use the exact snapshot values injected via --sgg-* variables"
+        },
+        {
+          "zh": "bloom alpha 固定 ≤ .4,防止面板被洗白",
+          "en": "Bloom alpha stays ≤ .4 so the panel isn't washed out"
+        },
+        {
+          "zh": "提供 @supports 回退:不支持 backdrop-filter 时填充不透明度提到 .7+",
+          "en": "Provide an @supports fallback: fill opacity raised to .7+ when backdrop-filter is unsupported"
+        }
+      ],
+      "interruption": {
+        "zh": "不支持 backdrop-filter 的旧浏览器:用 @supports not (backdrop-filter: blur(1px)) 把填充不透明度提高到 .7+ 保住文字可读;渗光/泛光/亮边三层 box-shadow 全基线,回退后仍保留发光观感(调研 17 §1.4)。",
+        "en": "Browsers without backdrop-filter: use @supports not (backdrop-filter: blur(1px)) to raise the fill opacity to .7+ for readable text; the bleed/bloom/lit-edge box-shadow layers are all baseline, so the glow look survives the fallback (research 17 §1.4)."
+      },
+      "keyboard": {
+        "zh": "不适用：未声明自定义键盘控件；保留原生语义与焦点可见性。",
+        "en": "Not applicable: no custom keyboard control is declared; preserve native semantics and visible focus."
+      },
+      "pointerTouch": {
+        "zh": "不适用：未声明必须依赖指针的手势；所有功能保留非拖拽替代路径。",
+        "en": "Not applicable: no required pointer-only gesture is declared; every function keeps a non-drag alternative."
+      },
+      "focus": {
+        "zh": "不适用：未声明自定义焦点编排；保留原生焦点顺序与焦点环。",
+        "en": "Not applicable: no custom focus choreography is declared; preserve native focus order and focus ring."
+      },
+      "feedback": {
+        "zh": "文字按「透出的最亮/最暗背景 + 自身泛光」三种极端核对 4.5:1(WCAG 2.1 SC 1.4.3);bloom alpha 保持在 .4 以下防止洗白文字;发光层不得作为传达关键信息的唯一手段;发光动画遵循 prefers-reduced-motion(见 breathing-glow 条目)。",
+        "en": "Check text against three extremes — brightest backdrop, darkest backdrop, plus its own bloom — for 4.5:1 (WCAG 2.1 SC 1.4.3); keep bloom alpha under .4 so text isn't washed out; never let the glow layer be the sole carrier of key information; any glow animation must respect prefers-reduced-motion (see the breathing-glow entry)."
+      },
+      "motionProfile": "surface",
+      "reducedCalm": {
+        "zh": "文字按「透出的最亮/最暗背景 + 自身泛光」三种极端核对 4.5:1(WCAG 2.1 SC 1.4.3);bloom alpha 保持在 .4 以下防止洗白文字;发光层不得作为传达关键信息的唯一手段;发光动画遵循 prefers-reduced-motion(见 breathing-glow 条目)。",
+        "en": "Check text against three extremes — brightest backdrop, darkest backdrop, plus its own bloom — for 4.5:1 (WCAG 2.1 SC 1.4.3); keep bloom alpha under .4 so text isn't washed out; never let the glow layer be the sole carrier of key information; any glow animation must respect prefers-reduced-motion (see the breathing-glow entry)."
+      },
+      "fallback": {
+        "zh": "不支持 backdrop-filter 的旧浏览器:用 @supports not (backdrop-filter: blur(1px)) 把填充不透明度提高到 .7+ 保住文字可读;渗光/泛光/亮边三层 box-shadow 全基线,回退后仍保留发光观感(调研 17 §1.4)。",
+        "en": "Browsers without backdrop-filter: use @supports not (backdrop-filter: blur(1px)) to raise the fill opacity to .7+ for readable text; the bleed/bloom/lit-edge box-shadow layers are all baseline, so the glow look survives the fallback (research 17 §1.4)."
+      },
+      "character": {
+        "zh": "不适用：未声明角色层；不得为增加趣味而叠加角色。",
+        "en": "Not applicable: no character layer is declared; do not add a character merely for decoration."
+      },
+      "provenance": {
+        "source": "derived",
+        "review": "pending"
+      }
+    },
+    "captureManifest": {
+      "version": 1,
+      "mode": "static",
+      "fps": 60,
+      "durationSteps": 1,
+      "seed": 17,
+      "checkpoints": [
+        0
+      ],
+      "viewports": [
+        "1440×900",
+        "360×740"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "settleRules": [
+        "document.fonts.ready",
+        "two animation frames"
+      ],
+      "forbiddenInputs": [
+        "Date.now",
+        "Math.random",
+        "network after ready"
+      ],
+      "artifacts": [
+        "screenshot",
+        "trace"
+      ],
+      "provenance": {
+        "source": "derived",
+        "review": "pending"
+      }
+    },
+    "interface": {
+      "zh": "栈与依赖：backdrop-filter:MDN 标注 Baseline 2024 Newly available(2024-09 起跨主流浏览器);@property:Baseline 2024(2024-07);多层 box-shadow、conic/radial 渐变、color-mix 全基线(调研 17 §1.4)。Safari 9–17 需 -webkit-backdrop-filter 前缀。 不支持 backdrop-filter 的旧浏览器:用 @supports not (backdrop-filter: blur(1px)) 把填充不透明度提高到 .7+ 保住文字可读;渗光/泛光/亮边三层 box-shadow 全基线,回退后仍保留发光观感(调研 17 §1.4)。 文字按「透出的最亮/最暗背景 + 自身泛光」三种极端核对 4.5:1(WCAG 2.1 SC 1.4.3);bloom alpha 保持在 .4 以下防止洗白文字;发光层不得作为传达关键信息的唯一手段;发光动画遵循 prefers-reduced-motion(见 breathing-glow 条目)。",
+      "en": "Stack & deps: backdrop-filter: MDN marks it Baseline 2024 Newly available (cross-browser since 2024-09); @property: Baseline 2024 (2024-07); multi-layer box-shadow, conic/radial gradients and color-mix are all baseline (research 17 §1.4). Safari 9–17 needs the -webkit-backdrop-filter prefix. Browsers without backdrop-filter: use @supports not (backdrop-filter: blur(1px)) to raise the fill opacity to .7+ for readable text; the bleed/bloom/lit-edge box-shadow layers are all baseline, so the glow look survives the fallback (research 17 §1.4). Check text against three extremes — brightest backdrop, darkest backdrop, plus its own bloom — for 4.5:1 (WCAG 2.1 SC 1.4.3); keep bloom alpha under .4 so text isn't washed out; never let the glow layer be the sole carrier of key information; any glow animation must respect prefers-reduced-motion (see the breathing-glow entry)."
+    },
+    "acceptanceEvidence": [
+      {
+        "id": "ev-v18-contract",
+        "checkIds": [
+          "contract-structure",
+          "site-mcp-parity",
+          "capture-manifest"
+        ],
+        "method": "hybrid",
+        "target": "materials/soft-glow-glass",
+        "threshold": {
+          "contractVersion": 1,
+          "captureMode": "static",
+          "siteMcpByteParity": true
+        },
+        "artifact": "evidence/materials-contract.json",
+        "environment": "build + Chromium",
+        "required": true
       }
     ]
   }

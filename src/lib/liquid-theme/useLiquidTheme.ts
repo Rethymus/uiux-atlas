@@ -169,6 +169,12 @@ export function useLiquidTheme(options: UseLiquidThemeOptions): UseLiquidThemeRe
           // completed:finish 阶段已停流水并播收尾;其余原因:停声、不误播完成提示
           if (info.reason !== "completed") soundEngine()?.stop?.("interrupted");
         },
+        onSnapshotStart(info) {
+          optsRef.current.hooks?.onSnapshotStart?.(info);
+        },
+        onSnapshotEnd(info) {
+          optsRef.current.hooks?.onSnapshotEnd?.(info);
+        },
       },
     });
     revealRef.current = reveal;

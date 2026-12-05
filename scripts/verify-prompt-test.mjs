@@ -48,6 +48,32 @@ const FIXTURES = [
     ],
   },
   {
+    entryId: "components/login-form-mascot",
+    file: join(repoRoot, "out", "prompt-test", "login-form-mascot.html"),
+    method: "正则夹具 out/prompt-test/login-form-mascot.html(6 项表单/角色/降级契约比对) / regex fixture, 6 form-character-fallback checks",
+    checks: [
+      { name: "原生 label/input 显式关联", re: /<label[^>]+for=["'][^"']+["'][^>]*>[\s\S]{0,120}<input[^>]+id=["'][^"']+["']/i },
+      { name: "密码字段使用 type=password", re: /data-field=["']password["'][^>]*type=["']password["']|type=["']password["'][^>]*data-field=["']password["']/i },
+      { name: "状态文字使用 role=status", re: /role=["']status["']/i },
+      { name: "角色层 aria-hidden", re: /data-character=["'][^"']+["'][^>]*aria-hidden=["']true["']|aria-hidden=["']true["'][^>]*data-character=/i },
+      { name: "reduced-motion 关闭动画与过渡", re: /prefers-reduced-motion[\s\S]{0,160}(?:animation:\s*none|transition:\s*none)/i },
+      { name: "命名 SVG 角色部件(wing/head)", re: /class=["'][^"']*wing[^"']*["'][\s\S]{0,200}class=["'][^"']*head[^"']*["']/i },
+    ],
+  },
+  {
+    entryId: "motion/pointer-guide-expression",
+    file: join(repoRoot, "out", "prompt-test", "pointer-guide-expression.html"),
+    method: "正则夹具 out/prompt-test/pointer-guide-expression.html(6 项指针/命中/降级契约比对) / regex fixture, 6 pointer-hit-fallback checks",
+    checks: [
+      { name: "向导 pointer-events:none", re: /pointer-events:\s*none/i },
+      { name: "向导 aria-hidden", re: /data-pointer-guide[^>]*aria-hidden=["']true["']|aria-hidden=["']true["'][^>]*data-pointer-guide/i },
+      { name: "精细指针能力检测", re: /\(hover:\s*hover\)\s+and\s+\(pointer:\s*fine\)/i },
+      { name: "reduced-motion 与 forced-colors 关闭", re: /prefers-reduced-motion[\s\S]{0,180}forced-colors/i },
+      { name: "rec 录制模式关闭", re: /URLSearchParams[\s\S]{0,120}has\(["']rec["']\)/i },
+      { name: "确定性表情 token 节点", re: /data-guide-expression[^>]*>[^<]+/i },
+    ],
+  },
+  {
     // slot-spring 复刻夹具(第二夹具):核验点对齐 slot-spring schema promptTemplate
     // 验收要点 × demo 契约(spring 300/25、单一指示元素、radiogroup+aria-checked、
     // RM 直落、六枚读数 chip)。检查在 prompt 样本(文本)与复刻 HTML 上共用同一套
@@ -169,9 +195,12 @@ function generatePromptSamples() {
       maxBuffer: 8 * 1024 * 1024,
     });
     tmp = mkdtempSync(join(tmpdir(), "uiux-prompt-test-"));
-    const legacyPath = join(tmp, "prompt-legacy.mts");
+    const legacyPath = join(tmp, "src", "lib", "prompt-legacy.mts");
     const genPath = join(tmp, "gen-samples.mts");
+    mkdirSync(dirname(legacyPath), { recursive: true });
+    mkdirSync(join(tmp, "src", "data"), { recursive: true });
     writeFileSync(legacyPath, legacyTs, "utf8");
+    writeFileSync(join(tmp, "src", "data", "techniques.ts"), readFileSync(join(repoRoot, "src", "data", "techniques.ts"), "utf8"), "utf8");
     writeFileSync(genPath, GEN_SCRIPT, "utf8");
     const res = spawnSync(
       process.execPath,

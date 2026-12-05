@@ -1,0 +1,328 @@
+{
+  "name": "Gooey Tabs",
+  "nameZh": "Gooey 标签栏",
+  "aliases": [
+    "goo 标签栏",
+    "液态标签指示器",
+    "gooey tab bar",
+    "gooey pagination",
+    "液态拉丝指示器"
+  ],
+  "category": "components",
+  "subgroup": "navigation",
+  "techniques": [
+    "goo-filter",
+    "svg-filters",
+    "tabs-interface",
+    "aria-apg-patterns",
+    "reduced-motion-fallback"
+  ],
+  "system": "community",
+  "star": 3,
+  "tagline": {
+    "zh": "把 goo 滤镜装进标签栏:指示胶囊在标签间滑移时与原位残滴、目标凝出的液滴粘连拉丝——丝断滴合,把「切换」读作液体的流动;文字层全程在滤镜之外、颜色不变。",
+    "en": "The goo filter moves into a tab bar: as the indicator pill slides between tabs it sticks to a shrinking residue and a droplet condensing at the target — thread, break, merge — so switching reads as flowing liquid; the text layer stays outside the filter and keeps one color."
+  },
+  "origin": {
+    "zh": "滤镜配方是 Lucas Bebber《The Gooey Effect》(CSS-Tricks,2015-02-04)基础 goo 原方逐字:feGaussianBlur stdDeviation 10 → feColorMatrix 仅 alpha 行 18 −7(RGB 行恒等)→ feBlend 或 feComposite atop(站内 motion/theme-goo-filter schema 全文核验,调研 20§2.4);尖角/带内容版 fancy-goo 用 19 −9 + atop。最早的 goo demo 是 Bebber 的 Gooey Pagination(Coyier《Shape Blobbing in CSS》2014 注明)。本条是「同一滤镜数学、换宿主」:滤镜数学归 theme-goo-filter,本条只负责标签栏宿主的分层、滑移编排与降级(调研 23b §三候选 3)。",
+    "en": "The filter recipe is Lucas Bebber's base goo from 'The Gooey Effect' (CSS-Tricks, 2015-02-04), verbatim: feGaussianBlur stdDeviation 10 → feColorMatrix touching only the alpha row 18 −7 (RGB rows identity) → feBlend or feComposite atop (verified in full against the site's motion/theme-goo-filter schema, research 20 §2.4); the sharp-corner/content variant fancy-goo uses 19 −9 + atop. The earliest goo demo is Bebber's Gooey Pagination (credited in Coyier's 'Shape Blobbing in CSS', 2014). This entry is 'same filter math, new host': the math belongs to theme-goo-filter, while this entry owns the tab-bar host — layering, slide choreography and fallbacks (research 23b §3 candidate 3)."
+  },
+  "params": [
+    {
+      "type": "number",
+      "name": "stdDeviation",
+      "min": 2,
+      "max": 20,
+      "step": 1,
+      "default": 10,
+      "effect": {
+        "zh": "feGaussianBlur 的 stdDeviation。默认 10 = Bebber 基础 goo 原方逐字(站内 theme-goo-filter schema,调研 20§2.4;23b 候选 3 同值)。它同时决定融合临界间隙 ≈ 1σ~1.3σ(spike 20a S6 实测):调大膜更肥、液丝更黏;调小到 4 以下几乎要重叠才粘连。本 demo 的凝滴直径 28px(演示值),按圆盘模糊峰值 1−e^(−r²/2σ²) 估算,σ 超过约 13 时峰值跌破阈值 α≈0.44,凝滴先被自身模糊吞掉(站内同族经验:超过 16 后小元素先被吞)。取值域 2–20 与站内 goo 滤镜条目同域。prefers-reduced-motion 下整链关闭,此参数只改读数。",
+        "en": "feGaussianBlur's stdDeviation. Default 10 is Bebber's base goo, verbatim (site theme-goo-filter schema, research 20 §2.4; 23b candidate 3 uses the same value). It also sets the critical fusion gap at ≈ 1σ–1.3σ (spike 20a S6): higher = fatter membranes and stickier threads; below 4 shapes must nearly overlap to fuse. This demo's seed droplet is 28px (demo value); by the blurred-disc peak 1−e^(−r²/2σ²) the peak drops under the α≈0.44 threshold past σ≈13, so the seed is swallowed by its own blur first (the site's sibling entry notes small elements vanish past 16). Range 2–20 matches the site's goo-filter entry. Under prefers-reduced-motion the whole chain is off and this param only moves the readout."
+      }
+    },
+    {
+      "type": "number",
+      "name": "duration",
+      "unit": "ms",
+      "min": 150,
+      "max": 600,
+      "step": 50,
+      "default": 300,
+      "effect": {
+        "zh": "胶囊滑移时长;残滴收缩与凝滴显现按同一时基编排。默认 300ms 对齐 M3 Standard 300ms 时长档(调研 20§5),取值域 150–600ms 与站内 theme-goo-filter 的 duration 参数同域;23b 候选 3 记为「滑移 300ms」。调长液丝更可读但等待感上升;低于 200ms 液丝一闪而过。prefers-reduced-motion 下时长视作 0。",
+        "en": "The pill's slide duration; residue shrink and seed fade share the same time base. Default 300ms aligns with M3's Standard 300ms tier (research 20 §5), and the 150–600ms range matches the duration param of the site's theme-goo-filter; 23b candidate 3 records 'slide 300ms'. Longer reads the thread more clearly but adds wait; under 200ms it flashes by. Treated as 0 under prefers-reduced-motion."
+      }
+    },
+    {
+      "type": "cubicBezier",
+      "name": "easing",
+      "default": [
+        0.4,
+        0,
+        0.2,
+        1
+      ],
+      "effect": {
+        "zh": "滑移曲线,同时作用于胶囊、残滴与凝滴。默认 (0.4, 0, 0.2, 1) 取 Chrome 官方 same-document 文档 Material shared-axis 示例的主段曲线(调研 04§3.2;站内 motion/view-transitions 与 theme-goo-filter schema 同值,本条目会话重抓该页核对一致)。23b 候选 3 把这组值记作「M3 Standard」——M3 Standard 曲线本体是 (0.2, 0, 0, 1),此处按站内既有条目的出处口径标注。y>1 的过冲曲线会让胶囊冲过目标再回拉,液丝读作「甩出」。",
+        "en": "The slide curve, shared by pill, residue and seed. Default (0.4, 0, 0.2, 1) is the main-segment curve of the Material shared-axis example in Chrome's same-document doc (research 04 §3.2; same value in the site's motion/view-transitions and theme-goo-filter schemas, re-fetched and confirmed this session). 23b candidate 3 labels the pair 'M3 Standard' — the M3 Standard curve itself is (0.2, 0, 0, 1), so this entry cites it the way the existing entries do. Overshooting curves (y>1) make the pill overshoot and pull back, so the thread reads as flung."
+      }
+    },
+    {
+      "type": "number",
+      "name": "stretch",
+      "min": 1,
+      "max": 2,
+      "step": 0.05,
+      "default": 1.5,
+      "effect": {
+        "zh": "滑移中段胶囊的横向拉伸峰值:以行进前缘为锚向后延展,尾缘滞后形成液丝。演示值——23b 候选 3 记「移动中段临时 scaleX(1.5~2)(演示值)」,默认取下沿 1.5;1 = 不拉伸。调大液丝存续更久,≥1.8 时尾缘几乎不离开原位,读作整条被拖走。goo=off(普通滑移条)与 prefers-reduced-motion 下不生效。",
+        "en": "Peak horizontal stretch of the pill mid-flight: anchored at the leading edge it extends backward, so the trailing edge lags into a thread. Demo value — 23b candidate 3 notes 'temporary scaleX(1.5–2) mid-move (demo value)' and the default takes the lower bound 1.5; 1 = no stretch. Higher keeps the thread alive longer; at ≥1.8 the trailing edge barely leaves the origin, reading as the whole pill being dragged. Inert with goo=off (plain sliding bar) and under prefers-reduced-motion."
+      }
+    },
+    {
+      "type": "enum",
+      "name": "goo",
+      "options": [
+        {
+          "value": "on",
+          "label": {
+            "zh": "开(on:SVG 滤镜)",
+            "en": "On (SVG filter)"
+          }
+        },
+        {
+          "value": "off",
+          "label": {
+            "zh": "关(off:降级为滑移条)",
+            "en": "Off (plain slide)"
+          }
+        }
+      ],
+      "default": "on",
+      "effect": {
+        "zh": "JS 型参数(demo 订阅后切换渲染通路)。on = 液态层挂 SVG 滤镜并播放「残滞—拉丝—凝滴—融合」编排;off = 模拟无 SVG 滤镜支持的降级:同一胶囊只做位移与宽度补间(普通滑移条),功能零损失。浏览器不支持 filter: url() 引用(CSS.supports 探测失败)时自动落到 off,读数条如实标出。",
+        "en": "JS-type param (the demo subscribes and swaps the render path). on = the liquid layer runs the SVG filter and plays the linger–thread–seed–merge choreography; off = simulates the no-SVG-filter fallback: the same pill only translates and tweens width (a plain sliding bar), zero functional loss. When the browser cannot reference filter: url() (CSS.supports fails) it drops to off automatically and the readout says so."
+      }
+    }
+  ],
+  "browserSupport": {
+    "note": {
+      "zh": "SVG 滤镜通路:CSS filter: url(#id) 引用文档内 SVG <filter> 作用于 HTML 元素,Chrome/Firefox 长期支持;Safari 在 2015 年曾对 DOM 元素套 SVG 滤镜支持差(Bebber 告诫,调研 20§9 列为未复测),真机需验证。demo 用 CSS.supports('filter', 'url(#x)') 探测,失败即退化为普通滑移条。位移动画走 WAAPI(Element.animate)的 transform,无 WAAPI 时胶囊直接跳位。本条不使用 View Transitions:滤镜在 ::view-transition-* 伪元素上会被忽略(spike 20a S5 实证,站内 theme-goo-filter 条目)。",
+      "en": "SVG filter path: CSS filter: url(#id) references an in-document SVG <filter> on HTML elements — long supported in Chrome/Firefox; Safari handled SVG filters on DOM elements poorly back in 2015 (Bebber's caveat, listed as not retested in research 20 §9), so verify on real devices. The demo probes with CSS.supports('filter', 'url(#x)') and degrades to a plain sliding bar on failure. Motion rides WAAPI (Element.animate) transforms; without WAAPI the pill jumps. This entry does not use View Transitions: filters are ignored on ::view-transition-* pseudo-elements (spike 20a S5, site theme-goo-filter entry)."
+    }
+  },
+  "fallback": {
+    "zh": "三级降级:① 无 JS——液态层与 SVG 滤镜定义均由脚本创建,不注入就没有指示器;标签轴保持原生 tablist 外观,选中态由 aria-selected 与字重承载,内容照常可读。② 无 View Transitions——本条不依赖该 API(滤镜在过渡伪元素上会被忽略),不适用;位移由 WAAPI 完成,无 WAAPI 时直接跳位。③ 无 SVG 滤镜支持(filter: url() 不可用或 CSS.supports 探测失败)——液态层摘掉滤镜,指示器退化为普通滑移条:只做位移与宽度补间,无残滴与凝滴,功能零损失。prefers-reduced-motion: reduce 时整链关闭(路线图 §五-2「滤镜链→整链关闭」):不挂滤镜、不播编排,胶囊直落目标位;信息等价物 = 纯色胶囊 + aria-selected + 字重,读数条照常显示当前参数。",
+    "en": "Three-level fallback: (1) No JS — the liquid layer and the SVG filter definition are both script-created, so without it there is no indicator; the tab axis keeps its native tablist look, selection rides aria-selected plus font weight, and content stays readable. (2) No View Transitions — not applicable: this entry never relies on that API (filters are ignored on transition pseudo-elements); motion uses WAAPI and jumps without it. (3) No SVG filter support (filter: url() unavailable or CSS.supports fails) — the liquid layer drops the filter and the indicator degrades to a plain sliding bar: translate and width tween only, no residue or seed, zero functional loss. Under prefers-reduced-motion: reduce the whole chain is off (roadmap §5-2, 'filter chain → entire chain off'): no filter, no choreography, the pill lands on target directly; the information equivalent is a solid pill + aria-selected + font weight, and the readout keeps showing current params."
+  },
+  "scenarios": {
+    "use": [
+      {
+        "zh": "内容区的标签组(如文档页「示例 / API」切换):小容器局部 goo,符合 Bebber 三诫(23b §五判定为合法宿主)",
+        "en": "Tab groups inside content (e.g. Samples / API on a docs page): small-container local goo, honoring Bebber's three rules (23b §5 rates it a legal host)"
+      },
+      {
+        "zh": "分页器与步进指示:相邻圆点粘连成液态条(Bebber Gooey Pagination 一族)",
+        "en": "Pagers and step indicators: neighboring dots stick into a liquid strip (the Bebber Gooey Pagination family)"
+      },
+      {
+        "zh": "品牌化导航的签名动效:需要把「切换」读成液体流动的展示型页面,且标签数量少、容器小",
+        "en": "Signature motion for branded navigation: showcase pages that want switching to read as liquid flow, with few tabs in a small container"
+      },
+      {
+        "zh": "FAB 展开等小面积菜单:主按钮分裂出子按钮、膜颈相连(theme-goo-filter 条目的同族用例)",
+        "en": "Small-area menus such as FAB expansion: child buttons split off the main one with connected necks (a sibling use case in the theme-goo-filter entry)"
+      }
+    ],
+    "avoid": [
+      {
+        "zh": "全宽页头导航(长条、十余枚链接):违反「小容器局部 goo」并需要出血区——23b §五对页头 goo 判定为否决",
+        "en": "Full-width header navigation (long strips with a dozen links): breaks 'small-container local goo' and needs bleed room — 23b §5 rejects goo for the site header"
+      },
+      {
+        "zh": "大面积使用(整屏背景、长列表):全屏 goo 每帧重算整条滤镜链,滚动内容上更甚(原文性能告诫)",
+        "en": "Large areas (full-screen backdrops, long lists): a full-screen goo recomputes the whole filter chain every frame, worse over scrolling content (the article's performance caveat)"
+      },
+      {
+        "zh": "把滤镜直接加在会动的元素上——要加在容器上,且容器留出血区,否则边缘出 artifacts(原文三诫)",
+        "en": "Putting the filter on the moving elements — it goes on the container, with a bleed area, or edges artifact (the article's three rules)"
+      },
+      {
+        "zh": "把文字层放进滤镜容器:阈值晕会把字形轮廓发胖,可读性下降——文字放兄弟层",
+        "en": "Putting the text layer inside the filter container: the thresholded halo fattens glyph outlines and hurts legibility — keep text in a sibling layer"
+      },
+      {
+        "zh": "把 goo 挂到 ::view-transition-* 伪元素上求液态揭示:S5 实证滤镜被忽略",
+        "en": "Hanging goo on ::view-transition-* pseudo-elements for liquid reveals: S5 proved filters are ignored there"
+      }
+    ]
+  },
+  "a11y": {
+    "zh": "液态层(胶囊、残滴、凝滴与滤镜容器)整体 aria-hidden 且不含可聚焦元素;选中语义只由 aria-selected 承载,视觉上另由字重(500→700)与胶囊位置双重表示,文字颜色全程不变——胶囊配色对文字 ≥4.5:1,液滴流到任何标签下都不产生瞬时低对比。键盘走 APG Tabs:roving tabindex(活动标签 tabindex=0,其余 −1),←/→ 在标签间漫游,Home/End 跳首尾;面板内容已预载,故选中随焦点(自动激活)。focus-visible 焦点环画在标签按钮外沿(outline-offset 2px),与指示器位置和滤镜无关。prefers-reduced-motion 时整链关闭、直落目标位。",
+    "en": "The liquid layer (pill, residue, seed and the filtered container) is aria-hidden as a whole and holds no focusable elements; selection is carried only by aria-selected, echoed visually by font weight (500→700) and pill position, while the text color never changes — the pill color keeps ≥4.5:1 against the text, so the liquid can flow under any tab without a transient low-contrast state. Keyboard follows the APG Tabs pattern: roving tabindex (active tab tabindex=0, others −1), ←/→ roam across tabs, Home/End jump to the ends; panels are preloaded so selection follows focus (automatic activation). The focus-visible ring sits on the outer edge of the tab button (outline-offset 2px), independent of indicator position and filter. Under prefers-reduced-motion the whole chain is off and the pill lands directly."
+  },
+  "sources": [
+    "https://css-tricks.com/gooey-effect/",
+    "https://css-tricks.com/shape-blobbing/",
+    "https://www.w3.org/WAI/ARIA/apg/patterns/tabs/"
+  ],
+  "promptTemplate": {
+    "goal": {
+      "zh": "实现 Gooey 标签栏:四枚等宽标签 + 一枚液态指示胶囊,液态层套 SVG goo 滤镜(feGaussianBlur σ 10 → feColorMatrix 仅 alpha 行 18 −7 → feComposite atop),四周留出血,文字层放在滤镜之外;点击或方向键切换时胶囊滑移 300ms,原位残滴收缩、目标处凝出液滴,拉丝—丝断—滴合;无滤镜支持时退化为普通滑移条。",
+      "en": "Build gooey tabs: four equal-width tabs plus one liquid indicator pill, with the liquid layer running an SVG goo filter (feGaussianBlur σ 10 → feColorMatrix on the alpha row only, 18 −7 → feComposite atop), a bleed margin around it, and the text layer outside the filter; clicking or using arrow keys slides the pill over 300ms while a residue shrinks at the origin and a droplet condenses at the target — thread, break, merge; without filter support it degrades to a plain sliding bar."
+    },
+    "scene": {
+      "zh": "Gooey 标签栏演示:一条四枚等宽标签的标签轴,液态胶囊垫在「概览」下。点击「机制」:胶囊以 300ms 滑向新标签,途中向后拉伸 1.5 倍,原位残滴滞留后收缩,目标处先凝出液滴,拉丝、丝断、滴合。σ 调到 20:凝滴被模糊吞掉。goo 切到 off:胶囊退化为普通滑移条;按 → 键,焦点与选中随轴推进。prefers-reduced-motion 下整链关闭,胶囊直落,Done。",
+      "en": "A gooey tab bar demo: mid-stage, a tab axis of four equal-width tabs with a deep-blue liquid pill behind Overview. Click Mechanism: the pill slides to the new tab over 300ms, stretching backward 1.5× while a residue lingers then shrinks at the origin and a droplet condenses at the target — thread, break, merge. Drag σ to 20: the seed is swallowed by its own blur. Toggle goo off: the pill degrades to a plain sliding bar; press → and focus plus selection advance along the axis. Under prefers-reduced-motion the whole chain is off and the pill lands directly. Done."
+    },
+    "visualChecks": [
+      "液态层四周边缘不被裁切:胶囊、残滴、凝滴始终距出血容器边 ≥ σ / No clipped edges: every shape stays at least σ inside the bleed container",
+      "滑移途中同时可见三件事:胶囊向后拉伸、原位残滴收缩、目标凝滴先现后合 / Mid-flight shows all three: the pill stretching back, the residue shrinking, the seed appearing then merging",
+      "goo=off 或 reduced-motion 下无滤镜、无附属液滴,胶囊为纯色普通滑移条 / With goo off or reduced motion: no filter, no extra droplets, a solid plain sliding pill"
+    ],
+    "interface": {
+      "zh": "栈:原生 DOM + CSS + WAAPI(Element.animate,只动 transform)+ 文档内 SVG <filter>,零第三方库。无 JS:液态层与滤镜定义均由脚本创建,不注入就没有指示器,标签轴保持原生 tablist 外观;无 SVG 滤镜支持(CSS.supports 探测失败或 goo=off):退化为普通滑移条;prefers-reduced-motion: reduce 下整链关闭(不挂滤镜、不播编排),胶囊直落目标位,选中态由 aria-selected 与字重承载。Done when:点击与 ←/→ 均能切换;滑移途中可见液丝拉长后断开、目标液滴被吞并;goo=off 与 reduced-motion 下胶囊直接到位;全程无控制台错误。",
+      "en": "Stack: vanilla DOM + CSS + WAAPI (Element.animate, transforms only) + an in-document SVG <filter>, zero third-party libraries. No JS: the liquid layer and the filter definition are script-created, so nothing is injected and the tab axis keeps its native tablist look; no SVG filter support (CSS.supports fails or goo=off): degrades to a plain sliding bar; under prefers-reduced-motion: reduce the whole chain is off (no filter, no choreography), the pill lands directly and selection rides aria-selected plus font weight. Done when: clicking and ←/→ both switch tabs; mid-flight shows the thread stretch then break and the seed being swallowed; goo=off and reduced-motion land the pill directly; no console errors throughout."
+    },
+    "acceptance": [
+      {
+        "zh": "滤镜链逐字:feGaussianBlur stdDeviation=10 → feColorMatrix 前 12 个数保持恒等、alpha 行 0 0 0 18 -7 → feComposite atop;滤镜挂在出血的液态容器上,不挂在会动的元素上",
+        "en": "Verbatim filter chain: feGaussianBlur stdDeviation=10 → feColorMatrix with the first 12 values identity and the alpha row 0 0 0 18 -7 → feComposite atop; the filter rides the bleed liquid container, never the moving shapes"
+      },
+      {
+        "zh": "文字层在滤镜容器之外:标签文字全程清晰,颜色不随选中变化",
+        "en": "The text layer sits outside the filter container: tab labels stay crisp and keep one color regardless of selection"
+      },
+      {
+        "zh": "滑移 300ms + cubic-bezier(0.4, 0, 0.2, 1);飞行途中再次切换,胶囊从当前视觉位姿续接,不停在半途也不排队",
+        "en": "Slide at 300ms on cubic-bezier(0.4, 0, 0.2, 1); switching again mid-flight continues from the pill's current visual pose — never stalling halfway or queueing"
+      },
+      {
+        "zh": "三级降级真实存在:无 JS 无指示器;无 SVG 滤镜支持退化为普通滑移条;prefers-reduced-motion 整链关闭、直落目标位,功能零损失",
+        "en": "All three fallbacks are real: no JS means no indicator; no SVG filter support degrades to a plain sliding bar; prefers-reduced-motion turns the whole chain off and lands directly — zero functional loss"
+      },
+      {
+        "zh": "液态层 aria-hidden 且不含可聚焦元素;role=tablist/tab/tabpanel 齐备,aria-selected 承载选中,roving tabindex + ←/→ + Home/End 可用,focus-visible 环独立于指示器",
+        "en": "The liquid layer is aria-hidden with no focusable elements; role=tablist/tab/tabpanel in place, aria-selected carries selection, roving tabindex with ←/→ and Home/End works, and the focus-visible ring is independent of the indicator"
+      }
+    ],
+    "schemaVersion": 2,
+    "interaction": {
+      "version": 1,
+      "trigger": {
+        "zh": "把 goo 滤镜装进标签栏:指示胶囊在标签间滑移时与原位残滴、目标凝出的液滴粘连拉丝——丝断滴合,把「切换」读作液体的流动;文字层全程在滤镜之外、颜色不变。",
+        "en": "The goo filter moves into a tab bar: as the indicator pill slides between tabs it sticks to a shrinking residue and a droplet condensing at the target — thread, break, merge — so switching reads as flowing liquid; the text layer stays outside the filter and keeps one color."
+      },
+      "states": [
+        {
+          "zh": "滤镜链逐字:feGaussianBlur stdDeviation=10 → feColorMatrix 前 12 个数保持恒等、alpha 行 0 0 0 18 -7 → feComposite atop;滤镜挂在出血的液态容器上,不挂在会动的元素上",
+          "en": "Verbatim filter chain: feGaussianBlur stdDeviation=10 → feColorMatrix with the first 12 values identity and the alpha row 0 0 0 18 -7 → feComposite atop; the filter rides the bleed liquid container, never the moving shapes"
+        },
+        {
+          "zh": "文字层在滤镜容器之外:标签文字全程清晰,颜色不随选中变化",
+          "en": "The text layer sits outside the filter container: tab labels stay crisp and keep one color regardless of selection"
+        },
+        {
+          "zh": "滑移 300ms + cubic-bezier(0.4, 0, 0.2, 1);飞行途中再次切换,胶囊从当前视觉位姿续接,不停在半途也不排队",
+          "en": "Slide at 300ms on cubic-bezier(0.4, 0, 0.2, 1); switching again mid-flight continues from the pill's current visual pose — never stalling halfway or queueing"
+        },
+        {
+          "zh": "三级降级真实存在:无 JS 无指示器;无 SVG 滤镜支持退化为普通滑移条;prefers-reduced-motion 整链关闭、直落目标位,功能零损失",
+          "en": "All three fallbacks are real: no JS means no indicator; no SVG filter support degrades to a plain sliding bar; prefers-reduced-motion turns the whole chain off and lands directly — zero functional loss"
+        }
+      ],
+      "interruption": {
+        "zh": "不适用：未声明瞬态交互状态；变更直接生效并保留当前任务。",
+        "en": "Not applicable: no transient interaction state is declared; changes apply directly and preserve the current task."
+      },
+      "keyboard": {
+        "zh": "三级降级:① 无 JS——液态层与 SVG 滤镜定义均由脚本创建,不注入就没有指示器;标签轴保持原生 tablist 外观,选中态由 aria-selected 与字重承载,内容照常可读。",
+        "en": "Three-level fallback: (1) No JS — the liquid layer and the SVG filter definition are both script-created, so without it there is no indicator; the tab axis keeps its native tablist look, selection rides aria-selected plus font weight, and content stays readable."
+      },
+      "pointerTouch": {
+        "zh": "不适用：未声明必须依赖指针的手势；所有功能保留非拖拽替代路径。",
+        "en": "Not applicable: no required pointer-only gesture is declared; every function keeps a non-drag alternative."
+      },
+      "focus": {
+        "zh": "键盘走 APG Tabs:roving tabindex(活动标签 tabindex=0,其余 −1),←/→ 在标签间漫游,Home/End 跳首尾;面板内容已预载,故选中随焦点(自动激活)。",
+        "en": "The liquid layer (pill, residue, seed and the filtered container) is aria-hidden as a whole and holds no focusable elements; selection is carried only by aria-selected, echoed visually by font weight (500→700) and pill position, while the text color never changes — the pill color keeps ≥4.5:1 against the text, so the liquid can flow under any tab without a transient low-contrast state."
+      },
+      "feedback": {
+        "zh": "液态层(胶囊、残滴、凝滴与滤镜容器)整体 aria-hidden 且不含可聚焦元素;选中语义只由 aria-selected 承载,视觉上另由字重(500→700)与胶囊位置双重表示,文字颜色全程不变——胶囊配色对文字 ≥4.5:1,液滴流到任何标签下都不产生瞬时低对比。",
+        "en": "The liquid layer (pill, residue, seed and the filtered container) is aria-hidden as a whole and holds no focusable elements; selection is carried only by aria-selected, echoed visually by font weight (500→700) and pill position, while the text color never changes — the pill color keeps ≥4.5:1 against the text, so the liquid can flow under any tab without a transient low-contrast state."
+      },
+      "motionProfile": "standard",
+      "reducedCalm": {
+        "zh": "prefers-reduced-motion: reduce 时整链关闭(路线图 §五-2「滤镜链→整链关闭」):不挂滤镜、不播编排,胶囊直落目标位;信息等价物 = 纯色胶囊 + aria-selected + 字重,读数条照常显示当前参数。",
+        "en": "Under prefers-reduced-motion: reduce the whole chain is off (roadmap §5-2, 'filter chain → entire chain off'): no filter, no choreography, the pill lands on target directly; the information equivalent is a solid pill + aria-selected + font weight, and the readout keeps showing current params."
+      },
+      "fallback": {
+        "zh": "三级降级:① 无 JS——液态层与 SVG 滤镜定义均由脚本创建,不注入就没有指示器;标签轴保持原生 tablist 外观,选中态由 aria-selected 与字重承载,内容照常可读。② 无 View Transitions——本条不依赖该 API(滤镜在过渡伪元素上会被忽略),不适用;位移由 WAAPI 完成,无 WAAPI 时直接跳位。③ 无 SVG 滤镜支持(filter: url() 不可用或 CSS.supports 探测失败)——液态层摘掉滤镜,指示器退化为普通滑移条:只做位移与宽度补间,无残滴与凝滴,功能零损失。prefers-reduced-motion: reduce 时整链关闭(路线图 §五-2「滤镜链→整链关闭」):不挂滤镜、不播编排,胶囊直落目标位;信息等价物 = 纯色胶囊 + aria-selected + 字重,读数条照常显示当前参数。",
+        "en": "Three-level fallback: (1) No JS — the liquid layer and the SVG filter definition are both script-created, so without it there is no indicator; the tab axis keeps its native tablist look, selection rides aria-selected plus font weight, and content stays readable. (2) No View Transitions — not applicable: this entry never relies on that API (filters are ignored on transition pseudo-elements); motion uses WAAPI and jumps without it. (3) No SVG filter support (filter: url() unavailable or CSS.supports fails) — the liquid layer drops the filter and the indicator degrades to a plain sliding bar: translate and width tween only, no residue or seed, zero functional loss. Under prefers-reduced-motion: reduce the whole chain is off (roadmap §5-2, 'filter chain → entire chain off'): no filter, no choreography, the pill lands on target directly; the information equivalent is a solid pill + aria-selected + font weight, and the readout keeps showing current params."
+      },
+      "character": {
+        "zh": "不适用：未声明角色层；不得为增加趣味而叠加角色。",
+        "en": "Not applicable: no character layer is declared; do not add a character merely for decoration."
+      },
+      "provenance": {
+        "source": "derived",
+        "review": "pending"
+      }
+    },
+    "captureManifest": {
+      "version": 1,
+      "mode": "static",
+      "fps": 60,
+      "durationSteps": 1,
+      "seed": 17,
+      "checkpoints": [
+        0
+      ],
+      "viewports": [
+        "1440×900",
+        "360×740"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "settleRules": [
+        "document.fonts.ready",
+        "two animation frames"
+      ],
+      "forbiddenInputs": [
+        "Date.now",
+        "Math.random",
+        "network after ready"
+      ],
+      "artifacts": [
+        "screenshot",
+        "trace"
+      ],
+      "provenance": {
+        "source": "derived",
+        "review": "pending"
+      }
+    },
+    "acceptanceEvidence": [
+      {
+        "id": "ev-v18-contract",
+        "checkIds": [
+          "contract-structure",
+          "site-mcp-parity",
+          "capture-manifest"
+        ],
+        "method": "hybrid",
+        "target": "components/gooey-tabs",
+        "threshold": {
+          "contractVersion": 1,
+          "captureMode": "static",
+          "siteMcpByteParity": true
+        },
+        "artifact": "evidence/components-contract.json",
+        "environment": "build + Chromium",
+        "required": true
+      }
+    ]
+  }
+}

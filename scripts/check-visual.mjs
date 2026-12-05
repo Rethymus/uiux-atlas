@@ -1,11 +1,11 @@
 // dist/ 视觉回归门禁(依赖仅 devDependencies:puppeteer-core + pngjs;浏览器用系统已装
 // Microsoft Edge 的 headless 模式,不下载任何浏览器二进制)。
-// 对十一张样页(6 → 10 → 11 扩容)做确定性截图,与 docs/visual-baseline/ 基线逐像素对比:
+// 对十六张样页做确定性截图,与 docs/visual-baseline/ 基线逐像素对比:
 //   · 变化像素占比 ≤ 0.1% 通过(--threshold <百分比> 可覆盖,如 --threshold 0.05);
 //   · Edge 探测/启动失败:默认 exit 1 并给出安装指引;ATLAS_ALLOW_NO_BROWSER=1 时
 //     打印 SKIP 并 exit 0(即浏览器不可用的环境可放行其余门禁,视觉门禁自身跳过);
-//   · --update 重建基线(覆盖 docs/visual-baseline/ 十一张 PNG);
-//   · --out <目录> 额外把本次十张截图落盘(确定性证明 / 排查用)。
+//   · --update 重建基线(覆盖 docs/visual-baseline/ 十六张 PNG);
+//   · --out <目录> 额外把本次截图落盘(确定性证明 / 排查用)。
 //
 // --readme 模式(README 九张真实运行截图门禁):对 docs/screenshots/ 根目录的九张
 // README.md / README.en.md 截图表引用 PNG 做同配方重拍与对比——
@@ -61,11 +61,14 @@ const FAIL_DIR = join(root, "out", "visual-fail");
 
 const BASE = readConfigBase(root);
 
-// ── 十一张样页(10 → 11 扩容):原十张 + graph dark(知识图谱页,交互改造后
-//    也纳入视觉基线);前 10 张全部 zh(默认语言,无 /en 前缀),末张为 en 首页 light ──
+// ── 二十张样页:原十一张 + V14 角色/指针/Selection Lab + V17 首页响应式与英文深色。──
 const PAGES = [
   { name: "home-dark", rel: "index.html", theme: "dark", label: "首页 dark" },
   { name: "home-light", rel: "index.html", theme: "light", label: "首页 light" },
+  { name: "home-dark-1280", rel: "index.html", theme: "dark", width: 1280, height: 800, label: "首页 dark 1280px" },
+  { name: "home-dark-768", rel: "index.html", theme: "dark", width: 768, height: 1024, label: "首页 dark 768px" },
+  { name: "home-dark-390", rel: "index.html", theme: "dark", width: 390, height: 844, label: "首页 dark 390px" },
+  { name: "home-dark-360", rel: "index.html", theme: "dark", width: 360, height: 740, label: "首页 dark 360px" },
   { name: "styles-glassmorphism-dark", rel: "styles/glassmorphism/index.html", theme: "dark", label: "styles/glassmorphism dark" },
   { name: "motion-dark", rel: "motion/index.html", theme: "dark", label: "motion 分类 dark" },
   { name: "resources-dark", rel: "resources/index.html", theme: "dark", label: "resources dark" },
@@ -73,8 +76,13 @@ const PAGES = [
   { name: "recipes-glass-card-pro-dark", rel: "recipes/glass-card-pro/index.html", theme: "dark", label: "recipes/glass-card-pro dark" },
   { name: "paths-path-zero-to-glass-dark", rel: "paths/path-zero-to-glass/index.html", theme: "dark", label: "paths/path-zero-to-glass dark" },
   { name: "components-dark", rel: "components/index.html", theme: "dark", label: "components 分类 dark" },
+  { name: "login-form-mascot-dark", rel: "components/login-form-mascot/index.html", theme: "dark", label: "登录角色 dark" },
+  { name: "login-form-mascot-dark-390", rel: "components/login-form-mascot/index.html", theme: "dark", width: 390, height: 844, label: "登录角色 dark 390px" },
+  { name: "pointer-guide-expression-dark", rel: "motion/pointer-guide-expression/index.html", theme: "dark", label: "指针向导 dark" },
+  { name: "recipes-selection-lab-dark", rel: "recipes/selection-lab/index.html", theme: "dark", label: "Selection Lab 配方 dark" },
   { name: "graph-dark", rel: "graph/index.html", theme: "dark", label: "graph dark" },
   { name: "en-home-light", rel: "en/index.html", theme: "light", label: "en 首页 light" },
+  { name: "en-home-dark", rel: "en/index.html", theme: "dark", label: "en 首页 dark" },
 ];
 
 // ── README 九张(docs/screenshots/ 根目录;文件名与 README.md / README.en.md

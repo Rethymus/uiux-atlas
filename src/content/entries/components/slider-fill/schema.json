@@ -229,6 +229,124 @@
     "interface": {
       "zh": "栈:原生 HTML <input type=\"range\"> + CSS 自定义属性(--sf-track/--sf-thumb/--sf-fill/--val)+ 分块供应商伪元素 + accent-color 兜底(零第三方库)。无 JS 时 Firefox 原生进度与全引擎键盘/拖拽均可用;prefers-reduced-motion: reduce 取消过渡与按压缩放并将斜纹简化为纯色填充,保留即时色彩/焦点环反馈。Done when:依次完成拖拽、fillStyle 三态切换、showTicks 刻度开关、键盘方向键/PageUp/Home/End 与 reduced-motion 路径,读数与几何公式均与验收要点一致。",
       "en": "Stack: native HTML <input type=\"range\"> + CSS custom properties (--sf-track/--sf-thumb/--sf-fill/--val) + split vendor pseudo-elements + accent-color fallback (zero dependencies). Without JS, Firefox native progress and cross-engine drag/keyboard keep working; prefers-reduced-motion: reduce removes transitions and active scaling and simplifies wave stripes to solid fill while preserving instant color and focus-ring feedback. Done when: drag, all three fillStyle modes, showTicks toggle, Arrow/PageUp/Home/End keys, and reduced-motion paths match every readout and acceptance check."
-    }
+    },
+    "schemaVersion": 2,
+    "interaction": {
+      "version": 1,
+      "trigger": {
+        "zh": "不加一层额外 DOM:原生 <input type=\"range\"> 经 appearance:none、分写供应商伪元素与单变量 --val 注入填充比例,再补 44px 触屏命中区与独立焦点环,成为全站可复用的零依赖滑杆底座。",
+        "en": "Zero extra DOM layers: style a native <input type=\"range\"> with appearance:none, separate vendor pseudo-elements, and a single --val fill ratio — plus a 44px touch target and independent focus ring as a zero-dependency slider baseline."
+      },
+      "states": [
+        {
+          "zh": "仅使用原生 <input type=\"range\"> + <label for/id>,不叠加冗余装饰滑块 DOM;JS 只写入归一化 --val(0–1)",
+          "en": "Use only native <input type=\"range\"> + <label for/id> with no redundant thumb DOM; JS writes only normalized --val (0–1)"
+        },
+        {
+          "zh": "WebKit 双重 -webkit-appearance:none + calc((--sf-thumb - --sf-track)/-2) 居中;Firefox 单独声明 ::-moz-range-track/progress/thumb,严禁逗号合并",
+          "en": "Double -webkit-appearance:none + calc((--sf-thumb - --sf-track)/-2) centering on WebKit; separate ::-moz-range-track/progress/thumb blocks for Firefox, never comma-merged"
+        },
+        {
+          "zh": "完整支持 APG Slider 键位(←/↓、→/↑、Home、End、PageUp/PageDown ±10%)与可读 aria-valuetext",
+          "en": "Full APG Slider keys (←/↓, →/↑, Home, End, PageUp/PageDown ±10%) and human-readable aria-valuetext"
+        },
+        {
+          "zh": ":focus-visible 独立 2px 焦点环清晰可见;input 高度 44px 保障触屏热区",
+          "en": "Independent 2px :focus-visible ring stays legible; 44px input height guarantees touch hit area"
+        }
+      ],
+      "interruption": {
+        "zh": "禁用 JS 时 --val 不再动态写入:Firefox 仍通过 ::-moz-range-progress 正常显示填充,WebKit/Blink 下原生拖动、键盘操作与表单提交全部完整可用,仅失轨道渐变填充——可同时声明 accent-color 兜底;prefers-reduced-motion: reduce 时取消拇指过渡与按压缩放并将波纹斜纹简化为纯色填充,保留即时色彩/焦点环反馈。",
+        "en": "Not applicable: no transient interaction state is declared; changes apply directly and preserve the current task."
+      },
+      "keyboard": {
+        "zh": "禁用 JS 时 --val 不再动态写入:Firefox 仍通过 ::-moz-range-progress 正常显示填充,WebKit/Blink 下原生拖动、键盘操作与表单提交全部完整可用,仅失轨道渐变填充——可同时声明 accent-color 兜底;prefers-reduced-motion: reduce 时取消拇指过渡与按压缩放并将波纹斜纹简化为纯色填充,保留即时色彩/焦点环反馈。",
+        "en": "With JS disabled --val stops updating: Firefox still renders the filled track via ::-moz-range-progress, and WebKit/Blink retain full native dragging, keyboard operation and form submission minus the gradient fill (pair with accent-color as fallback); under prefers-reduced-motion: reduce, thumb transitions and active scaling are removed and diagonal wave stripes simplify to solid fill while keeping instant color/focus feedback."
+      },
+      "pointerTouch": {
+        "zh": "原生 <input type=\"range\"> 隐式具备 role=\"slider\" 与 aria-valuenow/min/max,由 <label for/id> 显式命名并以 aria-valuetext 播报可读语义(如「音量 62% · 中偏高」);遵循 WAI-ARIA APG Slider 键位(←/↓ 减一步、→/↑ 加一步、Home 最小、End 最大、PageUp/PageDown 大步进 10%);:focus-visible 保持独立 2px 实线焦点环不与轨道/拇指动效耦合;WCAG 2.2 SC 2.5.8 最小目标 24×24px(AAA 2.5.5 为 44×44px),Understanding Note 1 注明滑杆属空间选值、整条算一个 target,因此将 input 高度设为 44px 属与 WinUI「large touch target」同向的工程建议而非硬性 SC 失败项;prefers-reduced-motion: reduce 时关闭过渡动画并保留即时颜色反馈。",
+        "en": "With JS disabled --val stops updating: Firefox still renders the filled track via ::-moz-range-progress, and WebKit/Blink retain full native dragging, keyboard operation and form submission minus the gradient fill (pair with accent-color as fallback); under prefers-reduced-motion: reduce, thumb transitions and active scaling are removed and diagonal wave stripes simplify to solid fill while keeping instant color/focus feedback."
+      },
+      "focus": {
+        "zh": "禁用 JS 时 --val 不再动态写入:Firefox 仍通过 ::-moz-range-progress 正常显示填充,WebKit/Blink 下原生拖动、键盘操作与表单提交全部完整可用,仅失轨道渐变填充——可同时声明 accent-color 兜底;prefers-reduced-motion: reduce 时取消拇指过渡与按压缩放并将波纹斜纹简化为纯色填充,保留即时色彩/焦点环反馈。",
+        "en": "With JS disabled --val stops updating: Firefox still renders the filled track via ::-moz-range-progress, and WebKit/Blink retain full native dragging, keyboard operation and form submission minus the gradient fill (pair with accent-color as fallback); under prefers-reduced-motion: reduce, thumb transitions and active scaling are removed and diagonal wave stripes simplify to solid fill while keeping instant color/focus feedback."
+      },
+      "feedback": {
+        "zh": "原生 <input type=\"range\"> 隐式具备 role=\"slider\" 与 aria-valuenow/min/max,由 <label for/id> 显式命名并以 aria-valuetext 播报可读语义(如「音量 62% · 中偏高」);遵循 WAI-ARIA APG Slider 键位(←/↓ 减一步、→/↑ 加一步、Home 最小、End 最大、PageUp/PageDown 大步进 10%);:focus-visible 保持独立 2px 实线焦点环不与轨道/拇指动效耦合;WCAG 2.2 SC 2.5.8 最小目标 24×24px(AAA 2.5.5 为 44×44px),Understanding Note 1 注明滑杆属空间选值、整条算一个 target,因此将 input 高度设为 44px 属与 WinUI「large touch target」同向的工程建议而非硬性 SC 失败项;prefers-reduced-motion: reduce 时关闭过渡动画并保留即时颜色反馈。",
+        "en": "Native <input type=\"range\"> implicitly carries role=\"slider\" and aria-valuenow/min/max, labeled via <label for/id> with human-readable aria-valuetext (e.g."
+      },
+      "motionProfile": "standard",
+      "reducedCalm": {
+        "zh": "禁用 JS 时 --val 不再动态写入:Firefox 仍通过 ::-moz-range-progress 正常显示填充,WebKit/Blink 下原生拖动、键盘操作与表单提交全部完整可用,仅失轨道渐变填充——可同时声明 accent-color 兜底;prefers-reduced-motion: reduce 时取消拇指过渡与按压缩放并将波纹斜纹简化为纯色填充,保留即时色彩/焦点环反馈。",
+        "en": "With JS disabled --val stops updating: Firefox still renders the filled track via ::-moz-range-progress, and WebKit/Blink retain full native dragging, keyboard operation and form submission minus the gradient fill (pair with accent-color as fallback); under prefers-reduced-motion: reduce, thumb transitions and active scaling are removed and diagonal wave stripes simplify to solid fill while keeping instant color/focus feedback."
+      },
+      "fallback": {
+        "zh": "禁用 JS 时 --val 不再动态写入:Firefox 仍通过 ::-moz-range-progress 正常显示填充,WebKit/Blink 下原生拖动、键盘操作与表单提交全部完整可用,仅失轨道渐变填充——可同时声明 accent-color 兜底;prefers-reduced-motion: reduce 时取消拇指过渡与按压缩放并将波纹斜纹简化为纯色填充,保留即时色彩/焦点环反馈。",
+        "en": "With JS disabled --val stops updating: Firefox still renders the filled track via ::-moz-range-progress, and WebKit/Blink retain full native dragging, keyboard operation and form submission minus the gradient fill (pair with accent-color as fallback); under prefers-reduced-motion: reduce, thumb transitions and active scaling are removed and diagonal wave stripes simplify to solid fill while keeping instant color/focus feedback."
+      },
+      "character": {
+        "zh": "不适用：未声明角色层；不得为增加趣味而叠加角色。",
+        "en": "Not applicable: no character layer is declared; do not add a character merely for decoration."
+      },
+      "provenance": {
+        "source": "derived",
+        "review": "pending"
+      }
+    },
+    "captureManifest": {
+      "version": 1,
+      "mode": "static",
+      "fps": 60,
+      "durationSteps": 1,
+      "seed": 17,
+      "checkpoints": [
+        0
+      ],
+      "viewports": [
+        "1440×900",
+        "360×740"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "settleRules": [
+        "document.fonts.ready",
+        "two animation frames"
+      ],
+      "forbiddenInputs": [
+        "Date.now",
+        "Math.random",
+        "network after ready"
+      ],
+      "artifacts": [
+        "screenshot",
+        "trace"
+      ],
+      "provenance": {
+        "source": "derived",
+        "review": "pending"
+      }
+    },
+    "acceptanceEvidence": [
+      {
+        "id": "ev-v18-contract",
+        "checkIds": [
+          "contract-structure",
+          "site-mcp-parity",
+          "capture-manifest"
+        ],
+        "method": "hybrid",
+        "target": "components/slider-fill",
+        "threshold": {
+          "contractVersion": 1,
+          "captureMode": "static",
+          "siteMcpByteParity": true
+        },
+        "artifact": "evidence/components-contract.json",
+        "environment": "build + Chromium",
+        "required": true
+      }
+    ]
   }
 }

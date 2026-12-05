@@ -1,0 +1,88 @@
+## 结构与 DOM
+
+弹性拉伸指示器 = 一枚常驻胶囊 + 一条分段标签轨道。胶囊用**三片**渲染(两端帽 translateX、中段 scaleX):拉伸只发生在中段,端帽始终是正圆——若对整枚带圆角的胶囊直接做 scaleX,端帽会被拉成椭圆。胶囊是纯装饰层,文字在独立的按钮层之上:
+
+```html
+<div class="si-rail" role="tablist" aria-label="视图分段">
+  <span class="si-line" aria-hidden="true">      <!-- 胶囊:装饰层,JS 注入,不含可聚焦元素 -->
+    <span class="si-core"></span>
+    <span class="si-cap si-cap-l"></span>
+    <span class="si-cap si-cap-r"></span>
+  </span>
+  <button role="tab" aria-selected="true" aria-controls="si-panel" tabindex="0">概览</button>
+  <button role="tab" aria-selected="false" aria-controls="si-panel" tabindex="-1">明细</button>
+  <!-- … -->
+</div>
+<div role="tabpanel" id="si-panel" aria-labelledby="…" tabindex="0">…</div>
+```
+
+关键点:
+
+- 三片只写 `transform`:端帽 `translateX(x)` 与 `translateX(x + w − 端帽)`,中段 `translateX(x + 端帽) scaleX((w − 2 × 端帽) / 基础宽)`;
+- 一次「换位」是一段 leg:起点几何取屏幕上的当前几何(中断续接),终点取 `offsetLeft` / `offsetWidth` 测量值;ResizeObserver 负责字体加载与容器变化后的重算;
+- 位移与形变是两条独立的曲线:位移走 FLIP 式刚性插值(或弹簧),形变叠加一个拉伸包络——这正是本条与 `motion/slot-spring`(只有位移物理)的分界;
+- 文字层永远不做 scale:aerotwist 原文警告 scale 反算会拉伸文字(站内 `motion/flip-technique` 转述)。
+
+## 样式与参数
+
+六个参数:`pillInset` 为 CSS 变量型(`--si-inset`),其余 `stretch`、`duration`、`easing`、`anchor`、`physics` 为 JS 型(demo 订阅 store 消费)。
+
+```js
+// 位移段(t = elapsed / T,s = sin(πt)):刚性 FLIP 插值 + 拉伸包络
+const lb = x0 + (x1 - x0) * p;            // 刚性左缘
+const wb = w0 + (w1 - w0) * p;            // 刚性宽度
+const width = wb + (stretch - 1) * wb * Math.sin(Math.PI * t);   // 宽度 / 刚性宽度的峰值 = stretch
+let left;
+if (anchor === "center")        left = lb + wb / 2 - width / 2;          // 两端对称生长
+else if (anchor === "leading")  left = dir > 0 ? lb + wb - width : lb;   // 前缘走刚性轨迹,余宽拖在身后
+else                           left = dir > 0 ? lb : lb + wb - width;    // 后缘走刚性轨迹,前缘先冲过头
+
+// 回弹段(u = (elapsed − T) / (T / 2)):围绕落点居中收缩再回到 1,谷值夹在 0.6 以上
+const valley = Math.max(0.6 * w1, w1 * (1 - (stretch - 1) * 0.75 * Math.sin(Math.PI * u) * (1 - u)));
+
+// spring 档:4ms 固定子步半隐式欧拉;换位被中断时把速度交接给下一段
+acc = -stiffness * (p - 1) - damping * v;   v += acc * h;   p += v * h;
+```
+
+数值出处与诚实标注:
+
+| 数值 | 默认 | 出处 |
+| --- | --- | --- |
+| 位移时长 | 300ms(回弹段 150ms) | 23b 候选 2 配方 `duration: 300`;与 M3 medium2 300ms 同值(站内 `motion/m3-duration-tokens`) |
+| 位移曲线 | `cubic-bezier(0.2, 0.7, 0.3, 1)` | 站内 `motion/flip-technique` 默认缓动(补研 12§3 收录的 aerotwist 示例改写值,示例值而非官方规范;该条目默认时长 350ms) |
+| 拉伸峰 | 1.3 | 23b 候选 2 演示值,非官方 |
+| 形变下限 | 0.6 倍 | 23b 候选 2「scaleX 下限 clamp ≥0.6,演示值」;23 号路线图第 2 轮把它列为红线 |
+| 回弹比 | 0.75 | 条目自推导的演示值 |
+| 弹簧 | k=300、c=25、m=1 | 站内 `motion/slot-spring` 档位:ζ≈0.722、阶跃过冲≈3.8%、t_peak≈262ms(ω₀=√k、ζ=c/2√k、t_peak=π/(ω₀√(1−ζ²))) |
+| Motion 配方对照 | `bounce 0.2 / duration 0.6` | BuildUI AnimatedTabs 页面源码(本会话 curl 复核命中);Motion 默认的 scale 校正会消除形变,「保留形变」属社区通行做法,未证实 |
+| 胶囊内缩 | 4px | 与站内 `motion/slot-spring` demo 的滑签内缩一致,演示值 |
+| iOS 分段控件「拉面感」 | 无数值 | 社区共识描述;Apple 未公布任何形变参数,未证实 |
+
+## 动效与交互
+
+- **位移段**(时长 T):前缘(或后缘、居中)沿曲线走向目标,宽度在刚性插值之上叠加正弦拉伸,在中点达到峰值 `stretch`;
+- **回弹段**(时长 T/2):到位后围绕落点居中收缩到谷值再回到 1——`sin(πu)(1 − u)` 包络的起点斜率与位移段末帧连续、终点斜率为零,不会带着速度戛然而止;
+- **中断续接**:换位途中再次点击,新一段从屏幕上的当前几何出发;spring 档还把当前速度换算到新一段(`v₀ = v_old × dx_old / dx_new`),不归零重启;
+- **两种物理**:tween 用 duration/easing 插值;spring 用 300/25 的半隐式欧拉积分,位移过冲约 3.8% 后回稳,拉伸包络按 t_peak 定标;
+- **键盘**:APG Tabs——roving tabindex,`←` / `→` 循环、`Home` / `End` 跳首尾;内容预载,选中随焦点;焦点环沿用全站 `:focus-visible`(2px、offset 1px),画在标签元素上,不随胶囊拉伸变形;
+- **reduced-motion**:不位移、不形变,胶囊直落目标槽位——位移 + 形变是前庭触发源,这里不做「缩小版」妥协;
+- 性能:只写 `transform`,单 rAF,到位即停帧;弹簧 4ms 固定子步、单帧推进封顶 64ms。
+
+## 真实产品案例
+
+- **BuildUI AnimatedTabs(Motion `layoutId` 配方)**:`bounce 0.2 / duration 0.6` 的单一气泡位移(本会话 curl 复核命中);站内 `motion/flip-technique` 把它记为 Motion 布局动画的生产范式。它演示的是**位移**物理,Motion 默认的 scale 校正会消除形变——本条目的形变要在它之上手写 scaleX 才能保留。
+- **iOS 系统分段控件滑签**:「拉面感」的拉伸回弹是社区共识描述,站内 `motion/slot-spring` 同样记载 Apple 未公开任何动画参数——未证实,本条目不把它当作数值来源。
+- **未证实说明**:调研 23b 未给出可逐站核验的「弹性拉伸指示器」第三方产品案例,本节不列未证实产品。
+
+## 参数敏感度
+
+| 参数 | 调大会… | 调小会… |
+| --- | --- | --- |
+| `stretch` | 1.6 以上读作橡皮筋/果冻,适合液态材质语言;2.0 时回弹谷触到 0.6 下限被夹住 | 1.0 即刚体平移,形变线索消失 |
+| `duration` | 超过 450ms 换位显拖沓,回弹段也同比拉长 | 低于 200ms 拉伸峰一闪而过,只剩位移 |
+| `easing` | 初段斜率大的曲线让拉伸峰更靠前 | 线性曲线使拉伸与位移同相,读作匀速变形 |
+| `anchor` | leading 甩出感最强、trailing 前缘冲过头 | center 最克制,适合密集窄项 |
+| `physics` | spring 自带 3.8% 过冲与速度接力,连点更「活」;节奏由 k/c 定,不再受 duration 控制 | tween 时长曲线精确可控,适合规格化复刻 |
+| `pillInset` | 胶囊变细条,拉伸更像一根线 | 撑满整行,形变更醒目但与文字抢注意力 |
+
+经验区间:拉伸峰 1.2–1.4、300ms 左右、前缘或居中锚点;密集链接页头慎用(23b §五:若用峰值不超过 1.2,且只限当前项切换);任何组合都守住 0.6 倍的形变下限。

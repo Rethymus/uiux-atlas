@@ -1,0 +1,96 @@
+// Agent-surface gate: DTCG token shape for every entry, Skill identity, and static discovery links.
+import { readFileSync, existsSync, readdirSync, statSync, writeFileSync, mkdirSync } from "node:fs";
+import { join, dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const scriptDir = dirname(fileURLToPath(import.meta.url));
+const root = resolve(scriptDir, "..");
+const entriesRoot = join(root, "src", "content", "entries");
+const dist = join(root, "dist");
+const failures = [];
+let checks = 0;
+const check = (name, ok, detail = "") => {
+  checks += 1;
+  if (!ok) failures.push(`${name}${detail ? ` — ${detail}` : ""}`);
+};
+const expectedType = (param) => {
+  if (param.type === "dimension") return "dimension";
+  if (param.type === "number") return param.unit ? "dimension" : "number";
+  if (param.type === "color") return "color";
+  if (param.type === "enum") return "string";
+  if (param.type === "cubicBezier") return "cubicBezier";
+  if (param.type === "shadow") return "shadow";
+  return null;
+};
+
+const ids = [];
+for (const category of readdirSync(entriesRoot)) {
+  if (category.startsWith(".") || !statSync(join(entriesRoot, category)).isDirectory()) continue;
+  for (const slug of readdirSync(join(entriesRoot, category))) {
+    if (slug.startsWith(".")) continue;
+    const dir = join(entriesRoot, category, slug);
+    if (!statSync(dir).isDirectory()) continue;
+    const id = `${category}/${slug}`;
+    ids.push(id);
+    const schema = JSON.parse(readFileSync(join(dir, "schema.json"), "utf8"));
+    const tokenFile = join(dist, category, slug, "tokens.json");
+    check(`dtcg-exists ${id}`, existsSync(tokenFile), tokenFile);
+    if (!existsSync(tokenFile)) continue;
+    let token;
+    try { token = JSON.parse(readFileSync(tokenFile, "utf8")); }
+    catch (error) { failures.push(`dtcg-parse ${id} — ${error.message}`); continue; }
+    check(`dtcg-group ${id}`, token?.$type === "group" && typeof token?.name === "string" && token.name.length > 0);
+    check(`dtcg-description ${id}`, typeof token?.$description === "string" && token.$description.length > 0);
+    check(`dtcg-extension ${id}`, token?.$extensions?.["uiux-atlas"]?.category === schema.category && token?.$extensions?.["uiux-atlas"]?.star === schema.star);
+    for (const param of schema.params) {
+      const item = token?.[param.name];
+      check(`dtcg-token ${id} ${param.name}`, item && item.$type === expectedType(param) && Object.hasOwn(item, "$value") && typeof item.$description === "string");
+      if (param.type === "shadow" && item?.$value !== undefined) {
+        check(`dtcg-shadow ${id} ${param.name}`, Array.isArray(item.$value) && item.$value.every((layer) => layer?.type === "shadow" && typeof layer?.color === "string" && ["offsetX", "offsetY", "blur", "spread"].every((key) => typeof layer[key] === "string")));
+      }
+    }
+    const mdFile = join(dist, category, slug, "index.md");
+    check(`entry-md-exists ${id}`, existsSync(mdFile), mdFile);
+    if (existsSync(mdFile)) {
+      const md = readFileSync(mdFile, "utf8");
+      check(`entry-md-dtcg ${id}`, md.includes(`DTCG tokens: /uiux-atlas/${id}/tokens.json`));
+      check(`entry-md-skill ${id}`, md.includes("Agent Skill: /uiux-atlas/skills/uiux-atlas/SKILL.md"));
+    }
+  }
+}
+
+const skillSource = join(root, "skills", "uiux-atlas", "SKILL.md");
+const skillPublic = join(root, "public", "skills", "uiux-atlas", "SKILL.md");
+const skillDist = join(dist, "skills", "uiux-atlas", "SKILL.md");
+check("skill-source-exists", existsSync(skillSource));
+check("skill-public-exists", existsSync(skillPublic));
+check("skill-dist-exists", existsSync(skillDist));
+if (existsSync(skillSource) && existsSync(skillPublic)) {
+  check("skill-source-public-identical", readFileSync(skillSource, "utf8") === readFileSync(skillPublic, "utf8"));
+}
+if (existsSync(skillSource) && existsSync(skillDist)) {
+  check("skill-source-dist-identical", readFileSync(skillSource, "utf8") === readFileSync(skillDist, "utf8"));
+}
+if (existsSync(skillSource)) {
+  const skill = readFileSync(skillSource, "utf8");
+  check("skill-frontmatter", skill.startsWith("---\n") && skill.includes("name: uiux-atlas") && skill.includes("description:"));
+}
+
+const llmsFile = join(dist, "llms.txt");
+check("llms-exists", existsSync(llmsFile));
+if (existsSync(llmsFile)) {
+  const llms = readFileSync(llmsFile, "utf8");
+  check("llms-skill-link", llms.includes("Agent Skill: /uiux-atlas/skills/uiux-atlas/SKILL.md"));
+  check("llms-token-links", ids.every((id) => llms.includes(`tokens: /uiux-atlas/${id}/tokens.json`)));
+  check("llms-total", llms.includes(`Total entries: ${ids.length}`));
+}
+
+const report = { generatedAt: new Date().toISOString(), entries: ids.length, checks, failures };
+mkdirSync(join(root, "out", "agent-surface-proof"), { recursive: true });
+writeFileSync(join(root, "out", "agent-surface-proof", "summary.json"), `${JSON.stringify(report, null, 2)}\n`);
+console.log(JSON.stringify({ entries: ids.length, checks, failed: failures.length, report: "out/agent-surface-proof/summary.json" }, null, 2));
+if (failures.length) {
+  for (const failure of failures.slice(0, 50)) console.error(` - ${failure}`);
+  process.exit(1);
+}
+console.log("verify-agent-surface: PASS");

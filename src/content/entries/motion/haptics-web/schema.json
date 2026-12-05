@@ -1,7 +1,12 @@
 {
   "name": "Web Haptics (Vibration API)",
   "nameZh": "触觉反馈 Vibration",
-  "aliases": ["振动反馈", "navigator.vibrate", "haptics", "Vibration API"],
+  "aliases": [
+    "振动反馈",
+    "navigator.vibrate",
+    "haptics",
+    "Vibration API"
+  ],
   "category": "motion",
   "system": "web-std",
   "star": 2,
@@ -18,9 +23,27 @@
       "type": "enum",
       "name": "pulses",
       "options": [
-        { "value": "1", "label": { "zh": "1 脉冲 · Selection 语义", "en": "1 pulse · Selection" } },
-        { "value": "2", "label": { "zh": "2 脉冲 · Success 语义", "en": "2 pulses · Success" } },
-        { "value": "4", "label": { "zh": "4 脉冲 · Error 语义", "en": "4 pulses · Error" } }
+        {
+          "value": "1",
+          "label": {
+            "zh": "1 脉冲 · Selection 语义",
+            "en": "1 pulse · Selection"
+          }
+        },
+        {
+          "value": "2",
+          "label": {
+            "zh": "2 脉冲 · Success 语义",
+            "en": "2 pulses · Success"
+          }
+        },
+        {
+          "value": "4",
+          "label": {
+            "zh": "4 脉冲 · Error 语义",
+            "en": "4 pulses · Error"
+          }
+        }
       ],
       "default": "2",
       "effect": {
@@ -67,15 +90,36 @@
   },
   "scenarios": {
     "use": [
-      { "zh": "任务结果的物理确认:成功两段脉冲、失败四段——与视觉 toast 同步触发(HIG Notification 语义)", "en": "Physical confirmation of task results: two pulses for success, four for failure — fired in sync with the visual toast (HIG notification semantics)" },
-      { "zh": "取值变化的短促确认:picker/slider/分段控件单脉冲(HIG Selection 语义)", "en": "Short confirmation on value changes: a single pulse for pickers/sliders/segmented controls (HIG selection semantics)" },
-      { "zh": "物理隐喻:视图卡入位、重物相撞——Impact 五档(light/medium/heavy/rigid/soft)", "en": "Physical metaphors: a view snapping into place, heavy objects colliding — impact in five grades (light/medium/heavy/rigid/soft)" }
+      {
+        "zh": "任务结果的物理确认:成功两段脉冲、失败四段——与视觉 toast 同步触发(HIG Notification 语义)",
+        "en": "Physical confirmation of task results: two pulses for success, four for failure — fired in sync with the visual toast (HIG notification semantics)"
+      },
+      {
+        "zh": "取值变化的短促确认:picker/slider/分段控件单脉冲(HIG Selection 语义)",
+        "en": "Short confirmation on value changes: a single pulse for pickers/sliders/segmented controls (HIG selection semantics)"
+      },
+      {
+        "zh": "物理隐喻:视图卡入位、重物相撞——Impact 五档(light/medium/heavy/rigid/soft)",
+        "en": "Physical metaphors: a view snapping into place, heavy objects colliding — impact in five grades (light/medium/heavy/rigid/soft)"
+      }
     ],
     "avoid": [
-      { "zh": "偶发之外的滥用——HIG 原文「勿滥用,偶发才刚刚好」;每次点击都振等于没有触觉", "en": "Anything beyond occasional use — HIG's own words: sparingly, or it stops registering; vibrating on every tap erases haptics altogether" },
-      { "zh": "把触觉当关键信息的唯一渠道——HIG:必须可关闭、与视觉/听觉强度匹配", "en": "Making haptics the sole carrier of key information — HIG: must be disableable and matched to visual/audio intensity" },
-      { "zh": "指望 iOS Safari 用户收到振动——API 在该平台无效(MDN),别把功能押在它上面", "en": "Expecting iOS Safari users to feel anything — the API is a no-op there (MDN); never bet functionality on it" },
-      { "zh": "相机/陀螺仪/麦克风工作时段叠加振动——HIG 提示振动可能干扰这些传感器", "en": "Stacking vibration while camera/gyroscope/microphone are active — HIG notes vibration can interfere with those sensors" }
+      {
+        "zh": "偶发之外的滥用——HIG 原文「勿滥用,偶发才刚刚好」;每次点击都振等于没有触觉",
+        "en": "Anything beyond occasional use — HIG's own words: sparingly, or it stops registering; vibrating on every tap erases haptics altogether"
+      },
+      {
+        "zh": "把触觉当关键信息的唯一渠道——HIG:必须可关闭、与视觉/听觉强度匹配",
+        "en": "Making haptics the sole carrier of key information — HIG: must be disableable and matched to visual/audio intensity"
+      },
+      {
+        "zh": "指望 iOS Safari 用户收到振动——API 在该平台无效(MDN),别把功能押在它上面",
+        "en": "Expecting iOS Safari users to feel anything — the API is a no-op there (MDN); never bet functionality on it"
+      },
+      {
+        "zh": "相机/陀螺仪/麦克风工作时段叠加振动——HIG 提示振动可能干扰这些传感器",
+        "en": "Stacking vibration while camera/gyroscope/microphone are active — HIG notes vibration can interfere with those sensors"
+      }
     ]
   },
   "a11y": {
@@ -96,11 +140,148 @@
       "en": "A haptics bench: three buttons, each carrying one HIG semantic. Click 'Success' and navigator.vibrate fires two pulses inside the gesture handler, pattern = [100, 60, 100] (on 100ms / off 60ms) while the visual pulse flashes twice in sync; 'Error' plays four; 'Value change' lands one short pulse; 'Cancel' zeroes everything with vibrate(0); where no vibration hardware exists the visual pulse takes over, honestly labeled. Done: pulse-count semantics and the cancel path close the loop."
     },
     "acceptance": [
-      { "zh": "pattern 由 on/off 毫秒值交替构造,末段不带暂停;取消用 vibrate(0) 或空数组", "en": "Patterns are built by alternating on/off ms values with no trailing pause; cancel via vibrate(0) or an empty array" },
-      { "zh": "只在用户手势事件处理器内调用(sticky user activation)", "en": "Calls happen only inside user-gesture handlers (sticky user activation)" },
-      { "zh": "段数语义对齐 HIG 类别(单脉冲 Selection / 两段 success / 四段 error),并如实标注 ms 值为演示值未证实", "en": "Pulse counts mirror HIG categories (one pulse Selection / two success / four error), with the ms values honestly labeled as demo values, unverified" },
-      { "zh": "不支持时(iOS Safari/无硬件)用同步视觉脉冲兜底,并在 UI 标注实际能力", "en": "Where unsupported (iOS Safari/no hardware), a synchronized visual pulse stands in and the UI labels the actual capability" },
-      { "zh": "振动永远与视觉反馈同发,不作为关键信息唯一渠道;提供关闭路径", "en": "Vibration always fires alongside visual feedback, never as the sole channel; a way to opt out exists" }
+      {
+        "zh": "pattern 由 on/off 毫秒值交替构造,末段不带暂停;取消用 vibrate(0) 或空数组",
+        "en": "Patterns are built by alternating on/off ms values with no trailing pause; cancel via vibrate(0) or an empty array"
+      },
+      {
+        "zh": "只在用户手势事件处理器内调用(sticky user activation)",
+        "en": "Calls happen only inside user-gesture handlers (sticky user activation)"
+      },
+      {
+        "zh": "段数语义对齐 HIG 类别(单脉冲 Selection / 两段 success / 四段 error),并如实标注 ms 值为演示值未证实",
+        "en": "Pulse counts mirror HIG categories (one pulse Selection / two success / four error), with the ms values honestly labeled as demo values, unverified"
+      },
+      {
+        "zh": "不支持时(iOS Safari/无硬件)用同步视觉脉冲兜底,并在 UI 标注实际能力",
+        "en": "Where unsupported (iOS Safari/no hardware), a synchronized visual pulse stands in and the UI labels the actual capability"
+      },
+      {
+        "zh": "振动永远与视觉反馈同发,不作为关键信息唯一渠道;提供关闭路径",
+        "en": "Vibration always fires alongside visual feedback, never as the sole channel; a way to opt out exists"
+      }
+    ],
+    "schemaVersion": 2,
+    "interaction": {
+      "version": 1,
+      "trigger": {
+        "zh": "navigator.vibrate(pattern) 是 Web 唯一的触觉通道:毫秒数或「振动/暂停交替」数组,0/空数组取消;需 sticky user activation,非 Baseline(iOS Safari 无效);段数语义可对齐 HIG 三类预设(Selection 单脉冲 / Success 两段 / Error 四段),但 ms 数值官方未给。",
+        "en": "navigator.vibrate(pattern) is the web's only haptic channel: a millisecond count or a vibrate/pause alternation array, canceled by 0 or an empty array; it needs sticky user activation and is not Baseline (iOS Safari: no-op). Pulse-count semantics can mirror HIG's three preset families (Selection single pulse / Success two pulses / Error four pulses), but the ms values are officially unspecified."
+      },
+      "states": [
+        {
+          "zh": "pattern 由 on/off 毫秒值交替构造,末段不带暂停;取消用 vibrate(0) 或空数组",
+          "en": "Patterns are built by alternating on/off ms values with no trailing pause; cancel via vibrate(0) or an empty array"
+        },
+        {
+          "zh": "只在用户手势事件处理器内调用(sticky user activation)",
+          "en": "Calls happen only inside user-gesture handlers (sticky user activation)"
+        },
+        {
+          "zh": "段数语义对齐 HIG 类别(单脉冲 Selection / 两段 success / 四段 error),并如实标注 ms 值为演示值未证实",
+          "en": "Pulse counts mirror HIG categories (one pulse Selection / two success / four error), with the ms values honestly labeled as demo values, unverified"
+        },
+        {
+          "zh": "不支持时(iOS Safari/无硬件)用同步视觉脉冲兜底,并在 UI 标注实际能力",
+          "en": "Where unsupported (iOS Safari/no hardware), a synchronized visual pulse stands in and the UI labels the actual capability"
+        }
+      ],
+      "interruption": {
+        "zh": "不适用：未声明瞬态交互状态；变更直接生效并保留当前任务。",
+        "en": "Not applicable: no transient interaction state is declared; changes apply directly and preserve the current task."
+      },
+      "keyboard": {
+        "zh": "不适用：未声明自定义键盘控件；保留原生语义与焦点可见性。",
+        "en": "Haptics must be disableable and never the sole channel for key information (HIG verbatim; the web practice is vibration plus a simultaneous visual state); playback must originate from a user gesture (sticky user activation); the demo's visual pulse gives users without vibration hardware or support the same information; devices may stay silent in muted/DND modes (MDN) — never depend on the vibration event itself to convey information."
+      },
+      "pointerTouch": {
+        "zh": "不适用：未声明必须依赖指针的手势；所有功能保留非拖拽替代路径。",
+        "en": "Not applicable: no required pointer-only gesture is declared; every function keeps a non-drag alternative."
+      },
+      "focus": {
+        "zh": "不适用：未声明自定义焦点编排；保留原生焦点顺序与焦点环。",
+        "en": "Not applicable: no custom focus choreography is declared; preserve native focus order and focus ring."
+      },
+      "feedback": {
+        "zh": "触觉必须可关闭且不得是关键信息唯一渠道(HIG 原文;Web 侧做法是振动与视觉反馈同时存在);播放必须由用户手势触发(sticky user activation);demo 的视觉脉冲让无振动硬件/不支持平台的用户获得同等信息;注意静音/勿扰下可能不振动(MDN)——信息不可依赖「振了」这一事件本身。",
+        "en": "Patterns are built by alternating on/off ms values with no trailing pause; cancel via vibrate(0) or an empty array"
+      },
+      "motionProfile": "expressive",
+      "reducedCalm": {
+        "zh": "不适用：未声明非必要动效；Calm mode 不改变视觉结果。",
+        "en": "Not applicable: no nonessential motion is declared; Calm mode leaves the visual result unchanged."
+      },
+      "fallback": {
+        "zh": "三层如实降级:① 无 API(iOS Safari 等)或无振动硬件(桌面)→ 视觉脉冲动画示意,功能不变;② 需要 sticky user activation——必须在用户手势事件处理器内调用,demo 的播放按钮即此;③ 静音/勿扰模式下设备可能不振动(MDN 原文),届时视觉通道仍在。触觉不得是关键信息唯一渠道(HIG:与视觉/听觉同步)。",
+        "en": "Three honest fallback tiers: (1) no API (iOS Safari etc.) or no vibration hardware (desktops) → a visual pulse animation stands in, functionality unchanged; (2) sticky user activation — the call must sit inside a user-gesture handler, which the demo's play button is; (3) devices may stay silent in muted/DND modes (MDN), where the visual channel still carries. Haptics are never the sole channel for key information (HIG: sync with visual/audio)."
+      },
+      "character": {
+        "zh": "不适用：未声明角色层；不得为增加趣味而叠加角色。",
+        "en": "Not applicable: no character layer is declared; do not add a character merely for decoration."
+      },
+      "provenance": {
+        "source": "derived",
+        "review": "pending"
+      }
+    },
+    "captureManifest": {
+      "version": 1,
+      "mode": "static",
+      "fps": 60,
+      "durationSteps": 1,
+      "seed": 17,
+      "checkpoints": [
+        0
+      ],
+      "viewports": [
+        "1440×900",
+        "360×740"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "settleRules": [
+        "document.fonts.ready",
+        "two animation frames"
+      ],
+      "forbiddenInputs": [
+        "Date.now",
+        "Math.random",
+        "network after ready"
+      ],
+      "artifacts": [
+        "screenshot",
+        "trace"
+      ],
+      "provenance": {
+        "source": "derived",
+        "review": "pending"
+      }
+    },
+    "interface": {
+      "zh": "栈与依赖：非 Baseline(MDN 页明确标注):部分主流浏览器不支持——iOS Safari 无效;Android 系浏览器可用;桌面浏览器即使暴露 API 也多无振动硬件。上限截断、静音/勿扰行为依实现(MDN 原文口径);具体版本矩阵本次调研未逐项核实。demo 做能力检测:无 navigator.vibrate 时以视觉脉冲示意并如实标注。 三层如实降级:① 无 API(iOS Safari 等)或无振动硬件(桌面)→ 视觉脉冲动画示意,功能不变;② 需要 sticky user activation——必须在用户手势事件处理器内调用,demo 的播放按钮即此;③ 静音/勿扰模式下设备可能不振动(MDN 原文),届时视觉通道仍在。触觉不得是关键信息唯一渠道(HIG:与视觉/听觉同步)。 不适用：未声明非必要动效；Calm mode 不改变视觉结果。",
+      "en": "Stack & deps: Not Baseline (stated on the MDN page): some major browsers lack it — iOS Safari is a no-op; Android-family browsers support it; desktops may expose the API with no vibration hardware at all. Truncation caps and muted/DND behavior are implementation-defined (MDN's wording); the exact version matrix was not audited in this pass. The demo feature-detects: without navigator.vibrate it falls back to a visual pulse, honestly labeled. Three honest fallback tiers: (1) no API (iOS Safari etc.) or no vibration hardware (desktops) → a visual pulse animation stands in, functionality unchanged; (2) sticky user activation — the call must sit inside a user-gesture handler, which the demo's play button is; (3) devices may stay silent in muted/DND modes (MDN), where the visual channel still carries. Haptics are never the sole channel for key information (HIG: sync with visual/audio). Not applicable: no nonessential motion is declared; Calm mode leaves the visual result unchanged."
+    },
+    "acceptanceEvidence": [
+      {
+        "id": "ev-v18-contract",
+        "checkIds": [
+          "contract-structure",
+          "site-mcp-parity",
+          "capture-manifest"
+        ],
+        "method": "hybrid",
+        "target": "motion/haptics-web",
+        "threshold": {
+          "contractVersion": 1,
+          "captureMode": "static",
+          "siteMcpByteParity": true
+        },
+        "artifact": "evidence/motion-contract.json",
+        "environment": "build + Chromium",
+        "required": true
+      }
     ]
   }
 }

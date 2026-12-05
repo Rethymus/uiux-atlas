@@ -1,7 +1,12 @@
 {
   "name": "Watermark",
   "nameZh": "水印",
-  "aliases": ["水印", "Watermark", "平铺水印", "防泄露水印"],
+  "aliases": [
+    "水印",
+    "Watermark",
+    "平铺水印",
+    "防泄露水印"
+  ],
   "category": "components",
   "subgroup": "other",
   "system": "component-lib",
@@ -19,9 +24,27 @@
       "type": "enum",
       "name": "content",
       "options": [
-        { "value": "atlas", "label": { "zh": "产品名(UIUX Atlas)", "en": "Product name (UIUX Atlas)" } },
-        { "value": "internal", "label": { "zh": "内部资料提示", "en": "Confidential notice" } },
-        { "value": "user", "label": { "zh": "用户标识(姓名+工号)", "en": "User identity (name + ID)" } }
+        {
+          "value": "atlas",
+          "label": {
+            "zh": "产品名(UIUX Atlas)",
+            "en": "Product name (UIUX Atlas)"
+          }
+        },
+        {
+          "value": "internal",
+          "label": {
+            "zh": "内部资料提示",
+            "en": "Confidential notice"
+          }
+        },
+        {
+          "value": "user",
+          "label": {
+            "zh": "用户标识(姓名+工号)",
+            "en": "User identity (name + ID)"
+          }
+        }
       ],
       "default": "atlas",
       "effect": {
@@ -83,16 +106,40 @@
   },
   "scenarios": {
     "use": [
-      { "zh": "企业内部系统/管理后台的内容区防泄露——常见『访客姓名 + 工号 + 时间』标识档", "en": "Leak deterrence on internal systems/admin consoles — the typical 'visitor name + ID + time' identity tier" },
-      { "zh": "在线文档/知识库的只读分享视图,标注归属与访问者,截图外传可溯源", "en": "Read-only sharing views of docs/wikis — mark ownership and the visitor so leaked screenshots are traceable" },
-      { "zh": "图库/素材站的付费预览图防盗用(logo 平铺,密度通常高于文档场景)", "en": "Paid preview images on stock-asset sites (tiled logo, usually denser than document scenarios)" },
-      { "zh": "证书/凭据/报告类页面的归属标识(产品名档)", "en": "Ownership marks on certificates/credentials/reports (the product-name tier)" }
+      {
+        "zh": "企业内部系统/管理后台的内容区防泄露——常见『访客姓名 + 工号 + 时间』标识档",
+        "en": "Leak deterrence on internal systems/admin consoles — the typical 'visitor name + ID + time' identity tier"
+      },
+      {
+        "zh": "在线文档/知识库的只读分享视图,标注归属与访问者,截图外传可溯源",
+        "en": "Read-only sharing views of docs/wikis — mark ownership and the visitor so leaked screenshots are traceable"
+      },
+      {
+        "zh": "图库/素材站的付费预览图防盗用(logo 平铺,密度通常高于文档场景)",
+        "en": "Paid preview images on stock-asset sites (tiled logo, usually denser than document scenarios)"
+      },
+      {
+        "zh": "证书/凭据/报告类页面的归属标识(产品名档)",
+        "en": "Ownership marks on certificates/credentials/reports (the product-name tier)"
+      }
     ],
     "avoid": [
-      { "zh": "正文密集阅读区叠加高透明度水印——正文对比度被稀释,可读性崩坏", "en": "Dense reading areas under a heavy watermark — body contrast is diluted and readability collapses" },
-      { "zh": "用水印替代权限控制——水印是威慑与溯源手段,不是访问控制", "en": "Using a watermark in place of access control — watermarks deter and trace, they do not authorize" },
-      { "zh": "水印层拦截交互——必须 pointer-events:none,不得遮挡点击、选择与焦点", "en": "Letting the watermark layer intercept input — it must be pointer-events:none and never block clicks, selection or focus" },
-      { "zh": "大面积 canvas 高频重绘——每次参数变化都重绘编码,代价集中在主线程", "en": "Frequent canvas redraws over large areas — every change re-rasterizes and re-encodes on the main thread" }
+      {
+        "zh": "正文密集阅读区叠加高透明度水印——正文对比度被稀释,可读性崩坏",
+        "en": "Dense reading areas under a heavy watermark — body contrast is diluted and readability collapses"
+      },
+      {
+        "zh": "用水印替代权限控制——水印是威慑与溯源手段,不是访问控制",
+        "en": "Using a watermark in place of access control — watermarks deter and trace, they do not authorize"
+      },
+      {
+        "zh": "水印层拦截交互——必须 pointer-events:none,不得遮挡点击、选择与焦点",
+        "en": "Letting the watermark layer intercept input — it must be pointer-events:none and never block clicks, selection or focus"
+      },
+      {
+        "zh": "大面积 canvas 高频重绘——每次参数变化都重绘编码,代价集中在主线程",
+        "en": "Frequent canvas redraws over large areas — every change re-rasterizes and re-encodes on the main thread"
+      }
     ]
   },
   "a11y": {
@@ -117,11 +164,144 @@
       "en": "Stack: DOM tiles via CSS Grid (antd's official path repeats a canvas.toDataURL as background-image — both long-established baseline capabilities); the layer is aria-hidden + pointer-events:none with z-index below overlays; antd forces overflow:hidden on the container since 5.18.0 to prevent height collapse; changes re-tile instantly with no high-frequency canvas redraw cost."
     },
     "acceptance": [
-      { "zh": "rotate/opacity/gap 严格使用参数快照值(默认 -22° / 0.15 / 100px,对齐 antd 官方默认)", "en": "rotate/opacity/gap use the exact parameter snapshot values (defaults -22° / 0.15 / 100px, aligned with antd's official defaults)" },
-      { "zh": "单格文字 16px、常规字重、无衬线、居中对齐(antd font 默认),单格 120×64", "en": "Tile text at 16px, regular weight, sans-serif, centered (antd font defaults), tile 120×64" },
-      { "zh": "水印层 aria-hidden + pointer-events:none,z-index 不拦截弹层", "en": "The watermark layer is aria-hidden + pointer-events:none; its z-index never blocks overlays" },
-      { "zh": "任一参数改动即时重铺,无需刷新页面", "en": "Any parameter change re-tiles instantly without a page reload" },
-      { "zh": "暗色场景切换为白色水印文字(TDesign 暗色 token 同思路)", "en": "The dark scene switches watermark text to white (same idea as TDesign's dark token)" }
+      {
+        "zh": "rotate/opacity/gap 严格使用参数快照值(默认 -22° / 0.15 / 100px,对齐 antd 官方默认)",
+        "en": "rotate/opacity/gap use the exact parameter snapshot values (defaults -22° / 0.15 / 100px, aligned with antd's official defaults)"
+      },
+      {
+        "zh": "单格文字 16px、常规字重、无衬线、居中对齐(antd font 默认),单格 120×64",
+        "en": "Tile text at 16px, regular weight, sans-serif, centered (antd font defaults), tile 120×64"
+      },
+      {
+        "zh": "水印层 aria-hidden + pointer-events:none,z-index 不拦截弹层",
+        "en": "The watermark layer is aria-hidden + pointer-events:none; its z-index never blocks overlays"
+      },
+      {
+        "zh": "任一参数改动即时重铺,无需刷新页面",
+        "en": "Any parameter change re-tiles instantly without a page reload"
+      },
+      {
+        "zh": "暗色场景切换为白色水印文字(TDesign 暗色 token 同思路)",
+        "en": "The dark scene switches watermark text to white (same idea as TDesign's dark token)"
+      }
+    ],
+    "schemaVersion": 2,
+    "interaction": {
+      "version": 1,
+      "trigger": {
+        "zh": "叠在内容之上的半透明平铺文字层:低透明度、轻微负角度、按 gap 重复铺满,用于防泄露威慑与归属溯源,而不妨碍阅读。",
+        "en": "A translucent tiled text layer over content: low opacity, a slight negative angle, repeated at a gap — a deterrent and provenance trail that never obstructs reading."
+      },
+      "states": [
+        {
+          "zh": "rotate/opacity/gap 严格使用参数快照值(默认 -22° / 0.15 / 100px,对齐 antd 官方默认)",
+          "en": "rotate/opacity/gap use the exact parameter snapshot values (defaults -22° / 0.15 / 100px, aligned with antd's official defaults)"
+        },
+        {
+          "zh": "单格文字 16px、常规字重、无衬线、居中对齐(antd font 默认),单格 120×64",
+          "en": "Tile text at 16px, regular weight, sans-serif, centered (antd font defaults), tile 120×64"
+        },
+        {
+          "zh": "水印层 aria-hidden + pointer-events:none,z-index 不拦截弹层",
+          "en": "The watermark layer is aria-hidden + pointer-events:none; its z-index never blocks overlays"
+        },
+        {
+          "zh": "任一参数改动即时重铺,无需刷新页面",
+          "en": "Any parameter change re-tiles instantly without a page reload"
+        }
+      ],
+      "interruption": {
+        "zh": "不适用：未声明瞬态交互状态；变更直接生效并保留当前任务。",
+        "en": "Canvas: if the dataURL fails, fall back to no watermark or a single text strip; bitmap tiles need 2x sampling on high-DPI screens to avoid blur."
+      },
+      "keyboard": {
+        "zh": "水印层必须 aria-hidden(纯装饰,不承载必读信息)且 pointer-events:none(不拦截焦点与读屏顺序);水印不得使正文对比度跌破 4.5:1(WCAG 2.1 SC 1.4.3)——opacity 上限 0.2 的取值带即为此服务;关键信息必须在无水印时仍完整可读,移除水印不得破坏页面完整性。",
+        "en": "Not applicable: no custom keyboard control is declared; preserve native semantics and visible focus."
+      },
+      "pointerTouch": {
+        "zh": "水印层必须 aria-hidden(纯装饰,不承载必读信息)且 pointer-events:none(不拦截焦点与读屏顺序);水印不得使正文对比度跌破 4.5:1(WCAG 2.1 SC 1.4.3)——opacity 上限 0.2 的取值带即为此服务;关键信息必须在无水印时仍完整可读,移除水印不得破坏页面完整性。",
+        "en": "The watermark layer must be aria-hidden (purely decorative, carrying no required information) and pointer-events:none (never intercepting focus or reading order); it must not push body-text contrast below 4.5:1 (WCAG 2.1 SC 1.4.3) — the 0.2 opacity ceiling exists for exactly this; all key information must remain fully readable without the watermark, and removing it must not break the page."
+      },
+      "focus": {
+        "zh": "水印层必须 aria-hidden(纯装饰,不承载必读信息)且 pointer-events:none(不拦截焦点与读屏顺序);水印不得使正文对比度跌破 4.5:1(WCAG 2.1 SC 1.4.3)——opacity 上限 0.2 的取值带即为此服务;关键信息必须在无水印时仍完整可读,移除水印不得破坏页面完整性。",
+        "en": "The watermark layer must be aria-hidden (purely decorative, carrying no required information) and pointer-events:none (never intercepting focus or reading order); it must not push body-text contrast below 4.5:1 (WCAG 2.1 SC 1.4.3) — the 0.2 opacity ceiling exists for exactly this; all key information must remain fully readable without the watermark, and removing it must not break the page."
+      },
+      "feedback": {
+        "zh": "rotate/opacity/gap 严格使用参数快照值(默认 -22° / 0.15 / 100px,对齐 antd 官方默认)",
+        "en": "The watermark layer must be aria-hidden (purely decorative, carrying no required information) and pointer-events:none (never intercepting focus or reading order); it must not push body-text contrast below 4.5:1 (WCAG 2.1 SC 1.4.3) — the 0.2 opacity ceiling exists for exactly this; all key information must remain fully readable without the watermark, and removing it must not break the page."
+      },
+      "motionProfile": "standard",
+      "reducedCalm": {
+        "zh": "不适用：未声明非必要动效；Calm mode 不改变视觉结果。",
+        "en": "Not applicable: no nonessential motion is declared; Calm mode leaves the visual result unchanged."
+      },
+      "fallback": {
+        "zh": "CSS 瓦片方案:不支持 Grid 的极老浏览器退化为整层单条居中水印(功能仍在);transform 缺失时字样不倾斜但不丢防护。canvas 方案:dataURL 生成失败时回退为无水印或单条文字层;位图在高 DPI 屏需 2x 采样避免发虚。",
+        "en": "CSS tiling: on ancient browsers without Grid it degrades to one centered text strip (protection intact); without transform the tiles stay horizontal but the layer still works. Canvas: if the dataURL fails, fall back to no watermark or a single text strip; bitmap tiles need 2x sampling on high-DPI screens to avoid blur."
+      },
+      "character": {
+        "zh": "不适用：未声明角色层；不得为增加趣味而叠加角色。",
+        "en": "Not applicable: no character layer is declared; do not add a character merely for decoration."
+      },
+      "provenance": {
+        "source": "derived",
+        "review": "pending"
+      }
+    },
+    "captureManifest": {
+      "version": 1,
+      "mode": "static",
+      "fps": 60,
+      "durationSteps": 1,
+      "seed": 17,
+      "checkpoints": [
+        0
+      ],
+      "viewports": [
+        "1440×900",
+        "360×740"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "settleRules": [
+        "document.fonts.ready",
+        "two animation frames"
+      ],
+      "forbiddenInputs": [
+        "Date.now",
+        "Math.random",
+        "network after ready"
+      ],
+      "artifacts": [
+        "screenshot",
+        "trace"
+      ],
+      "provenance": {
+        "source": "derived",
+        "review": "pending"
+      }
+    },
+    "acceptanceEvidence": [
+      {
+        "id": "ev-v18-contract",
+        "checkIds": [
+          "contract-structure",
+          "site-mcp-parity",
+          "capture-manifest"
+        ],
+        "method": "hybrid",
+        "target": "components/watermark",
+        "threshold": {
+          "contractVersion": 1,
+          "captureMode": "static",
+          "siteMcpByteParity": true
+        },
+        "artifact": "evidence/components-contract.json",
+        "environment": "build + Chromium",
+        "required": true
+      }
     ]
   }
 }

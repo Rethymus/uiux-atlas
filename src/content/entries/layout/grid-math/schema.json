@@ -1,7 +1,12 @@
 {
   "name": "Grid Math",
   "nameZh": "网格数学",
-  "aliases": ["column width formula", "gutter math", "minmax count", "subgrid sizing"],
+  "aliases": [
+    "column width formula",
+    "gutter math",
+    "minmax count",
+    "subgrid sizing"
+  ],
   "category": "layout",
   "system": "web-std",
   "star": 3,
@@ -79,16 +84,40 @@
   },
   "scenarios": {
     "use": [
-      { "zh": "设计系统栅格定义:给定画板与槽宽,推导每列真实 px 并核对最小可读列宽", "en": "Defining a design-system grid: given canvas and gutter, derive real per-column px and sanity-check the minimum readable column" },
-      { "zh": "卡片网格:auto-fit + minmax 的列数预估——改容器宽先知道会掉到几列", "en": "Card grids: predicting the auto-fit + minmax column count — know how many columns survive before resizing" },
-      { "zh": "跨卡对齐审计:subgrid 让 N 张卡的标题/页脚落进同一组行轨道", "en": "Cross-card alignment audits: subgrid lands N cards' titles/footers on the same set of row tracks" },
-      { "zh": "响应式槽宽阶梯:断点上把 gap 从 8 抬到 16/24/32,空隙本身就是断点信号", "en": "Responsive gutter ladders: raising gap 8→16/24/32 at breakpoints makes the whitespace itself the breakpoint signal" }
+      {
+        "zh": "设计系统栅格定义:给定画板与槽宽,推导每列真实 px 并核对最小可读列宽",
+        "en": "Defining a design-system grid: given canvas and gutter, derive real per-column px and sanity-check the minimum readable column"
+      },
+      {
+        "zh": "卡片网格:auto-fit + minmax 的列数预估——改容器宽先知道会掉到几列",
+        "en": "Card grids: predicting the auto-fit + minmax column count — know how many columns survive before resizing"
+      },
+      {
+        "zh": "跨卡对齐审计:subgrid 让 N 张卡的标题/页脚落进同一组行轨道",
+        "en": "Cross-card alignment audits: subgrid lands N cards' titles/footers on the same set of row tracks"
+      },
+      {
+        "zh": "响应式槽宽阶梯:断点上把 gap 从 8 抬到 16/24/32,空隙本身就是断点信号",
+        "en": "Responsive gutter ladders: raising gap 8→16/24/32 at breakpoints makes the whitespace itself the breakpoint signal"
+      }
     ],
     "avoid": [
-      { "zh": "(n−1)×gap 逼近容器宽——列宽被挤成 0 甚至负数,布局塌陷;demo 会在这种组合上报警", "en": "(n−1)×gap approaching the container width — columns squeeze to zero or negative and the layout collapses; the demo flags that combination" },
-      { "zh": "每列单独用 24 等分栅格——单列 38px 什么都放不下,24 等分只用来跨列", "en": "Using 24-division columns one-by-one — a 38px single column holds nothing; 24 divisions exist to be spanned" },
-      { "zh": "gap 用百分比——槽随容器缩放会让窄屏可读性塌方;主流组件库都把 gap 定值(Ant:『Gutter 宽度固定不变』)", "en": "Percentage gutters — shrinking gaps wreck narrow-screen readability; major libraries keep gutters fixed (Ant: 'gutter width never changes')" },
-      { "zh": "subgrid 套 subgrid 无限嵌套——每层都是同一组轨道的引用,超过两层基本是结构错误", "en": "subgrid inside subgrid without end — every level references the same tracks; past two levels it is almost always a structural bug" }
+      {
+        "zh": "(n−1)×gap 逼近容器宽——列宽被挤成 0 甚至负数,布局塌陷;demo 会在这种组合上报警",
+        "en": "(n−1)×gap approaching the container width — columns squeeze to zero or negative and the layout collapses; the demo flags that combination"
+      },
+      {
+        "zh": "每列单独用 24 等分栅格——单列 38px 什么都放不下,24 等分只用来跨列",
+        "en": "Using 24-division columns one-by-one — a 38px single column holds nothing; 24 divisions exist to be spanned"
+      },
+      {
+        "zh": "gap 用百分比——槽随容器缩放会让窄屏可读性塌方;主流组件库都把 gap 定值(Ant:『Gutter 宽度固定不变』)",
+        "en": "Percentage gutters — shrinking gaps wreck narrow-screen readability; major libraries keep gutters fixed (Ant: 'gutter width never changes')"
+      },
+      {
+        "zh": "subgrid 套 subgrid 无限嵌套——每层都是同一组轨道的引用,超过两层基本是结构错误",
+        "en": "subgrid inside subgrid without end — every level references the same tracks; past two levels it is almost always a structural bug"
+      }
     ]
   },
   "a11y": {
@@ -110,11 +139,148 @@
       "en": "A grid-algebra bench: on a 1440px model, column-width readouts compute live from (100% − (n−1)×gap)/n. Drag columns from 12 to 24: each column squeezes to ≈44.67px ((1440−368)/24); drag the container to 1280 and 24 columns land at exactly 38px — substitute the numbers back into the formula and it confirms itself: 24-division columns hold no single widget, so they exist to be spanned. Pull gap to 0 and back to 16 (TDesign's gutter) — as (n−1)×gap nears the container width the readout collapses to '≤0' flagged red 'gutter too wide'; auto-fit pre-counts columns via ⌊(C+gap)/(minCol+gap)⌋ and checks against the real render. Done: formula and render agree."
     },
     "acceptance": [
-      { "zh": "列宽严格按 (100% − (n−1)×gap)/n 推导,给出 px 数值验算", "en": "Column widths derive strictly from (100% − (n−1)×gap)/n, with a px-level worked check" },
-      { "zh": "gap 定值(px)不随容器缩放;换断点时整档切换(如 8/16/24/32)", "en": "Gutters are fixed px, never container-scaled; switch in steps at breakpoints (e.g. 8/16/24/32)" },
-      { "zh": "auto-fit 列数用 ⌊(C+gap)/(minCol+gap)⌋ 预估并与实际渲染列数一致", "en": "The auto-fit count estimate ⌊(C+gap)/(minCol+gap)⌋ matches the actually rendered column count" },
-      { "zh": "卡片内部行轨道用 subgrid 继承父网格;不支持时回退显式同模板", "en": "Card internals inherit the parent tracks via subgrid; explicit same-template fallback where unsupported" },
-      { "zh": "跨列 span 组合(如 24 栅格里 span 6/8/12)相加不超过列总数,超出换行", "en": "Span combinations (e.g. 6/8/12 on a 24 grid) never exceed the total; overflow wraps" }
+      {
+        "zh": "列宽严格按 (100% − (n−1)×gap)/n 推导,给出 px 数值验算",
+        "en": "Column widths derive strictly from (100% − (n−1)×gap)/n, with a px-level worked check"
+      },
+      {
+        "zh": "gap 定值(px)不随容器缩放;换断点时整档切换(如 8/16/24/32)",
+        "en": "Gutters are fixed px, never container-scaled; switch in steps at breakpoints (e.g. 8/16/24/32)"
+      },
+      {
+        "zh": "auto-fit 列数用 ⌊(C+gap)/(minCol+gap)⌋ 预估并与实际渲染列数一致",
+        "en": "The auto-fit count estimate ⌊(C+gap)/(minCol+gap)⌋ matches the actually rendered column count"
+      },
+      {
+        "zh": "卡片内部行轨道用 subgrid 继承父网格;不支持时回退显式同模板",
+        "en": "Card internals inherit the parent tracks via subgrid; explicit same-template fallback where unsupported"
+      },
+      {
+        "zh": "跨列 span 组合(如 24 栅格里 span 6/8/12)相加不超过列总数,超出换行",
+        "en": "Span combinations (e.g. 6/8/12 on a 24 grid) never exceed the total; overflow wraps"
+      }
+    ],
+    "schemaVersion": 2,
+    "interaction": {
+      "version": 1,
+      "trigger": {
+        "zh": "栅格的代数:列宽 = (100% − (n−1)×gap)/n、auto-fit 列数 = ⌊(C+gap)/(minCol+gap)⌋、subgrid 让子组件直接继承父轨道尺寸——demo 可调列数与 gap,等比模型实时算宽。",
+        "en": "Grid algebra: column width = (100% − (n−1)×gap)/n, auto-fit count = ⌊(C+gap)/(minCol+gap)⌋, and subgrid hands the parent's track sizes straight to children — adjust columns and gap, the true-scale model recomputes widths live."
+      },
+      "states": [
+        {
+          "zh": "列宽严格按 (100% − (n−1)×gap)/n 推导,给出 px 数值验算",
+          "en": "Column widths derive strictly from (100% − (n−1)×gap)/n, with a px-level worked check"
+        },
+        {
+          "zh": "gap 定值(px)不随容器缩放;换断点时整档切换(如 8/16/24/32)",
+          "en": "Gutters are fixed px, never container-scaled; switch in steps at breakpoints (e.g. 8/16/24/32)"
+        },
+        {
+          "zh": "auto-fit 列数用 ⌊(C+gap)/(minCol+gap)⌋ 预估并与实际渲染列数一致",
+          "en": "The auto-fit count estimate ⌊(C+gap)/(minCol+gap)⌋ matches the actually rendered column count"
+        },
+        {
+          "zh": "卡片内部行轨道用 subgrid 继承父网格;不支持时回退显式同模板",
+          "en": "Card internals inherit the parent tracks via subgrid; explicit same-template fallback where unsupported"
+        }
+      ],
+      "interruption": {
+        "zh": "不适用：未声明瞬态交互状态；变更直接生效并保留当前任务。",
+        "en": "Not applicable: no transient interaction state is declared; changes apply directly and preserve the current task."
+      },
+      "keyboard": {
+        "zh": "列宽公式保证的是视觉对齐,不改变 DOM 顺序——Grid 的视觉重排与 DOM/Tab 顺序分离(WCAG 1.3.2),重排内容时确保源顺序即阅读顺序;槽宽压缩不应挤掉文本容器宽:正文列建议 ≥25ch;触控目标不因列变窄而小于 44×44(Ant/TDesign 行高垫热区的做法)。",
+        "en": "The formula guarantees visual alignment and never touches DOM order — Grid's visual reordering separates from DOM/tab order (WCAG 1.3.2), so keep source order as reading order when re-laying-out; do not let squeezed gaps steal text width: body columns should stay ≥25ch; touch targets must not shrink below 44×44 as columns narrow (the Ant/TDesign padding-hot-zone trick)."
+      },
+      "pointerTouch": {
+        "zh": "不适用：未声明必须依赖指针的手势；所有功能保留非拖拽替代路径。",
+        "en": "The formula guarantees visual alignment and never touches DOM order — Grid's visual reordering separates from DOM/tab order (WCAG 1.3.2), so keep source order as reading order when re-laying-out; do not let squeezed gaps steal text width: body columns should stay ≥25ch; touch targets must not shrink below 44×44 as columns narrow (the Ant/TDesign padding-hot-zone trick)."
+      },
+      "focus": {
+        "zh": "不适用：未声明自定义焦点编排；保留原生焦点顺序与焦点环。",
+        "en": "Not applicable: no custom focus choreography is declared; preserve native focus order and focus ring."
+      },
+      "feedback": {
+        "zh": "列宽严格按 (100% − (n−1)×gap)/n 推导,给出 px 数值验算",
+        "en": "The formula guarantees visual alignment and never touches DOM order — Grid's visual reordering separates from DOM/tab order (WCAG 1.3.2), so keep source order as reading order when re-laying-out; do not let squeezed gaps steal text width: body columns should stay ≥25ch; touch targets must not shrink below 44×44 as columns narrow (the Ant/TDesign padding-hot-zone trick)."
+      },
+      "motionProfile": "standard",
+      "reducedCalm": {
+        "zh": "不适用：未声明非必要动效；Calm mode 不改变视觉结果。",
+        "en": "Not applicable: no nonessential motion is declared; Calm mode leaves the visual result unchanged."
+      },
+      "fallback": {
+        "zh": "subgrid 不支持时回退为子网格显式声明同样的轨道模板(把父模板复制进子组件,CSS 变量或构建期注入);不支持 Grid 的极旧浏览器回退 flex + 百分比列宽——列宽公式本身 (100%−(n−1)×gap)/n 就是 Flex 时代的遗产,天然兼容。",
+        "en": "Without subgrid, fall back to the child declaring the same track template explicitly (copy the parent template in via CSS variables or at build time); on browsers without Grid at all, fall back to flex + percentage widths — the column formula (100%−(n−1)×gap)/n is itself a flex-era survivor, natively compatible."
+      },
+      "character": {
+        "zh": "不适用：未声明角色层；不得为增加趣味而叠加角色。",
+        "en": "Not applicable: no character layer is declared; do not add a character merely for decoration."
+      },
+      "provenance": {
+        "source": "derived",
+        "review": "pending"
+      }
+    },
+    "captureManifest": {
+      "version": 1,
+      "mode": "static",
+      "fps": 60,
+      "durationSteps": 1,
+      "seed": 17,
+      "checkpoints": [
+        0
+      ],
+      "viewports": [
+        "1440×900",
+        "360×740"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "settleRules": [
+        "document.fonts.ready",
+        "two animation frames"
+      ],
+      "forbiddenInputs": [
+        "Date.now",
+        "Math.random",
+        "network after ready"
+      ],
+      "artifacts": [
+        "screenshot",
+        "trace"
+      ],
+      "provenance": {
+        "source": "derived",
+        "review": "pending"
+      }
+    },
+    "interface": {
+      "zh": "栈与依赖：CSS Grid 布局全 evergreen;subgrid 于 2023 年全 evergreen(Chrome 117、Firefox 71、Safari 16,社区口径,本调研未逐版本核验)。公式本身是纯代数,任何环境可算。 subgrid 不支持时回退为子网格显式声明同样的轨道模板(把父模板复制进子组件,CSS 变量或构建期注入);不支持 Grid 的极旧浏览器回退 flex + 百分比列宽——列宽公式本身 (100%−(n−1)×gap)/n 就是 Flex 时代的遗产,天然兼容。 不适用：未声明非必要动效；Calm mode 不改变视觉结果。",
+      "en": "Stack & deps: CSS Grid layout is universal in evergreen browsers; subgrid went fully evergreen in 2023 (Chrome 117, Firefox 71, Safari 16 — community data, not version-audited in this research). The formulas are pure algebra, computable anywhere. Without subgrid, fall back to the child declaring the same track template explicitly (copy the parent template in via CSS variables or at build time); on browsers without Grid at all, fall back to flex + percentage widths — the column formula (100%−(n−1)×gap)/n is itself a flex-era survivor, natively compatible. Not applicable: no nonessential motion is declared; Calm mode leaves the visual result unchanged."
+    },
+    "acceptanceEvidence": [
+      {
+        "id": "ev-v18-contract",
+        "checkIds": [
+          "contract-structure",
+          "site-mcp-parity",
+          "capture-manifest"
+        ],
+        "method": "hybrid",
+        "target": "layout/grid-math",
+        "threshold": {
+          "contractVersion": 1,
+          "captureMode": "static",
+          "siteMcpByteParity": true
+        },
+        "artifact": "evidence/layout-contract.json",
+        "environment": "build + Chromium",
+        "required": true
+      }
     ]
   }
 }
