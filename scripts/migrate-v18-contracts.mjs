@@ -1,5 +1,10 @@
 // Migrate every entry to the V18 interaction/capture contract shape.
-// Usage: node scripts/migrate-v18-contracts.mjs
+// Usage: node scripts/migrate-v18-contracts.mjs [--force-derived]
+//   (no flag)        fill in only what is missing (`??=`); existing contracts are kept.
+//   --force-derived  additionally re-derive every contract whose provenance.source is
+//                    "derived" (interaction and captureManifest), plus the `interface`
+//                    fields this script derived from them. Contracts with
+//                    provenance.source "authored" are never rewritten.
 import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -120,6 +125,19 @@ function deriveInterface(schema, interaction) {
   };
 }
 
+// `interface` carries no provenance. One that reproduces the template above — the
+// browser note's first sentence followed by the whole fallback text, plus a
+// trailing reduced-motion sentence — was derived by this script, so --force-derived
+// refreshes it together with its interaction. A hand-written interface does not
+// start with that fixed part and is never touched.
+function isTemplateInterface(schema) {
+  const note = schema.browserSupport?.note ?? {};
+  const it = schema.promptTemplate.interface;
+  return typeof it?.zh === "string" && typeof it?.en === "string"
+    && it.zh.startsWith(`栈与依赖：${firstSentence(note.zh)} ${schema.fallback?.zh ?? ""}`.trim())
+    && it.en.startsWith(`Stack & deps: ${firstSentence(note.en)} ${schema.fallback?.en ?? ""}`.trim());
+}
+
 function deriveEvidence(schema, captureManifest, id) {
   return [{
     id: "ev-v18-contract",
@@ -133,7 +151,12 @@ function deriveEvidence(schema, captureManifest, id) {
   }];
 }
 
+const forceDerived = process.argv.includes("--force-derived");
+const isDerived = (contract) => contract?.provenance?.source === "derived";
+const isAuthored = (contract) => contract?.provenance?.source === "authored";
 let changed = 0;
+let rederived = { interaction: 0, captureManifest: 0, interface: 0 };
+let authoredKept = 0;
 for (const category of readdirSync(entriesRoot, { withFileTypes: true })) {
   if (!category.isDirectory() || category.name.startsWith(".")) continue;
   const categoryDir = join(entriesRoot, category.name);
@@ -146,6 +169,23 @@ for (const category of readdirSync(entriesRoot, { withFileTypes: true })) {
     const before = JSON.stringify(schema);
     const compiled = compileEntryContract(schema);
     schema.promptTemplate ??= {};
+    const templateInterface = isTemplateInterface(schema);
+    if (forceDerived) {
+      // Only derived contracts are replaced; authored ones keep their object (and bytes).
+      if (isDerived(schema.promptTemplate.interaction)) {
+        schema.promptTemplate.interaction = compiled.interaction;
+        rederived.interaction += 1;
+        if (templateInterface) {
+          schema.promptTemplate.interface = deriveInterface(schema, schema.promptTemplate.interaction);
+          rederived.interface += 1;
+        }
+      }
+      if (isDerived(schema.promptTemplate.captureManifest)) {
+        schema.promptTemplate.captureManifest = compiled.captureManifest;
+        rederived.captureManifest += 1;
+      }
+    }
+    if (isAuthored(schema.promptTemplate.interaction) && isAuthored(schema.promptTemplate.captureManifest)) authoredKept += 1;
     schema.promptTemplate.schemaVersion = 2;
     schema.promptTemplate.interaction ??= authored[id] ?? compiled.interaction;
     schema.promptTemplate.captureManifest ??= {
@@ -160,4 +200,4 @@ for (const category of readdirSync(entriesRoot, { withFileTypes: true })) {
     }
   }
 }
-console.log(`migrate-v18-contracts: ${changed} schemas updated`);
+console.log(`migrate-v18-contracts: ${changed} schemas updated (force-derived: ${forceDerived ? `on, re-derived ${rederived.interaction} interactions + ${rederived.captureManifest} capture manifests + ${rederived.interface} template interfaces` : "off"}; authored contracts kept untouched: ${authoredKept})`);

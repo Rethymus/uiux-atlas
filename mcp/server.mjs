@@ -23,7 +23,7 @@ import { createInterface } from "node:readline";
 import { readdirSync, readFileSync, existsSync } from "node:fs";
 import { join, resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { buildV2Prompt } from "../src/lib/prompt-v2.mjs";
+import { buildV2Prompt, isSignedV2Contract, maskUnsignedContract } from "../src/lib/prompt-v2.mjs";
 
 const SERVER_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const ENTRIES_ROOT = join(SERVER_ROOT, "src", "content", "entries");
@@ -453,11 +453,17 @@ function toolBuildPrompt(args) {
   const cssVarHints = s.params.filter((p) => p.cssVar).map((p) => `- ${p.name} → ${p.cssVar}`);
   const zh = locale === "zh";
 
-  const pt = s.promptTemplate;
   const source = `${entryUrlZh(found.id)} (zh) · ${entryUrlEn(found.id)} (en)`;
-  if (pt.schemaVersion === 2) {
+  // 路由与站点 src/lib/prompt.ts 的 buildPrompt 共用同一判定(prompt-v2.mjs):
+  // 仅 interaction 与 captureManifest 双双 authored + approved(已签审)才输出 v2;
+  // 其余条目(含全部 derived/pending)走下方内联渲染,与切换到 v2 之前逐字节一致。
+  if (isSignedV2Contract(s)) {
     return toolText(buildV2Prompt(s, snapshot, locale, source, techniqueName));
   }
+
+  // 未签审条目:屏蔽迁移脚本由未签审契约派生的 interface(未签审内容不进产物),
+  // 其余字段与原对象相同——无派生 interface 的条目拿到的就是 s.promptTemplate 本身。
+  const pt = maskUnsignedContract(s).promptTemplate;
 
   const lines = [zh ? "## 目标" : "## Goal", "", pt.goal[locale], ""];
   if (pt.scene) lines.push(zh ? "## 场景(Scene)" : "## Scene", "", pt.scene[locale], "");

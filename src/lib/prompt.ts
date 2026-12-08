@@ -5,11 +5,21 @@ import type { EntrySchema, Locale, SnapshotItem } from "./types";
 // strip 后整句擦除无需解析,与此不同);astro tsconfig base 已开
 // allowImportingTsExtensions,vite 侧同样可解析。
 import { techniqueName } from "../data/techniques.ts";
-import { buildV2Prompt as renderV2Prompt } from "./prompt-v2.mjs";
+import { buildV2Prompt as renderV2Prompt, isSignedV2Contract, maskUnsignedContract } from "./prompt-v2.mjs";
 
 /**
  * 把条目元数据 + 参数快照浓缩成可丢给 AI agent 一比一复刻的结构化 prompt。
  * 叙述语言跟随 locale;参数名/数值/CSS 属性保留英文原词。
+ *
+ * 路由(2026-12-08;判定与 MCP mcp/server.mjs 共用 prompt-v2.mjs 的 isSignedV2Contract):
+ *   · 已签审——interaction 与 captureManifest 的 provenance 都是 authored + approved——
+ *     才走 v2 渲染(prompt-v2.mjs buildV2Prompt);
+ *   · 其余条目(含全部 derived/pending 契约)回到四层渲染:buildScenePrompt /
+ *     buildLegacyPrompt 两个函数体逐字节未动,产物与 v2 引入前(f9f7338 的
+ *     src/lib/prompt.ts)逐字节一致;派生且待审的契约不得改变面向用户的输出。
+ *     唯一的输入修正是 maskUnsignedContract:屏蔽迁移脚本由未签审契约派生的
+ *     interface,让「接口」段与迁移前一致(依据见 prompt-v2.mjs)。
+ *   门禁:scripts/verify-prompt-v2.mjs(固定引用 f9f7338 做旧版基准,全量逐字节比对)。
  *
  * 四层结构(22 号调研 §2.4 / §2.6,向后兼容 214 条目):
  *   ① 场景 Scene   — schema.promptTemplate.scene 存在时,在「目标」段之后插入;
@@ -52,14 +62,39 @@ export function buildPrompt(
   locale: Locale,
   entryUrl?: string,
 ): string {
-  if (schema.promptTemplate.schemaVersion === 2) {
+  if (isSignedV2Contract(schema)) {
     return renderV2Prompt(schema, snapshot, locale, entryUrl, techniqueName);
   }
-  if (schema.promptTemplate.scene) {
-    return buildScenePrompt(schema, snapshot, locale, entryUrl);
+  // 未签审条目:四层渲染。无派生 interface 的条目拿到的是同一对象,调用与修复前完全相同;
+  // 有派生 interface 的条目(迁移脚本写入)得到一份仅少 interface 的浅拷贝。
+  const legacySchema = maskUnsignedContract(schema);
+  if (legacySchema.promptTemplate.scene) {
+    return buildScenePrompt(legacySchema, snapshot, locale, entryUrl);
   }
-  return buildLegacyPrompt(schema, snapshot, locale, entryUrl);
+  return buildLegacyPrompt(legacySchema, snapshot, locale, entryUrl);
 }
+
+/**
+ * v0 外链 href 长度阈值(字符):encodeURIComponent 后的完整地址
+ * `https://v0.dev/chat?q=<prompt>` 超过它,PromptExport 就不再生成「在 v0 打开」
+ * 外链,改为不可聚焦的说明态(复制 / 查看 / 下载三种出口保留)。
+ *
+ * 依据(2026-12-08 实测;脚本复跑见 scripts/verify-prompt-v2.mjs 的 v0-threshold 断言):
+ *   · 旧版四层 Prompt 的编码后最大长度(默认快照、不带出处段——与 PromptExport 的
+ *     客户端调用同形)= 18,680 字符(components/magic-line zh;中文逐字膨胀为 9 字符的
+ *     %XX%XX%XX;en 最大 13,941)。门禁口径取未签审 245 条;实测时把已签审 2 条也按
+ *     四层渲染一并计入,247 条全量的最大值同为 18,680;
+ *   · 取「最大值 × 1.2」= 22,416 与 7,000 中的较小者 → 7,000。
+ *   · 7,000 的含义:外链把整篇 Prompt 塞进查询串,常见服务端 8KB 请求行上限下留出
+ *     协议头余量,也避免数十 KB 的 href 进 SSR HTML(修复前 494 张条目页的 v2 Prompt
+ *     href 实测 12,969–45,798 字符)。非整数时按仓库预算惯例向上取整(check-perf 的
+ *     ceil 口径)。
+ *   · 该阈值下的实测后果(默认快照):未签审 245 条的四层 Prompt 编码后 zh 6,091–18,680
+ *     字符、en 3,724–13,941 字符——zh 仅 4 条、en 196 条保留外链,其余 241 / 49 条为
+ *     说明态;两条已签审条目的 v2 Prompt 四页均超阈值(zh 25,715 / 22,020,en
+ *     20,974 / 18,191),全部为说明态。
+ */
+export const V0_URL_MAX_LENGTH = 7000;
 
 /** 旧产物路径(2026-11-29 前的实现,逐字节保留):无 scene 条目行为零变化 */
 function buildLegacyPrompt(

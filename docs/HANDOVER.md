@@ -49,6 +49,7 @@
 | 债务台账 | `out/v18-debt-ledger.json`，`pnpm run debt:v18` 重新生成 |
 | 交付报告 | `out/roundNN-report.md`（round2–25）与 `out/v14…v17-delivery-report.md` |
 | 研究档案 | `F:/ZCodeData/UIUX/out/design-study/`（01–23，含 21 前沿审计五路、23 动效扩编四路）；仓库 `out/design-study/22、23`（高级 agent） |
+| 前沿刷新路线图（2026-12-08 定稿） | `F:/ZCodeData/UIUX/out/design-study/24-frontier-refresh.md` 与 `.json`（6 批 72 条候选、21 条站内条目更正、26 个待人工裁决项；分路报告 24a–24e） |
 | 设计规范 / MCP 文档 | `docs/design-spec.md`、`docs/mcp-setup.md`、`docs/liquid-theme.md` |
 
 ## 4. 门禁状态（交接快照原样，2026-12-05 17:35 起实跑）
@@ -139,11 +140,12 @@ pnpm run deploy && node scripts/check-live.mjs
 
 ## 10. 路线图
 
-1. **交接收口**（进行中）：修 D1–D7 → 全量门禁全绿 → 并入 `main` → 部署 → 线上巡验。
+1. **交接收口**（H2 收口发布工作流）：阶段一/二成果已入库待验（见 §12）→ 构建验证 → 导航 9 条修订 → 浅色页视觉判定 → 全量门禁全绿 → 并入 `main` → 部署 → 线上巡验。
 2. **角色动效与拟人化**（已调研：`23c-character-mascot.md`）：9 条新条目 + `components/empty` 改写，合规门禁 `check:characters` 先行。
 3. **性能底座与感官前沿**（已调研：`23d-wow-motion-frontier.md`）：离线程动效底座 + 11 条，画布演示门禁先行。
 4. **CSS 前沿基线 → 滚动叙事 → 着色器底座 → 指针/文字/AI 语义**（已调研：`21-frontier-audit.md` 及 21a–21e，四轮 48 条 + 储备池 24 条）。
 5. **数据填充**：presets、techniques、recipes / paths 可达性，以及 245 份派生契约的逐条签审（对应原 V18 S2–S4）。
+6. **2026-12-08 起的扩编排序以 24 号刷新路线图为权威**（`24-frontier-refresh.json` 6 批 72 条，按「眼前一亮 × 可验收 ÷ 工作量」排序；其 21 条站内条目更正应在落条前逐条消化，26 个 openQuestions 需人工或新证据裁决）。21 / 23 号路线图降为素材库。
 
 落条前必须刷新的事实（2026-12-05 查到的一手信号，进条目前逐条复核）：
 
@@ -158,3 +160,12 @@ pnpm run deploy && node scripts/check-live.mjs
 - 是否把 `main` 推送到 origin 作异地备份（目前五轮成果只存在于本机）。
 - 245 份派生契约的签审节奏：按分类分批，还是优先签审高流量条目。
 - 着色器 / WebGL 族是否进图集（高级 agent 的 V14 计划把它列为「不做」，用户愿景则要求前沿全覆盖；建议以可验收为前提、先做底座再铺条目）。
+
+## 12. H2 接续点（2026-12-08）
+
+原 H1 工作流已按项目所有者指令清退。它在停机前已把两块源码成果落在工作树（未提交→已以 WIP 提交入库）：
+
+- **阶段一（已完成并经独立评审「待修 0」）**：契约编译器三缺陷修复（双语原子匹配 / `!important` 截断 / 槽位语义）、245 份派生契约重新派生、`check:contracts` 双语对齐断言、契约工作台「已签审 / 派生待审」口径；
+- **阶段二（源码完成、未经构建验证）**：Prompt 按签审状态路由（仅 2 条已签审条目输出 v2，其余逐字节回旧四层）、条目页岛屿 props 瘦身、v0 外链超长降级为说明态、`verify:prompt-v2` 去 HEAD 依赖（固定引用 f9f7338）并扩派生条目 parity 断言。
+
+H2 从「构建验证」起步，不重做这两块；研究侧 R0 已完成（24 号路线图），无需重跑。

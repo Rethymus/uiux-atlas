@@ -65,7 +65,11 @@ export async function listContractRows(locale: Locale): Promise<ContractRow[]> {
 export function summarizeContracts(rows: ContractRow[]) {
   return {
     entries: rows.length,
-    v2: rows.filter((row) => row.promptVersion === 2).length,
+    // Prompt v2 contracts split by provenance, so the workbench never presents
+    // derived-and-unreviewed contracts as signed off. "Approved" follows the
+    // review state (a derived contract counts once it is signed off).
+    v2Approved: rows.filter((row) => row.promptVersion === 2 && row.provenance.endsWith("/approved")).length,
+    v2DerivedPending: rows.filter((row) => row.promptVersion === 2 && row.provenance === "derived/pending").length,
     interaction: rows.filter((row) => row.motionProfile !== "missing").length,
     capture: rows.filter((row) => row.captureMode !== "missing").length,
     deterministic: rows.filter((row) => row.captureMode === "deterministic").length,
@@ -73,7 +77,5 @@ export function summarizeContracts(rows: ContractRow[]) {
     presets: rows.reduce((sum, row) => sum + row.presetCount, 0),
     techniques: rows.filter((row) => row.techniqueCount > 0).length,
     reachable: rows.filter((row) => row.reachable).length,
-    approved: rows.filter((row) => row.provenance === "authored/approved").length,
-    pending: rows.filter((row) => row.provenance.endsWith("/pending")).length,
   };
 }

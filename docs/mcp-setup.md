@@ -125,7 +125,7 @@ pnpm run test:mcp        # 等价:node scripts/test-mcp-server.mjs
 
 - Agent Skill:`skills/uiux-atlas/SKILL.md`,静态发布地址 `/skills/uiux-atlas/SKILL.md`。它定义检索、阅读契约、组合、导出令牌、生成 Prompt、原生语义实现与验证的完整工作流。
 - DTCG:每条目 `/{category}/{slug}/tokens.json`,采用 DTCG 2025.10 风格 `$type` / `$value`;`get_entry` 与条目 `.md` 均给出地址。
-- Prompt v2 校验:`node scripts/verify-prompt-v2.mjs`,覆盖双语段落、站内/MCP 精确 parity 与旧输出字节兼容。
+- Prompt v2 校验:`node scripts/verify-prompt-v2.mjs`——仅交互契约与捕获清单双双 authored + approved 的条目走 v2(双语段落 + 站内/MCP 精确 parity + 相对修复前字节稳定);其余条目全量断言站点与 MCP 输出均与旧版渲染逐字节一致(旧版基准固定为提交 f9f7338 的站点渲染器与数据、1390c3f 的 MCP 内联渲染器,不随 HEAD 漂移)。
 
 ## 七、常见问题(FAQ)
 

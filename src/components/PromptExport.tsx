@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { getEntryStore } from "@/lib/store";
-import { buildPrompt } from "@/lib/prompt";
+import { buildPrompt, V0_URL_MAX_LENGTH } from "@/lib/prompt";
 import { buildShareLink } from "@/lib/shareLink";
 import { presetSnapshot } from "@/lib/presets";
 import type { EntrySchema, Locale, PromptVerification } from "@/lib/types";
@@ -38,6 +38,15 @@ interface PromptExportProps {
  * 均无 URL 参数文档,故本按钮按「行为验证仍有效」处理,属官方未背书方案,
  * 失效时应回退为复制 Prompt + 打开 v0.dev 首页。
  * 外链规则 target="_blank" rel="noopener noreferrer"(spec §4.4,与 §3 继续深入卡同源)。
+ *
+ * v0 外链长度闸(2026-12-08):href 是 encodeURIComponent 后的完整 Prompt,修复前
+ * 247 条整体切到 v2 后,494 张条目页的 href 实测 12,969–45,798 字符,整段进了
+ * 每张条目页的 SSR HTML。
+ * 编码后超过 V0_URL_MAX_LENGTH(src/lib/prompt.ts;阈值 = 实测旧版四层 Prompt 编码后
+ * 最大长度 × 1.2 与 7,000 字符中的较小者,依据写在该常量注释)时不再生成外链,
+ * 改为不可聚焦的说明态 <span class="btn-ghost is-unavailable">:不是控件、不进
+ * Tab 序、无 hover/指针反馈,可见文案即原因,title 给出替代做法;「复制 / 查看 /
+ * 下载」三种出口原样保留。默认篇与每个预设篇各自判定(预设篇可能更短)。
  */
 export default function PromptExport({ entryId, schema, locale, verification }: PromptExportProps) {
   const dict = t(locale);
@@ -71,8 +80,10 @@ export default function PromptExport({ entryId, schema, locale, verification }: 
       ? buildPrompt(schema, presetSnapshot(schema, presets[presetIdx]), locale)
       : prompt;
 
-  /** v0 新聊天预填入口:q= 完整 prompt,2026-11-21 实测有效(见文件头注释) */
+  /** v0 新聊天预填入口:q= 完整 prompt,2026-11-21 实测有效(见文件头注释)。
+   *  编码后超过 V0_URL_MAX_LENGTH 即进入说明态(见文件头「v0 外链长度闸」) */
   const v0Url = `https://v0.dev/chat?q=${encodeURIComponent(activePrompt)}`;
+  const v0Available = v0Url.length <= V0_URL_MAX_LENGTH;
 
   /** 三态徽章:已验证(n/n · 日期)/ 验证中(n/n)/ 未验证;title 带方法链可复跑(22 号调研 R1-4 ⑤) */
   const badgeLabel =
@@ -163,20 +174,28 @@ export default function PromptExport({ entryId, schema, locale, verification }: 
         </a>
         {/* 次级:一键送到 v0(导航动作走 <a> 而非 button;↗ 箭头 aria-hidden,
             与文案双编码不承载唯一语义,spec §3 继续深入卡同规;a11y 名与 tooltip
-            为双语一句,见 i18n entry.openV0Hint) */}
-        <a
-          className="btn-ghost"
-          href={v0Url}
-          target="_blank"
-          rel="noopener noreferrer"
-          title={dict.entry.openV0Hint}
-          aria-label={dict.entry.openV0Hint}
-        >
-          {dict.entry.openV0}
-          <span className="acc-src-ico" aria-hidden="true">
-            ↗
+            为双语一句,见 i18n entry.openV0Hint)。编码后 URL 超过 V0_URL_MAX_LENGTH
+            时改为不可聚焦的说明态(span 无 tabindex、不进 Tab 序;可见文案即原因,
+            title 给替代做法)——复制 / 查看 / 下载三种出口不受影响 */}
+        {v0Available ? (
+          <a
+            className="btn-ghost"
+            href={v0Url}
+            target="_blank"
+            rel="noopener noreferrer"
+            title={dict.entry.openV0Hint}
+            aria-label={dict.entry.openV0Hint}
+          >
+            {dict.entry.openV0}
+            <span className="acc-src-ico" aria-hidden="true">
+              ↗
+            </span>
+          </a>
+        ) : (
+          <span className="btn-ghost is-unavailable" title={dict.entry.openV0TooLongHint}>
+            {dict.entry.openV0TooLong}
           </span>
-        </a>
+        )}
         <button type="button" className="btn-ghost" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
           {dict.entry.viewPrompt}
         </button>

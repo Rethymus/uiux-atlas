@@ -94,7 +94,7 @@ uiux-atlas 把现代前端的 UI/UX 设计知识点拆成 **247 个条目 × 10 
 | AI agent 通道(llms.txt + 条目 .md + DTCG + Skill) | ✅ | `dist/llms.txt` 310 行,含十分类、9 份配方、6 条路径与图谱清单;每条目提供 `index.md` 与 `tokens.json`。Agent Skill 源文件与静态发布副本同文。 |
 | MCP server(七工具) | ✅ | 零依赖 stdio JSON-RPC,协议 2025-03-26;七工具 = `search_entries` / `get_entry` / `build_prompt` / `list_categories` / `get_recommendations` / `get_recipe` / `get_path`。v2 `build_prompt` 与站内共用 `src/lib/prompt-v2.mjs`;`get_entry` 返回 DTCG 地址。`test:mcp` 39/39 通过。 |
 | shadcn registry(54 件) | ✅ | 54 条 components demo 发布为 registry item + index(`public/registry/`,54 item + index.json 共 55 个文件);范围 = 既有 48 + V14 角色登录 1 + V13c 导航/标签 5。`verify:registry` `{"expected":54,"items":54,"problems":0}`。 |
-| Open in v0 | ✅ | 条目页「在 v0 打开」次级按钮(`src/components/PromptExport.tsx`):把当前复刻 Prompt `encodeURIComponent` 进 `https://v0.dev/chat?q=…` 新窗口打开并自动预填。URL 方案来源:官方 URL 参数文档已下线(现行 v0.app/docs 与 vercel.com/docs/v0 均无 URL 参数文档),方案按 2026-11-21 curl 行为实测核验(307 跳转链 `v0.dev/chat → v0.app` 一路保留 `q`,终页 RSC payload 含预填 prompt),属**官方未背书、行为验证**方案,失效时回退「复制 Prompt + 打开 v0 首页」(证据链见该文件头注) |
+| Open in v0 | ✅ | 条目页「在 v0 打开」次级按钮(`src/components/PromptExport.tsx`):把当前复刻 Prompt `encodeURIComponent` 进 `https://v0.dev/chat?q=…` 新窗口打开并自动预填;编码后的链接超过 7,000 字符(`src/lib/prompt.ts` 的 `V0_URL_MAX_LENGTH`)时不再生成外链,改为不可聚焦的说明态(复制 / 查看 / 下载三种出口保留)。URL 方案来源:官方 URL 参数文档已下线(现行 v0.app/docs 与 vercel.com/docs/v0 均无 URL 参数文档),方案按 2026-11-21 curl 行为实测核验(307 跳转链 `v0.dev/chat → v0.app` 一路保留 `q`,终页 RSC payload 含预填 prompt),属**官方未背书、行为验证**方案,失效时回退「复制 Prompt + 打开 v0 首页」(证据链见该文件头注) |
 | 参数快照分享链接 | ✅ | `src/lib/shareLink.ts` 把当前参数快照序列化为 `#s=name=value&…` 追加到当前地址;「分享参数链接」按钮一键复制完整链接(`src/components/PromptExport.tsx`);打开链接时 `DemoStage` 挂载解析恢复——仅恢复 schema 中存在的参数,非法值过滤、数值按 min/max 收敛 |
 | 内嵌对比度校验组件 | ✅ | `src/components/ContrastChecker.tsx` 附加面板渲染于 color 分类两条目(`color/oklch-workflow` / `color/wcag-contrast`)的演示舞台内(`src/components/DemoStage.tsx`):前景/背景实时实算 WCAG 对比度比值(`src/lib/color.ts` `contrastRatio`,与 wcag-contrast 条目同一实现) |
 | @property 类型约束 | ✅ | `src/styles/global.css` 为示范条目 styles/glassmorphism 的参数变量声明 `@property` 类型(`--glass-blur` / `--glass-fill` / `--glass-border` / `--glass-radius`),变量未设也有类型化回退、不支持的浏览器整条自然跳过;count-up 条目的 `--num` 同法 |
@@ -163,7 +163,7 @@ pnpm install                        # 安装依赖
 | `node scripts/verify-entries.mjs` | 条目完整性机器校验 | 247 条期望清单 + 结构/双语/来源/参数/subgroup/techniques/presets + Prompt v2 校验;本次 `{"expected":247,"found":247,"techniquesVocab":200,"problems":0,"notices":102}`。 |
 | `node scripts/verify-dist.mjs` | 构建产物核验(先 build) | 494 个双语条目页集合精确一致;共检查 556 页,0 missing / 0 contentFails;同时校验 DTCG 与 V14 首页标记。 |
 | `node scripts/verify-prompt-test.mjs` | Prompt 复刻夹具测试 | 四夹具(glassmorphism 7、slot-spring 5、login-form-mascot 6、pointer-guide-expression 6)全命中;产出 247 条三态报告,4 verified / 243 unverified。 |
-| `node scripts/verify-prompt-v2.mjs` | Prompt v2 结构与同源门禁 | 94 项:双语八段结构、验收证据、recorder、站内/MCP 精确字符串 parity、旧输出字节兼容。 |
+| `node scripts/verify-prompt-v2.mjs` | Prompt v2 结构与同源门禁 | 已签审契约(交互契约与捕获清单双双 authored + approved)走 v2:双语段落、站内/MCP 精确字符串 parity、相对修复前字节稳定;其余条目全量(245 条 × zh/en)断言站点与 MCP 输出均与旧版渲染逐字节一致——旧版基准固定为提交 f9f7338(站点渲染器与数据)与 1390c3f(MCP 内联渲染器),不随 HEAD 漂移。 |
 | `node scripts/verify-agent-surface.mjs` | Agent 消费面门禁 | 247 份 DTCG 令牌形状、Skill 源/公开/构建副本同文、llms 与条目 .md 发现链接;本次 2600 项 0 失败。 |
 | `pnpm run verify:v14-archive` | V14 历史交付归档门禁 | V14 当时 59 项 0 失败;V15 已改变当前源文件与演示 summary,因此该脚本只保留为历史审计入口,不代表 V15 当前状态。 |
 | `pnpm run verify:v15-archive` | V15 历史交付归档门禁 | V15 当时 115 项 0 失败;V16 已改变当前源文件与演示 summary,因此该脚本只保留为历史审计入口,不代表 V16 当前状态。 |

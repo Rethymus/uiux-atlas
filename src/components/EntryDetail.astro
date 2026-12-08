@@ -13,6 +13,7 @@ import { readPromptReport, entryVerification } from "@/lib/promptReport";
 import { goDeeperLinks } from "@/data/resources";
 import { getRecommendations } from "@/data/relations";
 import { displayName, secondaryName } from "@/lib/displayName";
+import { stripUnsignedIslandSchema } from "@/lib/prompt-v2.mjs";
 import type { EntryMeta } from "@/lib/types";
 
 interface Props {
@@ -46,6 +47,14 @@ const { Content } = body ? await render(body) : { Content: null };
 // Demo 组件:DemoHost 岛屿(client:load)按 entryId 动态解析
 // src/content/entries/{category}/{slug}/demo/Demo.tsx 并传入 entryId / schema
 const altUrl = entryUrl(locale === "en" ? "zh" : "en", entryId);
+
+// 条目页瘦身(2026-12-08):两座客户端岛屿的 props 会把 schema 序列化进 HTML
+// (astro-island props 属性,每座一份)。未签审条目在客户端走四层渲染,用不到
+// promptTemplate.interaction / captureManifest / acceptanceEvidence,传岛上前去掉
+// (毛玻璃条目:修复前产物两座岛屿 props 合计 36,695B,按本视图重序列化后 25,571B);
+// 已签审条目客户端要渲染 v2,原样透传。只影响岛屿 props——本页 MetaAccordion 与
+// tokens.json / llms.txt / registry / MCP 仍读完整 schema。
+const islandSchema = stripUnsignedIslandSchema(schema);
 
 // 「下一步学什么」推荐面板(src/data/relations.ts getRecommendations):
 // 本条目精选(≤2)> 路径下一站 > 反向推导 > 路径归属 > 配方归属,按目标去重后
@@ -143,10 +152,10 @@ const verification = entryVerification(readPromptReport(), entryId);
           <span>{dict.entry.officialDefault}</span>
         </div>
         <div class="demo-stage-wrap">
-          <DemoHost client:load entryId={entryId} schema={schema} />
+          <DemoHost client:load entryId={entryId} schema={islandSchema} />
         </div>
       </div>
-      <WorkbenchPanel client:visible entryId={entryId} schema={schema} locale={locale} verification={verification} />
+      <WorkbenchPanel client:visible entryId={entryId} schema={islandSchema} locale={locale} verification={verification} />
     </div>
 
     {/* ── 6. 阅读进度发丝线(spec §6-19):sticky 挂点在 Tabs 区块前,

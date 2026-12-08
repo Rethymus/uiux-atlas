@@ -7,3 +7,7 @@ export function buildV2Prompt(
   entryUrl?: string,
   techniqueName?: (id: string, locale: Locale) => string | null,
 ): string;
+export function isSignedV2Contract(schema: EntrySchema): boolean;
+export function isDerivedInterface(schema: EntrySchema): boolean;
+export function maskUnsignedContract(schema: EntrySchema): EntrySchema;
+export function stripUnsignedIslandSchema(schema: EntrySchema): EntrySchema;
