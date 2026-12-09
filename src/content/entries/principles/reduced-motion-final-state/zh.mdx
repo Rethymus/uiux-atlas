@@ -1,0 +1,70 @@
+import { entryUrl } from "@/lib/urls";
+
+## 结构与 DOM
+
+安静模式的正确产出是「终态 + 告知 + 可选播放」三层,而不是一张空白页。结构上:动画容器照常渲染,**终态样式写在 CSS 的 reduce 分支里**(不靠 JS 判断),`role=status` 一句话告知,站内「播放」是真实切换按钮:
+
+```html
+<div class="stage" data-anim="off">        <!-- JS/媒体查询共同裁决的开关 -->
+  <div class="tile">…</div> × 3
+</div>
+<p role="status">已按减动效偏好呈现终态</p>
+<button aria-pressed="false">播放动画</button>
+```
+
+```css
+.tile { opacity: 0; transform: translateY(40px); }      /* 关键帧起点 */
+@media (prefers-reduced-motion: reduce) {
+  .stage[data-override="auto"] .tile {
+    animation: none;                                     /* ① 停动画 */
+    opacity: 1;                                          /* ② 落终态 */
+    transform: none;                                     /* ③ 归位 */
+  }
+}
+```
+
+关键点:
+
+- **reduce 分支三个声明缺一不可**:只写 `animation: none`,元素就冻结在关键帧起点(opacity 0、transform 偏移)——HN 2026 年三个帖子里报告的「动画站对 reduce 用户什么都不显示」就是这么造出来的;
+- **终态必须写在 CSS,不能只靠 JS**:matchMedia 在 JS 失效/未执行时救不了场;demo 的真实媒体查询块挂在 `data-override="auto"` 下,保证站内覆盖可以赢过兜底;
+- `role=status`(aria-live 默认 polite)承担告知:一句话说明「呈现的是终态」,消灭「页面坏了」的错觉;
+- 站内「播放」开关只改站内状态:**系统设置一个比特都不动**(HN 引文的原始建议)。
+
+## 样式与参数
+
+四个参数:两个 enum(simulate / override)+ 两个 CSS 变量型(交错与时长):
+
+```css
+/* 播放分支:交错入场,both 让动画结束后自然落位终态 */
+.stage[data-anim="on"] .tile {
+  animation: rmf-rise var(--rmf-duration, 600ms) cubic-bezier(0.2, 0, 0, 1) both;
+}
+.stage[data-anim="on"] .tile:nth-child(2) { animation-delay: calc(var(--rmf-stagger, 120ms) * 1); }
+@keyframes rmf-rise { from { opacity: 0; transform: translateY(40px); } to { opacity: 1; transform: none; } }
+```
+
+数值出处:
+
+- **120ms 交错 / 600ms 时长为演示值**(本条目的论点是结构纪律,官方未规定数值);演示场景刻意取常规入场时长,便于与 <a href={entryUrl("zh", "motion/slot-spring")}>卡槽弹簧</a> 等「reduce 直落目标槽位」的既有条目对照;
+- prefers-reduced-motion 媒体查询为 Web 标准多年基础能力(BCD 版本号本轮未核对,未查到);role=status 为 ARIA 既有语义;
+- 演示的裁决优先级:**站内覆盖(play)> 模拟档 > 真实媒体查询兜底**——三层互不污染,simulate 参数与系统设置是两个独立状态。
+
+## 动效与交互
+
+- **simulate 三档**:system 档挂真实 `@media (prefers-reduced-motion: reduce)` + matchMedia 变更监听(系统偏好实时翻转);reduce / motion 两档手动模拟——不改系统设置即可预览两种终局;
+- **override 站内播放**:reduce 生效时点「播放动画」,动画恢复交错入场,读数条标明「系统设置未变」——覆盖只发生在站内会话;
+- **反面教材开关**:demo 内置 naive 对照(只写 `animation: none`),开启后卡片冻结在透明首帧、页面看似空白——空白页成因的现场复现;
+- **读数条断言**:逐帧采样每张卡片的 computed opacity / transform 与 `getAnimations()` 数;reduce 且未覆盖时判定「3/3 卡片 opacity 1 · transform none ✓」、动画数 0;
+- **重播**:remount 动画容器即可重跑入场;键盘全程可达(replay / 播放 / 三态与反面教材都是真按钮);
+- 动画承载的叙事(三步卡片)另有状态行文本承载——呈现终态不是静默删信息。
+
+## 参数敏感度
+
+| 参数 | 调大会… | 调小会… |
+| --- | --- | --- |
+| `simulate` | reduce:看终态纪律;motion:看交错编排;system:真实裁决 | 三档覆盖了「真实系统 / 模拟」的完整矩阵,没有第四态 |
+| `override` | play:站内覆盖生效,系统设置不变——教学重点是「覆盖不污染偏好」 | auto:纪律档,reduce 必然终态 |
+| `staggerMs` | >300ms 交错拖沓,终态落位前的「半空态」变长 | 0 即三卡同帧入场;reduce 档该参数整体失效 |
+| `durationMs` | >1s 入场拖长「等待可见内容」的时间,reduce 用户更没有这份耐心 | &lt;200ms 接近直切,失去编排感 |
+
+经验:任何「动画即入场」的页面,先问一句——**reduce 用户看到的第一帧是排好的终态,还是透明首帧?**再补 role=status 告知与站内播放开关;三者是同一纪律的三面,不是三选一。

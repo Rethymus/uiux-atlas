@@ -70,7 +70,7 @@ check("ranking ties are stable by kind, star and slug", () => {
 check("built palette index is versioned and includes four specimens", () => {
   const index = normalizePaletteIndex(JSON.parse(readFileSync(join(root, "dist/registry/palette.json"), "utf8")));
   assert.equal(index.version, 1);
-  assert.equal(index.entries.length, 247);
+  assert.equal(index.entries.length, 249);
   assert.ok(index.destinations.length >= 15);
   assert.ok(index.actions.length >= 2);
   const flat = paletteItemsFromIndex(index);

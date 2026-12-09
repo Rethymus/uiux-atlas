@@ -54,6 +54,28 @@ baselineLH(15, 1.5);  // 24(22.5 吸附,宁上行距)—— 实跑 ✓
 - **换吸附单位**:unit 从 4 换到 8,小字号(11–13px)的行高会被推到更粗的台阶——半格存在的意义一目了然;
 - 韵律线随参数即时重画;无自主动画,入场淡入尊重 `prefers-reduced-motion`。
 
+## text-box-trim 实装:半行距裁切的开关读数
+
+韵律公式管「行距多少」,`text-box: trim-both cap alphabetic` 管「行盒多高」——把行盒上下多余的半行距削掉,字形(cap 顶到基线)成为内容盒的边界。这条已从「提案阶段」落地:Chrome/Edge 133、Firefox 154(2026-08-18)、Safari 18.2,Baseline **Newly available**(2026-08-18,按属性 compat key)。demo 加了开关:同一标题开/关 trim,读数并列:
+
+- **盒高差**:关 → 开的实测 `offsetHeight` 差 ≈ `line-height − cap-height`(cap 按 Inter ≈0.727em 估算,如实标注;16px 字号 24px 行高时 ≈ 24 − 11.6 = 12.4px);
+- **@supports 整条声明检测**:`CSS.supports('text-box', 'trim-both cap alphabetic')` 的结果如实显示——注意这是**整条**检测,不是只查属性存在;
+- **支持环境**:computed `textBoxTrim` 读出 `trim-both`(demoHook 断言);
+- **不支持环境**:声明被整条丢弃,两态盒高**相同**(断言成立),读数给出手调回退值——`line-height: 1`(盒高≈字号)或负 margin ≈ −(lh−cap)/2(上下各收一半);
+- **引擎差异如实区分**:Firefox 154 的 `<text-edge>` 取值(cap/ex/alphabetic)仍属 preview——只解析不渲染(BCD 8.1.12),于是出现「@supports 真、高度却不变」的第三态,demo 读数标注为『声明被接受但未渲染』而非冒充成功;Safari 26.5 竖排 text-box 失效,同样按不支持口径处理。
+
+```css
+/* 裁切只该用在标题、按钮、徽标这类「盒高=字形高」的场景,正文不要裁 */
+.heading, .btn {
+  text-box: trim-both cap alphabetic;   /* 简写 = text-box-trim + text-box-edge */
+}
+@supports not (text-box: trim-both cap alphabetic) {
+  .heading { line-height: 1; padding-top: 0.14em; }  /* 手调回退 */
+}
+```
+
+与韵律公式的分工:行高仍按 fs×m 吸附(公式管节奏),trim 只是把**已经确定**的行盒削到字形边界(实装管光学)——两者叠用,按钮文字第一次可以像素级垂直居中。
+
 ## 真实产品案例
 
 - **Apple iOS 文字样式表**:Body 17pt/22pt(倍率≈1.294)、Footnote 13/18(≈1.385)、Caption 1 12/16(≈1.333)——官方实测表展示「大字倍率小、小字倍率大」的收敛阶梯(调研 13§1.3,Typography.md Specifications);
@@ -66,9 +88,9 @@ baselineLH(15, 1.5);  // 24(22.5 吸附,宁上行距)—— 实跑 ✓
 | --- | --- | --- | --- |
 | `fs`(字号) | px | 实务 11–34(Web 正文 14–18);可继承缩放 | fs→0 无意义;fs 用 px 时行高吸附值随字号重算,用 rem 则随根字号缩放 |
 | `m`(倍率) | 无单位 | 正文 1.5–1.75(惯例带,未证实为规范)、标题 1.2–1.4;硬下限 1.5(CJK 正文) | m=1 行盒紧贴字形(挤);m≤1.2 读写障碍可读性显著下降;m→2 段落松散 |
-| `unit`(吸附单位) | px | 4 或 8;unit < lh 才有意义 | unit=0 不吸附;unit ≥ lh 时吸附台阶大于行盒本身,小字号被推爆 |
+| `unit`(吸附单位) | px | 4 或 8;unit &lt; lh 才有意义 | unit=0 不吸附;unit ≥ lh 时吸附台阶大于行盒本身,小字号被推爆 |
 | `lh`(行高) | px(或无单位倍数) | 吸附后 ≡0 (mod unit) | 22.5 → 24 是「宁上行距」;若吸附到 20 则丢呼吸感——方向必须写死 |
-| Δ(吸附差) | px | |Δ| < unit/2(四舍五入性质) | Δ+表示加大行距、Δ−收紧;Δ 恒显示在读数里,取舍透明 |
+| Δ(吸附差) | px | |Δ| &lt; unit/2(四舍五入性质) | Δ+表示加大行距、Δ−收紧;Δ 恒显示在读数里,取舍透明 |
 | CJK 下限 | 倍率/px | 行距(半行距×2)≥ fs/2,即 lh ≥ 1.5×fs;注音 ≥1.5× 基字 | CLREQ 是印刷场景硬约束,Web 混排照搬为下限是工程惯例(如实标注,非规范条文) |
 | 段距/标题距 | px(节奏单元整数倍) | 与 lh 同格才对齐 | 段距不落格 → 相邻段行线错位,韵律断裂 |
 

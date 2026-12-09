@@ -68,17 +68,42 @@
         "zh": "基线吸附单位(px)。4px 半格是 Material 4dp 基线的 Web 化——16px 字号、24px 行高、48px 触控全部兼容;8px 整格更严格但常把行高推离密度最佳值。",
         "en": "Baseline snapping unit (px). The 4px half-step is Material's 4dp baseline translated to web — 16px type, 24px leading and 48px targets all compatible; the 8px step is stricter but often pushes leading off the density optimum."
       }
+    },
+    {
+      "type": "enum",
+      "name": "trim",
+      "options": [
+        {
+          "value": "off",
+          "label": {
+            "zh": "不裁切(默认行盒)",
+            "en": "Off (default line box)"
+          }
+        },
+        {
+          "value": "on",
+          "label": {
+            "zh": "trim-both cap alphabetic",
+            "en": "trim-both cap alphabetic"
+          }
+        }
+      ],
+      "default": "off",
+      "effect": {
+        "zh": "JS 型参数(demo 订阅后切 data-trim)。on 时标题与按钮应用 text-box: trim-both cap alphabetic,削掉行盒上下半行距,盒高差读数 ≈ line-height − cap-height(cap 按 0.727em 估算,如实标注);支持环境另读 computed textBoxTrim == 'trim-both'。@supports 整条声明检测:不支持环境声明被整条丢弃、两态盒高相同,读数给出手调 line-height: 1 或负 margin 的回退值;Firefox 154 的 cap/ex/alphabetic 取值仍属 preview(只解析不渲染),会出现「@supports 真但高度不变」,读数以『声明被接受但未渲染』如实区分;Safari 26.5 竖排 text-box 失效。",
+        "en": "JS-type param (demo subscribes and toggles data-trim). When on, the title and button apply text-box: trim-both cap alphabetic, trimming the half-leading above and below the line box; the measured box-height delta reads ≈ line-height − cap-height (cap estimated at 0.727em, stated as such); supported engines additionally report computed textBoxTrim == 'trim-both'. The @supports probe tests the whole declaration: unsupported engines drop it entirely so both states share one height, and the readout gives the manual fallback values (line-height: 1 or a negative margin); Firefox 154's cap/ex/alphabetic values are still preview (parse but don't render), so an '@supports true but height unchanged' case is reported honestly as 'accepted but not rendered'; Safari 26.5 breaks text-box in vertical writing."
+      }
     }
   ],
   "browserSupport": {
     "note": {
-      "zh": "line-height 与间距吸附是纯 CSS 数学,全环境支持;半行距裁切已落地为 text-box-trim / text-box-edge(简写 text-box):MDN Baseline 2026 Newly available(2026-08),Chrome 133 / Firefox 154 / Safari 18.2,行内元素支持尚不全(Chrome false,Safari 26.5 竖排失效)——当前不支持环境的半行距分布仍由字体度量决定,跨字体对齐要按实测微调。",
-      "en": "line-height and spacing snapping is pure CSS math, supported everywhere; half-leading trimming has landed as text-box-trim / text-box-edge (shorthand text-box): MDN Baseline 2026 Newly available (2026-08), Chrome 133 / Firefox 154 / Safari 18.2, with inline-element support still incomplete (Chrome false, Safari 26.5 broken in vertical writing) — on unsupported engines half-leading distribution still follows font metrics, so cross-font alignment needs measured tuning."
+      "zh": "line-height 与间距吸附是纯 CSS 数学,全环境支持;半行距裁切已落地为 text-box-trim / text-box-edge(简写 text-box):MDN Baseline 2026 Newly available(2026-08),Chrome 133 / Firefox 154 / Safari 18.2,属性层面三引擎齐——但 <text-edge> 取值 cap / ex / alphabetic 在 Firefox 仍是 preview 且只解析不渲染(BCD 8.1.12),故 trim-both cap alphabetic 在 Firefox 正式版很可能不生效(推断,未实测);行内元素支持尚不全(Chrome false,Safari 26.5 竖排失效);text-box 整体仍为 Limited——当前不支持环境的半行距分布仍由字体度量决定,跨字体对齐要按实测微调。",
+      "en": "line-height and spacing snapping is pure CSS math, supported everywhere; half-leading trimming has landed as text-box-trim / text-box-edge (shorthand text-box): MDN Baseline 2026 Newly available (2026-08), Chrome 133 / Firefox 154 / Safari 18.2 — all three engines at the property level, but the <text-edge> values cap / ex / alphabetic are still preview in Firefox (parse but don't render, per BCD 8.1.12), so trim-both cap alphabetic likely does not take effect in Firefox release builds (inferred, not tested); inline-element support remains incomplete (Chrome false, Safari 26.5 broken in vertical writing); text-box as a whole is still Limited — on unsupported engines half-leading distribution still follows font metrics, so cross-font alignment needs measured tuning."
     }
   },
   "fallback": {
-    "zh": "无兼容性回退可言;真正的风险是把行高吸附得太狠——15×1.5=22.5 吸附到 24 是『宁上行距』(惯例方向),但吸附到 20 就丢了呼吸感。把方向写死:round 永远向可读性侧取整。",
-    "en": "There is no compatibility fallback to speak of; the real risk is snapping too hard — 15×1.5=22.5 snapped to 24 'prefers airier leading' (the conventional direction), but snapping to 20 loses the breathing room. Pin the direction: round always toward readability."
+    "zh": "无兼容性回退可言;真正的风险是把行高吸附得太狠——15×1.5=22.5 吸附到 24 是『宁上行距』(惯例方向),但吸附到 20 就丢了呼吸感。把方向写死:round 永远向可读性侧取整。text-box-trim 一侧的回退:@supports (text-box: trim-both cap alphabetic) 整条声明检测,不支持时手调 line-height: 1 加 padding 补偿,或负 margin ≈ −(lh−cap)/2 近似。",
+    "en": "There is no compatibility fallback to speak of; the real risk is snapping too hard — 15×1.5=22.5 snapped to 24 'prefers airier leading' (the conventional direction), but snapping to 20 loses the breathing room. Pin the direction: round always toward readability. On the text-box-trim side: probe with @supports (text-box: trim-both cap alphabetic) as a whole declaration; when unsupported, hand-tune line-height: 1 with padding compensation, or approximate with a negative margin ≈ −(lh−cap)/2."
   },
   "scenarios": {
     "use": [
@@ -130,12 +155,12 @@
   ],
   "promptTemplate": {
     "goal": {
-      "zh": "给一套字阶配行高:每个字号先乘密度倍率,再吸附到 4px 半格,输出 token 表并标注中西文下限检查结果。",
-      "en": "Pair a type scale with leadings: multiply each size by its density multiplier, snap to the 4px half-step, and emit a token table annotated with the CJK floor check."
+      "zh": "给一套字阶配行高:每个字号先乘密度倍率,再吸附到 4px 半格,输出 token 表并标注中西文下限检查结果;标题与按钮的行盒用 text-box: trim-both cap alphabetic 削掉半行距,配 @supports 整条检测与手调回退。",
+      "en": "Pair a type scale with leadings: multiply each size by its density multiplier, snap to the 4px half-step, and emit a token table annotated with the CJK floor check; trim the heading and button line boxes with text-box: trim-both cap alphabetic, gated by a whole-declaration @supports probe and a manual fallback."
     },
     "scene": {
-      "zh": "排版公式复刻:一段按 fs/lh 真实渲染的正文块,半透明韵律线按吸附后行高逐行画线,读数条并列原始值、吸附值与 Δ。拨动 multiplier 1.5→1.4:16px 原始行高 22.4 吸附到 24,Δ+1.6「宁上行距」;换字号 17 配 1.3:22.1→24(Δ+1.9),Apple 官方 22/17≈1.294 不吸附如实并陈;切换 unit=8:小字号行高推上更粗台阶;CLREQ 下限单列一行——正文与注音均 ≥1.5×。reduced-motion 无需处理。Done。",
-      "en": "A typesetting-formula replication: a body block rendered at true fs/lh with translucent rhythm lines drawn at every snapped pixel, readouts listing raw, snapped and Δ side by side. Sweep multiplier 1.5→1.4: 16px yields a raw 22.4 snapped to 24, Δ+1.6 'airier by choice'; resize to 17 at m=1.3: 22.1→24 (Δ+1.9), with Apple's official un-snapped 22/17≈1.294 honestly shown beside; switch unit to 8: small sizes jump to coarser steps; the CLREQ floor check gets its own row — body and ruby alike ≥1.5×. Nothing for prefers-reduced-motion to do. Done."
+      "zh": "排版公式复刻:正文按 fs/lh 真实渲染,韵律线按吸附行高逐行画线,读数并列 raw、snap 与 Δ。拖动 multiplier 1.5→1.4:16px 得 22.4 吸附 24,Δ+1.6 宁上行距;换 17 配 1.3:22.1→24,Apple 官方 22/17≈1.294 不吸附如实并陈;切 unit=8:小字推上粗台阶;CLREQ ≥1.5× 下限单列。切换 trim 开关:标题与按钮应用 text-box: trim-both cap alphabetic,盒高差读数 ≈ lh − cap,支持环境 computed 读出 trim-both;@supports 整条检测如实显示,不支持两态同高,给 line-height: 1 / 负 margin 回退。",
+      "en": "A typesetting formula: body text rendered at true fs/lh, rhythm rules drawn per snapped pixel, readouts listing raw, snap and delta. Sweep multiplier 1.5 to 1.4: 16px gives 22.4 snapped to 24, delta +1.6 airier wins; resize 17 at 1.3: 22.1 to 24, with the official un-snapped 22/17≈1.294 beside; switch unit to 8: small sizes jump steps; the CLREQ floor of 1.5x gets its own row. Flip the trim toggle: heading and button apply text-box: trim-both cap alphabetic, the box-height delta reading about lh minus cap (cap estimated at 0.727em), supported engines reporting computed trim-both; the whole-declaration @supports result shows verbatim, unsupported engines keep equal heights with the manual line-height fallback."
     },
     "interface": {
       "zh": "栈:零依赖 JS 实跑两段公式(fs×m → round 吸附)+ 真实渲染正文块 + 半透明韵律线按吸附后 px 逐行铺线;line-height 与吸附为纯 CSS 数学全环境支持;无自主动画,prefers-reduced-motion 无需处理。",
@@ -161,6 +186,18 @@
       {
         "zh": "15×1.5=22.5 → 24 这类吸附案例逐条列出验算",
         "en": "List snap worked examples like 15×1.5=22.5 → 24 with the arithmetic shown"
+      },
+      {
+        "zh": "标题/按钮行盒用 text-box: trim-both cap alphabetic 裁半行距;开/关两态盒高差 ≈ line-height − cap-height(实测读数并列理论值)",
+        "en": "Heading/button line boxes trim half-leading via text-box: trim-both cap alphabetic; the on/off box-height delta ≈ line-height − cap-height (measured readout beside the theoretical value)"
+      },
+      {
+        "zh": "@supports (text-box: trim-both cap alphabetic) 整条声明检测,结果如实显示;不支持环境两态高度相同并给出手调 line-height / 负 margin 回退值;支持环境 computed textBoxTrim == 'trim-both'",
+        "en": "@supports (text-box: trim-both cap alphabetic) probes the whole declaration with the result shown verbatim; unsupported engines keep identical heights and get the manual line-height / negative-margin fallback; supported engines report computed textBoxTrim == 'trim-both'"
+      },
+      {
+        "zh": "如实标注引擎差异:Firefox 154 的 cap/ex/alphabetic 取值 preview(只解析不渲染),Safari 26.5 竖排失效,不得写成全功能可用",
+        "en": "State engine differences honestly: Firefox 154's cap/ex/alphabetic values are preview (parse but don't render), Safari 26.5 breaks in vertical writing — never present it as fully functional"
       }
     ],
     "schemaVersion": 2,
@@ -214,8 +251,8 @@
         "en": "Not applicable: no nonessential motion is declared; Calm mode leaves the visual result unchanged."
       },
       "fallback": {
-        "zh": "无兼容性回退可言;真正的风险是把行高吸附得太狠——15×1.5=22.5 吸附到 24 是『宁上行距』(惯例方向),但吸附到 20 就丢了呼吸感。把方向写死:round 永远向可读性侧取整。",
-        "en": "There is no compatibility fallback to speak of; the real risk is snapping too hard — 15×1.5=22.5 snapped to 24 'prefers airier leading' (the conventional direction), but snapping to 20 loses the breathing room. Pin the direction: round always toward readability."
+        "zh": "无兼容性回退可言;真正的风险是把行高吸附得太狠——15×1.5=22.5 吸附到 24 是『宁上行距』(惯例方向),但吸附到 20 就丢了呼吸感。把方向写死:round 永远向可读性侧取整。text-box-trim 一侧的回退:@supports (text-box: trim-both cap alphabetic) 整条声明检测,不支持时手调 line-height: 1 加 padding 补偿,或负 margin ≈ −(lh−cap)/2 近似。",
+        "en": "There is no compatibility fallback to speak of; the real risk is snapping too hard — 15×1.5=22.5 snapped to 24 'prefers airier leading' (the conventional direction), but snapping to 20 loses the breathing room. Pin the direction: round always toward readability. On the text-box-trim side: probe with @supports (text-box: trim-both cap alphabetic) as a whole declaration; when unsupported, hand-tune line-height: 1 with padding compensation, or approximate with a negative margin ≈ −(lh−cap)/2."
       },
       "character": {
         "zh": "不适用：未声明角色层；不得为增加趣味而叠加角色。",

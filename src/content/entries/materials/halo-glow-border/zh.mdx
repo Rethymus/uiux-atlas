@@ -47,6 +47,37 @@
 - conic-gradient 的 from/at 语法与角度色标:MDN 全文核验;静态版(无动画)可直接换 CSS-Tricks 谱系的双背景法:`background: linear-gradient(#111,#111) padding-box, linear-gradient(120deg, gold, magenta) border-box; border: 1px solid transparent`(该文核验原文);
 - rim 光的可行性另由 hyalite 的 Fresnel sheen + specular line + inset-shadow rim 做法背书(README 全文核验)。
 
+## 巡边光束(BorderBeam):从社区组件到厂商官方
+
+沿容器边框巡游的流光此前只是社区组件(21d 调研的 MagicUI BorderBeam 等);**Ant Design 6.4.0 起把它官方化为 BorderBeam 组件**,并写明实现——这是本技法从「民间配方」变成「设计体系标配」的转折点。官方实现口径(ant.design/components/border-beam):
+
+- **方形渐变层**:边长 = `size`(默认 100px)的方块沿容器边框移动(demo 用 `offset-path: rect(0 100% 100% 0 round <radius>)` + `offset-distance` 0→100% 巡游);
+- **遮罩只露出重叠**:环带层双 mask 挖空(padding = `lineWidth`,默认 1px),光束层作为其子层被同一 mask 裁进环带——只有与边框重叠的部分可见;
+- **圆角跟随**:`border-radius: inherit` 跟随容器,`offset-path` 的 `round` 取同一值——改容器圆角,光束层的 computed 圆角与之相等(demo 读数实测核对);
+- **官方硬约束**:`size < 2 × min(width, height)`——超过后方形层同时压住对边,画面上「上下边同亮」;demo 读数条在违反时报警并真实呈现该破相;
+- **参数**:`size`(100px)/ `lineWidth`(1px)/ `duration`(6s)/ `count`(多光束,demo 用负 `animation-delay` 均分相位,相邻角向相位差 = 360°/count,读数按 computed animation-delay 换算核对,误差 ≤ 2°)/ `outset`(光束溢出边框的距离,默认 0);
+- **无障碍(官方行为)**:`prefers-reduced-motion: reduce` 下光束**完全不可见**(隐藏而非静止),容器本身不受影响;不支持 `offset-path: rect()` 的环境光束停在起点静态显示。
+
+```css
+.beam-ring {                                   /* 遮罩:只露边框重叠带 */
+  position: absolute; inset: calc(var(--outset) * -1);
+  border-radius: inherit;                      /* 官方口径:圆角跟随容器 */
+  padding: calc(var(--outset) + var(--line-width));
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude; -webkit-mask-composite: xor;
+  overflow: hidden; pointer-events: none;
+}
+.beam-square {                                 /* 方形渐变层 */
+  width: var(--size); height: var(--size);
+  offset-path: rect(0 100% 100% 0 round var(--radius));
+  animation: beam-run var(--duration) linear infinite;
+}
+@keyframes beam-run { to { offset-distance: 100%; } }
+@media (prefers-reduced-motion: reduce) { .beam-ring { visibility: hidden; } }
+```
+
+与 halo 形态的分工:halo 是「整圈都在,相位旋转」,beam 是「一段在跑,沿边巡游」;halo 适合选中态/氛围,beam 适合「这里值得看一眼」的引导。两者共用本条目的色标纪律(3 色 + 首尾同色)与 pointer-events: none 纪律。
+
 ## 动效与交互
 
 - **旋转**:两层同步转(同 keyframes),6s/圈线性;依赖 @property 角度插值,旧浏览器里环静止但显示正常(initial-value 兜底,调研 17 §5.4【S】);

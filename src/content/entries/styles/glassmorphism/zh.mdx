@@ -49,6 +49,24 @@
 - 生产实测(superdesign.dev 抓取生产 CSS):Apple 全局导航 `blur(20px)+saturate(180%)`、Framer 10px、Reflect 4–22px、Resend 25px;圆角集中在 16–20px;
 - 浏览器支持:Chrome/Edge 76+、Firefox 103+、Safari 9+ 带 `-webkit-` 前缀、Safari 18(2024-09)起无前缀。
 
+## 嵌套圆角:一行算术(Nested corners)
+
+玻璃卡内部再嵌面板时,圆角不能「同一个 token 套两层」。kill-ai-slop 图鉴(Apache-2.0,catalogue.ts)的原文规则:
+
+> Nested corners have a rule: the inner radius should equal the outer radius minus the gap between them, so the two arcs stay parallel.
+
+即 **内层圆角 = max(0, 外层圆角 R − 两层间距 P)**。为什么恰好是减法:外弧圆心距外角 R,内弧圆心距内角 r + P;两者重合(同心)当且仅当 r + P = R。同心时两弧沿任意法线方向的间距恒等于 P——读数为解析几何推算(射线求交公式)而非像素实测,45°(对角线)与 15/30/60/75° 四个采样角的推算间距恒等于 P。
+
+对照形态「同一个 token 套两层」(内层 r = R)时,两个弧心沿对角线错开 `√2·P`(R=20、P=16 时 ≈22.6px,比同心要求的 P=16px 外扩 6.6px),角部两弧相交、间隙不再恒定——圆角看着「不对劲」却说不出哪错,正是 AI 生成界面最常见的破绽之一。demo 把正确配方与对照并列,读数给出内层圆角实值、同心配方的五角推算间距与对照的弧心错位,P ≥ R 时 `max(0, ·)` 兜底退直角也如实标注。
+
+```css
+.glass-outer { border-radius: var(--R); padding: var(--P); }
+.glass-inner { border-radius: max(0px, calc(var(--R) - var(--P))); }  /* 两弧平行 */
+.glass-inner.wrong { border-radius: var(--R); }                        /* 同一 token:角部外扩 */
+```
+
+注意:内层不再叠 `backdrop-filter`——玻璃叠玻璃会让透出层互相发浑(本条目 avoid 清单);嵌套内层用加浓实底或 `color-mix` 即可。出处:kill-ai-slop 图鉴嵌套圆角条目(仓库 Apache-2.0,2026-07-10 建仓、最后推送 2026-09-15,目录 35 个 tell,README 写 33)。
+
 ## 动效与交互
 
 玻璃本身是静态材质,动效克制即可:

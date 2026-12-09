@@ -127,6 +127,31 @@
         "zh": "scrollbar-gutter 取值(CSS 型 --sb-gutter)。auto 为规范初始值;stable 在 classic 滚动条下即使不溢出也预留槽位,防「内容变长→滚动条出现→布局跳一下」,both-edges 修饰符可两侧对称(MDN,本次会话直连核对);overlay 滚动条(如 macOS 默认)不占槽,该属性无效果。Baseline 2024 Newly available(2024-12)。",
         "en": "The scrollbar-gutter value (CSS-type --sb-gutter). auto is the spec initial value; stable reserves the gutter under classic scrollbars even when content doesn't overflow, preventing the 'content grows → scrollbar appears → layout jumps' effect, with a both-edges modifier for symmetry (MDN, verified this session); overlay scrollbars (e.g. macOS default) take no slot, so the property has no effect there. Baseline 2024 Newly available (2024-12)."
       }
+    },
+    {
+      "type": "enum",
+      "name": "fade",
+      "options": [
+        {
+          "value": "off",
+          "label": {
+            "zh": "关(既有行为)",
+            "en": "Off (existing)"
+          }
+        },
+        {
+          "value": "on",
+          "label": {
+            "zh": "on 滚动边缘渐隐",
+            "en": "On (scroll fade)"
+          }
+        }
+      ],
+      "default": "off",
+      "effect": {
+        "zh": "滚动边缘渐隐(JS 型开关,demo 挂 data-fade)。on 档复刻 shadcn scroll-fade 工具类(shadcn CLI 4.12.0 加入):mask-image 画上下渐隐带,再用 animation-timeline: scroll(self y) 驱动两条 1ms 关键帧动画改变量(--sf-top/--sf-bottom)——滚到头的一侧渐隐收到 0,内容不溢出时 scroll 时间线不激活、两侧都不渐隐(只在实际可滚动的方向渐隐);渐隐带 = min(12%, calc(var(--spacing) * 10)),在 calc(var(--spacing) * 24) 的滚动范围内收完(demo 设 --spacing: 0.25rem,Tailwind 默认 → 40px 带 / 96px 收完);@supports not (animation-timeline: scroll()) 回退为上下常显渐隐(源码即此回退)。读数断言 scrollTop=0/max/中段三态的渐隐量。",
+        "en": "Scroll-edge fade (JS-type switch, applied as data-fade). The on grade replicates shadcn's scroll-fade utility (added in shadcn CLI 4.12.0): a mask-image draws the top/bottom fade bands, and animation-timeline: scroll(self y) drives two 1ms keyframe animations that write the variables (--sf-top/--sf-bottom) — the edge you've scrolled to collapses to 0, and when content doesn't overflow the scroll timeline stays inactive so neither side fades (fading only in actually-scrollable directions). Band = min(12%, calc(var(--spacing) * 10)), completing within calc(var(--spacing) * 24) of scroll range (the demo sets --spacing: 0.25rem, Tailwind's default → a 40px band completing over 96px). @supports not (animation-timeline: scroll()) falls back to always-on bands (the source's own fallback). The readout asserts the fade amounts at scrollTop = 0 / max / middle."
+      }
     }
   ],
   "browserSupport": {
@@ -136,8 +161,8 @@
     }
   },
   "fallback": {
-    "zh": "双写策略是结构性回退:标准属性与 webkit 伪元素并存于样式表,按互操作事实自然分流——支持标准的引擎优先标准样式(scrollbar-width ≠ auto 时 webkit 伪元素被忽略),老 WebKit 走伪元素,Firefox 走标准;两者都不支持(极老引擎)保持系统原生滚动条,功能无损只失装饰。切勿用 none 隐藏滚动条来「美化」——MDN 明确它伤害键盘滚动可及性(WCAG 2.1.1)。",
-    "en": "The dual-write strategy is the structural fallback: standard properties and webkit pseudos coexist in the stylesheet and split naturally by the interop fact — engines supporting the standard prefer it (scrollbar-width ≠ auto disables the webkit pseudos), legacy WebKit takes the pseudos, Firefox takes the standard; engines supporting neither keep the native scrollbar — functionality intact, only decoration lost. Never hide scrollbars with none for aesthetics — MDN is explicit that it harms keyboard-scrolling accessibility (WCAG 2.1.1)."
+    "zh": "双写策略是结构性回退:标准属性与 webkit 伪元素并存于样式表,按互操作事实自然分流——支持标准的引擎优先标准样式(scrollbar-width ≠ auto 时 webkit 伪元素被忽略),老 WebKit 走伪元素,Firefox 走标准;两者都不支持(极老引擎)保持系统原生滚动条,功能无损只失装饰。滚动边缘渐隐档的两级回退:@supports not (animation-timeline: scroll()) 时上下渐隐常显(源码即此回退);不支持 mask-image 时不加渐隐,内容照常可滚。切勿用 none 隐藏滚动条来「美化」——MDN 明确它伤害键盘滚动可及性(WCAG 2.1.1)。",
+    "en": "The dual-write strategy is the structural fallback: standard properties and webkit pseudos coexist in the stylesheet and split naturally by the interop fact — engines supporting the standard prefer it (scrollbar-width ≠ auto disables the webkit pseudos), legacy WebKit takes the pseudos, Firefox takes the standard; engines supporting neither keep the native scrollbar — functionality intact, only decoration lost. The scroll-fade tier falls back in two steps: under @supports not (animation-timeline: scroll()) the top/bottom fades are always on (the source's own fallback); without mask-image no fade is applied and scrolling works untouched. Never hide scrollbars with none for aesthetics — MDN is explicit that it harms keyboard-scrolling accessibility (WCAG 2.1.1)."
   },
   "scenarios": {
     "use": [
@@ -184,16 +209,17 @@
   "sources": [
     "https://developer.mozilla.org/en-US/docs/Web/CSS/scrollbar-width",
     "https://developer.mozilla.org/en-US/docs/Web/CSS/scrollbar-gutter",
-    "https://github.com/mdn/browser-compat-data/blob/main/css/properties/scrollbar-color.json"
+    "https://github.com/mdn/browser-compat-data/blob/main/css/properties/scrollbar-color.json",
+    "https://github.com/shadcn-ui/ui/blob/main/packages/shadcn/src/tailwind.css"
   ],
   "promptTemplate": {
     "goal": {
-      "zh": "给长列表容器做品牌化滚动条:scrollbar-width: thin + scrollbar-color 接品牌变量挂根,webkit 伪元素双写圆角滑块,scrollbar-gutter: stable 防内容增减时布局跳动,none 档禁用并给出可及性警告。",
-      "en": "Brand the scrollbar of a long list container: scrollbar-width: thin + scrollbar-color wired to the brand variable at root, webkit pseudo-elements double-written with a rounded thumb, scrollbar-gutter: stable against layout jitter, and the none grade disabled with an accessibility warning."
+      "zh": "给长列表容器做品牌化滚动条:scrollbar-width: thin + scrollbar-color 接品牌变量挂根,webkit 伪元素双写圆角滑块,scrollbar-gutter: stable 防内容增减时布局跳动,none 档禁用并给出可及性警告。另含滚动边缘渐隐形态(shadcn scroll-fade):mask-image 渐隐带 + animation-timeline: scroll(self y) 驱动两条 1ms 关键帧改变量,只在实际可滚动时渐隐、滚到头的一侧收到 0,@supports 回退常显,渐隐带 min(12%, calc(var(--spacing) * 10)) 在 96px 滚动范围内收完。",
+      "en": "Brand the scrollbar of a long list container: scrollbar-width: thin + scrollbar-color wired to the brand variable at root, webkit pseudo-elements double-written with a rounded thumb, scrollbar-gutter: stable against layout jitter, and the none grade disabled with an accessibility warning. A second form adds the scroll-edge fade (shadcn scroll-fade): mask-image fade bands + animation-timeline: scroll(self y) driving two 1ms keyframes that write the variables, fading only while actually scrollable and collapsing to 0 on the edge you've reached, with an @supports always-on fallback; band = min(12%, calc(var(--spacing) * 10)) completing within 96px of scroll range."
     },
     "scene": {
-      "zh": "滚动条双实现演示:演示台右侧一个长列表,滑块染 #6a5cff、轨道透空 #00000000。engine 切到 webkit:圆角胶囊滑块出场,伪元素固定 12px 基准,读数如实报告 Firefox 下该档无效。切回 standard,width 拨 none:滚动条隐去,警告亮出——键盘滚动可及性(WCAG 2.1.1)受损。gutter 拨 stable:内容增减不再因滚动条出现而横跳;而 scrollbar-width 一旦非 auto,webkit 全家被忽略——互操作真相写进读数,Done。",
-      "en": "A dual-implementation scrollbar demo: a long-list container on the right of the stage, thumb tinted #6a5cff over a fully transparent #00000000 track. A cursor flips engine to webkit: a rounded capsule thumb takes the stage at the fixed 12px demo baseline, the readout honestly reporting the tier void in Firefox. Back to standard, width snapped to none: the scrollbar vanishes and a warning surfaces — keyboard scrolling (WCAG 2.1.1) suffers. Gutter to stable: content growth no longer jolts the layout sideways as the scrollbar appears; yet once scrollbar-width is anything but auto, the whole webkit family is ignored — the interop truth written into the readouts. Done."
+      "zh": "滚动条双实现演示:右侧长列表,滑块染 #6a5cff、轨道透空。engine 切 webkit:圆角胶囊滑块出场,读数如实报告 Firefox 下该档无效。切回 standard,width 拨 none:滚动条隐去,WCAG 2.1.1 警告亮出。gutter 拨 stable:内容增减不再横跳;scrollbar-width 一旦非 auto,webkit 全家被忽略。fade 拨 on:上下渐隐带随滚动呼吸——scrollTop=0 上缘渐隐 0、下缘 40px,中段两侧全显,滚到底反向,三态实测进读数。",
+      "en": "A dual-implementation scrollbar demo: a long list on the right, thumb #6a5cff over a hollow track. Flip engine to webkit: the rounded capsule thumb appears, the readout honestly reporting the tier void in Firefox. Back to standard, width to none: the bar vanishes and the WCAG 2.1.1 warning lights up. Gutter to stable: content growth stops jolting the layout; yet once scrollbar-width is not auto the whole webkit family is ignored. Fade to on: top/bottom fade bands breathe with scrolling — at scrollTop=0 the top edge fades 0px and the bottom 40px, mid-scroll both show, at the bottom it flips; the three states are measured into the readouts."
     },
     "acceptance": [
       {
@@ -215,6 +241,18 @@
       {
         "zh": "可滚动容器可聚焦(tabindex=0)并有可读名称,方向键可滚动",
         "en": "The scrollable container is focusable (tabindex=0) with an accessible name and arrow-key scrolling"
+      },
+      {
+        "zh": "滚动边缘渐隐三态断言:scrollTop=0 时上缘渐隐 0px、下缘等于渐隐带尺寸;scrollTop=max 反之;中段两侧都等于尺寸(读数实时实测)",
+        "en": "Scroll-fade three-state assertion: at scrollTop=0 the top fade reads 0px and the bottom equals the band size; at scrollTop=max it flips; mid-scroll both sides equal the band (measured live in the readout)"
+      },
+      {
+        "zh": "渐隐带 = min(12%, calc(var(--spacing) * 10)),在 calc(var(--spacing) * 24) 的滚动范围内收完(demo 设 --spacing: 0.25rem → 40px 带 / 96px 收完)",
+        "en": "Fade band = min(12%, calc(var(--spacing) * 10)), completing within calc(var(--spacing) * 24) of scroll range (demo sets --spacing: 0.25rem → a 40px band over 96px)"
+      },
+      {
+        "zh": "@supports not (animation-timeline: scroll()) 时回退为上下常显渐隐;内容不溢出时 scroll 时间线不激活,两侧都不渐隐",
+        "en": "Under @supports not (animation-timeline: scroll()) the fallback is always-on top/bottom fades; when content doesn't overflow the scroll timeline stays inactive and neither side fades"
       }
     ],
     "schemaVersion": 2,
@@ -268,8 +306,8 @@
         "en": "The scrollbar is an affordance: hiding it (none) removes the 'this scrolls' cue, and MDN explicitly warns of the WCAG 2.1.1 keyboard-scrolling impact (research 10 §8.3); custom colors must hold two non-text contrasts at once — thumb-vs-track and thumb-vs-content (WCAG 1.4.11); give scrollable regions tabindex=0 with role/aria-label so keyboard users can Tab in and scroll with arrows; decorative changes never alter scrolling behavior or screen-reader output; prefers-reduced-motion has no interaction with scrollbar styling, nothing special needed."
       },
       "fallback": {
-        "zh": "双写策略是结构性回退:标准属性与 webkit 伪元素并存于样式表,按互操作事实自然分流——支持标准的引擎优先标准样式(scrollbar-width ≠ auto 时 webkit 伪元素被忽略),老 WebKit 走伪元素,Firefox 走标准;两者都不支持(极老引擎)保持系统原生滚动条,功能无损只失装饰。切勿用 none 隐藏滚动条来「美化」——MDN 明确它伤害键盘滚动可及性(WCAG 2.1.1)。",
-        "en": "The dual-write strategy is the structural fallback: standard properties and webkit pseudos coexist in the stylesheet and split naturally by the interop fact — engines supporting the standard prefer it (scrollbar-width ≠ auto disables the webkit pseudos), legacy WebKit takes the pseudos, Firefox takes the standard; engines supporting neither keep the native scrollbar — functionality intact, only decoration lost. Never hide scrollbars with none for aesthetics — MDN is explicit that it harms keyboard-scrolling accessibility (WCAG 2.1.1)."
+        "zh": "双写策略是结构性回退:标准属性与 webkit 伪元素并存于样式表,按互操作事实自然分流——支持标准的引擎优先标准样式(scrollbar-width ≠ auto 时 webkit 伪元素被忽略),老 WebKit 走伪元素,Firefox 走标准;两者都不支持(极老引擎)保持系统原生滚动条,功能无损只失装饰。滚动边缘渐隐档的两级回退:@supports not (animation-timeline: scroll()) 时上下渐隐常显(源码即此回退);不支持 mask-image 时不加渐隐,内容照常可滚。切勿用 none 隐藏滚动条来「美化」——MDN 明确它伤害键盘滚动可及性(WCAG 2.1.1)。",
+        "en": "The dual-write strategy is the structural fallback: standard properties and webkit pseudos coexist in the stylesheet and split naturally by the interop fact — engines supporting the standard prefer it (scrollbar-width ≠ auto disables the webkit pseudos), legacy WebKit takes the pseudos, Firefox takes the standard; engines supporting neither keep the native scrollbar — functionality intact, only decoration lost. The scroll-fade tier falls back in two steps: under @supports not (animation-timeline: scroll()) the top/bottom fades are always on (the source's own fallback); without mask-image no fade is applied and scrolling works untouched. Never hide scrollbars with none for aesthetics — MDN is explicit that it harms keyboard-scrolling accessibility (WCAG 2.1.1)."
       },
       "character": {
         "zh": "不适用：未声明角色层；不得为增加趣味而叠加角色。",
@@ -316,8 +354,8 @@
       }
     },
     "interface": {
-      "zh": "栈与依赖：scrollbar-width Baseline 2024-12(调研 10§8.3);scrollbar-color Chrome 121 / Firefox 64 / Safari 26.2、Android WebView 暂未支持(BCD,调研 11§9;Safari 26.2 起官方建议弃用 ::-webkit-scrollbar);::-webkit-scrollbar 非标但 WebKit/Blink 家族长期广泛可用,Firefox 不实现;scrollbar-gutter Baseline 2024 Newly available 自 2024-12(本次会话直连 MDN 核对)。Safari < 26.2 上 standard 档无效果,webkit 档可用。 双写策略是结构性回退:标准属性与 webkit 伪元素并存于样式表,按互操作事实自然分流——支持标准的引擎优先标准样式(scrollbar-width ≠ auto 时 webkit 伪元素被忽略),老 WebKit 走伪元素,Firefox 走标准;两者都不支持(极老引擎)保持系统原生滚动条,功能无损只失装饰。切勿用 none 隐藏滚动条来「美化」——MDN 明确它伤害键盘滚动可及性(WCAG 2.1.1)。 滚动条是操作暗示:隐藏(none)等于撤掉「这里能滚」的视觉线索,MDN 明确警告其对 WCAG 2.1.1 键盘滚动的影响(调研 10§8.3);自定义配色须同时守住滑块-轨道、滑块-内容两组非文本对比(WCAG 1.4.11);可滚动区域加 tabindex=0 与 role/aria-label,让键盘用户 Tab 进来即能用方向键滚动;装饰性改动不改变滚动行为本身,读屏不受影响;prefers-reduced-motion 与滚动条样式无交互,无需特殊处理。",
-      "en": "Stack & deps: scrollbar-width is Baseline 2024-12 (research 10 §8.3); scrollbar-color Chrome 121 / Firefox 64 / Safari 26.2, Android WebView not yet (BCD, research 11 §9; from Safari 26.2 WebKit officially advises dropping ::-webkit-scrollbar); the non-standard ::-webkit-scrollbar is long-broadly available in the WebKit/Blink family and unimplemented in Firefox; scrollbar-gutter is Baseline 2024 Newly available since 2024-12 (verified on MDN this session). On Safari < 26.2 the standard grade has no effect while the webkit grade works. The dual-write strategy is the structural fallback: standard properties and webkit pseudos coexist in the stylesheet and split naturally by the interop fact — engines supporting the standard prefer it (scrollbar-width ≠ auto disables the webkit pseudos), legacy WebKit takes the pseudos, Firefox takes the standard; engines supporting neither keep the native scrollbar — functionality intact, only decoration lost. Never hide scrollbars with none for aesthetics — MDN is explicit that it harms keyboard-scrolling accessibility (WCAG 2.1.1). The scrollbar is an affordance: hiding it (none) removes the 'this scrolls' cue, and MDN explicitly warns of the WCAG 2.1.1 keyboard-scrolling impact (research 10 §8.3); custom colors must hold two non-text contrasts at once — thumb-vs-track and thumb-vs-content (WCAG 1.4.11); give scrollable regions tabindex=0 with role/aria-label so keyboard users can Tab in and scroll with arrows; decorative changes never alter scrolling behavior or screen-reader output; prefers-reduced-motion has no interaction with scrollbar styling, nothing special needed."
+      "zh": "栈与依赖：scrollbar-width Baseline 2024-12(调研 10§8.3);scrollbar-color Chrome 121 / Firefox 64 / Safari 26.2、Android WebView 暂未支持(BCD,调研 11§9;Safari 26.2 起官方建议弃用 ::-webkit-scrollbar);::-webkit-scrollbar 非标但 WebKit/Blink 家族长期广泛可用,Firefox 不实现;scrollbar-gutter Baseline 2024 Newly available 自 2024-12(本次会话直连 MDN 核对)。Safari < 26.2 上 standard 档无效果,webkit 档可用。 双写策略是结构性回退:标准属性与 webkit 伪元素并存于样式表,按互操作事实自然分流——支持标准的引擎优先标准样式(scrollbar-width ≠ auto 时 webkit 伪元素被忽略),老 WebKit 走伪元素,Firefox 走标准;两者都不支持(极老引擎)保持系统原生滚动条,功能无损只失装饰。滚动边缘渐隐档的两级回退:@supports not (animation-timeline: scroll()) 时上下渐隐常显(源码即此回退);不支持 mask-image 时不加渐隐,内容照常可滚。切勿用 none 隐藏滚动条来「美化」——MDN 明确它伤害键盘滚动可及性(WCAG 2.1.1)。 滚动条是操作暗示:隐藏(none)等于撤掉「这里能滚」的视觉线索,MDN 明确警告其对 WCAG 2.1.1 键盘滚动的影响(调研 10§8.3);自定义配色须同时守住滑块-轨道、滑块-内容两组非文本对比(WCAG 1.4.11);可滚动区域加 tabindex=0 与 role/aria-label,让键盘用户 Tab 进来即能用方向键滚动;装饰性改动不改变滚动行为本身,读屏不受影响;prefers-reduced-motion 与滚动条样式无交互,无需特殊处理。",
+      "en": "Stack & deps: scrollbar-width is Baseline 2024-12 (research 10 §8.3); scrollbar-color Chrome 121 / Firefox 64 / Safari 26.2, Android WebView not yet (BCD, research 11 §9; from Safari 26.2 WebKit officially advises dropping ::-webkit-scrollbar); the non-standard ::-webkit-scrollbar is long-broadly available in the WebKit/Blink family and unimplemented in Firefox; scrollbar-gutter is Baseline 2024 Newly available since 2024-12 (verified on MDN this session). On Safari < 26.2 the standard grade has no effect while the webkit grade works. The dual-write strategy is the structural fallback: standard properties and webkit pseudos coexist in the stylesheet and split naturally by the interop fact — engines supporting the standard prefer it (scrollbar-width ≠ auto disables the webkit pseudos), legacy WebKit takes the pseudos, Firefox takes the standard; engines supporting neither keep the native scrollbar — functionality intact, only decoration lost. The scroll-fade tier falls back in two steps: under @supports not (animation-timeline: scroll()) the top/bottom fades are always on (the source's own fallback); without mask-image no fade is applied and scrolling works untouched. Never hide scrollbars with none for aesthetics — MDN is explicit that it harms keyboard-scrolling accessibility (WCAG 2.1.1). The scrollbar is an affordance: hiding it (none) removes the 'this scrolls' cue, and MDN explicitly warns of the WCAG 2.1.1 keyboard-scrolling impact (research 10 §8.3); custom colors must hold two non-text contrasts at once — thumb-vs-track and thumb-vs-content (WCAG 1.4.11); give scrollable regions tabindex=0 with role/aria-label so keyboard users can Tab in and scroll with arrows; decorative changes never alter scrolling behavior or screen-reader output; prefers-reduced-motion has no interaction with scrollbar styling, nothing special needed."
     },
     "acceptanceEvidence": [
       {

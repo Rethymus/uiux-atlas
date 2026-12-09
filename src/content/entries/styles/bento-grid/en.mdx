@@ -56,6 +56,37 @@ Where the numbers come from (the superdesign.dev bento-grid page):
 - Breakpoints 768px→2 columns, 480px→1 column with spans reset; the `span 2×2` hero;
 - Reference cases: Apple MacBook Air's "Get the highlights" section, Raycast, Amie, GitHub Copilot; gallery bentogrids.com.
 
+## Gap decorations: drawing lines inside the gaps
+
+Until now, bento separators meant the "1px gap + container background as line" trick or per-cell borders. Chrome/Edge 149 (2026-06-02) turns them into a single declaration on the container — `column-rule` generalized from multi-column layout to grid/flex, with a new `row-rule` plus longhands like `row-rule-width` / `column-rule-inset`, animatable width/color/inset, and lines that run beside **empty cells too** (the line belongs to the gap, not the cells). From the Chrome 149 release notes, verbatim:
+
+> CSS gap decorations let you style gaps in container layouts like grid and flexbox, similar to column-rule in multiple-column layout.
+
+**Compatibility, measured 2026-12-09 on Edge 158 stable**: `CSS.supports('row-rule-width','repeat(2, 1px) 4px')` returns **false** (a plain `repeat(2, 1px)` returns true) — the mixed pattern is not listed in the release notes; on stable the declaration is dropped and the width falls back to uniform. The demo probes this pattern separately and says so.
+
+```css
+.bento {
+  row-rule: 1px solid oklch(0.52 0.02 260);
+  column-rule: 1px solid oklch(0.52 0.02 260);
+  row-rule-inset: 0px;          /* offset from the gap's center */
+  column-rule-inset: 0px;
+}
+/* Alternating pattern: one declaration replaces pseudo-element assembly
+   (sudoku/calendar separators). Chrome 149 stable measured CSS.supports=false —
+   the declaration is dropped back to a uniform width. */
+.bento--pattern {
+  row-rule-width: repeat(2, 1px) 4px;
+  column-rule-width: repeat(2, 1px) 4px;
+}
+```
+
+Support status (Baseline **Limited**, stated as-is): BCD 8.1.12 lists `row-rule` and `column-rule-inset` as Chrome 149 only, Firefox / Safari unsupported; `css.properties.rule` is likewise Chrome 149 only (read 2026-12-05). The demo probes with `@supports (row-rule-width: 1px)` and reports the result verbatim:
+
+- **Supported (this site's demo environment is Chromium 149+)**: the native route applies directly; drag the width slider and the computed `column-rule-width` readout changes — direct evidence the width is animatable; the grid deliberately keeps one empty cell, and the gaps around it still get lines;
+- **Unsupported**: the auto tier switches to the classic route (Comeau's classic workaround): shrink `gap` to the line width and let the container background act as the line, with the cells' own backgrounds covering the rest — the two routes look close. The costs are demoed honestly too: over an empty cell the container color is directly exposed (no cell covers it), and inset offsets have no equivalent (the background seam is always centered).
+
+Fallback lineage: the classic background trick (zero cost) → `background-image` grid lines (needs precise alignment) → adjacent borders + negative margins (fully compatible but maintained per cell).
+
 ## Motion & Interaction
 
 Bento is a static layout; motion does "entrance choreography" and clickability hints only:

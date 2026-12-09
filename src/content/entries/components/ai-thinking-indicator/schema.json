@@ -17,8 +17,8 @@
     "en": "Form selection for AI reasoning waits: NN/g's three response-time limits pick the form, shimmer thinking labels, dot pulses and step cards with auto-collapse — the wait is acknowledged, not decorated."
   },
   "origin": {
-    "zh": "形态依据是 NN/g 响应时间三限(0.1s 瞬时 / 1s 思流不中断,>1s 必须表明机器在工作 / 10s 注意力上限,>10s 必须 percent-done 进度 + 可标记的中断);一手参数来自 vercel/chatbot:shimmer.tsx 默认 2s 线性循环 + spread 高光带系数(dynamicSpread = 文本长度 × spread),reasoning.tsx 的 AUTO_CLOSE_DELAY = 1000ms 自动收起与「Thought for N seconds」时长读数,AI SDK 在 status === 'submitted' 阶段官方配 Spinner/加载点,AI Elements 再给 ChainOfThought(complete|active|pending)与 Task(pending|in_progress|completed)两个步骤化组件(调研 15§3)。",
-    "en": "The forms follow NN/g's three response-time limits (0.1s instant / 1s flow-of-thought, beyond 1s the machine must show it is working / 10s attention cap, beyond 10s a percent-done progress plus a clearly marked way to interrupt); first-hand parameters come from vercel/chatbot: shimmer.tsx defaults to a 2s linear loop with a spread highlight-width factor (dynamicSpread = text length × spread), reasoning.tsx has AUTO_CLOSE_DELAY = 1000ms auto-collapse and a \"Thought for N seconds\" duration readout, AI SDK officially pairs Spinner/loading dots with the status === 'submitted' stage, and AI Elements adds the ChainOfThought (complete|active|pending) and Task (pending|in_progress|completed) step components (research 15 §3)."
+    "zh": "形态依据是 NN/g 响应时间三限(0.1s 瞬时 / 1s 思流不中断,>1s 必须表明机器在工作 / 10s 注意力上限,>10s 必须 percent-done 进度 + 可标记的中断);一手参数来自 vercel/chatbot:shimmer.tsx 默认 2s 线性循环 + spread 高光带系数(dynamicSpread = 文本长度 × spread),reasoning.tsx 的 AUTO_CLOSE_DELAY = 1000ms 自动收起与「Thought for N seconds」时长读数,AI SDK 在 status === 'submitted' 阶段官方配 Spinner/加载点,AI Elements 再给 ChainOfThought(complete|active|pending)与 Task(pending|in_progress|completed)两个步骤化组件(调研 15§3)。厂商级背书:Ant Design 6.7.0 给 Typography 加了官方 shimmer——「Shimmering text effect, commonly used to indicate a “thinking/loading” state. Use shimmer to enable it on Text, Title, Paragraph, and Link.」,duration 支持数字(动效秒数,固定等待 1 秒)或 [motionTime, waitTime] 元组,动效段与等待段分开(官网 Typography 页)。",
+    "en": "The forms follow NN/g's three response-time limits (0.1s instant / 1s flow-of-thought, beyond 1s the machine must show it is working / 10s attention cap, beyond 10s a percent-done progress plus a clearly marked way to interrupt); first-hand parameters come from vercel/chatbot: shimmer.tsx defaults to a 2s linear loop with a spread highlight-width factor (dynamicSpread = text length × spread), reasoning.tsx has AUTO_CLOSE_DELAY = 1000ms auto-collapse and a \"Thought for N seconds\" duration readout, AI SDK officially pairs Spinner/loading dots with the status === 'submitted' stage, and AI Elements adds the ChainOfThought (complete|active|pending) and Task (pending|in_progress|completed) step components (research 15 §3). Vendor-level endorsement: Ant Design 6.7.0 added an official shimmer to Typography — \"Shimmering text effect, commonly used to indicate a “thinking/loading” state. Use shimmer to enable it on Text, Title, Paragraph, and Link.\" — where duration accepts a number (motion seconds with a fixed 1s wait) or a [motionTime, waitTime] tuple, splitting the motion segment from the wait segment (the official Typography page)."
   },
   "params": [
     {
@@ -65,6 +65,45 @@
       "effect": {
         "zh": "扫光一个循环的时长。vercel/chatbot shimmer.tsx 默认 2s、线性循环;AI Elements Shimmer 官方档位 Fast 1s / Default 2s / Slow 4s / Very Slow 6s——demo 参数即这四档。调研 15§3.2。",
         "en": "Duration of one shimmer loop. vercel/chatbot shimmer.tsx defaults to 2s, linear loop; AI Elements Shimmer's official tiers are Fast 1s / Default 2s / Slow 4s / Very Slow 6s — the demo's range is exactly those four tiers. Research 15 §3.2."
+      }
+    },
+    {
+      "type": "enum",
+      "name": "shimmerCadence",
+      "options": [
+        {
+          "value": "loop",
+          "label": {
+            "zh": "连续循环(vercel/chatbot)",
+            "en": "Continuous loop (vercel/chatbot)"
+          }
+        },
+        {
+          "value": "motionWait",
+          "label": {
+            "zh": "motion + wait 两段(AntD 6.7.0)",
+            "en": "Motion + wait two-segment (AntD 6.7.0)"
+          }
+        }
+      ],
+      "default": "loop",
+      "effect": {
+        "zh": "扫光节奏选型:loop = vercel/chatbot 的连续线性循环(既有形态,无等待段);motionWait = Ant Design 6.7.0 Typography 官方 shimmer 的两段节奏——扫 motion 毫秒后静置 wait 毫秒,element.getAnimations() 读到的动画总周期恰为 motion + wait。默认 loop,不改变既有行为。",
+        "en": "Sweep cadence: loop = vercel/chatbot's continuous linear cycle (the existing form, no wait segment); motionWait = the two-segment rhythm of Ant Design 6.7.0's official Typography shimmer — sweep for motion ms then rest for wait ms, and element.getAnimations() reads a total period of exactly motion + wait. Defaults to loop, changing no existing behavior."
+      }
+    },
+    {
+      "type": "dimension",
+      "unit": "ms",
+      "name": "shimmerWaitMs",
+      "min": 0,
+      "max": 4000,
+      "step": 250,
+      "default": 1000,
+      "cssVar": "--sti-wait-ms",
+      "effect": {
+        "zh": "AntD motionWait 档的等待段时长(waitTime)。官方 duration 数字形式 = 动效秒数 + 固定等待 1 秒,元组形式 = [motionTime, waitTime]——默认 1000ms 即数字形式的官方固定值;0 退化为连续循环。动画总周期 = shimmerDurationMs + shimmerWaitMs,读数条实时对账。",
+        "en": "The wait-segment duration (waitTime) of the AntD motionWait tier. The official number form of duration = motion seconds + a fixed 1s wait, and the tuple form = [motionTime, waitTime] — the 1000ms default is the number form's official fixed value; 0 degrades to a continuous loop. Total animation period = shimmerDurationMs + shimmerWaitMs, reconciled live in the readout."
       }
     },
     {
@@ -144,13 +183,13 @@
   ],
   "browserSupport": {
     "note": {
-      "zh": "demo 用到的基础设施:background-clip: text 扫光需 -webkit- 前缀(Chromium/Firefox/Safari 全支持,CSS masking Baseline);三点脉冲与旋转均为 CSS 动画;步骤卡展开收起是普通 DOM 显隐。无新依赖。",
-      "en": "Demo infrastructure: background-clip: text shimmer needs the -webkit- prefix (supported across Chromium/Firefox/Safari; CSS masking is Baseline); dot pulse and spinner are plain CSS animation; step-card expand/collapse is ordinary DOM visibility. No new dependencies."
+      "zh": "demo 用到的基础设施:background-clip: text 扫光需 -webkit- 前缀(Chromium/Firefox/Safari 全支持,CSS masking Baseline);三点脉冲与旋转均为 CSS 动画;步骤卡展开收起是普通 DOM 显隐。AntD 6.7.0 的 Typography.Shimmer 官方文档未公布 background-clip: text 的各家版本号(本轮未查到),实现同为渐变位移动画。无新依赖。",
+      "en": "Demo infrastructure: background-clip: text shimmer needs the -webkit- prefix (supported across Chromium/Firefox/Safari; CSS masking is Baseline); dot pulse and spinner are plain CSS animation; step-card expand/collapse is ordinary DOM visibility. AntD 6.7.0's Typography.Shimmer docs do not publish per-engine version numbers for background-clip: text (not found this round); its implementation is likewise a gradient-position animation. No new dependencies."
     }
   },
   "fallback": {
-    "zh": "background-clip: text 不可用时 shimmer 退化为静态「思考中…」文字标签(信息仍在);CSS 动画不可用时三点脉冲退化为静态三点;步骤卡收起是渐进增强,收起失败仅占空间不影响语义。",
-    "en": "Without background-clip: text the shimmer degrades to a static \"Thinking…\" label (the information survives); without CSS animation the dots freeze as static dots; step-card collapse is progressive enhancement — failing to collapse only costs space, never semantics."
+    "zh": "background-clip: text 不可用时 shimmer 退化为静态「思考中…」文字标签(信息仍在);CSS 动画不可用时三点脉冲退化为静态三点;步骤卡收起是渐进增强,收起失败仅占空间不影响语义。AntD 官方形态同链:不支持 background-clip: text 时退为整段文字的透明度呼吸(信息仍在);prefers-reduced-motion 时停止动画并保持文字完全不透明。",
+    "en": "Without background-clip: text the shimmer degrades to a static \"Thinking…\" label (the information survives); without CSS animation the dots freeze as static dots; step-card collapse is progressive enhancement — failing to collapse only costs space, never semantics. The AntD official form follows the same chain: without background-clip: text it degrades to an opacity breathing of the whole text (the information survives); under prefers-reduced-motion it stops the animation and keeps the text fully opaque."
   },
   "scenarios": {
     "use": [
@@ -187,11 +226,12 @@
     ]
   },
   "a11y": {
-    "zh": "思考区挂 aria-busy=\"true\",状态行用 aria-live=\"polite\" 播报「思考中/已完成/用时 N 秒」——时长读数是读屏唯一能拿到的等待量词;步骤卡用真实按钮 + aria-expanded 控制展开收起,收起后内容仍在 DOM 或可达;Stop 是真按钮(可聚焦、有按压态),>10s 场景不许隐藏;shimmer/三点/旋转全是装饰(aria-hidden),语义不依赖动画;prefers-reduced-motion 下停扫光与脉冲,保留静态文字标签。",
-    "en": "Mark the thinking region aria-busy=\"true\" and announce thinking/done/duration via an aria-live=\"polite\" status line — the duration readout is the only wait quantifier screen readers can get; drive the step card with a real button + aria-expanded, keeping its content in the DOM or reachable when collapsed; Stop is a real button (focusable, with a pressed state) and must not be hidden in >10s scenarios; shimmer/dots/spinner are pure decoration (aria-hidden) — semantics never ride on animation; under prefers-reduced-motion stop the shimmer and pulse, keeping the static text label."
+    "zh": "思考区挂 aria-busy=\"true\",状态行用 aria-live=\"polite\" 播报「思考中/已完成/用时 N 秒」——时长读数是读屏唯一能拿到的等待量词;步骤卡用真实按钮 + aria-expanded 控制展开收起,收起后内容仍在 DOM 或可达;Stop 是真按钮(可聚焦、有按压态),>10s 场景不许隐藏;shimmer/三点/旋转全是装饰(aria-hidden),语义不依赖动画;扫光文本的可访问名等于原文(AntD 形态亦然),不因渐变层改变;prefers-reduced-motion 下停扫光与脉冲,保留静态文字标签且文字完全不透明。",
+    "en": "Mark the thinking region aria-busy=\"true\" and announce thinking/done/duration via an aria-live=\"polite\" status line — the duration readout is the only wait quantifier screen readers can get; drive the step card with a real button + aria-expanded, keeping its content in the DOM or reachable when collapsed; Stop is a real button (focusable, with a pressed state) and must not be hidden in >10s scenarios; shimmer/dots/spinner are pure decoration (aria-hidden) — semantics never ride on animation; the sweeping text's accessible name equals the original text (true for the AntD form too) and never changes because of the gradient layer; under prefers-reduced-motion stop the shimmer and pulse, keeping the static text label with the text fully opaque."
   },
   "sources": [
     "https://www.nngroup.com/articles/response-times-3-important-limits/",
+    "https://ant.design/components/typography",
     "https://github.com/vercel/chatbot/blob/main/components/ai-elements/shimmer.tsx",
     "https://github.com/vercel/chatbot/blob/main/components/ai-elements/reasoning.tsx",
     "https://elements.ai-sdk.dev/components/shimmer",
@@ -201,12 +241,12 @@
   ],
   "promptTemplate": {
     "goal": {
-      "zh": "实现一个 AI 思考中指示器:submitted 空档给三点脉冲,思考段给 shimmer 思考标签(2s 线性循环、spread 随文本长度自适应)与可展开的步骤卡,流结束 1s 后自动收起并留下用时读数,>10s 必须有可见的停止按钮。",
-      "en": "Build an AI thinking indicator: dot pulse during the submitted gap, a shimmer thinking label (2s linear loop, spread adapting to text length) plus an expandable step card through the thinking span, auto-collapse 1s after the stream ends leaving a duration readout, and a visible Stop button whenever thinking runs past 10s."
+      "zh": "实现一个 AI 思考中指示器:submitted 空档给三点脉冲,思考段给 shimmer 思考标签(2s 线性循环、spread 随文本长度自适应;可切 AntD 6.7.0 官方 motion+wait 两段节奏)与可展开的步骤卡,流结束 1s 后自动收起并留下用时读数,>10s 必须有可见的停止按钮。",
+      "en": "Build an AI thinking indicator: dot pulse during the submitted gap, a shimmer thinking label (2s linear loop, spread adapting to text length; switchable to AntD 6.7.0's official motion+wait two-segment cadence) plus an expandable step card through the thinking span, auto-collapse 1s after the stream ends leaving a duration readout, and a visible Stop button whenever thinking runs past 10s."
     },
     "scene": {
-      "zh": "AI 等待状态演示:演示台上一条聊天流,点击发送,status 落在 submitted——三点脉冲承认「已发出」;流开始,shimmer 思考标签以 2s 线性循环扫过文字,高光带宽度随文本长度按 spread=2 自适应;步骤卡自动展开,推理逐条点亮。流结束 1000ms 后自动收起,留下 Thought for N seconds 读数;长思考超过 10s,可见 Stop 钮亮出中断出口。prefers-reduced-motion 时扫光退为静态标签,等待仍被承认,Done。",
-      "en": "An AI-waiting-state demo: in a chat stream on the stage, a cursor clicks send and status lands on submitted — three pulsing dots first acknowledge “sent”; as the stream starts, a shimmer thinking label sweeps the text on a 2s linear loop, its highlight band adapting to text length at spread=2; below, a step card auto-expands and reasoning steps light up one by one. 1000ms after the stream ends the card auto-collapses, leaving a “Thought for N seconds” readout; simulating a think past 10s, a visible Stop button exposes the interruption exit. Under prefers-reduced-motion the sweep freezes into a static label, the wait still acknowledged. Done."
+      "zh": "AI 等待状态演示:点击发送,status 落在 submitted——三点脉冲承认「已发出」;流开始,shimmer 思考标签按 2s 线性循环扫文字,高光带按 spread=2 自适应;切 AntD 6.7.0 官方 cadence,扫 2s 静 1s,getAnimations 总周期 = 两段之和,读数实时对账;步骤卡自动展开、推理逐条点亮。流结束 1000ms 后自动收起,留下用时读数;思考超 10s,Stop 钮亮出中断出口。prefers-reduced-motion 时动画数 0、文字不透明,等待仍被承认。",
+      "en": "An AI-waiting-state demo: a cursor clicks send and status lands on submitted — three pulsing dots first acknowledge “sent”; as the stream starts, a shimmer thinking label sweeps the text on a 2s linear loop, its highlight band adapting to text length at spread=2; switch to AntD 6.7.0's official cadence and it sweeps 2s then rests 1s, with getAnimations' total period exactly the sum of the two segments, reconciled live in the readout; below, a step card auto-expands and reasoning steps light up one by one. 1000ms after the stream ends the card auto-collapses, leaving a duration readout; simulating a think past 10s, a visible Stop button exposes the interruption exit. Under prefers-reduced-motion the sweep freezes into a static label with 0 animations and opaque text, the wait still acknowledged."
     },
     "acceptance": [
       {
@@ -216,6 +256,18 @@
       {
         "zh": "shimmer 参数 = 官方默认:2s 线性循环 + spread 2,dynamicSpread = 文本长度 × spread 随文本自适应",
         "en": "Shimmer params = official defaults: 2s linear loop, spread 2, dynamicSpread = text length × spread adapting with the text"
+      },
+      {
+        "zh": "AntD motionWait 档:element.getAnimations() 读到的动画总周期 = motion + wait(读数条实时显示三项数值并对账)",
+        "en": "AntD motionWait tier: element.getAnimations() reads a total period = motion + wait (the readout shows all three values and reconciles them live)"
+      },
+      {
+        "zh": "shimmer 文本的可访问名等于原文(Thinking…),不因渐变层改变",
+        "en": "The shimmer text's accessible name equals the original text (Thinking…), unchanged by the gradient layer"
+      },
+      {
+        "zh": "prefers-reduced-motion 下动画数 = 0 且文字完全不透明(opacity 1、color 恢复)——AntD 官方降级语义",
+        "en": "Under prefers-reduced-motion the animation count = 0 and the text is fully opaque (opacity 1, color restored) — the AntD official degradation semantics"
       },
       {
         "zh": "步骤卡流开始自动展开(defaultOpen ?? isStreaming 语义),流结束 1000ms 后自动收起一次,留下用时读数,手动可再展开",
@@ -247,12 +299,12 @@
           "en": "Shimmer params = official defaults: 2s linear loop, spread 2, dynamicSpread = text length × spread adapting with the text"
         },
         {
-          "zh": "步骤卡流开始自动展开(defaultOpen ?? isStreaming 语义),流结束 1000ms 后自动收起一次,留下用时读数,手动可再展开",
-          "en": "The step card auto-opens when the stream starts (defaultOpen ?? isStreaming semantics), auto-collapses once 1000ms after it ends, leaves a duration readout, and stays manually reopenable"
+          "zh": "AntD motionWait 档:element.getAnimations() 读到的动画总周期 = motion + wait(读数条实时显示三项数值并对账)",
+          "en": "AntD motionWait tier: element.getAnimations() reads a total period = motion + wait (the readout shows all three values and reconciles them live)"
         },
         {
-          "zh": "思考区 aria-busy + aria-live 状态行播报状态与用时;shimmer/脉冲为纯装饰,语义不依赖动画",
-          "en": "The thinking region carries aria-busy + an aria-live status line announcing state and duration; shimmer/pulse are pure decoration — semantics never ride on animation"
+          "zh": "shimmer 文本的可访问名等于原文(Thinking…),不因渐变层改变",
+          "en": "The shimmer text's accessible name equals the original text (Thinking…), unchanged by the gradient layer"
         }
       ],
       "interruption": {
@@ -268,21 +320,21 @@
         "en": "Not applicable: no required pointer-only gesture is declared; every function keeps a non-drag alternative."
       },
       "focus": {
-        "zh": "思考区挂 aria-busy=\"true\",状态行用 aria-live=\"polite\" 播报「思考中/已完成/用时 N 秒」——时长读数是读屏唯一能拿到的等待量词;步骤卡用真实按钮 + aria-expanded 控制展开收起,收起后内容仍在 DOM 或可达;Stop 是真按钮(可聚焦、有按压态),>10s 场景不许隐藏;shimmer/三点/旋转全是装饰(aria-hidden),语义不依赖动画;prefers-reduced-motion 下停扫光与脉冲,保留静态文字标签。",
-        "en": "Mark the thinking region aria-busy=\"true\" and announce thinking/done/duration via an aria-live=\"polite\" status line — the duration readout is the only wait quantifier screen readers can get; drive the step card with a real button + aria-expanded, keeping its content in the DOM or reachable when collapsed; Stop is a real button (focusable, with a pressed state) and must not be hidden in >10s scenarios; shimmer/dots/spinner are pure decoration (aria-hidden) — semantics never ride on animation; under prefers-reduced-motion stop the shimmer and pulse, keeping the static text label."
+        "zh": "思考区挂 aria-busy=\"true\",状态行用 aria-live=\"polite\" 播报「思考中/已完成/用时 N 秒」——时长读数是读屏唯一能拿到的等待量词;步骤卡用真实按钮 + aria-expanded 控制展开收起,收起后内容仍在 DOM 或可达;Stop 是真按钮(可聚焦、有按压态),>10s 场景不许隐藏;shimmer/三点/旋转全是装饰(aria-hidden),语义不依赖动画;扫光文本的可访问名等于原文(AntD 形态亦然),不因渐变层改变;prefers-reduced-motion 下停扫光与脉冲,保留静态文字标签且文字完全不透明。",
+        "en": "Mark the thinking region aria-busy=\"true\" and announce thinking/done/duration via an aria-live=\"polite\" status line — the duration readout is the only wait quantifier screen readers can get; drive the step card with a real button + aria-expanded, keeping its content in the DOM or reachable when collapsed; Stop is a real button (focusable, with a pressed state) and must not be hidden in >10s scenarios; shimmer/dots/spinner are pure decoration (aria-hidden) — semantics never ride on animation; the sweeping text's accessible name equals the original text (true for the AntD form too) and never changes because of the gradient layer; under prefers-reduced-motion stop the shimmer and pulse, keeping the static text label with the text fully opaque."
       },
       "feedback": {
-        "zh": "思考区挂 aria-busy=\"true\",状态行用 aria-live=\"polite\" 播报「思考中/已完成/用时 N 秒」——时长读数是读屏唯一能拿到的等待量词;步骤卡用真实按钮 + aria-expanded 控制展开收起,收起后内容仍在 DOM 或可达;Stop 是真按钮(可聚焦、有按压态),>10s 场景不许隐藏;shimmer/三点/旋转全是装饰(aria-hidden),语义不依赖动画;prefers-reduced-motion 下停扫光与脉冲,保留静态文字标签。",
-        "en": "Mark the thinking region aria-busy=\"true\" and announce thinking/done/duration via an aria-live=\"polite\" status line — the duration readout is the only wait quantifier screen readers can get; drive the step card with a real button + aria-expanded, keeping its content in the DOM or reachable when collapsed; Stop is a real button (focusable, with a pressed state) and must not be hidden in >10s scenarios; shimmer/dots/spinner are pure decoration (aria-hidden) — semantics never ride on animation; under prefers-reduced-motion stop the shimmer and pulse, keeping the static text label."
+        "zh": "思考区挂 aria-busy=\"true\",状态行用 aria-live=\"polite\" 播报「思考中/已完成/用时 N 秒」——时长读数是读屏唯一能拿到的等待量词;步骤卡用真实按钮 + aria-expanded 控制展开收起,收起后内容仍在 DOM 或可达;Stop 是真按钮(可聚焦、有按压态),>10s 场景不许隐藏;shimmer/三点/旋转全是装饰(aria-hidden),语义不依赖动画;扫光文本的可访问名等于原文(AntD 形态亦然),不因渐变层改变;prefers-reduced-motion 下停扫光与脉冲,保留静态文字标签且文字完全不透明。",
+        "en": "Mark the thinking region aria-busy=\"true\" and announce thinking/done/duration via an aria-live=\"polite\" status line — the duration readout is the only wait quantifier screen readers can get; drive the step card with a real button + aria-expanded, keeping its content in the DOM or reachable when collapsed; Stop is a real button (focusable, with a pressed state) and must not be hidden in >10s scenarios; shimmer/dots/spinner are pure decoration (aria-hidden) — semantics never ride on animation; the sweeping text's accessible name equals the original text (true for the AntD form too) and never changes because of the gradient layer; under prefers-reduced-motion stop the shimmer and pulse, keeping the static text label with the text fully opaque."
       },
       "motionProfile": "standard",
       "reducedCalm": {
-        "zh": "思考区挂 aria-busy=\"true\",状态行用 aria-live=\"polite\" 播报「思考中/已完成/用时 N 秒」——时长读数是读屏唯一能拿到的等待量词;步骤卡用真实按钮 + aria-expanded 控制展开收起,收起后内容仍在 DOM 或可达;Stop 是真按钮(可聚焦、有按压态),>10s 场景不许隐藏;shimmer/三点/旋转全是装饰(aria-hidden),语义不依赖动画;prefers-reduced-motion 下停扫光与脉冲,保留静态文字标签。",
-        "en": "Mark the thinking region aria-busy=\"true\" and announce thinking/done/duration via an aria-live=\"polite\" status line — the duration readout is the only wait quantifier screen readers can get; drive the step card with a real button + aria-expanded, keeping its content in the DOM or reachable when collapsed; Stop is a real button (focusable, with a pressed state) and must not be hidden in >10s scenarios; shimmer/dots/spinner are pure decoration (aria-hidden) — semantics never ride on animation; under prefers-reduced-motion stop the shimmer and pulse, keeping the static text label."
+        "zh": "思考区挂 aria-busy=\"true\",状态行用 aria-live=\"polite\" 播报「思考中/已完成/用时 N 秒」——时长读数是读屏唯一能拿到的等待量词;步骤卡用真实按钮 + aria-expanded 控制展开收起,收起后内容仍在 DOM 或可达;Stop 是真按钮(可聚焦、有按压态),>10s 场景不许隐藏;shimmer/三点/旋转全是装饰(aria-hidden),语义不依赖动画;扫光文本的可访问名等于原文(AntD 形态亦然),不因渐变层改变;prefers-reduced-motion 下停扫光与脉冲,保留静态文字标签且文字完全不透明。",
+        "en": "Mark the thinking region aria-busy=\"true\" and announce thinking/done/duration via an aria-live=\"polite\" status line — the duration readout is the only wait quantifier screen readers can get; drive the step card with a real button + aria-expanded, keeping its content in the DOM or reachable when collapsed; Stop is a real button (focusable, with a pressed state) and must not be hidden in >10s scenarios; shimmer/dots/spinner are pure decoration (aria-hidden) — semantics never ride on animation; the sweeping text's accessible name equals the original text (true for the AntD form too) and never changes because of the gradient layer; under prefers-reduced-motion stop the shimmer and pulse, keeping the static text label with the text fully opaque."
       },
       "fallback": {
-        "zh": "background-clip: text 不可用时 shimmer 退化为静态「思考中…」文字标签(信息仍在);CSS 动画不可用时三点脉冲退化为静态三点;步骤卡收起是渐进增强,收起失败仅占空间不影响语义。",
-        "en": "Without background-clip: text the shimmer degrades to a static \"Thinking…\" label (the information survives); without CSS animation the dots freeze as static dots; step-card collapse is progressive enhancement — failing to collapse only costs space, never semantics."
+        "zh": "background-clip: text 不可用时 shimmer 退化为静态「思考中…」文字标签(信息仍在);CSS 动画不可用时三点脉冲退化为静态三点;步骤卡收起是渐进增强,收起失败仅占空间不影响语义。AntD 官方形态同链:不支持 background-clip: text 时退为整段文字的透明度呼吸(信息仍在);prefers-reduced-motion 时停止动画并保持文字完全不透明。",
+        "en": "Without background-clip: text the shimmer degrades to a static \"Thinking…\" label (the information survives); without CSS animation the dots freeze as static dots; step-card collapse is progressive enhancement — failing to collapse only costs space, never semantics. The AntD official form follows the same chain: without background-clip: text it degrades to an opacity breathing of the whole text (the information survives); under prefers-reduced-motion it stops the animation and keeps the text fully opaque."
       },
       "character": {
         "zh": "不适用：未声明角色层；不得为增加趣味而叠加角色。",
@@ -329,8 +381,8 @@
       }
     },
     "interface": {
-      "zh": "栈与依赖：demo 用到的基础设施:background-clip: text 扫光需 -webkit- 前缀(Chromium/Firefox/Safari 全支持,CSS masking Baseline);三点脉冲与旋转均为 CSS 动画;步骤卡展开收起是普通 DOM 显隐。无新依赖。 background-clip: text 不可用时 shimmer 退化为静态「思考中…」文字标签(信息仍在);CSS 动画不可用时三点脉冲退化为静态三点;步骤卡收起是渐进增强,收起失败仅占空间不影响语义。 思考区挂 aria-busy=\"true\",状态行用 aria-live=\"polite\" 播报「思考中/已完成/用时 N 秒」——时长读数是读屏唯一能拿到的等待量词;步骤卡用真实按钮 + aria-expanded 控制展开收起,收起后内容仍在 DOM 或可达;Stop 是真按钮(可聚焦、有按压态),>10s 场景不许隐藏;shimmer/三点/旋转全是装饰(aria-hidden),语义不依赖动画;prefers-reduced-motion 下停扫光与脉冲,保留静态文字标签。",
-      "en": "Stack & deps: Demo infrastructure: background-clip: text shimmer needs the -webkit- prefix (supported across Chromium/Firefox/Safari; CSS masking is Baseline); dot pulse and spinner are plain CSS animation; step-card expand/collapse is ordinary DOM visibility. No new dependencies. Without background-clip: text the shimmer degrades to a static \"Thinking…\" label (the information survives); without CSS animation the dots freeze as static dots; step-card collapse is progressive enhancement — failing to collapse only costs space, never semantics. Mark the thinking region aria-busy=\"true\" and announce thinking/done/duration via an aria-live=\"polite\" status line — the duration readout is the only wait quantifier screen readers can get; drive the step card with a real button + aria-expanded, keeping its content in the DOM or reachable when collapsed; Stop is a real button (focusable, with a pressed state) and must not be hidden in >10s scenarios; shimmer/dots/spinner are pure decoration (aria-hidden) — semantics never ride on animation; under prefers-reduced-motion stop the shimmer and pulse, keeping the static text label."
+      "zh": "栈与依赖：demo 用到的基础设施:background-clip: text 扫光需 -webkit- 前缀(Chromium/Firefox/Safari 全支持,CSS masking Baseline);三点脉冲与旋转均为 CSS 动画;步骤卡展开收起是普通 DOM 显隐。AntD 6.7.0 的 Typography.Shimmer 官方文档未公布 background-clip: text 的各家版本号(本轮未查到),实现同为渐变位移动画。无新依赖。 background-clip: text 不可用时 shimmer 退化为静态「思考中…」文字标签(信息仍在);CSS 动画不可用时三点脉冲退化为静态三点;步骤卡收起是渐进增强,收起失败仅占空间不影响语义。AntD 官方形态同链:不支持 background-clip: text 时退为整段文字的透明度呼吸(信息仍在);prefers-reduced-motion 时停止动画并保持文字完全不透明。 思考区挂 aria-busy=\"true\",状态行用 aria-live=\"polite\" 播报「思考中/已完成/用时 N 秒」——时长读数是读屏唯一能拿到的等待量词;步骤卡用真实按钮 + aria-expanded 控制展开收起,收起后内容仍在 DOM 或可达;Stop 是真按钮(可聚焦、有按压态),>10s 场景不许隐藏;shimmer/三点/旋转全是装饰(aria-hidden),语义不依赖动画;扫光文本的可访问名等于原文(AntD 形态亦然),不因渐变层改变;prefers-reduced-motion 下停扫光与脉冲,保留静态文字标签且文字完全不透明。",
+      "en": "Stack & deps: Demo infrastructure: background-clip: text shimmer needs the -webkit- prefix (supported across Chromium/Firefox/Safari; CSS masking is Baseline); dot pulse and spinner are plain CSS animation; step-card expand/collapse is ordinary DOM visibility. AntD 6.7.0's Typography.Shimmer docs do not publish per-engine version numbers for background-clip: text (not found this round); its implementation is likewise a gradient-position animation. No new dependencies. Without background-clip: text the shimmer degrades to a static \"Thinking…\" label (the information survives); without CSS animation the dots freeze as static dots; step-card collapse is progressive enhancement — failing to collapse only costs space, never semantics. The AntD official form follows the same chain: without background-clip: text it degrades to an opacity breathing of the whole text (the information survives); under prefers-reduced-motion it stops the animation and keeps the text fully opaque. Mark the thinking region aria-busy=\"true\" and announce thinking/done/duration via an aria-live=\"polite\" status line — the duration readout is the only wait quantifier screen readers can get; drive the step card with a real button + aria-expanded, keeping its content in the DOM or reachable when collapsed; Stop is a real button (focusable, with a pressed state) and must not be hidden in >10s scenarios; shimmer/dots/spinner are pure decoration (aria-hidden) — semantics never ride on animation; the sweeping text's accessible name equals the original text (true for the AntD form too) and never changes because of the gradient layer; under prefers-reduced-motion stop the shimmer and pulse, keeping the static text label with the text fully opaque."
     },
     "acceptanceEvidence": [
       {

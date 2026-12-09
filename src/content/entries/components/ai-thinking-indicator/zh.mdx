@@ -53,7 +53,28 @@ import { entryUrl } from "@/lib/urls";
 - 高光带:**spread 默认 2**,dynamicSpread = children.length × spread 随文本长度自适应;
 - 自动收起:**AUTO_CLOSE_DELAY = 1000ms**(reasoning.tsx 源码常量,仅自动收起一次);
 - submitted 空档:**status === 'submitted' && 加载点/Spinner**(AI SDK 官方示例);
+- 厂商背书:**Ant Design 6.7.0 Typography 官方 shimmer**(官网 Typography 页原句:「Shimmering text effect, commonly used to indicate a “thinking/loading” state. Use shimmer to enable it on Text, Title, Paragraph, and Link.」)——定位同样是 thinking/loading;
 - 三家消费级产品的具体点阵形态官方均未发布 UI 规范(**未证实**),开源界一致复刻为「思考中文字 shimmer → 三点脉冲」。
+
+### AntD 6.7.0 官方 Shimmer:motion + wait 两段节奏
+
+AntD 的 shimmer 在「扫动」之外引入了**等待段**:`duration` 接受数字(动效秒数,**固定等待 1 秒**)或 `[motionTime, waitTime]` 元组——扫 motion 毫秒后静置 wait 毫秒再循环。demo 用两个参数复刻:`shimmerCadence = motionWait` + `shimmerWaitMs`,总周期 `calc(var(--sti-shimmer-ms) + var(--sti-wait-ms))`,keyframes 停点百分比按 motion 占比动态生成:
+
+```css
+.sti-shimmer[data-cadence="motionWait"] {
+  animation-name: sti-sweep-antd;
+  animation-duration: calc(var(--sti-shimmer-ms, 2000ms) + var(--sti-wait-ms, 1000ms));
+}
+/* demo 动态生成:停点 p = motion / (motion + wait),默认 2000/(2000+1000) = 66.67% */
+@keyframes sti-sweep-antd { 0% { background-position: 100% 0; } 66.67% { background-position: -100% 0; } 100% { background-position: -100% 0; } }
+/* AntD 官方降级:不支持 background-clip: text 时退为整段文字的透明度呼吸 */
+@supports not ((-webkit-background-clip: text) or (background-clip: text)) {
+  .sti-shimmer { background: none; color: var(--text-dim); animation: sti-breathe 2.4s ease-in-out infinite; }
+}
+@keyframes sti-breathe { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
+```
+
+三条可判卷的断言(demo 读数条实时对账):① `element.getAnimations()` 读到的动画**总周期 = motion + wait**(默认 3000ms = 2000 + 1000);② 扫光文本的**可访问名等于原文**(Thinking…),不因渐变层改变——文本仍是同一节点,clip 只作用于绘制;③ `prefers-reduced-motion` 下**动画数 = 0 且文字完全不透明**(opacity 1、color 恢复)——AntD 官方降级语义与 vercel/chatbot 形态在同一条 RM 规则里汇合。
 
 ## 动效与交互
 
@@ -61,8 +82,9 @@ import { entryUrl } from "@/lib/urls";
 - **自动收起**:流结束等 `stepAutoCollapseMs`(官方 1000ms)再收起,**只自动收起一次**;收起后标题行留下「Thought for N seconds」时长读数(未拿到时长时官方退化为 a few seconds),用户可手动再展开;
 - **展开策略**:`autoOpenOnStream: on` 即 reasoning.tsx 的 defaultOpen ?? isStreaming——流开始自动展开,让用户跟着推理走;off 档步骤卡全程收起,只靠标题行扫光提示;
 - **Stop 按钮**:`stopVisible: off` 演示违反 NN/g 第三限的反面教材——>10s 的思考没有可标记的中断方式;AI SDK 官方配套是 useChat 的 stop();
+- **节奏选型(cadence)**:`loop` = vercel/chatbot 连续循环(既有形态,默认值,不改变任何既有行为);`motionWait` = AntD 6.7.0 官方两段节奏,等待段时长由 `shimmerWaitMs` 给出——读屏用户听到的是同一个状态行,两条节奏只差「扫完停不停」;
 - **2–10s 禁伪进度条**:NN/g display inertia——屏幕变化快到用户跟不上,这个区间用轮换文本/脉冲这类非精确反馈;
-- `prefers-reduced-motion`:停扫光与脉冲,保留静态「思考中…」文字标签(demo 实现)。
+- `prefers-reduced-motion`:停扫光与脉冲,保留静态「思考中…」文字标签且文字完全不透明——RM 规则覆盖 loop 与 motionWait 两条链(demo 实现);
 
 ## 真实产品案例
 
@@ -78,6 +100,8 @@ import { entryUrl } from "@/lib/urls";
 | `pendingIndicator` | spinner 存在感最强但最「机器」;步骤卡适合 >3s | shimmer 最含蓄,适合短思考;\<1s 场景三者都多余 |
 | `shimmerDurationMs` | >4s 扫光变「慢动作」,等待感被拉长(AI Elements 只有 Very Slow 6s 一档盖到这里) | \<1.5s 扫光变频闪,1–3s 思考段显得焦躁;官方默认 2s 恰落在区间中点 |
 | `shimmerSpread` | >3 高光带过宽,长句整行在闪 | \<1.5 高光带过窄,扫光存在感不足;官方默认 2 + 长度自适应已覆盖两端 |
+| `shimmerCadence` | motionWait:扫完静置,「呼吸感」更强、长等待不焦躁(AntD 6.7.0 官方节奏) | loop:连续循环,存在感均匀但久等易腻(vercel/chatbot 形态) |
+| `shimmerWaitMs` | wait 越长,两次扫光间隔越大、整体越安静;>3s 高光带缺席太久,等待感像「卡住」 | 0 退化为连续循环;官方数字形式固定 1s,是「扫完喘口气」的默认余量 |
 | `stepAutoCollapseMs` | >2s 收起迟缓,用户多半已手动接管 | 0 即永不自动收起,长回答会留下一整面打开的步骤墙;官方 1000ms 是「读完最后一步」的余量 |
 | `autoOpenOnStream` | on:推理过程透明,但长步骤流会推挤版面 | off:版面稳定,代价是推理过程被藏起——审计/教学场景不该用 off |
 | `stopVisible` | on:>10s 红线达标,可中断性是进度三价值的兜底 | off:演示反面教材;长思考不可中断 = 用户只能干等或刷新 |

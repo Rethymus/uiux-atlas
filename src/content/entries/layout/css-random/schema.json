@@ -1,0 +1,315 @@
+{
+  "name": "CSS random()",
+  "nameZh": "CSS 随机值",
+  "aliases": [
+    "random() 函数",
+    "CSS 原生随机数",
+    "random-key 共享掷点",
+    "随机散布",
+    "生成式随机取值"
+  ],
+  "category": "layout",
+  "system": "web-std",
+  "star": 2,
+  "tagline": {
+    "zh": "CSS Values 5 的原生随机数函数:random(区间) 在指定区间取值,可带步长;配 <random-key> 让多个属性 / 元素共享同一掷点——散布、抖动、生成式版式不再依赖 JS 或手写 --i。",
+    "en": "CSS Values 5's native randomness function: random(range) picks a value in a range, with an optional step; a <random-key> lets multiple properties / elements share one roll — scatter, jitter and generative layout without JS or hand-written --i."
+  },
+  "origin": {
+    "zh": "CSS Values 5 定义的取值函数:random() 在指定区间内生成随机数值,第三参数为步长;用 <random-key>(dashed-ident)让多个属性 / 元素共享同一掷点,同 key 同参数的声明取值恒等。Chrome / Edge 156(2026-10-20)发布,Chrome 官方发行说明原句:「The random() function brings generative randomness to CSS, allowing web authors to generate a random numeric value within a specified range.」;Firefox 161 Stable(2026-11-24);Safari 26.2(BCD 8.1.12 css.types.random;web-features 与 webstatus.dev 尚未记录 Safari 版本);Baseline:Limited。random-item()(从列表随机取项)仅 Firefox preview / Safari 27.3(BCD)。条目落位 layout:demo 场景是散布定位与生成式版式;若按「纯取值函数」视角亦可归 styles,本批按前者收录。",
+    "en": "A value function defined by CSS Values 5: random() generates a random numeric value within a specified range, with an optional third step argument; a <random-key> (dashed-ident) lets multiple properties / elements share one roll — declarations with the same key and arguments always evaluate equal. Shipped in Chrome / Edge 156 (2026-10-20), per the Chrome release notes verbatim: \"The random() function brings generative randomness to CSS, allowing web authors to generate a random numeric value within a specified range.\"; Firefox 161 Stable (2026-11-24); Safari 26.2 (BCD 8.1.12 css.types.random; web-features and webstatus.dev do not yet record a Safari version); Baseline: Limited. random-item() (random pick from a list) is Firefox preview / Safari 27.3 only (BCD). Filed under layout: the demo scenario is scatter positioning and generative layout; a pure value-function view could justify styles — this batch takes the former."
+  },
+  "params": [
+    {
+      "type": "number",
+      "name": "upperBound",
+      "min": 30,
+      "max": 100,
+      "step": 5,
+      "default": 80,
+      "effect": {
+        "zh": "JS 型参数(demo 订阅后重建 CSS 文本):random(0%, 上界%, 步长%) 的区间上界,下界固定 0%。上界是断言「所有坐标都在区间内」的依据;为防贴纸溢出,纵轴实际取 min(上界, 88%)、横轴取 min(上界, 78%),读数按实际区间判定。",
+        "en": "JS-type param (the demo subscribes and rebuilds the CSS text): the upper bound of random(0%, bound%, step%), lower bound fixed at 0%. It is the basis of the 'all coordinates within range' assertion; to keep stickers in bounds the real interval is min(bound, 88%) on the vertical axis and min(bound, 78%) on the horizontal, and readouts judge against those real bounds."
+      }
+    },
+    {
+      "type": "number",
+      "name": "stepSize",
+      "min": 1,
+      "max": 25,
+      "step": 1,
+      "default": 5,
+      "effect": {
+        "zh": "JS 型参数:random() 的第三参数(步长,%)。掷点吸附到步长倍数——0–80%、步长 5% 时坐标 ∈ {0, 5, …, 80},可用 computed 读数逐枚验证;步长越大散布越「栅格化」,越小越连续。",
+        "en": "JS-type param: the third argument of random() (the step, %). Rolls snap to step multiples — with 0–80% and a 5% step every coordinate ∈ {0, 5, …, 80}, verifiable per sticker via computed readouts; larger steps rasterize the scatter, smaller ones approach continuity."
+      }
+    },
+    {
+      "type": "enum",
+      "name": "twinMode",
+      "options": [
+        {
+          "value": "twin",
+          "label": {
+            "zh": "孪生共享 key",
+            "en": "Twin shares key"
+          }
+        },
+        {
+          "value": "unique",
+          "label": {
+            "zh": "全部独立 key",
+            "en": "All unique keys"
+          }
+        }
+      ],
+      "default": "twin",
+      "effect": {
+        "zh": "JS 型参数:twin 档给第 1、2 枚贴纸写同一个 <random-key>(同参数),演示「相同 key 坐标逐像素相等、不同 key 不等」的核心语义;unique 档每枚独立 key,各掷各的。",
+        "en": "JS-type param: the twin tier gives stickers 1 and 2 the same <random-key> (same arguments), demonstrating the core semantics 'same key → pixel-equal coordinates, different keys → unequal'; the unique tier rolls independently per sticker."
+      }
+    },
+    {
+      "type": "enum",
+      "name": "count",
+      "options": [
+        {
+          "value": "8",
+          "label": {
+            "zh": "8 枚",
+            "en": "8 stickers"
+          }
+        },
+        {
+          "value": "16",
+          "label": {
+            "zh": "16 枚",
+            "en": "16 stickers"
+          }
+        },
+        {
+          "value": "24",
+          "label": {
+            "zh": "24 枚",
+            "en": "24 stickers"
+          }
+        }
+      ],
+      "default": "8",
+      "effect": {
+        "zh": "JS 型参数(demo 重建贴纸与规则文本):散布密度。声明条数随枚数线性增长——每枚两行 random(),零 JS 参与求值。",
+        "en": "JS-type param (the demo rebuilds stickers and rule text): scatter density. Rule count grows linearly with the count — two random() lines per sticker, with zero JS in the evaluation."
+      }
+    }
+  ],
+  "browserSupport": {
+    "note": {
+      "zh": "CSS random():Chrome / Edge 156(2026-10-20)、Firefox 161 Stable(2026-11-24)、Safari 26.2(BCD 8.1.12 css.types.random;web-features 与 webstatus.dev 尚未记录 Safari);Baseline:Limited。<random-key> 随函数本体同版本;random-item() 仅 Firefox preview / Safari 27.3(BCD),demo 不使用。",
+      "en": "CSS random(): Chrome / Edge 156 (2026-10-20), Firefox 161 Stable (2026-11-24), Safari 26.2 (BCD 8.1.12 css.types.random; web-features and webstatus.dev do not yet record Safari); Baseline: Limited. <random-key> ships with the function itself; random-item() is Firefox preview / Safari 27.3 only (BCD) and is unused in the demo."
+    }
+  },
+  "fallback": {
+    "zh": "@supports (top: random(0%, 100%)) 检测;不通过的浏览器整条声明失效(贴纸塌回初始位),demo 内置 JS 回退:seeded mulberry32 在内联样式写 top/left——掷点方式不同,信息与断言等价,并常驻「JS 回退」徽标标明当前路径。随机值永不承载语义:散布只是装饰,坐标信息由读数条文本另行承载,回退不改变信息结构。",
+    "en": "Detect with @supports (top: random(0%, 100%)); failing browsers drop the whole declaration (stickers collapse to their initial spot), so the demo ships a JS fallback: a seeded mulberry32 writes inline top/left — a different rolling mechanism with equivalent information and assertions, plus a persistent 'JS fallback' badge naming the active path. Random values never carry semantics: the scatter is decoration, and the coordinate facts are carried separately by the readout text — the fallback changes the roll, not the information structure."
+  },
+  "scenarios": {
+    "use": [
+      {
+        "zh": "生成式版式 / 散布海报:top / left: random(0%, 100%) 一次排版,零 JS(Chrome 156+ / Firefox 161+)",
+        "en": "Generative layout / scatter posters: top / left: random(0%, 100%) lays out in one pass with zero JS (Chrome 156+ / Firefox 161+)"
+      },
+      {
+        "zh": "共享随机:同一 <random-key> 让标题与装饰图形用同一个掷点,避免「各自随机」的杂乱",
+        "en": "Shared randomness: one <random-key> gives a heading and its ornament the same roll, avoiding the mess of independent randomness"
+      },
+      {
+        "zh": "随机交错:transition-delay: random(0ms, 400ms) 让列表入场去掉节拍感,与等步长交错互为对照",
+        "en": "Random stagger: transition-delay: random(0ms, 400ms) de-metronomes list entrances, the counterpoint to fixed-step stagger"
+      },
+      {
+        "zh": "抖动与有机轮廓:box-shadow 偏移或 clip-path 顶点加 random(),生成不重复的噪点边缘",
+        "en": "Jitter and organic outlines: add random() to box-shadow offsets or clip-path vertices for non-repeating noisy edges"
+      }
+    ],
+    "avoid": [
+      {
+        "zh": "把 random() 用在必须可预测/可复现的状态上(表单默认值、测试快照)——确定性捕获门禁禁用一切随机(demo-clock 纪律)",
+        "en": "Using random() for states that must be predictable/reproducible (form defaults, test snapshots) — deterministic capture gates ban all randomness (demo-clock discipline)"
+      },
+      {
+        "zh": "把 random() 当每帧重掷的动态源:它在声明重算时才掷点;要重掷请改 <random-key> 或参数,而不是等它自己变",
+        "en": "Treating random() as a per-frame re-roll: it rolls only when the declaration re-computes; to re-roll, change the <random-key> or arguments instead of waiting for it to move"
+      },
+      {
+        "zh": "无 @supports 回退直接上线——Safari 26.2 之前 / Firefox 161 之前整条声明失效,布局塌回初始位",
+        "en": "Shipping without an @supports fallback — before Safari 26.2 / Firefox 161 the whole declaration is dropped and the layout collapses to its initial spot"
+      },
+      {
+        "zh": "把 random-item() 当 Baseline 能力用——仅 Firefox preview / Safari 27.3(BCD),Chrome 尚未支持",
+        "en": "Treating random-item() as a Baseline capability — Firefox preview / Safari 27.3 only (BCD), unsupported in Chrome"
+      }
+    ]
+  },
+  "a11y": {
+    "zh": "随机散布是纯装饰:demo 舞台 role=img + aria-label 描述场景,贴纸 aria-hidden,坐标信息由读数条文本承载——随机值不得成为信息的唯一载体;重掷、区间、步长、key 模式都是原生按钮/滑杆,可键盘操作且焦点环独立;本条零动画,天然满足 prefers-reduced-motion(散布即终态);JS 回退路径与原生路径信息等价。",
+    "en": "A random scatter is pure decoration: the demo stage carries role=img with an aria-label describing the scene, stickers are aria-hidden, and the coordinate facts live in the readout text — a random value must never be the sole carrier of information; re-roll, bounds, step and key-mode are native buttons/sliders, keyboard-operable with independent focus rings; the entry has zero animation and satisfies prefers-reduced-motion by construction (the scatter IS the final state); the JS fallback path is information-equivalent to the native one."
+  },
+  "sources": [
+    "https://chromestatus.com/release-notes/156",
+    "https://drafts.csswg.org/css-values-5/#funcdef-random"
+  ],
+  "promptTemplate": {
+    "goal": {
+      "zh": "复刻 CSS random() 散布:N 枚贴纸的 top / left 各写一行 random(0%, 上界%, 步长%),孪生两枚共享同一 <random-key>(坐标逐像素相等),提供重掷 / 区间 / 步长 / key 模式四个控制,@supports 不通过时走 seeded JS 回退并标注路径。",
+      "en": "Replicate a CSS random() scatter: each of N stickers writes top / left as one line of random(0%, bound%, step%), with two twins sharing a <random-key> (pixel-equal coordinates); provide re-roll / bounds / step / key-mode controls, and a seeded JS fallback with a path badge when @supports fails."
+    },
+    "scene": {
+      "zh": "生成式散布演示:400px 高的舞台上 8 枚编号贴纸,每枚 top / left 各写一行 random(0%, 80%, 5%),浏览器加载时各自掷点。访客点击「重掷」,key 后缀翻转,贴纸在原区间内重新落位;拖动「步长」滑杆,坐标吸附到 5% 倍数栅格。前两枚共享同一 random-key:重掷多少次,两者坐标都逐像素相等;切「独立 key」立刻散开。读数条实时列出三枚贴纸的 computed 坐标与相等判定。",
+      "en": "A generative scatter demo: on a 400px-tall stage, 8 numbered stickers each declare one line of random(0%, 80%, 5%) for top / left, rolled by the browser at load. Clicking 'Re-roll' flips the key suffix and every sticker re-lands inside the same interval; dragging the 'step' slider snaps coordinates onto the 5% multiple grid. The first two stickers share one random-key: however many times you re-roll, their coordinates stay pixel-equal; switch to 'unique keys' and they scatter apart at once. The readout lists three stickers' computed coordinates live, with the twin-equality verdict."
+    },
+    "acceptance": [
+      {
+        "zh": "每次掷点后所有贴纸的 computed top / left 都落在声明的实际区间内(≤ 各轴实际上界)",
+        "en": "After every roll, every sticker's computed top / left lands inside the declared real interval (≤ each axis's effective bound)"
+      },
+      {
+        "zh": "相同 <random-key> 的两枚贴纸 computed 坐标逐像素相等;独立 key 的贴纸坐标不等(读数条给出相等性判定)",
+        "en": "Two stickers with the same <random-key> have pixel-equal computed coordinates; stickers with distinct keys do not (the readout states the equality verdict)"
+      },
+      {
+        "zh": "步长参数生效:computed 坐标吸附到步长倍数(默认 0–80%、步长 5% 时坐标 ∈ {0, 5, …, 80})",
+        "en": "The step param is in effect: computed coordinates snap to step multiples (defaults 0–80% with a 5% step give coordinates ∈ {0, 5, …, 80})"
+      },
+      {
+        "zh": "@supports (top: random(0%, 100%)) 检测结果如实标注;不通过时走 seeded mulberry32 的 JS 回退,同区间 / 同步长 / 同 key 语义,常驻「JS 回退」徽标",
+        "en": "The @supports (top: random(0%, 100%)) result is displayed truthfully; when it fails, a seeded mulberry32 JS fallback takes over with the same interval / step / key semantics and a persistent 'JS fallback' badge"
+      },
+      {
+        "zh": "散布是装饰不是信息:坐标事实由读数条文本承载,控件全部键盘可达;本条零动画,prefers-reduced-motion 下视觉不变",
+        "en": "The scatter is decoration, not information: coordinate facts live in readout text, all controls are keyboard-reachable; the entry has zero animation and looks identical under prefers-reduced-motion"
+      }
+    ],
+    "schemaVersion": 2,
+    "interaction": {
+      "version": 1,
+      "trigger": {
+        "zh": "CSS Values 5 的原生随机数函数:random(区间) 在指定区间取值,可带步长;配 <random-key> 让多个属性 / 元素共享同一掷点——散布、抖动、生成式版式不再依赖 JS 或手写 --i。",
+        "en": "CSS Values 5's native randomness function: random(range) picks a value in a range, with an optional step; a <random-key> lets multiple properties / elements share one roll — scatter, jitter and generative layout without JS or hand-written --i."
+      },
+      "states": [
+        {
+          "zh": "每次掷点后所有贴纸的 computed top / left 都落在声明的实际区间内(≤ 各轴实际上界)",
+          "en": "After every roll, every sticker's computed top / left lands inside the declared real interval (≤ each axis's effective bound)"
+        },
+        {
+          "zh": "相同 <random-key> 的两枚贴纸 computed 坐标逐像素相等;独立 key 的贴纸坐标不等(读数条给出相等性判定)",
+          "en": "Two stickers with the same <random-key> have pixel-equal computed coordinates; stickers with distinct keys do not (the readout states the equality verdict)"
+        },
+        {
+          "zh": "步长参数生效:computed 坐标吸附到步长倍数(默认 0–80%、步长 5% 时坐标 ∈ {0, 5, …, 80})",
+          "en": "The step param is in effect: computed coordinates snap to step multiples (defaults 0–80% with a 5% step give coordinates ∈ {0, 5, …, 80})"
+        },
+        {
+          "zh": "@supports (top: random(0%, 100%)) 检测结果如实标注;不通过时走 seeded mulberry32 的 JS 回退,同区间 / 同步长 / 同 key 语义,常驻「JS 回退」徽标",
+          "en": "The @supports (top: random(0%, 100%)) result is displayed truthfully; when it fails, a seeded mulberry32 JS fallback takes over with the same interval / step / key semantics and a persistent 'JS fallback' badge"
+        }
+      ],
+      "interruption": {
+        "zh": "不适用：未声明瞬态交互状态；变更直接生效并保留当前任务。",
+        "en": "Not applicable: no transient interaction state is declared; changes apply directly and preserve the current task."
+      },
+      "keyboard": {
+        "zh": "随机散布是纯装饰:demo 舞台 role=img + aria-label 描述场景,贴纸 aria-hidden,坐标信息由读数条文本承载——随机值不得成为信息的唯一载体;重掷、区间、步长、key 模式都是原生按钮/滑杆,可键盘操作且焦点环独立;本条零动画,天然满足 prefers-reduced-motion(散布即终态);JS 回退路径与原生路径信息等价。",
+        "en": "A random scatter is pure decoration: the demo stage carries role=img with an aria-label describing the scene, stickers are aria-hidden, and the coordinate facts live in the readout text — a random value must never be the sole carrier of information; re-roll, bounds, step and key-mode are native buttons/sliders, keyboard-operable with independent focus rings; the entry has zero animation and satisfies prefers-reduced-motion by construction (the scatter IS the final state); the JS fallback path is information-equivalent to the native one."
+      },
+      "pointerTouch": {
+        "zh": "不适用：未声明必须依赖指针的手势；所有功能保留非拖拽替代路径。",
+        "en": "Not applicable: no required pointer-only gesture is declared; every function keeps a non-drag alternative."
+      },
+      "focus": {
+        "zh": "随机散布是纯装饰:demo 舞台 role=img + aria-label 描述场景,贴纸 aria-hidden,坐标信息由读数条文本承载——随机值不得成为信息的唯一载体;重掷、区间、步长、key 模式都是原生按钮/滑杆,可键盘操作且焦点环独立;本条零动画,天然满足 prefers-reduced-motion(散布即终态);JS 回退路径与原生路径信息等价。",
+        "en": "A random scatter is pure decoration: the demo stage carries role=img with an aria-label describing the scene, stickers are aria-hidden, and the coordinate facts live in the readout text — a random value must never be the sole carrier of information; re-roll, bounds, step and key-mode are native buttons/sliders, keyboard-operable with independent focus rings; the entry has zero animation and satisfies prefers-reduced-motion by construction (the scatter IS the final state); the JS fallback path is information-equivalent to the native one."
+      },
+      "feedback": {
+        "zh": "每次掷点后所有贴纸的 computed top / left 都落在声明的实际区间内(≤ 各轴实际上界)",
+        "en": "After every roll, every sticker's computed top / left lands inside the declared real interval (≤ each axis's effective bound)"
+      },
+      "motionProfile": "standard",
+      "reducedCalm": {
+        "zh": "随机散布是纯装饰:demo 舞台 role=img + aria-label 描述场景,贴纸 aria-hidden,坐标信息由读数条文本承载——随机值不得成为信息的唯一载体;重掷、区间、步长、key 模式都是原生按钮/滑杆,可键盘操作且焦点环独立;本条零动画,天然满足 prefers-reduced-motion(散布即终态);JS 回退路径与原生路径信息等价。",
+        "en": "A random scatter is pure decoration: the demo stage carries role=img with an aria-label describing the scene, stickers are aria-hidden, and the coordinate facts live in the readout text — a random value must never be the sole carrier of information; re-roll, bounds, step and key-mode are native buttons/sliders, keyboard-operable with independent focus rings; the entry has zero animation and satisfies prefers-reduced-motion by construction (the scatter IS the final state); the JS fallback path is information-equivalent to the native one."
+      },
+      "fallback": {
+        "zh": "@supports (top: random(0%, 100%)) 检测;不通过的浏览器整条声明失效(贴纸塌回初始位),demo 内置 JS 回退:seeded mulberry32 在内联样式写 top/left——掷点方式不同,信息与断言等价,并常驻「JS 回退」徽标标明当前路径。随机值永不承载语义:散布只是装饰,坐标信息由读数条文本另行承载,回退不改变信息结构。",
+        "en": "Detect with @supports (top: random(0%, 100%)); failing browsers drop the whole declaration (stickers collapse to their initial spot), so the demo ships a JS fallback: a seeded mulberry32 writes inline top/left — a different rolling mechanism with equivalent information and assertions, plus a persistent 'JS fallback' badge naming the active path. Random values never carry semantics: the scatter is decoration, and the coordinate facts are carried separately by the readout text — the fallback changes the roll, not the information structure."
+      },
+      "character": {
+        "zh": "不适用：未声明角色层；不得为增加趣味而叠加角色。",
+        "en": "Not applicable: no character layer is declared; do not add a character merely for decoration."
+      },
+      "provenance": {
+        "source": "derived",
+        "review": "pending"
+      }
+    },
+    "captureManifest": {
+      "version": 1,
+      "mode": "static",
+      "fps": 60,
+      "durationSteps": 1,
+      "seed": 17,
+      "checkpoints": [
+        0
+      ],
+      "viewports": [
+        "1440×900",
+        "360×740"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "settleRules": [
+        "document.fonts.ready",
+        "two animation frames"
+      ],
+      "forbiddenInputs": [
+        "Date.now",
+        "Math.random",
+        "network after ready"
+      ],
+      "artifacts": [
+        "screenshot",
+        "trace"
+      ],
+      "provenance": {
+        "source": "derived",
+        "review": "pending"
+      }
+    },
+    "interface": {
+      "zh": "栈与依赖：CSS random():Chrome / Edge 156(2026-10-20)、Firefox 161 Stable(2026-11-24)、Safari 26.2(BCD 8.1.12 css.types.random;web-features 与 webstatus.dev 尚未记录 Safari);Baseline:Limited。<random-key> 随函数本体同版本;random-item() 仅 Firefox preview / Safari 27.3(BCD),demo 不使用。 @supports (top: random(0%, 100%)) 检测;不通过的浏览器整条声明失效(贴纸塌回初始位),demo 内置 JS 回退:seeded mulberry32 在内联样式写 top/left——掷点方式不同,信息与断言等价,并常驻「JS 回退」徽标标明当前路径。随机值永不承载语义:散布只是装饰,坐标信息由读数条文本另行承载,回退不改变信息结构。 随机散布是纯装饰:demo 舞台 role=img + aria-label 描述场景,贴纸 aria-hidden,坐标信息由读数条文本承载——随机值不得成为信息的唯一载体;重掷、区间、步长、key 模式都是原生按钮/滑杆,可键盘操作且焦点环独立;本条零动画,天然满足 prefers-reduced-motion(散布即终态);JS 回退路径与原生路径信息等价。",
+      "en": "Stack & deps: CSS random(): Chrome / Edge 156 (2026-10-20), Firefox 161 Stable (2026-11-24), Safari 26.2 (BCD 8.1.12 css.types.random; web-features and webstatus.dev do not yet record Safari); Baseline: Limited. <random-key> ships with the function itself; random-item() is Firefox preview / Safari 27.3 only (BCD) and is unused in the demo. Detect with @supports (top: random(0%, 100%)); failing browsers drop the whole declaration (stickers collapse to their initial spot), so the demo ships a JS fallback: a seeded mulberry32 writes inline top/left — a different rolling mechanism with equivalent information and assertions, plus a persistent 'JS fallback' badge naming the active path. Random values never carry semantics: the scatter is decoration, and the coordinate facts are carried separately by the readout text — the fallback changes the roll, not the information structure. A random scatter is pure decoration: the demo stage carries role=img with an aria-label describing the scene, stickers are aria-hidden, and the coordinate facts live in the readout text — a random value must never be the sole carrier of information; re-roll, bounds, step and key-mode are native buttons/sliders, keyboard-operable with independent focus rings; the entry has zero animation and satisfies prefers-reduced-motion by construction (the scatter IS the final state); the JS fallback path is information-equivalent to the native one."
+    },
+    "acceptanceEvidence": [
+      {
+        "id": "ev-v18-contract",
+        "checkIds": [
+          "contract-structure",
+          "site-mcp-parity",
+          "capture-manifest"
+        ],
+        "method": "hybrid",
+        "target": "layout/css-random",
+        "threshold": {
+          "contractVersion": 1,
+          "captureMode": "static",
+          "siteMcpByteParity": true
+        },
+        "artifact": "evidence/layout-contract.json",
+        "environment": "build + Chromium",
+        "required": true
+      }
+    ]
+  }
+}

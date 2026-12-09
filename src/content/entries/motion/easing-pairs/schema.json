@@ -84,6 +84,45 @@
         "zh": "采样滑块的水平行程(CSS 变量型)。行程越长,曲线的加速/减速段在视觉上越可辨——同一条 accelerate 曲线在 40px 上几乎读不出「静止起步」,在 200px 上则一目了然。默认 120px 为演示值。",
         "en": "Horizontal travel of the sample slider (CSS-variable type). Longer travel makes the curve's acceleration/deceleration visible — the same accelerate curve is unreadable at 40px but obvious at 200px. The 120px default is a demo value."
       }
+    },
+    {
+      "type": "enum",
+      "name": "reversal",
+      "options": [
+        {
+          "value": "off",
+          "label": {
+            "zh": "关(既有重播)",
+            "en": "Off (existing replay)"
+          }
+        },
+        {
+          "value": "at30",
+          "label": {
+            "zh": "关到 30% 改向",
+            "en": "Reverse at 30% closed"
+          }
+        },
+        {
+          "value": "at60",
+          "label": {
+            "zh": "关到 60% 改向",
+            "en": "Reverse at 60% closed"
+          }
+        },
+        {
+          "value": "manual",
+          "label": {
+            "zh": "手动改向按钮",
+            "en": "Manual reverse button"
+          }
+        }
+      ],
+      "default": "off",
+      "effect": {
+        "zh": "改向形态切换(JS 型)。off 即既有采样滑块重播;at30/at60/manual 三档切换为抽屉体裁,复现 GSAP 3.15 easeReverse 的核心:动画中途反向时,不是把原缓动倒播(那样 ease-out 会变成 ease-in),而是**从改向那一刻的位置对剩余距离重新套用同一缓动**——抽屉关到 30%/60% 再开不会急停急起。断言:改向帧位置连续(Δ<1px)、反向段逐帧进度与「从改向位置起对剩余距离重套同缓动」的理论曲线吻合(误差<1px),并对照默认 reverse 的倒置曲线(不吻合,报告偏差)。只借思路、手写实现(GSAP 为 Standard \"no charge\" 许可);Motion 侧对应能力为 14.7.0 的 transition.out。reduced-motion 直切终态。",
+        "en": "Reversal-form switch (JS-type). off is the existing slider replay; at30/at60/manual switch to a drawer form reproducing GSAP 3.15's easeReverse: when an animation reverses mid-flight, it does not play the original easing backwards (that would turn ease-out into ease-in) — it **re-applies the same easing to the remaining distance from precisely where the playhead changed direction** — a drawer reversing at 30%/60% closed never halts-and-lurches. Assertions: the reversal frame is position-continuous (Δ<1px); post-reversal per-frame progress matches the theoretical 'same easing re-applied to remaining distance' curve (error <1px), contrasted against the default reverse's inverted curve (shown not to match, deviation reported). Idea only — hand-written here (GSAP is Standard \"no charge\" licensed); Motion's counterpart is transition.out in 14.7.0. Reduced-motion renders the final state directly."
+      }
     }
   ],
   "browserSupport": {
@@ -93,8 +132,8 @@
     }
   },
   "fallback": {
-    "zh": "prefers-reduced-motion: reduce 时过场直出终态,不播放位移;功能与信息不损失。曲线层面:Emphasized 无 CSS 等价贝塞尔,降级即官方兜底方案 Standard cubic-bezier(0.2,0,0,1);需要更贴近官方曲线时,Android 侧用多段 pathInterpolator(0.05,0 … 1,1)。",
-    "en": "Under prefers-reduced-motion: reduce, transitions render the final state directly without displacement; function and information are unaffected. For curves: Emphasized has no CSS bezier, so the fallback is officially Standard cubic-bezier(0.2,0,0,1); Android gets closer to the official curve with a multi-segment pathInterpolator (0.05,0 … 1,1)."
+    "zh": "prefers-reduced-motion: reduce 时过场直出终态,不播放位移(改向档同样直切终态);功能与信息不损失。曲线层面:Emphasized 无 CSS 等价贝塞尔,降级即官方兜底方案 Standard cubic-bezier(0.2,0,0,1);需要更贴近官方曲线时,Android 侧用多段 pathInterpolator(0.05,0 … 1,1)。改向档(easeReverse 思路)为纯 JS 手写,零依赖——GSAP 是 Standard \"no charge\" 许可而非 OSI 开源,本条目只借思路、手写实现,不引入 GSAP;Motion 侧对应能力为 14.7.0(CHANGELOG 标题日期 2026-10-27)加入的 transition.out。",
+    "en": "Under prefers-reduced-motion: reduce, transitions render the final state directly without displacement (the reversal tiers likewise jump straight to the end state); function and information are unaffected. For curves: Emphasized has no CSS bezier, so the fallback is officially Standard cubic-bezier(0.2,0,0,1); Android gets closer to the official curve with a multi-segment pathInterpolator (0.05,0 … 1,1). The reversal tiers (the easeReverse idea) are pure hand-written JS with zero dependencies — GSAP is Standard \"no charge\" licensed rather than OSI open source, so this entry borrows only the idea and writes its own implementation, never importing GSAP; Motion's counterpart is transition.out added in 14.7.0 (CHANGELOG headline date 2026-10-27)."
   },
   "scenarios": {
     "use": [
@@ -140,16 +179,17 @@
   },
   "sources": [
     "https://m3.material.io/styles/motion/easing-and-duration/applying-easing-and-duration",
-    "https://m3.material.io/styles/motion/easing-and-duration/tokens-specs"
+    "https://m3.material.io/styles/motion/easing-and-duration/tokens-specs",
+    "https://gsap.com/blog/3-15"
   ],
   "promptTemplate": {
     "goal": {
-      "zh": "按 M3 官方配对表为一批转场选型:屏内起止取 Emphasized 500ms(大面积)或 Standard 300ms,进入取 Decelerate 400/250ms,永久退出取 Accelerate 200ms;CSS 侧用官方贝塞尔值(cubic-bezier(0.05,0.7,0.1,1) 等),Emphasized 用 Standard 兜底。",
-      "en": "Select transitions per M3's official pairing table: both ends on-screen take Emphasized 500ms (large) or Standard 300ms, entrances take Decelerate 400/250ms, permanent exits take Accelerate 200ms; in CSS use the official bezier values (cubic-bezier(0.05,0.7,0.1,1) etc.) with Standard as the Emphasized fallback."
+      "zh": "按 M3 官方配对表为一批转场选型:屏内起止取 Emphasized 500ms(大面积)或 Standard 300ms,进入取 Decelerate 400/250ms,永久退出取 Accelerate 200ms;CSS 侧用官方贝塞尔值(cubic-bezier(0.05,0.7,0.1,1) 等),Emphasized 用 Standard 兜底。另含方向感知改向形态(GSAP 3.15 easeReverse 思路,手写复刻):抽屉关到 30%/60% 反向时,从改向位置对剩余距离重新套用同一缓动;断言改向帧位置连续、反向段逐帧误差<1px,并对照默认 reverse 的倒置曲线;reduced-motion 直切终态。",
+      "en": "Select transitions per M3's official pairing table: both ends on-screen take Emphasized 500ms (large) or Standard 300ms, entrances take Decelerate 400/250ms, permanent exits take Accelerate 200ms; in CSS use the official bezier values (cubic-bezier(0.05,0.7,0.1,1) etc.) with Standard as the Emphasized fallback. A second form adds direction-aware reversal (the GSAP 3.15 easeReverse idea, hand-written): when a drawer reverses at 30%/60% closed, the same easing is re-applied to the remaining distance from the reversal point; assertions cover reversal-frame continuity, per-frame error <1px after the reversal, and a contrast against the default reverse's inverted curve; reduced-motion renders the end state directly."
     },
     "scene": {
-      "zh": "缓动-时长查表体裁:素净台一条 120px 行程采样滑轨,滑块按所选配对重播,轨侧列六组官方配对。光标依次选取:Emphasized 500ms 屏内起止(官方无 CSS 等价,Standard 兜底)、Emph decel 400ms 冲入缓停、Emph accel 200ms 静止起加速退场、Standard 300ms 轻巧过场、Std decel 250ms 进入、Std accel 200ms 退出;拖动行程滑杆 40px 拉到 200px,accelerate 的「静止起步」在长行程一目了然。prefers-reduced-motion 时过场直出终态,不播位移。",
-      "en": "An easing-duration lookup stage: a sample slider with 120px of travel replays whichever official pair is chosen, the six pairs listed beside the track. The cursor walks them in order: Emphasized 500ms for on-screen runs (no CSS equivalent officially — Standard as fallback), Emph decel 400ms bursting in and settling gently, Emph accel 200ms launching from rest and exiting at peak speed, Standard 300ms for a light pass, Std decel 250ms entering, Std accel 200ms exiting; dragging the travel slider from 40px to 200px makes the accelerate curve's rest-start unmistakable on the long run. Under prefers-reduced-motion transitions render the final state directly, no displacement played."
+      "zh": "查表体裁:120px 行程采样滑轨,滑块按所选配对重播。依次选择六组官方配对:Emphasized 500ms 屏内起止(Standard 兜底)、Emph decel 400ms、Emph accel 200ms、Standard 300ms、Std decel 250ms、Std accel 200ms;拖行程到 200px,accelerate 静止起步一目了然。reversal 切 at30:抽屉开,关到 30% 改向重开——从改向位置对剩余距离重套同一缓动,改向帧位置连续,逐帧误差<1px,对照默认 reverse 倒置曲线;reduced-motion 直切终态。",
+      "en": "An easing-duration lookup stage: a sample slider with 120px of travel replays whichever official pair is chosen. Walk the six official pairs: Emphasized 500ms for on-screen runs (Standard fallback), Emph decel 400ms, Emph accel 200ms, Standard 300ms, Std decel 250ms, Std accel 200ms; pull the travel to 200px and the accelerate curve's rest-start is unmistakable. Reversal to at30: a drawer opens, closes to 30%, then reverses — the same easing re-applied to the remaining distance from the reversal point; the reversal frame is position-continuous, per-frame error <1px, contrasted with the default reverse's inverted curve; reduced-motion renders the end state directly."
     },
     "interface": {
       "zh": "栈:六组曲线全落地为 CSS cubic-bezier()(CSS Easing 既有特性);Emphasized 官方无 CSS 等价,demo 按官方口径以 Standard 兜底。prefers-reduced-motion 时位移过场直出终态、不播放,功能与信息无损失。",
@@ -175,6 +215,18 @@
       {
         "zh": "prefers-reduced-motion: reduce 时直出终态,不播位移过场",
         "en": "Under prefers-reduced-motion: reduce, render the final state directly without playing displacement transitions"
+      },
+      {
+        "zh": "改向档(at30/at60/manual):改向帧位置连续,无跳变(Δ<1px)",
+        "en": "Reversal tiers (at30/at60/manual): the reversal frame is position-continuous with no jump (Δ<1px)"
+      },
+      {
+        "zh": "改向档:反向后逐帧进度与「从改向位置起、对剩余距离重新套用同一缓动」的理论曲线吻合(误差<1px)",
+        "en": "Reversal tiers: post-reversal per-frame progress matches the theoretical curve that re-applies the same easing to the remaining distance from the reversal point (error <1px)"
+      },
+      {
+        "zh": "改向档:对照默认 reverse(把原缓动倒播)的速度曲线不吻合,读数报告偏差量;实现为手写复刻,不引入 GSAP(Standard \"no charge\" 许可,只借思路)",
+        "en": "Reversal tiers: the default reverse curve (the original easing played backwards) is shown NOT to match, with the deviation reported; the implementation is hand-written — no GSAP import (Standard \"no charge\" license, idea only)"
       }
     ],
     "schemaVersion": 2,
@@ -228,8 +280,8 @@
         "en": "The pairing table never waives prefers-reduced-motion: under reduce, displacement transitions render the final state (MDN vestibular safety); the Accelerate \"irretrievable\" meaning must not ride on motion alone — pair it with visual state changes; motion is never the sole channel for key information (HIG: complement with haptics/audio, keep cancellable)."
       },
       "fallback": {
-        "zh": "prefers-reduced-motion: reduce 时过场直出终态,不播放位移;功能与信息不损失。曲线层面:Emphasized 无 CSS 等价贝塞尔,降级即官方兜底方案 Standard cubic-bezier(0.2,0,0,1);需要更贴近官方曲线时,Android 侧用多段 pathInterpolator(0.05,0 … 1,1)。",
-        "en": "Under prefers-reduced-motion: reduce, transitions render the final state directly without displacement; function and information are unaffected. For curves: Emphasized has no CSS bezier, so the fallback is officially Standard cubic-bezier(0.2,0,0,1); Android gets closer to the official curve with a multi-segment pathInterpolator (0.05,0 … 1,1)."
+        "zh": "prefers-reduced-motion: reduce 时过场直出终态,不播放位移(改向档同样直切终态);功能与信息不损失。曲线层面:Emphasized 无 CSS 等价贝塞尔,降级即官方兜底方案 Standard cubic-bezier(0.2,0,0,1);需要更贴近官方曲线时,Android 侧用多段 pathInterpolator(0.05,0 … 1,1)。改向档(easeReverse 思路)为纯 JS 手写,零依赖——GSAP 是 Standard \"no charge\" 许可而非 OSI 开源,本条目只借思路、手写实现,不引入 GSAP;Motion 侧对应能力为 14.7.0(CHANGELOG 标题日期 2026-10-27)加入的 transition.out。",
+        "en": "Under prefers-reduced-motion: reduce, transitions render the final state directly without displacement (the reversal tiers likewise jump straight to the end state); function and information are unaffected. For curves: Emphasized has no CSS bezier, so the fallback is officially Standard cubic-bezier(0.2,0,0,1); Android gets closer to the official curve with a multi-segment pathInterpolator (0.05,0 … 1,1). The reversal tiers (the easeReverse idea) are pure hand-written JS with zero dependencies — GSAP is Standard \"no charge\" licensed rather than OSI open source, so this entry borrows only the idea and writes its own implementation, never importing GSAP; Motion's counterpart is transition.out added in 14.7.0 (CHANGELOG headline date 2026-10-27)."
       },
       "character": {
         "zh": "不适用：未声明角色层；不得为增加趣味而叠加角色。",

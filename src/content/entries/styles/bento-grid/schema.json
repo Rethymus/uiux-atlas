@@ -99,17 +99,109 @@
         "zh": "单元格圆角。默认 24px 为调研标注的标志值(区间 20–28px);低于 16px 时「退化为普通卡片」,bento 的视觉身份消失(superdesign.dev)。",
         "en": "Cell corner radius. Default 24px is the documented signature value (range 20–28px); below 16px cells 'degrade into ordinary cards' and the bento identity disappears (superdesign.dev)."
       }
+    },
+    {
+      "type": "enum",
+      "name": "rules",
+      "options": [
+        {
+          "value": "off",
+          "label": {
+            "zh": "无分隔线(既有)",
+            "en": "No rules (existing)"
+          }
+        },
+        {
+          "value": "auto",
+          "label": {
+            "zh": "自动(@supports 分流)",
+            "en": "Auto (@supports routing)"
+          }
+        },
+        {
+          "value": "native",
+          "label": {
+            "zh": "原生 gap decorations",
+            "en": "Native gap decorations"
+          }
+        },
+        {
+          "value": "fallback",
+          "label": {
+            "zh": "经典底色回退",
+            "en": "Classic gap-as-background"
+          }
+        }
+      ],
+      "default": "off",
+      "effect": {
+        "zh": "JS 型参数(demo 订阅后切换 data-lines)。off=既有 bento;auto=按 CSS.supports('row-rule-width','1px') 实测分流:支持走原生 row-rule/column-rule(空单元格的间隙同样有线),不支持退经典底色路线;native=强制写 row-rule/column-rule 声明(不支持环境声明失效、无线,读数如实显示);fallback=强制「1px gap + 容器底色当线」(Comeau classic workaround,全平台可用)。",
+        "en": "JS-type param (demo subscribes and toggles data-lines). off = the existing bento; auto = routes on a live CSS.supports('row-rule-width','1px') probe — native row-rule/column-rule where supported (gaps beside empty cells get lines too), the classic background route otherwise; native = force the declarations (inert on unsupported engines — no lines, reported honestly); fallback = force the '1px gap + container background as line' classic workaround (works everywhere)."
+      }
+    },
+    {
+      "type": "dimension",
+      "name": "ruleWidth",
+      "unit": "px",
+      "min": 1,
+      "max": 8,
+      "step": 1,
+      "default": 1,
+      "cssVar": "--bento-rule-w",
+      "effect": {
+        "zh": "分隔线宽(native 档 = row-rule/column-rule-width;经典回退档同时充当 gap 宽度)。线宽、颜色、inset 均可动画——拖动滑杆前后 demo 读数的 computed column-rule-width 随之变化,即该能力的直接证据(Chrome/Edge 149,2026-06-02)。",
+        "en": "Rule width (native route: row-rule/column-rule-width; on the classic fallback it doubles as the gap width). Width, color and inset are all animatable — the demo's computed column-rule-width readout changes as you drag, direct evidence of that capability (per Chrome/Edge 149 (2026-06-02))."
+      }
+    },
+    {
+      "type": "dimension",
+      "name": "ruleInset",
+      "unit": "px",
+      "min": 0,
+      "max": 8,
+      "step": 1,
+      "default": 0,
+      "cssVar": "--bento-rule-inset",
+      "effect": {
+        "zh": "分隔线偏移(*-rule-inset,native 档):线相对间隙几何中心的偏移,可把线贴到格边或居中。经典底色路线无对应能力(gap 总是居中)——这也是两条路线的可观测差异之一。",
+        "en": "Rule inset (*-rule-inset, native route): offsets the line from the gap's geometric center — pin it to a cell edge or keep it centered. The classic background route has no equivalent (gap color is always centered) — one of the observable differences between the two routes."
+      }
+    },
+    {
+      "type": "enum",
+      "name": "rulePattern",
+      "options": [
+        {
+          "value": "uniform",
+          "label": {
+            "zh": "均匀线宽",
+            "en": "Uniform"
+          }
+        },
+        {
+          "value": "alternating",
+          "label": {
+            "zh": "粗细相间 repeat()",
+            "en": "Alternating repeat()"
+          }
+        }
+      ],
+      "default": "uniform",
+      "effect": {
+        "zh": "JS 型参数(native 档切 data-pattern)。alternating 写入 row-rule-width / column-rule-width: repeat(2, 1px) 4px —— repeat() 图案让粗细相间的线成为一行声明(规范演进口径)。实测口径 2026-12-09:Chrome 149 stable 的 CSS.supports 对该混合图案为 false(发行说明未列),声明被丢弃退回均匀线宽,demo 单独探测并在读数条如实标注(值独立于线宽参数)。",
+        "en": "JS-type param (native route toggles data-pattern). alternating writes row-rule-width / column-rule-width: repeat(2, 1px) 4px — a repeat() pattern makes alternating rule widths a one-line declaration (spec-in-progress wording). Measured 2026-12-09: Chrome 149 stable CSS.supports returns false for the mixed pattern (not in the release notes) and the declaration is dropped back to a uniform width; the demo probes it separately and reports so in the readout (values independent of the width param)."
+      }
     }
   ],
   "browserSupport": {
     "note": {
-      "zh": "CSS Grid 与 repeat()/span 全平台可用;demo 用容器查询(@container)让断点随演示台宽度而非视口变化,生产按调研用视口媒体查询(768px→2 列、480px→1 列并重置 span)即可。",
-      "en": "CSS Grid with repeat()/span works everywhere; the demo uses container queries (@container) so breakpoints track the stage width rather than the viewport — production can use the documented viewport media queries (768px→2 columns, 480px→1 column with spans reset)."
+      "zh": "CSS Grid 与 repeat()/span 全平台可用;demo 用容器查询(@container)让断点随演示台宽度而非视口变化,生产按调研用视口媒体查询(768px→2 列、480px→1 列并重置 span)即可。gap decorations(row-rule / column-rule 及 *-rule-inset):Chrome/Edge 149(2026-06-02)正式发布;BCD 8.1.12:row-rule、column-rule-inset 仅 Chrome 149,Firefox / Safari 未支持;Baseline: Limited(web-features gap-decorations)。mdn/browser-compat-data(2026-12-05 读取):css.properties.rule 为 Chrome 149、Firefox 不支持、Safari 不支持。",
+      "en": "CSS Grid with repeat()/span works everywhere; the demo uses container queries (@container) so breakpoints track the stage width rather than the viewport — production can use the documented viewport media queries (768px→2 columns, 480px→1 column with spans reset). Gap decorations (row-rule / column-rule and *-rule-inset): shipped in Chrome/Edge 149 (2026-06-02); per BCD 8.1.12 row-rule and column-rule-inset are Chrome 149 only, Firefox / Safari unsupported; Baseline: Limited (web-features gap-decorations). mdn/browser-compat-data (read 2026-12-05): css.properties.rule is Chrome 149, Firefox no, Safari no."
     }
   },
   "fallback": {
-    "zh": "不支持 Grid 的环境退化为纵向堆叠的等宽卡片(自动回退到 block 布局),层级信息丢失但内容完整;使用 grid-auto-flow: dense 时务必先确认焦点顺序可接受,否则去掉 dense 改为手动排布。",
-    "en": "Without Grid support, cells stack vertically as equal-width cards (natural block fallback): hierarchy is lost but content survives. When using grid-auto-flow: dense, verify the focus order first — otherwise drop dense and place cells manually."
+    "zh": "不支持 Grid 的环境退化为纵向堆叠的等宽卡片(自动回退到 block 布局),层级信息丢失但内容完整;使用 grid-auto-flow: dense 时务必先确认焦点顺序可接受,否则去掉 dense 改为手动排布。gap decorations 未支持时(Chromium 149 之外的全部现状)退经典路线:相邻边框 + 负 margin,或 background-image 网格线,或 Comeau classic workaround——gap 压到线宽 + 容器底色当线;@supports (row-rule-width: 1px) 增强检测。",
+    "en": "Without Grid support, cells stack vertically as equal-width cards (natural block fallback): hierarchy is lost but content survives. When using grid-auto-flow: dense, verify the focus order first — otherwise drop dense and place cells manually. Without gap decorations (everything but Chromium 149 today) fall back to the classic routes: adjacent borders + negative margins, background-image grid lines, or the Comeau classic workaround — gap shrunk to the line width with the container background doing the line; @supports (row-rule-width: 1px) gates the enhancement."
   },
   "scenarios": {
     "use": [
@@ -149,16 +241,17 @@
     "https://superdesign.dev/styles/bento-grid",
     "https://design-styles.enlighten-media.net/pages/bento-ui/",
     "https://www.deck.gallery/blog/apple-bento-grid-decks-roundup/",
-    "https://bentogrids.com"
+    "https://bentogrids.com",
+    "https://developer.chrome.com/release-notes/149"
   ],
   "promptTemplate": {
     "goal": {
-      "zh": "复刻一块 bento 功能区:repeat(N, minmax(0,1fr)) 网格、统一 gap、标志圆角、2×2 hero 格与 span 2 宽格/高格,dense 回填,响应式断点降列。",
-      "en": "Replicate a bento feature grid: a repeat(N, minmax(0,1fr)) grid, one uniform gap, the signature radius, a 2×2 hero with span-2 wide/tall cells, dense backfill, and column reduction at responsive breakpoints."
+      "zh": "复刻一块 bento 功能区:repeat(N, minmax(0,1fr)) 网格、统一 gap、标志圆角、2×2 hero 格与 span 2 宽格/高格,dense 回填,响应式断点降列;加分项:在支持 gap decorations 的引擎(Chrome/Edge 149+)用 row-rule/column-rule 直接给间隙画线,不支持时退「1px gap + 容器底色当线」。",
+      "en": "Replicate a bento feature grid: a repeat(N, minmax(0,1fr)) grid, one uniform gap, the signature radius, a 2×2 hero with span-2 wide/tall cells, dense backfill, and column reduction at responsive breakpoints; bonus: on engines with gap decorations (Chrome/Edge 149+) draw the lines with row-rule/column-rule, falling back to the '1px gap + container background as line' trick elsewhere."
     },
     "scene": {
-      "zh": "版式风格复刻:repeat(4, minmax(0,1fr)) 网格上一块 bento 功能区——2×2 hero 镇角,span 2 宽/高格回填,统一 16px 间隙、24px 圆角、行高 180px,阴影为静态浅影、无悬停(可点击格上抬 2px 加深阴影属正文生产建议,demo 未演示)。拖 gap 至 24:紧凑特征流失,退回 16;缩窄跨过 768px 断点:降 2 列、hero 压单行,480px 以下单列重置全部 span;dense 只填洞,DOM 顺序保持=阅读顺序。reduced-motion 时入场直出终态。Done。",
-      "en": "A layout-style replication: a bento feature section on a repeat(4, minmax(0,1fr)) grid — a 2×2 hero anchoring the corner, span-2 wide/tall cells backfilling, one uniform 16px gap, the signature 24px radius, 180px rows, a static faint shadow and no hover state (the 2px lift with a deeper shadow for clickable cells is the article's production advice, not demonstrated). Drag gap to 24: the compact-grid signature bleeds out, so it returns to 16; narrow the window across 768px: two columns with the hero flattened to a single-row span; below 480px one column resets every span; dense only backfills holes while DOM order stays the reading order. Under prefers-reduced-motion the entrance renders its final state. Done."
+      "zh": "版式复刻:repeat(4, minmax(0,1fr)) 网格上的 bento 功能区——2×2 hero 镇角,宽/高格回填,统一 16px 间隙、24px 圆角、行高 180px。拖 gap 至 24 退回 16;缩窄跨 768px 降 2 列,480px 单列重置 span;dense 只填洞,DOM 顺序=阅读顺序。切到 gap decorations 形态:拖线宽滑杆,computed 线宽读数随之变化;auto 档按 @supports 分流——支持走原生 row-rule/column-rule,repeat(2, 1px) 4px 粗细相间可选,空单元格四周同样有线;不支持退「gap + 容器底色当线」。",
+      "en": "A bento feature grid: repeat(4, minmax(0,1fr)), a 2x2 hero, span-2 cells backfilling, one uniform 16px gap, 24px radius, 180px rows. Drag gap to 24 and back; cross 768px for two columns, 480px resets spans; dense only backfills holes, DOM order = reading order. Switch to the gap-decorations form: drag the width slider and the computed rule width tracks it; the auto tier routes on a live @supports probe — native row-rule/column-rule where supported, with an optional repeat(2, 1px) 4px pattern and lines beside empty cells; elsewhere the classic 1px gap + container background workaround, with detection and route reported honestly."
     },
     "interface": {
       "zh": "栈:CSS Grid repeat(N, minmax(0,1fr)) + span + grid-auto-flow: dense,demo 断点用容器查询(生产可用视口媒体查询 768px→2 列、480px→1 列);不支持 Grid 的环境退化为纵向等宽卡片堆叠;prefers-reduced-motion 改整块淡入或直出终态。",
@@ -184,6 +277,18 @@
       {
         "zh": "断点降列(768px→2 列、480px→1 列并重置 span),DOM 顺序=阅读顺序,不依赖 dense 排序",
         "en": "Breakpoints reduce columns (768px→2, 480px→1 with spans reset); DOM order = reading order, no reliance on dense for sequencing"
+      },
+      {
+        "zh": "gap decorations 线条:容器上一行声明 row-rule / column-rule(线宽/颜色/inset 可动画,支持 repeat() 粗细相间),空单元格的间隙同样有线",
+        "en": "Gap decoration lines: one declaration of row-rule / column-rule on the container (animatable width/color/inset, repeat() alternating patterns), with lines running beside empty cells too"
+      },
+      {
+        "zh": "@supports (row-rule-width: 1px) 检测结果如实显示;不支持环境退「1px gap + 容器底色当线」(Comeau classic workaround)或相邻边框,检测与路线读数与实际渲染一致",
+        "en": "The @supports (row-rule-width: 1px) result is shown verbatim; unsupported environments fall back to the '1px gap + container background as line' classic workaround (or adjacent borders), with the reported route matching the actual rendering"
+      },
+      {
+        "zh": "线宽改变前后 computed column-rule-width 读数随之变化(可动画性证据)",
+        "en": "The computed column-rule-width readout changes across width edits — evidence the width is animatable"
       }
     ],
     "schemaVersion": 2,
@@ -237,8 +342,8 @@
         "en": "Not applicable: no nonessential motion is declared; Calm mode leaves the visual result unchanged."
       },
       "fallback": {
-        "zh": "不支持 Grid 的环境退化为纵向堆叠的等宽卡片(自动回退到 block 布局),层级信息丢失但内容完整;使用 grid-auto-flow: dense 时务必先确认焦点顺序可接受,否则去掉 dense 改为手动排布。",
-        "en": "Without Grid support, cells stack vertically as equal-width cards (natural block fallback): hierarchy is lost but content survives. When using grid-auto-flow: dense, verify the focus order first — otherwise drop dense and place cells manually."
+        "zh": "不支持 Grid 的环境退化为纵向堆叠的等宽卡片(自动回退到 block 布局),层级信息丢失但内容完整;使用 grid-auto-flow: dense 时务必先确认焦点顺序可接受,否则去掉 dense 改为手动排布。gap decorations 未支持时(Chromium 149 之外的全部现状)退经典路线:相邻边框 + 负 margin,或 background-image 网格线,或 Comeau classic workaround——gap 压到线宽 + 容器底色当线;@supports (row-rule-width: 1px) 增强检测。",
+        "en": "Without Grid support, cells stack vertically as equal-width cards (natural block fallback): hierarchy is lost but content survives. When using grid-auto-flow: dense, verify the focus order first — otherwise drop dense and place cells manually. Without gap decorations (everything but Chromium 149 today) fall back to the classic routes: adjacent borders + negative margins, background-image grid lines, or the Comeau classic workaround — gap shrunk to the line width with the container background doing the line; @supports (row-rule-width: 1px) gates the enhancement."
       },
       "character": {
         "zh": "不适用：未声明角色层；不得为增加趣味而叠加角色。",

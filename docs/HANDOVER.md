@@ -7,10 +7,27 @@
 
 | 项 | 状态 |
 |---|---|
-| 线上站点 | `main` @ `f9f7338`（V13b），https://rethymus.github.io/uiux-atlas/ ，12-03 部署后巡验 532/532 |
-| 交接分支 | `handover/v14-v18-snapshot` @ `230c642` + 工作树收口改动：V13c 9 条导航条目 + 高级 agent 的 V14–V17 + V18 契约层 + H1 两阶段成果 + H2 收口修复（契约编译器 / Prompt 签审路由 / 条目页瘦身 / 导航 9 条修订 / 视觉基线刷新） |
-| 交接分支的门禁 | **29 道全绿**（2026-12-09 收口实跑；`check:all` 26 道 + 链外 `check:contracts` / `check:demo-kit` / `check:demo-tour`，口径见 §4），即将 `--ff-only` 并入 `main`，再部署 |
-| 铁律 | `main` 只收全量门禁通过的提交。修复在交接分支上做，全绿后 `--ff-only` 并入 `main`，再部署 |
+| 线上站点 | https://rethymus.github.io/uiux-atlas/ （`main` @ round26 收口提交 = V14–V18 + 24 号刷新批次 1,249 条;部署与巡验数字见最新 round 报告） |
+| 工作分支 | `main`(长期委托宪章 §0.5 生效起主线直接在 main;`handover/v14-v18-snapshot` 为 V14–V18 期历史快照) |
+| 门禁 | `pnpm run check:all`(29 道,含链尾全站 demo 门禁)+ 链外 `check:contracts` / `check:demo-kit` / `check:demo-tour`;2026-12-10 round26 收口:8 轮收敛后端到端全绿(demo 门禁 249/249、visual 20+9 全过) |
+| 铁律 | `main` 只收全量门禁通过的提交(不变) |
+
+## 0.5 长期委托目标(2026-12-10 所有者采访定稿,全权委托)
+
+**使命**:图集办成永续运营的前端设计活图集;agent 全权负责持续扩充与运营,所有者保留方向否决权,不再逐轮交代上下文。
+
+**运行模式**(事件触发制):
+1. **主线 = 事件触发的大轮**——四类事件(浏览器/标准新动态、设计体系/趋势热点、站内缺陷巡检、所有者灵感)任意触发即自动立项,默认整域/整轨规模(首例 = V19 词汇轨);事件侦测由 agent 哨兵负责(定期巡检发布说明 / BCD·Baseline 换挡 / 设计体系 changelog / 站内自检)。
+2. **小事件插队**——agent 判紧急度:紧急(构建破坏、误导读者口径)随到随修即发,不打断大轮;非紧急记档并入当前大轮。
+3. **发布**——里程碑节点门禁全绿即**自动 deploy 上线**(全绿是前置条件,不是选择题);三件事仍逐次确认:main 推 origin、新增依赖、删除类动作。
+4. **验收**——门禁全绿 + 每轮至少一个亮点;亮点按三类算:前沿技术首落地 / 新颖演示形态 / 视觉惊艳。
+5. **打断策略**——只在三种时刻打断所有者:纯偏好拍板、不可逆动作、红线风险;其余自主推进、事后汇总。
+6. **汇报**——每个里程碑一页纸报告(做了什么 / 亮点 / 关键数字 / 下一步)。
+7. **终点**——永续运营;每个大轮收口后做方向回顾,所有者随时可改航向或叫停。
+
+**红线(七条,永久)**:① 「复制复刻 Prompt / Copy replication prompt」逐字文案;② 版权素材禁用,只做原创;③ uberdesigner.ai 内容永不入库;④ 不用 GitHub Actions;⑤ main 不擅自推 origin;⑥ 零付费依赖/云服务;⑦ 条目只增不删(缺陷降级标注,不下架)。
+
+**首个大轮**:V19 设计词汇与细节全补全轨(宪章 `25-vocab-charter.md`、语料 24 份已冻结、7 轴族已填)。五项拍板中实验能定的(E1 粒度)跑数据按结果定,纯偏好类拿证据回来问所有者。
 
 ## 1. 项目是什么
 
@@ -37,7 +54,7 @@
 
 | 内容 | 位置 |
 |---|---|
-| 条目（247 条 / 860 参数 / 10 分类） | `src/content/entries/<category>/<slug>/{schema.json,zh.mdx,en.mdx,demo/Demo.tsx}` |
+| 条目（249 条 / 890 参数 / 10 分类） | `src/content/entries/<category>/<slug>/{schema.json,zh.mdx,en.mdx,demo/Demo.tsx}` |
 | 分类计数 | styles 20 · materials 28 · motion 49 · color 20 · type 17 · layout 16 · components 54 · icons 12 · dataviz 12 · principles 19 |
 | 关系 | `src/data/relations.ts`（汇总）+ `src/data/relations.parts/*.ts`（分片，evidence 须逐字、构建期核对） |
 | 技法封闭词表 | `src/data/techniques.ts`（200 个 id；仅 22/247 条目声明） |

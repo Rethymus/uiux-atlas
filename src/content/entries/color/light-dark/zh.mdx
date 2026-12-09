@@ -45,6 +45,28 @@
 - demo 中性底色用系统色 `Canvas`/`CanvasText`——CSS Color 4 §6.2 规定系统色关键词响应元素 color-scheme,天然双态、零发明值;
 - 回退:`@supports not (color: light-dark(#fff, #000))` 时落到 `prefers-color-scheme` 翻转变量(调研 06§11 记载的传统策略);`<image>` 形态的回退是 `<picture><source media="(prefers-color-scheme: dark)">` 或 `@media` 分别声明 `background-image`(WebKit 官方列出的暗色手段之一)。
 
+### `<image>` 形态(demo 的图像档)
+
+`form` 参数切到「图像」后,demo 用**一条声明**同时翻转渐变层与插图层(WebKit Safari 27.0 官宣「Gradients work here too」;`<image>` 形态为 Chrome 150 / Firefox 150 / Safari 27,自身 Baseline Newly available 2026-09-14,web-features light-dark-image):
+
+```css
+.ld-art {
+  background-image:
+    light-dark(渐变昼, 渐变夜),      /* 渐变层:<image> 形态同样接受渐变 */
+    light-dark(var(--ld-img-day), var(--ld-img-night)); /* 插图层:data-URI SVG */
+}
+
+/* 检测与回退:@supports 不通过时,回退卡只随真实 OS 偏好翻转 */
+@supports (background-image: light-dark(url(a), url(b))) {
+  .ld-scene { --ld-fallback-art: light-dark(var(--ld-img-day), var(--ld-img-night)); }
+}
+@media (prefers-color-scheme: dark) {
+  .ld-scene { --ld-fallback-art: var(--ld-img-night); }
+}
+```
+
+demo 的两个断言读数:① `computed background-image` 随 color-scheme 三态实时采样,按昼夜 SVG 的色标(`#F4C531` 太阳 / `#C7D2FE` 月亮)判边——「切换 color-scheme 后 computed 值变化」当场可见;② `@supports (background-image: light-dark(url(a), url(b)))` 检测结果如实标注——注意这是**语法级**检测,判边读数才是真实路径的证据;不支持时回退卡由 `@media` 驱动,demo 的三态开关对它无效(这正是回退路径的语义:只认 OS)。
+
 ## 动效与交互
 
 demo 的三态切换不碰任何颜色值,只改一个属性:
@@ -61,5 +83,6 @@ demo 的三态切换不碰任何颜色值,只改一个属性:
 | `lightValue` | 浅色侧 accent 更醒目;过亮会让白字(on-primary)对比度跌破 4.5:1 | 浅色侧更沉闷;趋近表面色时按钮与画布粘连,边界对比不足 |
 | `darkValue` | 暗色侧更亮更饱和;过饱和在暗底上刺眼(hype4 告诫,调研 06§13) | 暗色侧变暗;跌破暗底亮度水平后,「accent 提亮降饱和」惯例被破坏,组件从前景退到背景 |
 | `scheme` | dark:两侧全取第二参数;system:跟随 OS 偏好,三态中最贴近真实用户 | light:两侧全取第一参数;演示用,生产中等于替用户做决定 |
+| `form` | image:演示 `<image>` 形态(一条声明换亮暗插图 + 渐变),读数实时判边 | color:回到取色演示;`lightValue`/`darkValue` 只作用于颜色档 |
 
 经验:M3 基线对(#6750A4/#D0BCFF)是一对已验证可用的默认——亮侧 6.44:1(白字 AA)、暗侧 7.7:1(AAA);换自己的品牌色时,两侧要**分别**用 wcag-contrast 条目的四项阈值复核一遍,不能只查一边。

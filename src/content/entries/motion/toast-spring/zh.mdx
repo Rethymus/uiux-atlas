@@ -19,7 +19,7 @@ Toast 系统四件:触发按钮、**堆叠容器**(role=status,aria-live=polite)
 
 ## 样式与参数
 
-四个参数全部 JS 型,demo 组装 Motion transition:
+五个参数全部 JS 型,demo 组装 Motion transition:
 
 ```tsx
 // 入场:真弹簧(stiffness/damping 可调)+ react-hot-toast 同构初态
@@ -48,6 +48,18 @@ Toast 系统四件:触发按钮、**堆叠容器**(role=status,aria-live=polite)
 - **手动关闭/批量**:✕ 立即移除;连点触发时堆叠到 3 条,最旧的先退场;
 - **reduced-motion**:入/出都退化为 0.2s 纯 fade(react-hot-toast 官方降级路径);
 - 性能:入场/退场只动 `transform/opacity`;容器 `will-change: transform` 与 react-hot-toast 同款(常驻单容器场景,调研 10§5.1/§7.2)。
+
+## 环境动效节奏(周边慢、反馈快)
+
+`pace` 参数切出第二个形态:同一张通知卡片,以**常规 500ms** 与**环境 ≈2000ms** 两档入场时长并排回放。出处是 Glimmer(design.google/library/transparent-screens)的实测——原话:「The team landed on an incoming notification transition that occurs over almost two seconds. This slower, more deliberate motion respects the user's periphery, gently inviting their focus rather than demanding it.」从周边视野进入的通知,常规的 ~500ms 快到只会被读作「闪现」,近 2 秒的从容入场才不被读作打断;Apple HIG Motion 同向:「As much as possible, avoid displaying motion at the edges of a person's field of view.」
+
+demo 的三道断言(读数实时可见):
+
+- **时长逐档实测**:两档入场用 WAAPI `Element.animate()` 驱动,回放后一帧读 `getAnimations()`——读到的入场时长必须分别等于 500ms / 2000ms 设定值;
+- **反馈即时**:通知角上的「输入反馈」角标 `transition: none`,pointerdown 同帧变色;demo 实测变色延迟,断言 ≤100ms 且**两档一致**——入场的节奏可以慢,用户输入的反馈必须快,这正是「环境动效节奏」的两面;
+- **reduced-motion**:入场以 0ms 动画直出终态,`getAnimations()` 读到的入场时长为 0,通知直接出现。
+
+两档并排的读法:环境档不是「更慢的 toast」,而是「不打断的入场」——它只该出现在非关键通知上;关键提醒依旧走快速弹入或持久组件。环境档可调回常规 250–500ms 做对照,验证「快到像闪现」的边界就在哪里。
 
 ## 真实产品案例
 

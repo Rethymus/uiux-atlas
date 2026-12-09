@@ -80,6 +80,31 @@
         "zh": "自动消失计时。默认 4000 = sonner `TOAST_LIFETIME = 4000` 源码值(调研 10§5.1);AntD message 默认 3s(调研 06§4.10)。低于 2s 时读不完即消失、违反 WCAG 2.2.3 风险陡增;上限 8s 再长用户会误以为需要手动关。",
         "en": "Auto-dismiss timer. Default 4000 = sonner's `TOAST_LIFETIME = 4000` source value (research 10 §5.1); AntD message defaults to 3s (research 06 §4.10). Under 2s it vanishes unread and the WCAG 2.2.3 risk spikes; past 8s users assume it needs manual dismissal."
       }
+    },
+    {
+      "type": "enum",
+      "name": "pace",
+      "options": [
+        {
+          "value": "spring",
+          "label": {
+            "zh": "弹簧入场(既有)",
+            "en": "Spring entrance (existing)"
+          }
+        },
+        {
+          "value": "rhythm",
+          "label": {
+            "zh": "环境节奏对比 500/2000ms",
+            "en": "Ambient rhythm 500/2000ms"
+          }
+        }
+      ],
+      "default": "spring",
+      "effect": {
+        "zh": "入场形态切换(JS 型)。spring 档即既有真弹簧,其余参数原样生效;rhythm 档出自 Glimmer(design.google/library/transparent-screens)的实测:从周边视野进入的通知,常规 ~500ms 快到只会被读作「闪现」,于是改成近 2 秒的从容入场——同一张通知卡片以常规 500ms 与环境 ≈2000ms 两档并排回放,getAnimations() 逐档断言入场时长等于设定值,通知角上的「用户输入反馈」元素须在 pointerdown 后 100ms 内变色(两档一致)。Apple HIG Motion 同向:尽量避免在视野边缘展示动效。",
+        "en": "Entrance-form switch (JS-type). spring is the existing true spring with every other param intact; rhythm comes from Glimmer's field testing (design.google/library/transparent-screens): a notification entering via peripheral vision at the usual ~500ms reads as a flash, so it lands over almost two seconds — the same notification card replays at regular 500ms and ambient ≈2000ms side by side, getAnimations() asserts each tier's entrance duration equals the configured value, and the 'user-input feedback' chip at the card's corner must recolor within 100ms of pointerdown (identical across tiers). Apple HIG Motion agrees: avoid displaying motion at the edges of the field of view."
+      }
     }
   ],
   "browserSupport": {
@@ -89,8 +114,8 @@
     }
   },
   "fallback": {
-    "zh": "prefers-reduced-motion 时入/出都退化为纯 fade(react-hot-toast 官方做法);toast 只承载非关键信息,关键信息走持久组件(components/toast 条目口径);消息可手动关闭(✕)+ 悬停可暂停计时是推荐增强;计时器在组件卸载时清理。",
-    "en": "Under prefers-reduced-motion both directions degrade to a bare fade (react-hot-toast's official take); toasts carry non-critical info only — critical messages go to persistent components (the components/toast stance); manual close (✕) and hover-pause are recommended enhancements; timers are cleaned up on unmount."
+    "zh": "prefers-reduced-motion 时入/出都退化为纯 fade(react-hot-toast 官方做法);环境节奏档下入场时长为 0、通知直接出现,且该档可调回常规 250–500ms 以做对照;toast 只承载非关键信息,关键信息走持久组件(components/toast 条目口径);消息可手动关闭(✕)+ 悬停可暂停计时是推荐增强;计时器在组件卸载时清理。",
+    "en": "Under prefers-reduced-motion both directions degrade to a bare fade (react-hot-toast's official take); the rhythm tier drops its entrance duration to 0 — the notification appears directly — and can be dialed back to a regular 250–500ms for comparison; toasts carry non-critical info only — critical messages go to persistent components (the components/toast stance); manual close (✕) and hover-pause are recommended enhancements; timers are cleaned up on unmount."
   },
   "scenarios": {
     "use": [
@@ -139,16 +164,18 @@
     "https://github.com/emilkowalski/sonner/blob/main/src/styles.css",
     "https://github.com/emilkowalski/sonner/blob/main/src/index.tsx",
     "https://github.com/emilkowalski/vaul/blob/main/src/constants.ts",
-    "https://motion.dev/docs/react-transitions"
+    "https://motion.dev/docs/react-transitions",
+    "https://design.google/library/transparent-screens",
+    "https://developer.apple.com/design/human-interface-guidelines/motion"
   ],
   "promptTemplate": {
     "goal": {
-      "zh": "复刻一个从底部边缘弹入的 toast:入场为真弹簧(stiffness 300 / damping 25)从屏外滑入并带 scale 0.6→1、opacity 0.5→1;退场 0.4s 纯缓出回边缘;4s 自动消失;role=status 播报。",
-      "en": "Replicate a bottom-edge toast: the entrance is a true spring (stiffness 300 / damping 25) sliding in from off-screen with scale 0.6→1 and opacity 0.5→1; the exit is a 0.4s pure ease-out back to the edge; 4s auto-dismiss; announced via role=status."
+      "zh": "复刻一个从底部边缘弹入的 toast:入场为真弹簧(stiffness 300 / damping 25)从屏外滑入并带 scale 0.6→1、opacity 0.5→1;退场 0.4s 纯缓出回边缘;4s 自动消失;role=status 播报。另含环境动效节奏形态(Glimmer/Transparent Screens):同一通知卡片以常规 500ms 与环境 2000ms 两档并排回放,getAnimations() 断言两档入场时长,「输入反馈」角标在 pointerdown 后 100ms 内变色,reduced-motion 入场时长为 0。",
+      "en": "Replicate a bottom-edge toast: the entrance is a true spring (stiffness 300 / damping 25) sliding in from off-screen with scale 0.6→1 and opacity 0.5→1; the exit is a 0.4s pure ease-out back to the edge; 4s auto-dismiss; announced via role=status. An ambient-rhythm form (Glimmer / Transparent Screens) replays the same notification card at a regular 500ms and an ambient 2000ms side by side, asserts both durations via getAnimations(), requires the feedback chip to recolor within 100ms of pointerdown, and reads the entrance as 0ms under reduced-motion."
     },
     "scene": {
-      "zh": "通知弹入体裁:素净台面底缘留出空位,一枚 toast 芯片候在屏外,台下挂一枚生命周期倒计时。光标点击「触发」:toast 自底缘以弹簧(stiffness 300 / damping 25,ζ≈0.722)弹入,伴随 scale 0.6→1 与 opacity 0.5→1,冲过落点约 3.8% 再回弹坐稳;倒计时走到 4000ms,它以 0.4s 纯缓出滑回同一条底缘,DOM 清空。悬停可暂停计时,✕ 手动关闭,role=status 同步播报文本。prefers-reduced-motion 时入出皆退化为纯 fade。",
-      "en": "A toast-spring entrance: the stage reserves an empty bottom edge, a toast chip waits off-screen, and a lifecycle countdown hangs beneath. The cursor clicks 'fire': the toast springs in from the bottom edge on a spring (stiffness 300 / damping 25, ζ≈0.722) with scale 0.6→1 and opacity 0.5→1, overshooting its berth by about 3.8% before rebounding to rest; as the countdown reaches 4000ms it slides back to the same edge in a 0.4s pure ease-out and its DOM clears. Hovering pauses the timer, ✕ closes it manually, and role=status announces the text. Under prefers-reduced-motion both directions degrade to a bare fade."
+      "zh": "通知弹入体裁:底缘留空,toast 候在屏外,台下挂倒计时。点击「触发」:toast 自底缘以弹簧(stiffness 300 / damping 25)弹入,带 scale 0.6→1、opacity 0.5→1,过冲约 3.8% 回弹坐稳;4000ms 走完以 0.4s 纯缓出滑回底缘。pace 切环境节奏档:同一通知卡以常规 500ms 与环境 2000ms(Glimmer)并排回放,读数断言两档入场时长,角上「输入反馈」角标在 pointerdown 后 100ms 内变色;reduced-motion 时入场时长 0,直接出现,入出退化为纯 fade。",
+      "en": "A toast-spring entrance: the stage reserves an empty bottom edge, a toast chip waits off-screen, and a lifecycle countdown hangs beneath. The cursor clicks 'fire': the toast springs in on a spring (stiffness 300 / damping 25) with scale 0.6→1 and opacity 0.5→1, overshooting ~3.8% before settling; at 4000ms it eases out 0.4s back to the edge. Pace switched to the rhythm tier: the same card replays at a regular 500ms and an ambient 2000ms (Glimmer) side by side, readouts assert both entrance durations, and the corner 'input feedback' chip recolors within 100ms of pointerdown. Under reduced-motion the entrance duration is 0 — the card appears directly and both directions degrade to a bare fade."
     },
     "interface": {
       "zh": "栈:Motion(AnimatePresence + spring)驱动(JS 必需),y/scale/opacity 过渡均为 Baseline,退场计时为标准事件。禁用 JS 时 toast 不入场(属预期降级,关键消息由持久组件承载);prefers-reduced-motion 时入/出退化为纯 fade(react-hot-toast 官方降级路径),容器 role=status 播报、✕ 手动关闭、悬停可暂停计时。",
@@ -174,6 +201,18 @@
       {
         "zh": "prefers-reduced-motion 时入/出均为纯 fade(react-hot-toast 官方降级)",
         "en": "Under prefers-reduced-motion both directions become a bare fade (react-hot-toast's official degradation)"
+      },
+      {
+        "zh": "环境节奏档:同一通知卡以常规 500ms / 环境 2000ms 两档并排回放,getAnimations() 读到的入场时长分别等于设定值",
+        "en": "Rhythm tier: the same notification card replays at regular 500ms / ambient 2000ms side by side; getAnimations() reads entrance durations equal to the configured values"
+      },
+      {
+        "zh": "通知角上的「用户输入反馈」元素在 pointerdown 后 100ms 内变色,两档时长档一致",
+        "en": "The corner 'user-input feedback' element recolors within 100ms of pointerdown, identical across both duration tiers"
+      },
+      {
+        "zh": "环境节奏档 prefers-reduced-motion 时入场时长为 0,通知直接出现",
+        "en": "Rhythm tier under prefers-reduced-motion: entrance duration reads 0 — the notification appears directly"
       }
     ],
     "schemaVersion": 2,
@@ -210,8 +249,8 @@
         "en": "Not applicable: no custom keyboard control is declared; preserve native semantics and visible focus."
       },
       "pointerTouch": {
-        "zh": "prefers-reduced-motion 时入/出都退化为纯 fade(react-hot-toast 官方做法);toast 只承载非关键信息,关键信息走持久组件(components/toast 条目口径);消息可手动关闭(✕)+ 悬停可暂停计时是推荐增强;计时器在组件卸载时清理。",
-        "en": "Under prefers-reduced-motion both directions degrade to a bare fade (react-hot-toast's official take); toasts carry non-critical info only — critical messages go to persistent components (the components/toast stance); manual close (✕) and hover-pause are recommended enhancements; timers are cleaned up on unmount."
+        "zh": "prefers-reduced-motion 时入/出都退化为纯 fade(react-hot-toast 官方做法);环境节奏档下入场时长为 0、通知直接出现,且该档可调回常规 250–500ms 以做对照;toast 只承载非关键信息,关键信息走持久组件(components/toast 条目口径);消息可手动关闭(✕)+ 悬停可暂停计时是推荐增强;计时器在组件卸载时清理。",
+        "en": "Under prefers-reduced-motion both directions degrade to a bare fade (react-hot-toast's official take); the rhythm tier drops its entrance duration to 0 — the notification appears directly — and can be dialed back to a regular 250–500ms for comparison; toasts carry non-critical info only — critical messages go to persistent components (the components/toast stance); manual close (✕) and hover-pause are recommended enhancements; timers are cleaned up on unmount."
       },
       "focus": {
         "zh": "不适用：未声明自定义焦点编排；保留原生焦点顺序与焦点环。",
@@ -227,8 +266,8 @@
         "en": "The container carries `role=\"status\"` (aria-live=polite) for non-critical messages; the auto-dismiss timing respects a floor matched to text length (WCAG 2.2.3: auto-dismissing non-interrupting content must be pausable/persistent); a manual ✕ close is provided; bare fade under prefers-reduced-motion; color never alone distinguishes success/error (icon + text)."
       },
       "fallback": {
-        "zh": "prefers-reduced-motion 时入/出都退化为纯 fade(react-hot-toast 官方做法);toast 只承载非关键信息,关键信息走持久组件(components/toast 条目口径);消息可手动关闭(✕)+ 悬停可暂停计时是推荐增强;计时器在组件卸载时清理。",
-        "en": "Under prefers-reduced-motion both directions degrade to a bare fade (react-hot-toast's official take); toasts carry non-critical info only — critical messages go to persistent components (the components/toast stance); manual close (✕) and hover-pause are recommended enhancements; timers are cleaned up on unmount."
+        "zh": "prefers-reduced-motion 时入/出都退化为纯 fade(react-hot-toast 官方做法);环境节奏档下入场时长为 0、通知直接出现,且该档可调回常规 250–500ms 以做对照;toast 只承载非关键信息,关键信息走持久组件(components/toast 条目口径);消息可手动关闭(✕)+ 悬停可暂停计时是推荐增强;计时器在组件卸载时清理。",
+        "en": "Under prefers-reduced-motion both directions degrade to a bare fade (react-hot-toast's official take); the rhythm tier drops its entrance duration to 0 — the notification appears directly — and can be dialed back to a regular 250–500ms for comparison; toasts carry non-critical info only — critical messages go to persistent components (the components/toast stance); manual close (✕) and hover-pause are recommended enhancements; timers are cleaned up on unmount."
       },
       "character": {
         "zh": "不适用：未声明角色层；不得为增加趣味而叠加角色。",

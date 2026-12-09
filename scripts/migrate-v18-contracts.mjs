@@ -125,17 +125,18 @@ function deriveInterface(schema, interaction) {
   };
 }
 
-// `interface` carries no provenance. One that reproduces the template above — the
-// browser note's first sentence followed by the whole fallback text, plus a
-// trailing reduced-motion sentence — was derived by this script, so --force-derived
-// refreshes it together with its interaction. A hand-written interface does not
-// start with that fixed part and is never touched.
+// `interface` carries no provenance. Derived ones all start with the fixed bilingual
+// prefix "栈与依赖："/"Stack & deps: " (H1 census: the 101 base-missing set exactly
+// equals the template set; none of the 146 hand-written ones uses that prefix). The
+// check must stay PREFIX-ONLY: upstream edits (note/fallback) make a stale derived
+// interface stop matching the current-fields prefix, and --force-derived must still
+// recognize and refresh it. A hand-written interface never starts with the prefix and
+// is never touched.
 function isTemplateInterface(schema) {
-  const note = schema.browserSupport?.note ?? {};
   const it = schema.promptTemplate.interface;
   return typeof it?.zh === "string" && typeof it?.en === "string"
-    && it.zh.startsWith(`栈与依赖：${firstSentence(note.zh)} ${schema.fallback?.zh ?? ""}`.trim())
-    && it.en.startsWith(`Stack & deps: ${firstSentence(note.en)} ${schema.fallback?.en ?? ""}`.trim());
+    && it.zh.startsWith("栈与依赖：")
+    && it.en.startsWith("Stack & deps: ");
 }
 
 function deriveEvidence(schema, captureManifest, id) {

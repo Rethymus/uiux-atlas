@@ -50,6 +50,18 @@ Note: **Emphasized itself has no CSS bezier equivalent** (officially marked N/A)
 
 The 16-token duration table lives in m3-duration-tokens; the math of bezier control points in cubic-bezier; landing these pairs on SPA route/whole-page transitions via the View Transitions API in view-transitions.
 
+## Direction-aware easing (the GSAP 3.15 easeReverse idea)
+
+The `reversal` param switches in a second form: a drawer that opens, closes, and **reverses mid-flight** (at 30% / 60% closed, or on a manual button). GSAP 3.15's release note (gsap.com/blog/3-15) names the clever bit verbatim: "GSAP recalculates easing from precisely where the playhead changed direction and applies it to the remaining distance. So it works smoothly even if you interrupt a tween mid-animation." Without it, reversing plays the original easing backwards — an ease-out close turns into an ease-in reopen, so the drawer halts abruptly and lurches away.
+
+The math is one line of re-mapping, hand-written here with a Newton-iteration bezier solver and per-frame rAF sampling (zero dependencies — **GSAP is Standard "no charge" licensed, not OSI open source: only the idea is borrowed, GSAP itself is never imported**; Motion's counterpart is `transition.out`, added in 14.7.0):
+
+- closing: p(u) = 1 − ease(u); reversing at fraction u₀ anchors the measured position p₀ = 1 − ease(u₀);
+- reopening (direction-aware): p(u′) = p₀ + (1 − p₀) × ease(u′) — the same easing re-applied to the remaining distance, starting at rest;
+- default reverse (the contrast): p(u′) = 1 − ease(u₀ − u′) — retraces the original curve, continuing at whatever velocity it had at the reversal.
+
+Three assertions (readouts + SVG trace): the reversal frame is position-continuous (Δ &lt; 1px, anchored to the measured p₀, cross-checked against the DOM rect as ground truth); post-reversal per-frame progress matches the re-eased theoretical curve within &lt;1px; and the default-reverse inverted curve is shown NOT to match, with its deviation reported. Under prefers-reduced-motion the final state renders directly.
+
 ## Real-world examples
 
 - **Android system animation**: the Emphasized curve ships on Android as a multi-segment pathInterpolator (`M 0,0 C 0.05,0 … 1,1`) — the official acknowledgment that a single CSS bezier cannot express it, and the source of the "Standard fallback" stance (research 04 §1.4);

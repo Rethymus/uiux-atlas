@@ -1,0 +1,314 @@
+{
+  "name": "Reduced-Motion Final State",
+  "nameZh": "减动效终态",
+  "aliases": [
+    "安静模式终态",
+    "reduce-motion 终态呈现",
+    "站内播放开关",
+    "减动效空白页问题"
+  ],
+  "category": "principles",
+  "system": "community",
+  "star": 3,
+  "tagline": {
+    "zh": "系统开了「减少动态效果」的用户常拿到空白页:动画停在 opacity 0 的首帧。正确做法是 reduce 下呈现终态而非首帧、用 role=status 明示发生了什么、再提供不改系统设置的站内「播放」开关。",
+    "en": "Users with the OS 'reduce motion' setting often get a blank page: animations freeze at an opacity-0 first frame. The correct recipe: under reduce show the final state, not the first frame, say so via role=status, and offer an in-site Play switch that never touches the system setting."
+  },
+  "origin": {
+    "zh": "社区一手证据来自 HN 2026 年的讨论:同一条引文在三个不同帖子有人报告动画站对 reduce-motion 用户什么都不显示。原帖建议(本条目的立论句):「for the demo site, it would probably be a good idea to allow the user to override that without having to change their system settings, or at least alert them that they won't see the animations.」——站内覆盖与提示两条纪律由此而来。终态纪律的机制依据是 CSS:naive 的 `@media (prefers-reduced-motion: reduce) { animation: none }` 会把元素冻结在关键帧起点(opacity 0 / transform 偏移),必须同时把终态写进 reduce 分支。依赖的 prefers-reduced-motion 媒体查询为 Web 标准多年基础能力(BCD 版本号本轮未核对,未查到)。",
+    "en": "The first-hand community evidence is a 2026 HN thread; the same complaint — animation-heavy sites showing nothing to reduce-motion users — was reported across three different threads. The original suggestion (this entry's thesis): \"for the demo site, it would probably be a good idea to allow the user to override that without having to change their system settings, or at least alert them that they won't see the animations.\" — the in-site override and the alert both come from it. The mechanism behind the final-state rule is CSS: a naive `@media (prefers-reduced-motion: reduce) { animation: none }` freezes elements at the keyframe start (opacity 0 / offset transforms); the final state must be written into the reduce branch too. The underlying prefers-reduced-motion media query is a long-standing Web-standard capability (BCD version numbers not checked this round, not found)."
+  },
+  "params": [
+    {
+      "type": "enum",
+      "name": "simulate",
+      "options": [
+        {
+          "value": "system",
+          "label": {
+            "zh": "跟随系统(真实媒体查询)",
+            "en": "System (real media query)"
+          }
+        },
+        {
+          "value": "reduce",
+          "label": {
+            "zh": "模拟 reduce",
+            "en": "Simulate reduce"
+          }
+        },
+        {
+          "value": "motion",
+          "label": {
+            "zh": "模拟允许动效",
+            "en": "Simulate motion allowed"
+          }
+        }
+      ],
+      "default": "system",
+      "effect": {
+        "zh": "JS 型参数(demo 订阅后覆写 data-sim)。system 档挂真实 @media (prefers-reduced-motion: reduce) 块并由 matchMedia 监听器驱动;reduce / motion 两档手动模拟——不改系统设置即可预览两种终局,演示「模拟设置」与「系统设置」是两个互不污染的状态。",
+        "en": "JS-type param (the demo subscribes and overrides data-sim). The system tier mounts real @media (prefers-reduced-motion: reduce) blocks driven by a matchMedia listener; reduce / motion simulate by hand — preview both endings without touching the OS setting, demonstrating that the simulated setting and the system setting are two unpolluted states."
+      }
+    },
+    {
+      "type": "enum",
+      "name": "override",
+      "options": [
+        {
+          "value": "auto",
+          "label": {
+            "zh": "跟随减动效(终态)",
+            "en": "Honor reduce (final state)"
+          }
+        },
+        {
+          "value": "play",
+          "label": {
+            "zh": "站内播放(覆盖)",
+            "en": "Play in-site (override)"
+          }
+        }
+      ],
+      "default": "auto",
+      "effect": {
+        "zh": "JS 型参数:即 HN 引文建议的站内覆盖开关。play 档在减动效生效时恢复动画,而 simulate(模拟的系统设置)保持不变——覆盖发生在站内,系统设置一个比特都没动。",
+        "en": "JS-type param: the in-site override switch suggested by the HN quote. The play tier restores animation while reduce is in effect, and simulate (the simulated system setting) stays untouched — the override happens in-site and the system setting is not changed by a single bit."
+      }
+    },
+    {
+      "type": "dimension",
+      "name": "staggerMs",
+      "unit": "ms",
+      "min": 0,
+      "max": 400,
+      "step": 25,
+      "default": 120,
+      "cssVar": "--rmf-stagger",
+      "effect": {
+        "zh": "入场交错的相邻延迟。reduce 生效且未覆盖时该参数失效(延迟一并取消,卡片直落终态);播放档恢复动画时它回到岗位。",
+        "en": "Per-tile entrance stagger delay. When reduce is in effect and not overridden the param is inert (delays are cancelled too and tiles land on the final state); it returns to work when the play override restores animation."
+      }
+    },
+    {
+      "type": "dimension",
+      "name": "durationMs",
+      "unit": "ms",
+      "min": 200,
+      "max": 1200,
+      "step": 50,
+      "default": 600,
+      "cssVar": "--rmf-duration",
+      "effect": {
+        "zh": "单卡入场时长。仅在动画真正播放(未命中减动效,或站内播放覆盖开启)时生效;reduce 终态下不参与任何计算。",
+        "en": "Single-tile entrance duration. Takes effect only while animation actually plays (reduce not matched, or the in-site play override is on); under the reduce final state it participates in no computation."
+      }
+    }
+  ],
+  "browserSupport": {
+    "note": {
+      "zh": "依赖 prefers-reduced-motion 媒体查询(Web 标准多年基础能力,BCD 版本号本轮未核对,未查到);role=status 为 ARIA 既有语义;matchMedia 监听器全浏览器可用。demo 不依赖任何新 API,无版本门槛。",
+      "en": "Depends on the prefers-reduced-motion media query (a long-standing Web-standard capability; BCD version numbers not checked this round, not found); role=status is long-standing ARIA semantics; matchMedia listeners work everywhere. The demo uses no new API — no version floor."
+    }
+  },
+  "fallback": {
+    "zh": "识别不到系统设置(matchMedia 不可用)时默认播动效,并提供站内开关——正是 HN 引文的降级建议;真实 reduce 用户走 CSS 媒体查询兜底(JS 完全失效时终态样式仍然成立,因为终态写在 reduce 分支里而非 JS 判断里)。reduce 分支必须同时写:animation: none + opacity 1 + transform none——只写 animation: none 就制造空白页。",
+    "en": "When the system setting can't be read (matchMedia unavailable) play motion by default and offer the in-site switch — exactly the HN quote's fallback advice; real reduce users are covered by the CSS media query (when JS fails entirely the final-state styles still hold, because the final state lives in the reduce branch, not in a JS check). The reduce branch must write all three: animation: none + opacity 1 + transform none — writing only animation: none manufactures the blank page."
+  },
+  "scenarios": {
+    "use": [
+      {
+        "zh": "一切「动画即入场」的页面:hero 飞入、卡片升腾、看板铺开——reduce 下必须呈现排好的终态,而不是 opacity 0 的首帧",
+        "en": "Every page where animation IS the entrance — flying heroes, rising cards, spreading boards — must render the composed final state under reduce, not an opacity-0 first frame"
+      },
+      {
+        "zh": "动画演示站 / 教学页:提供站内「播放」开关,让 reduce 用户不必改系统设置也能看动效",
+        "en": "Animation demo / teaching sites: provide an in-site Play switch so reduce users can watch motion without touching their system settings"
+      },
+      {
+        "zh": "reduce 生效时的用户告知:role=status 一句话说明「已按你的偏好呈现终态」,消灭「页面坏了」的错觉",
+        "en": "When reduce is in effect, tell the user: one role=status line — 'showing the final state per your preference' — kills the 'is this page broken?' illusion"
+      }
+    ],
+    "avoid": [
+      {
+        "zh": "reduce 分支只写 animation: none——元素冻结在关键帧起点(opacity 0 / transform 偏移),这就是空白页的成因",
+        "en": "Writing only animation: none in the reduce branch — elements freeze at the keyframe start (opacity 0 / offset transforms); that is how blank pages are manufactured"
+      },
+      {
+        "zh": "终态只靠 JS 判断:matchMedia 在 JS 失效/未执行时救不了场;终态样式必须写在 CSS reduce 分支里",
+        "en": "Trusting JS alone for the final state: matchMedia can't help when JS fails or never runs; final-state styles must live in the CSS reduce branch"
+      },
+      {
+        "zh": "站内播放开关悄悄改写系统偏好或 localStorage 全局默认——覆盖只发生在站内会话,系统设置一个比特都不动",
+        "en": "Letting the in-site Play switch quietly rewrite the system preference or a global localStorage default — the override lives in the in-site session only and never touches the system setting"
+      },
+      {
+        "zh": "把「呈现终态」当成「删掉动效」:动画承载的叙事(步骤点亮、方向暗示)在 reduce 下应有信息等价物,不是静默缺失",
+        "en": "Treating 'show the final state' as 'delete the motion': any narrative the animation carries (step lighting, direction cues) needs an information-equivalent under reduce, not a silent gap"
+      }
+    ]
+  },
+  "a11y": {
+    "zh": "reduce 生效且未覆盖时:role=status 区域播报「已按减动效偏好呈现终态」(aria-live 默认 polite),所有动画元素 computed opacity 1 且 transform none——视觉与读屏一致;「播放动画」是真实切换按钮(aria-pressed),开启后动画恢复而模拟的系统设置不变;贴纸/卡片层 aria-hidden,叙事另有状态行文本;replay / 播放 / 三态切换全部键盘可达,焦点环独立于动效。",
+    "en": "When reduce is in effect and not overridden: a role=status region announces 'showing the final state per your reduced-motion preference' (aria-live polite by default), every animated element reads computed opacity 1 and transform none — screen and screen reader agree; 'Play animations' is a real toggle button (aria-pressed) whose activation restores animation while the simulated system setting stays untouched; tiles are aria-hidden with the narrative carried by the status text; replay / play / the three-state switch are all keyboard-reachable with focus rings independent of motion."
+  },
+  "sources": [
+    "https://news.ycombinator.com/item?id=48982148",
+    "https://developer.mozilla.org/en-US/docs/Web/CSS/@media/prefers-reduced-motion"
+  ],
+  "promptTemplate": {
+    "goal": {
+      "zh": "复刻「减动效终态」纪律演示:三张卡片交错入场;模拟或真实 reduce 生效时全部卡片直落终态(computed opacity 1、transform none),role=status 明示「已呈现终态」,并提供不改系统设置的站内「播放」开关;reduce 分支同时写 animation: none + opacity 1 + transform none。",
+      "en": "Replicate the reduced-motion final-state discipline: three tiles enter with stagger; when simulated or real reduce is in effect they land directly on the final state (computed opacity 1, transform none), a role=status line says so, and an in-site Play switch restores motion without touching the system setting; the reduce branch writes animation: none + opacity 1 + transform none together."
+    },
+    "scene": {
+      "zh": "安静模式演示:三张卡片从下方 40px 处交错升入(stagger 120ms、时长 600ms)。访客把「模拟」拨到 reduce:三卡不再冻结在透明首帧,而是直接呈现排好的终态,role=status 亮出「已按减动效偏好呈现终态」;读数条逐卡给出 opacity 1 / transform none 判定。点击站内「播放动画」,卡片恢复交错入场——模拟的系统设置原封未动;拨回「跟随系统」,裁决交回真实媒体查询。",
+      "en": "A quiet-mode demo: three cards rise in from 40px below with a stagger (120ms stagger, 600ms each). The visitor flips 'Simulate' to reduce: instead of freezing at a transparent first frame the cards render their composed final state directly, and role=status announces 'final state shown per your reduced-motion preference'; the readout reports opacity 1 / transform none per card. Clicking the in-site 'Play animations' toggle restores the staggered entrance while the simulated system setting stays untouched; flipping back to 'System' hands the verdict to the real media query."
+    },
+    "acceptance": [
+      {
+        "zh": "reduce 生效且未覆盖时,所有动画元素 computed opacity = 1 且 transform = none(终态而非首帧;空白页反例不存在)",
+        "en": "With reduce in effect and not overridden, every animated element reads computed opacity = 1 and transform = none (final state, not first frame; no blank-page counter-example)"
+      },
+      {
+        "zh": "role=status 提示出现且文字说明终态语义;站内「播放」开启后动画恢复,simulate(模拟的系统设置)保持不变",
+        "en": "The role=status notice appears and states the final-state semantics; after the in-site Play switch activates, animation resumes while simulate (the simulated system setting) stays unchanged"
+      },
+      {
+        "zh": "system 档挂真实 @media (prefers-reduced-motion: reduce) 块 + matchMedia 监听器;真实 reduce 系统下同样呈现终态",
+        "en": "The system tier mounts real @media (prefers-reduced-motion: reduce) blocks plus a matchMedia listener; on a truly reduce system the final state appears just the same"
+      },
+      {
+        "zh": "reduce 分支同时声明 animation: none + opacity 1 + transform none——只写 animation: none 的 naive 写法被 demo 明示为反面教材",
+        "en": "The reduce branch declares animation: none + opacity 1 + transform none together — the naive animation: none-only pattern is explicitly shown as the counter-example"
+      },
+      {
+        "zh": "JS 失效时终态样式仍然成立(写在 CSS reduce 分支);matchMedia 不可用时默认播动效并提供站内开关(HN 引文的降级建议)",
+        "en": "The final-state styles hold when JS fails (they live in the CSS reduce branch); when matchMedia is unavailable motion plays by default with an in-site switch (the HN quote's fallback advice)"
+      }
+    ],
+    "schemaVersion": 2,
+    "interaction": {
+      "version": 1,
+      "trigger": {
+        "zh": "系统开了「减少动态效果」的用户常拿到空白页:动画停在 opacity 0 的首帧。正确做法是 reduce 下呈现终态而非首帧、用 role=status 明示发生了什么、再提供不改系统设置的站内「播放」开关。",
+        "en": "Users with the OS 'reduce motion' setting often get a blank page: animations freeze at an opacity-0 first frame. The correct recipe: under reduce show the final state, not the first frame, say so via role=status, and offer an in-site Play switch that never touches the system setting."
+      },
+      "states": [
+        {
+          "zh": "reduce 生效且未覆盖时,所有动画元素 computed opacity = 1 且 transform = none(终态而非首帧;空白页反例不存在)",
+          "en": "With reduce in effect and not overridden, every animated element reads computed opacity = 1 and transform = none (final state, not first frame; no blank-page counter-example)"
+        },
+        {
+          "zh": "role=status 提示出现且文字说明终态语义;站内「播放」开启后动画恢复,simulate(模拟的系统设置)保持不变",
+          "en": "The role=status notice appears and states the final-state semantics; after the in-site Play switch activates, animation resumes while simulate (the simulated system setting) stays unchanged"
+        },
+        {
+          "zh": "system 档挂真实 @media (prefers-reduced-motion: reduce) 块 + matchMedia 监听器;真实 reduce 系统下同样呈现终态",
+          "en": "The system tier mounts real @media (prefers-reduced-motion: reduce) blocks plus a matchMedia listener; on a truly reduce system the final state appears just the same"
+        },
+        {
+          "zh": "reduce 分支同时声明 animation: none + opacity 1 + transform none——只写 animation: none 的 naive 写法被 demo 明示为反面教材",
+          "en": "The reduce branch declares animation: none + opacity 1 + transform none together — the naive animation: none-only pattern is explicitly shown as the counter-example"
+        }
+      ],
+      "interruption": {
+        "zh": "不适用：未声明瞬态交互状态；变更直接生效并保留当前任务。",
+        "en": "Not applicable: no transient interaction state is declared; changes apply directly and preserve the current task."
+      },
+      "keyboard": {
+        "zh": "reduce 生效且未覆盖时:role=status 区域播报「已按减动效偏好呈现终态」(aria-live 默认 polite),所有动画元素 computed opacity 1 且 transform none——视觉与读屏一致;「播放动画」是真实切换按钮(aria-pressed),开启后动画恢复而模拟的系统设置不变;贴纸/卡片层 aria-hidden,叙事另有状态行文本;replay / 播放 / 三态切换全部键盘可达,焦点环独立于动效。",
+        "en": "When reduce is in effect and not overridden: a role=status region announces 'showing the final state per your reduced-motion preference' (aria-live polite by default), every animated element reads computed opacity 1 and transform none — screen and screen reader agree; 'Play animations' is a real toggle button (aria-pressed) whose activation restores animation while the simulated system setting stays untouched; tiles are aria-hidden with the narrative carried by the status text; replay / play / the three-state switch are all keyboard-reachable with focus rings independent of motion."
+      },
+      "pointerTouch": {
+        "zh": "不适用：未声明必须依赖指针的手势；所有功能保留非拖拽替代路径。",
+        "en": "Not applicable: no required pointer-only gesture is declared; every function keeps a non-drag alternative."
+      },
+      "focus": {
+        "zh": "reduce 生效且未覆盖时:role=status 区域播报「已按减动效偏好呈现终态」(aria-live 默认 polite),所有动画元素 computed opacity 1 且 transform none——视觉与读屏一致;「播放动画」是真实切换按钮(aria-pressed),开启后动画恢复而模拟的系统设置不变;贴纸/卡片层 aria-hidden,叙事另有状态行文本;replay / 播放 / 三态切换全部键盘可达,焦点环独立于动效。",
+        "en": "When reduce is in effect and not overridden: a role=status region announces 'showing the final state per your reduced-motion preference' (aria-live polite by default), every animated element reads computed opacity 1 and transform none — screen and screen reader agree; 'Play animations' is a real toggle button (aria-pressed) whose activation restores animation while the simulated system setting stays untouched; tiles are aria-hidden with the narrative carried by the status text; replay / play / the three-state switch are all keyboard-reachable with focus rings independent of motion."
+      },
+      "feedback": {
+        "zh": "reduce 生效且未覆盖时:role=status 区域播报「已按减动效偏好呈现终态」(aria-live 默认 polite),所有动画元素 computed opacity 1 且 transform none——视觉与读屏一致;「播放动画」是真实切换按钮(aria-pressed),开启后动画恢复而模拟的系统设置不变;贴纸/卡片层 aria-hidden,叙事另有状态行文本;replay / 播放 / 三态切换全部键盘可达,焦点环独立于动效。",
+        "en": "When reduce is in effect and not overridden: a role=status region announces 'showing the final state per your reduced-motion preference' (aria-live polite by default), every animated element reads computed opacity 1 and transform none — screen and screen reader agree; 'Play animations' is a real toggle button (aria-pressed) whose activation restores animation while the simulated system setting stays untouched; tiles are aria-hidden with the narrative carried by the status text; replay / play / the three-state switch are all keyboard-reachable with focus rings independent of motion."
+      },
+      "motionProfile": "static",
+      "reducedCalm": {
+        "zh": "reduce 生效且未覆盖时:role=status 区域播报「已按减动效偏好呈现终态」(aria-live 默认 polite),所有动画元素 computed opacity 1 且 transform none——视觉与读屏一致;「播放动画」是真实切换按钮(aria-pressed),开启后动画恢复而模拟的系统设置不变;贴纸/卡片层 aria-hidden,叙事另有状态行文本;replay / 播放 / 三态切换全部键盘可达,焦点环独立于动效。",
+        "en": "When reduce is in effect and not overridden: a role=status region announces 'showing the final state per your reduced-motion preference' (aria-live polite by default), every animated element reads computed opacity 1 and transform none — screen and screen reader agree; 'Play animations' is a real toggle button (aria-pressed) whose activation restores animation while the simulated system setting stays untouched; tiles are aria-hidden with the narrative carried by the status text; replay / play / the three-state switch are all keyboard-reachable with focus rings independent of motion."
+      },
+      "fallback": {
+        "zh": "识别不到系统设置(matchMedia 不可用)时默认播动效,并提供站内开关——正是 HN 引文的降级建议;真实 reduce 用户走 CSS 媒体查询兜底(JS 完全失效时终态样式仍然成立,因为终态写在 reduce 分支里而非 JS 判断里)。reduce 分支必须同时写:animation: none + opacity 1 + transform none——只写 animation: none 就制造空白页。",
+        "en": "When the system setting can't be read (matchMedia unavailable) play motion by default and offer the in-site switch — exactly the HN quote's fallback advice; real reduce users are covered by the CSS media query (when JS fails entirely the final-state styles still hold, because the final state lives in the reduce branch, not in a JS check). The reduce branch must write all three: animation: none + opacity 1 + transform none — writing only animation: none manufactures the blank page."
+      },
+      "character": {
+        "zh": "不适用：未声明角色层；不得为增加趣味而叠加角色。",
+        "en": "Not applicable: no character layer is declared; do not add a character merely for decoration."
+      },
+      "provenance": {
+        "source": "derived",
+        "review": "pending"
+      }
+    },
+    "captureManifest": {
+      "version": 1,
+      "mode": "static",
+      "fps": 60,
+      "durationSteps": 1,
+      "seed": 17,
+      "checkpoints": [
+        0
+      ],
+      "viewports": [
+        "1440×900",
+        "360×740"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "settleRules": [
+        "document.fonts.ready",
+        "two animation frames"
+      ],
+      "forbiddenInputs": [
+        "Date.now",
+        "Math.random",
+        "network after ready"
+      ],
+      "artifacts": [
+        "screenshot",
+        "trace"
+      ],
+      "provenance": {
+        "source": "derived",
+        "review": "pending"
+      }
+    },
+    "interface": {
+      "zh": "栈与依赖：依赖 prefers-reduced-motion 媒体查询(Web 标准多年基础能力,BCD 版本号本轮未核对,未查到);role=status 为 ARIA 既有语义;matchMedia 监听器全浏览器可用。demo 不依赖任何新 API,无版本门槛。 识别不到系统设置(matchMedia 不可用)时默认播动效,并提供站内开关——正是 HN 引文的降级建议;真实 reduce 用户走 CSS 媒体查询兜底(JS 完全失效时终态样式仍然成立,因为终态写在 reduce 分支里而非 JS 判断里)。reduce 分支必须同时写:animation: none + opacity 1 + transform none——只写 animation: none 就制造空白页。 reduce 生效且未覆盖时:role=status 区域播报「已按减动效偏好呈现终态」(aria-live 默认 polite),所有动画元素 computed opacity 1 且 transform none——视觉与读屏一致;「播放动画」是真实切换按钮(aria-pressed),开启后动画恢复而模拟的系统设置不变;贴纸/卡片层 aria-hidden,叙事另有状态行文本;replay / 播放 / 三态切换全部键盘可达,焦点环独立于动效。",
+      "en": "Stack & deps: Depends on the prefers-reduced-motion media query (a long-standing Web-standard capability; BCD version numbers not checked this round, not found); role=status is long-standing ARIA semantics; matchMedia listeners work everywhere. The demo uses no new API — no version floor. When the system setting can't be read (matchMedia unavailable) play motion by default and offer the in-site switch — exactly the HN quote's fallback advice; real reduce users are covered by the CSS media query (when JS fails entirely the final-state styles still hold, because the final state lives in the reduce branch, not in a JS check). The reduce branch must write all three: animation: none + opacity 1 + transform none — writing only animation: none manufactures the blank page. When reduce is in effect and not overridden: a role=status region announces 'showing the final state per your reduced-motion preference' (aria-live polite by default), every animated element reads computed opacity 1 and transform none — screen and screen reader agree; 'Play animations' is a real toggle button (aria-pressed) whose activation restores animation while the simulated system setting stays untouched; tiles are aria-hidden with the narrative carried by the status text; replay / play / the three-state switch are all keyboard-reachable with focus rings independent of motion."
+    },
+    "acceptanceEvidence": [
+      {
+        "id": "ev-v18-contract",
+        "checkIds": [
+          "contract-structure",
+          "site-mcp-parity",
+          "capture-manifest"
+        ],
+        "method": "hybrid",
+        "target": "principles/reduced-motion-final-state",
+        "threshold": {
+          "contractVersion": 1,
+          "captureMode": "static",
+          "siteMcpByteParity": true
+        },
+        "artifact": "evidence/principles-contract.json",
+        "environment": "build + Chromium",
+        "required": true
+      }
+    ]
+  }
+}

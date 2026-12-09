@@ -19,7 +19,7 @@ Key points:
 
 ## Styling & Parameters
 
-All four parameters are JS-type, assembled into a Motion transition:
+All five parameters are JS-type, assembled into a Motion transition:
 
 ```tsx
 // Entrance: true spring (stiffness/damping adjustable) + react-hot-toast-shaped initial state
@@ -48,6 +48,18 @@ Where the numbers come from (research 10 §5.1/§5.2, verbatim source):
 - **Manual close / batching**: ✕ removes immediately; rapid triggers stack to 3 with the oldest exiting first;
 - **Reduced motion**: both directions degrade to a 0.2s bare fade (react-hot-toast's official degradation);
 - Performance: entrance/exit animate only `transform/opacity`; the container's `will-change: transform` matches react-hot-toast (a single persistent container is the legitimate resident use, research 10 §5.1/§7.2).
+
+## Ambient motion rhythm (slow at the periphery, fast for feedback)
+
+The `pace` param switches in a second form: the same notification card replays its entrance at a **regular 500ms** and an **ambient ≈2000ms** side by side. The source is Glimmer's field testing (design.google/library/transparent-screens) — verbatim: "The team landed on an incoming notification transition that occurs over almost two seconds. This slower, more deliberate motion respects the user's periphery, gently inviting their focus rather than demanding it." A notification entering via peripheral vision at the usual ~500ms reads as a flash; only a deliberate near-two-second arrival avoids being read as an interruption. Apple HIG Motion agrees: "As much as possible, avoid displaying motion at the edges of a person's field of view."
+
+Three live assertions in the demo:
+
+- **Duration per tier**: both entrances are driven by WAAPI `Element.animate()`; one frame after replay the demo reads `getAnimations()` — the durations must equal the configured 500ms / 2000ms;
+- **Instant feedback**: the "input feedback" chip at the card's corner carries `transition: none` and recolors on the same frame as pointerdown; the demo measures the latency and asserts ≤100ms, **identical across both tiers** — the entrance may take its time, but feedback to user input must be immediate: the two faces of ambient motion rhythm;
+- **Reduced motion**: the entrance renders the final state via a 0ms animation, `getAnimations()` reads 0, and the notification appears directly.
+
+How to read the pair: the ambient tier is not "a slower toast" — it is "an entrance that doesn't interrupt", and it belongs on non-critical notifications only; critical alerts still spring in fast or live in persistent components. Dial the ambient tier back to a regular 250–500ms to probe exactly where "fast enough to read as a flash" begins.
 
 ## Real-world examples
 

@@ -1,0 +1,70 @@
+import { entryUrl } from "@/lib/urls";
+
+## Structure & DOM
+
+The correct output of quiet mode is "final state + notice + optional play" — not a blank page. Structurally: the animated container renders as usual, **the final-state styles live in the CSS reduce branch** (not in a JS check), one `role=status` line says what happened, and the in-site Play is a real toggle:
+
+```html
+<div class="stage" data-anim="off">        <!-- the switch arbitrated by JS/media query -->
+  <div class="tile">…</div> × 3
+</div>
+<p role="status">Final state shown per your reduced-motion preference</p>
+<button aria-pressed="false">Play animations</button>
+```
+
+```css
+.tile { opacity: 0; transform: translateY(40px); }      /* the keyframe start */
+@media (prefers-reduced-motion: reduce) {
+  .stage[data-override="auto"] .tile {
+    animation: none;                                     /* ① stop the motion */
+    opacity: 1;                                          /* ② land the final state */
+    transform: none;                                     /* ③ return home */
+  }
+}
+```
+
+Key points:
+
+- **All three declarations are required in the reduce branch**: with only `animation: none`, elements freeze at the keyframe start (opacity 0, offset transform) — exactly how the "animation sites show nothing to reduce users" complaints reported across three 2026 HN threads were manufactured;
+- **The final state must live in CSS, not only JS**: matchMedia cannot help when JS fails or never runs; the demo mounts the real media-query block under `data-override="auto"` so the in-site override can beat the fallback;
+- `role=status` (aria-live polite by default) carries the notice: one line saying "this is the final state" kills the "is this page broken?" illusion;
+- The in-site Play switch changes only in-site state: **not one bit of the system setting moves** (the HN quote's original suggestion).
+
+## Styling & Parameters
+
+Four params: two enums (simulate / override) plus two CSS-var types (stagger and duration):
+
+```css
+/* Play branch: staggered entrance; `both` lets the animation settle onto the final state */
+.stage[data-anim="on"] .tile {
+  animation: rmf-rise var(--rmf-duration, 600ms) cubic-bezier(0.2, 0, 0, 1) both;
+}
+.stage[data-anim="on"] .tile:nth-child(2) { animation-delay: calc(var(--rmf-stagger, 120ms) * 1); }
+@keyframes rmf-rise { from { opacity: 0; transform: translateY(40px); } to { opacity: 1; transform: none; } }
+```
+
+Where the numbers come from:
+
+- **120ms stagger / 600ms duration are demo values** (this entry's point is a structural discipline; no official numbers exist); the demo deliberately uses conventional entrance timings so it reads against entries like <a href={entryUrl("en", "motion/slot-spring")}>slot spring</a>, which already lands directly on the target slot under reduce;
+- The prefers-reduced-motion media query is a long-standing Web-standard capability (BCD version numbers not checked this round, not found); role=status is long-standing ARIA semantics;
+- The demo's arbitration order: **in-site override (play) > simulated tier > the real media-query fallback** — three unpolluted layers; the simulate param and the system setting are two independent states.
+
+## Motion & Interaction
+
+- **Three simulate tiers**: system mounts the real `@media (prefers-reduced-motion: reduce)` plus a matchMedia change listener (system preference flips live); reduce / motion simulate by hand — preview both endings without touching the OS setting;
+- **In-site play override**: with reduce in effect, clicking 'Play animations' restores the staggered entrance and the readout notes "system setting untouched" — the override lives only in the in-site session;
+- **Counter-example switch**: the demo ships a naive contrast (only `animation: none`); enabled, the tiles freeze at a transparent first frame and the page looks blank — a live reproduction of the blank-page cause;
+- **Readout assertions**: per-frame sampling of every tile's computed opacity / transform and the `getAnimations()` count; with reduce and no override the verdict reads "3/3 tiles opacity 1 · transform none ✓" with 0 running animations;
+- **Replay**: remounting the animation container re-runs the entrance; the whole flow is keyboard-reachable (replay / play / the three-state and counter-example controls are real buttons);
+- The narrative the animation carries (the three-step tiles) is also carried by the status text — showing the final state is not silently deleting information.
+
+## Parameter Sensitivity
+
+| Parameter | Turning it up… | Turning it down… |
+| --- | --- | --- |
+| `simulate` | reduce: the final-state discipline; motion: the stagger choreography; system: the real verdict | the three tiers cover the full "real system / simulated" matrix — there is no fourth state |
+| `override` | play: the in-site override with the system setting untouched — the teaching point is "override without polluting the preference" | auto: the discipline tier — reduce always means final state |
+| `staggerMs` | past 300ms the stagger drags and the pre-settle "half-empty state" stretches | 0 enters all tiles in one frame; the reduce tier makes this param inert |
+| `durationMs` | past 1s the entrance stretches "time waiting for visible content" — the last thing reduce users need | under 200ms it approaches a hard cut and loses the choreography |
+
+Working rule: for any page where animation IS the entrance, ask first — **does the reduce user's first frame show the composed final state or a transparent one?** Then add the role=status notice and the in-site Play switch; the three are faces of one discipline, not a three-way choice.

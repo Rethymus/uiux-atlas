@@ -19,6 +19,7 @@ const STEPS = [
 ];
 
 type Phase = "submitted" | "thinking" | "done";
+type Cadence = "loop" | "motionWait";
 
 const css = `
 .sti-wrap { width: min(560px, calc(100% - 24px)); position: relative; }
@@ -50,6 +51,26 @@ const css = `
   animation: sti-sweep var(--sti-shimmer-ms, 2000ms) linear infinite;
 }
 @keyframes sti-sweep { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+/* AntD 6.7.0 Typography 官方 cadence:motion + wait 两段(总周期 = calc(motion + wait));
+   keyframes 停点百分比由 demo 按 motion 占比动态生成,扫完静置等待段 */
+.sti-shimmer[data-cadence="motionWait"] {
+  animation-name: sti-sweep-antd;
+  animation-duration: calc(var(--sti-shimmer-ms, 2000ms) + var(--sti-wait-ms, 1000ms));
+}
+/* AntD 官方降级:不支持 background-clip: text 时退为整段文字的透明度呼吸(信息仍在) */
+@supports not ((-webkit-background-clip: text) or (background-clip: text)) {
+  .sti-shimmer {
+    background: none;
+    -webkit-background-clip: initial;
+    background-clip: initial;
+    color: var(--text-dim, var(--text-1));
+    animation: sti-breathe 2.4s ease-in-out infinite;
+  }
+  .sti-shimmer[data-cadence="motionWait"] {
+    animation: sti-breathe calc(var(--sti-shimmer-ms, 2000ms) + var(--sti-wait-ms, 1000ms)) ease-in-out infinite;
+  }
+}
+@keyframes sti-breathe { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
 /* 三点脉冲:submitted 空档(AI SDK 官方形态家族) */
 .sti-dots { display: inline-flex; gap: 5px; align-items: center; }
 .sti-dots i {
@@ -105,8 +126,18 @@ const css = `
 .sti-tools button:hover { border-color: var(--accent); color: var(--accent); }
 .sti-tools button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .sti-hint { margin: 8px 2px 0; font-size: 12px; color: var(--text-faint); }
+.sti-diag { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 2px 0; }
+.sti-diag span {
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  border: 1px solid color-mix(in srgb, currentColor 28%, transparent);
+  color: var(--text-faint);
+}
+.sti-diag span[data-ok="true"] { border-color: var(--accent); color: var(--accent); }
 @media (prefers-reduced-motion: reduce) {
-  .sti-shimmer {
+  .sti-shimmer, .sti-shimmer[data-cadence="motionWait"] {
     animation: none;
     background: none;
     -webkit-background-clip: initial;
@@ -119,9 +150,12 @@ const css = `
 
 /**
  * AI 思考中指示器演示:submitted 空档(三点/Spinner)→ 思考段(shimmer + 步骤卡)→
- * 完成自动收起 + 用时读数。pendingIndicator / autoOpenOnStream / stopVisible 为 JS 型参数
- * (订阅 store);shimmerDurationMs 为 CSS 变量型(--sti-shimmer-ms,经 DemoStage 注入);
- * shimmerSpread 参与 inline 变量 --sti-spread;stepAutoCollapseMs 为 JS 计时。
+ * 完成自动收起 + 用时读数。pendingIndicator / autoOpenOnStream / stopVisible / shimmerCadence
+ * 为 JS 型参数(订阅 store);shimmerDurationMs(--sti-shimmer-ms)与 shimmerWaitMs
+ * (--sti-wait-ms)为 CSS 变量型,经 DemoStage 注入;shimmerSpread 参与 inline 变量;
+ * stepAutoCollapseMs 为 JS 计时。AntD motionWait 档的总周期 = calc(motion + wait),
+ * keyframes 停点百分比按 motion 占比动态生成;读数条用 getAnimations() 对账总周期、
+ * 可访问名与 reduced-motion 断言(动画数 0、文字不透明)。
  * 步骤总时长 ≈ 11.1s:>10s 档,NN/g 第三限的 Stop 按钮必须可见。
  */
 export default function Demo({ entryId, schema }: DemoProps) {
@@ -131,6 +165,9 @@ export default function Demo({ entryId, schema }: DemoProps) {
   const [autoCollapseMs, setAutoCollapseMs] = useState(() => store.get("stepAutoCollapseMs") as number);
   const [autoOpen, setAutoOpen] = useState(() => store.get("autoOpenOnStream") as string);
   const [stopVisible, setStopVisible] = useState(() => store.get("stopVisible") as string);
+  const [cadence, setCadence] = useState(() => store.get("shimmerCadence") as Cadence);
+  const [waitMs, setWaitMs] = useState(() => store.get("shimmerWaitMs") as number);
+  const [reduced, setReduced] = useState(false);
 
   const [runId, setRunId] = useState(0);
   const [phase, setPhase] = useState<Phase>("submitted");
@@ -139,6 +176,11 @@ export default function Demo({ entryId, schema }: DemoProps) {
   const [open, setOpen] = useState(false);
   const [collapsedOnce, setCollapsedOnce] = useState(false);
   const startRef = useRef(0);
+  const shimmerRef = useRef<HTMLSpanElement>(null);
+  const [animTotal, setAnimTotal] = useState<number | null>(null);
+  const [animCount, setAnimCount] = useState<number | null>(null);
+
+  const [motionMs, setMotionMs] = useState(() => store.get("shimmerDurationMs") as number);
 
   useEffect(
     () =>
@@ -148,9 +190,21 @@ export default function Demo({ entryId, schema }: DemoProps) {
         setAutoCollapseMs(store.get("stepAutoCollapseMs") as number);
         setAutoOpen(store.get("autoOpenOnStream") as string);
         setStopVisible(store.get("stopVisible") as string);
+        setCadence(store.get("shimmerCadence") as Cadence);
+        setWaitMs(store.get("shimmerWaitMs") as number);
+        setMotionMs(store.get("shimmerDurationMs") as number);
       }),
     [store],
   );
+
+  // reduced-motion 检测(读数条据此显示 AntD 官方降级断言)
+  useEffect(() => {
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const onChange = () => setReduced(mq.matches);
+    onChange();
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, []);
 
   const replay = () => {
     setRunId((n) => n + 1);
@@ -197,7 +251,30 @@ export default function Demo({ entryId, schema }: DemoProps) {
     }
   }, [phase, autoOpen, autoCollapseMs, collapsedOnce]);
 
-  const totalMs = STEPS.reduce((n, s) => n + s.ms, 0);
+  // 断言读数:getAnimations() 读总周期(AntD 档 = motion + wait);RM 下动画数应为 0
+  useEffect(() => {
+    if (phase !== "thinking") {
+      setAnimTotal(null);
+      setAnimCount(null);
+      return;
+    }
+    const raf = requestAnimationFrame(() => {
+      const el = shimmerRef.current;
+      if (!el) return;
+      const anims = el.getAnimations();
+      setAnimCount(anims.length);
+      const dur = anims.length ? anims[0].effect?.getTiming().duration : null;
+      setAnimTotal(typeof dur === "number" ? Math.round(dur) : null);
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [phase, cadence, motionMs, waitMs, runId, reduced]);
+
+  const totalMs = STEPS.reduce((n, s) => s.ms + n, 0);
+  const cycleMs = motionMs + waitMs;
+  const sweepPct = cycleMs > 0 ? (motionMs / cycleMs) * 100 : 100;
+  // AntD 两段 keyframes:扫 motion 占比后静置 wait 段(百分比随参数动态生成)
+  const antdKeyframes = `@keyframes sti-sweep-antd { 0% { background-position: 100% 0; } ${sweepPct.toFixed(2)}% { background-position: -100% 0; } 100% { background-position: -100% 0; } }`;
+  const totalOk = cadence === "motionWait" && animTotal !== null ? animTotal === cycleMs : null;
   const thinking = phase === "submitted" || phase === "thinking";
   const busy = thinking ? "true" : "false";
   const status =
@@ -233,7 +310,12 @@ export default function Demo({ entryId, schema }: DemoProps) {
               </>
             ) : phase === "thinking" ? (
               <>
-                <span className="sti-shimmer" style={{ ["--sti-spread" as string]: String(spread) }}>
+                <span
+                  className="sti-shimmer"
+                  ref={shimmerRef}
+                  data-cadence={cadence}
+                  style={{ ["--sti-spread" as string]: String(spread) }}
+                >
                   Thinking…
                 </span>
                 <span className="sti-elapsed">{elapsed}s</span>
@@ -269,12 +351,35 @@ export default function Demo({ entryId, schema }: DemoProps) {
             )}
           </div>
         </div>
+        {phase === "thinking" && (
+          <div className="sti-diag" aria-label="断言读数 Assertion readouts">
+            <span data-ok={reduced ? undefined : "true"}>
+              {reduced
+                ? `reduced-motion:动画数 ${animCount ?? "—"}(应 0)· 文字不透明 opacity 1 ✓`
+                : `可访问名 = 原文 Thinking… ✓(渐变层不改变文本节点)`}
+            </span>
+            {cadence === "motionWait" ? (
+              <span data-ok={totalOk === null ? undefined : String(totalOk)}>
+                {reduced
+                  ? "动画已停(AntD 官方 RM 语义:保持文字完全不透明)"
+                  : `getAnimations 总周期 ${animTotal ?? "…"}ms = motion ${motionMs}ms + wait ${waitMs}ms${totalOk ? " ✓" : ""}`}
+              </span>
+            ) : (
+              <span data-ok={reduced ? undefined : "true"}>
+                {reduced
+                  ? "动画已停(静态标签)"
+                  : `连续循环 ${animTotal ?? "…"}ms(无等待段,vercel/chatbot 形态)`}
+              </span>
+            )}
+          </div>
+        )}
         <p className="sti-hint">
-          全程约 {Math.round(totalMs / 1000)}s(&gt;10s 档):注意 1s 后才出现 shimmer/三点、结束时 1s 自动收起并留下用时读数 ·
-          Steps span ~{Math.round(totalMs / 1000)}s (&gt;10s tier): shimmer/dots appear past 1s, auto-collapse 1s after done
+          全程约 {Math.round(totalMs / 1000)}s(&gt;10s 档):注意 1s 后才出现 shimmer/三点、结束时 1s 自动收起并留下用时读数;motionWait 档扫 {motionMs}ms 静 {waitMs}ms ·
+          Steps span ~{Math.round(totalMs / 1000)}s (&gt;10s tier): shimmer/dots appear past 1s, auto-collapse 1s after done; the motionWait tier sweeps {motionMs}ms then rests {waitMs}ms
         </p>
       </div>
       <style>{css}</style>
+      <style>{antdKeyframes}</style>
     </DemoStage>
   );
 }

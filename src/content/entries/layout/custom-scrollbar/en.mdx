@@ -59,9 +59,39 @@ Scrollbars produce no motion themselves; the demo's interaction is about switchi
 
 - **engine switch**: standard writes the standard properties (the webkit pseudos are retired automatically by the interop fact); the webkit grade deliberately leaves them unwritten so computed stays `auto` and the pseudos wake up — the handoff between the two implementations is visible on switch;
 - **width grades**: thin is the site-wide convention; auto returns to the system; none hides the bar and the demo raises a warning box — MDN is explicit that it harms accessibility/WCAG 2.1.1 keyboard scrolling (research 10 §8.3);
-- **Support readouts**: `CSS.supports('scrollbar-width'/'scrollbar-color'/'scrollbar-gutter')` runs on mount; when the standard grade can't work on this engine (e.g. Safari < 26.2), the demo says so plainly;
+- **Support readouts**: `CSS.supports('scrollbar-width'/'scrollbar-color'/'scrollbar-gutter')` runs on mount; when the standard grade can't work on this engine (e.g. Safari &lt; 26.2), the demo says so plainly;
 - **gutter comparison**: auto↔stable shows whether the right edge keeps its slot even without overflow; the scroll region carries `tabindex=0` for arrow-key scrolling;
 - The container's entrance (0.4s fade + rise) animates only `opacity/translate`, dropped under `prefers-reduced-motion`; no transitions on scrollbar styling — pseudo-elements don't participate in transitions.
+
+## Scroll edge fade (shadcn scroll-fade)
+
+The `fade` param switches in a second form: shadcn's scroll-fade utility (added in shadcn CLI 4.12.0, 2026-06-26; source `packages/shadcn/src/tailwind.css`, key declarations verbatim: `animation-timeline: scroll(self y), scroll(self y); animation-range: 0 var(--scroll-fade-reveal, calc(var(--spacing) * 24)), calc(100% - var(--scroll-fade-reveal, calc(var(--spacing) * 24))) 100%;`). Three layers of mechanism:
+
+```css
+@property --sf-top { syntax: "<length-percentage>"; inherits: false; initial-value: 0px; } /* registration makes it animatable */
+@property --sf-bottom { syntax: "<length-percentage>"; inherits: false; initial-value: 0px; }
+.cs-scroll {
+  mask-image: linear-gradient(to bottom,
+    transparent 0, #000 var(--sf-top, 0px),
+    #000 calc(100% - var(--sf-bottom, 0px)), transparent 100%); /* fade bands drawn into the mask */
+  animation: sf-top 1ms ease-in-out both, sf-bottom 1ms ease-in-out both; /* two 1ms keyframe animations */
+  animation-timeline: scroll(self y), scroll(self y);           /* driven by the element's own scroll progress */
+  animation-range: 0 var(--sf-reveal),
+                   calc(100% - var(--sf-reveal)) 100%;          /* completing over calc(var(--spacing) * 24) at both ends */
+}
+@keyframes sf-top    { from { --sf-top: 0px; } to { --sf-top: var(--sf-band); } }
+@keyframes sf-bottom { from { --sf-bottom: var(--sf-band); } to { --sf-bottom: 0px; } }
+/* --sf-band = var(--scroll-fade-size, min(12%, calc(var(--spacing) * 10))) — the band carries a %,
+   so the registered syntax must be <length-percentage>, not <length>, or the whole chain is
+   invalid at computed-value time */
+```
+
+- **The variables are the fade amounts**: `--sf-top` grows from 0px (scrollTop=0 — no top fade) to the band, `--sf-bottom` shrinks from the band to 0px (scrolled to the bottom — no bottom fade) — **the edge you've reached collapses to 0 automatically, without a line of JS**;
+- **Fades only while actually scrollable**: without overflow the scroll timeline stays inactive, both variables hold their initial 0px, and the mask equals fully visible;
+- **Sizes are the source's own numbers**: band = `min(12%, calc(var(--spacing) * 10))` (Tailwind's default `--spacing: 0.25rem` → 40px), completing within `calc(var(--spacing) * 24)` (96px) of scroll range;
+- **The built-in fallback**: under `@supports not (animation-timeline: scroll())` both variables are pinned straight to the band — the top/bottom fades are always on (the source's own fallback); without mask-image no fade is applied and scrolling works untouched.
+
+The demo's assertion readout: three buttons — `scrollTop=0 / middle / scrollTop=max` — scroll the container into place, then read both registered variables back via `getComputedStyle` two frames later — the expected triple is "top 0 / bottom band", "both band", "top band / bottom 0", each state marked ✓. The scroll region keeps `tabindex=0`, so arrow keys drive the fade the same way.
 
 ## Real-world examples
 

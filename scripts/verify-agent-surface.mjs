@@ -72,7 +72,9 @@ if (existsSync(skillSource) && existsSync(skillDist)) {
   check("skill-source-dist-identical", readFileSync(skillSource, "utf8") === readFileSync(skillDist, "utf8"));
 }
 if (existsSync(skillSource)) {
-  const skill = readFileSync(skillSource, "utf8");
+  // Windows 检出会把 LF 转成 CRLF(core.autocrlf)——frontmatter 判定前先归一化行尾,
+  // 语义内容不变,避免纯行尾差异误报(2026-12-09:SKILL.md 实测 CRLF 致 frontmatter 误判)。
+  const skill = readFileSync(skillSource, "utf8").replace(/\r\n/g, "\n");
   check("skill-frontmatter", skill.startsWith("---\n") && skill.includes("name: uiux-atlas") && skill.includes("description:"));
 }
 

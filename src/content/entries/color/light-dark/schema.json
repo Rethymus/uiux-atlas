@@ -71,6 +71,31 @@
         "zh": "JS 型参数:demo 订阅后改写舞台元素的 color-scheme——system 映射 `color-scheme: light dark`(跟随系统偏好),light/dark 钉死单侧。light-dark() 取哪个值完全由元素的 color-scheme 决定(MDN,调研 06§11);未声明 color-scheme 时两个值都无法取用。",
         "en": "JS-type param: the demo subscribes and rewrites the stage's color-scheme — system maps to `color-scheme: light dark` (follow the OS preference), light/dark pin one side. Which value light-dark() picks is decided solely by the element's color-scheme (MDN, research 06 §11); without a color-scheme declaration neither value is ever used."
       }
+    },
+    {
+      "type": "enum",
+      "name": "form",
+      "options": [
+        {
+          "value": "color",
+          "label": {
+            "zh": "形态·颜色",
+            "en": "Color form"
+          }
+        },
+        {
+          "value": "image",
+          "label": {
+            "zh": "形态·图像",
+            "en": "Image form"
+          }
+        }
+      ],
+      "default": "color",
+      "effect": {
+        "zh": "JS 型参数:demo 订阅后切换演示体。image 档演示 <image> 形态:background-image: light-dark(url(昼), url(夜)) 一条声明切换亮暗插图(渐变同样可用)——WebKit Safari 27.0 官宣,<image> 形态为 Chrome 150 / Firefox 150 / Safari 27,自身 Baseline Newly available 2026-09-14(web-features light-dark-image);读数条实时显示 computed background-image 随 color-scheme 切换的 url 变化,@supports (background-image: light-dark(url(a), url(b))) 检测结果如实标注,不通过时回退 @media (prefers-color-scheme: dark) 分别声明 background-image(或 <picture><source>)。",
+        "en": "JS-type param: the demo subscribes and swaps the specimen. The image tier demonstrates the <image> form: background-image: light-dark(url(day), url(night)) swaps light/dark illustrations in one declaration (gradients work too) — announced by WebKit for Safari 27.0; the form ships in Chrome 150 / Firefox 150 / Safari 27 and is itself Baseline Newly available 2026-09-14 (web-features light-dark-image); the readout shows computed background-image switching its url with color-scheme live, the @supports (background-image: light-dark(url(a), url(b))) result is displayed truthfully, and when it fails the demo falls back to declaring background-image separately under @media (prefers-color-scheme: dark) (or <picture><source>)."
+      }
     }
   ],
   "browserSupport": {
@@ -131,16 +156,16 @@
   ],
   "promptTemplate": {
     "goal": {
-      "zh": "用 light-dark() 实现随系统外观自动切换的组件配色:声明 color-scheme,每个取色点写 light-dark(浅值, 深值),提供浅色/深色/跟随系统三态演示与 @supports 回退。",
-      "en": "Implement appearance-adaptive component colors with light-dark(): declare color-scheme, write light-dark(light, dark) at every pick point, and provide a light/dark/system demo plus an @supports fallback."
+      "zh": "用 light-dark() 实现随系统外观自动切换的组件配色与插图:声明 color-scheme,取色点写 light-dark(浅值, 深值),图像档用 background-image: light-dark(url(昼), url(夜)) 一条声明换亮暗插图,提供浅色/深色/跟随系统三态演示与 @supports 回退。",
+      "en": "Implement appearance-adaptive component colors and illustrations with light-dark(): declare color-scheme, write light-dark(light, dark) at pick points, and in the image tier use background-image: light-dark(url(day), url(night)) to swap illustrations in one declaration; provide a light/dark/system demo plus @supports fallbacks."
     },
     "scene": {
-      "zh": "单行取色函数演示:舞台中央一块样卡,标题、按钮实底与描边全由一行 light-dark(浅值, 深值) 声明,浅值 #6750A4、深值 #D0BCFF。访客点击「浅色」,整卡落进浅侧,无媒体查询;点击「深色」,同一行函数取第二参数;点击「跟随系统」,裁决交回 OS 偏好。旁侧对照卡没声明 color-scheme,两参数皆不取用、恒呈灰败——三档来源反复轮点,循环不散场。",
-      "en": "A one-line color-function demo: a specimen card center stage whose title, solid button and border all declare light-dark(light, dark) in a single line — light #6750A4, dark #D0BCFF. Clicking 'Light' drops the whole card into the light side with no media query and no flash; 'Dark' makes the same line pick its second argument; 'System' hands the verdict back to the OS preference. A control card without a color-scheme declaration never picks either argument and stays gray — the three sources re-click in any order, the demo looping on."
+      "zh": "单行取色函数演示:舞台一块样卡,标题、按钮与描边全由一行 light-dark(浅值, 深值) 声明,浅值 #6750A4、深值 #D0BCFF;切到图像档,background-image: light-dark(url(昼), url(夜)) 一条声明换亮暗插画。访客点击「浅色」或「深色」,两卡同帧翻转,无媒体查询;点击「跟随系统」,裁决交回 OS;图像卡读数实时显示 computed background-image 随档切换,@supports 结果如实标注。对照卡没声明 color-scheme,恒呈灰败——三档轮点,循环不散场。",
+      "en": "A one-line color-function demo: a specimen card whose title, button and border all declare light-dark(light, dark) in a single line — light #6750A4, dark #D0BCFF; switch to the image tier and background-image: light-dark(url(day), url(night)) swaps the illustration in one declaration. Clicking 'Light' or 'Dark' flips both cards in the same frame with no media query; 'System' hands the verdict back to the OS; the image card's readout shows its computed background-image switching live, with the @supports result displayed truthfully. A control card without a color-scheme declaration stays gray — the demo looping on."
     },
     "interface": {
-      "zh": "栈:纯 CSS 取色——每个取色点声明 light-dark(浅值, 深值),demo 经 JS 订阅改写舞台元素 color-scheme 实现浅/深/跟随系统三态;两色经 --ld-light/--ld-dark 注入。@supports (color: light-dark(#fff, #000)) 检测,不支持时回退 prefers-color-scheme 翻转自定义变量(demo 已内置该回退)。",
-      "en": "Stack: pure CSS picking — every pick point declares light-dark(light, dark); the demo subscribes and rewrites the stage's color-scheme for the light/dark/system states, both colors injected via --ld-light/--ld-dark. @supports (color: light-dark(#fff, #000)) gates the built-in fallback that flips custom properties under prefers-color-scheme."
+      "zh": "栈:纯 CSS 取色与取图——每个取色点声明 light-dark(浅值, 深值),demo 经 JS 订阅改写舞台元素 color-scheme 实现浅/深/跟随系统三态;两色经 --ld-light/--ld-dark 注入。image 档的插图用 data-URI SVG,声明 background-image: light-dark(url(昼), url(夜)),@supports (background-image: light-dark(url(a), url(b))) 检测,不支持时回退 @media (prefers-color-scheme: dark) 翻转背景变量(demo 已内置该回退)。",
+      "en": "Stack: pure CSS picking for colors and images — every pick point declares light-dark(light, dark); the demo subscribes and rewrites the stage's color-scheme for the light/dark/system states, both colors injected via --ld-light/--ld-dark. The image tier's illustrations are data-URI SVGs declaring background-image: light-dark(url(day), url(night)); @supports (background-image: light-dark(url(a), url(b))) gates the built-in fallback that flips the background variables under prefers-color-scheme."
     },
     "acceptance": [
       {
@@ -158,6 +183,14 @@
       {
         "zh": "提供 @supports 回退:不支持时回退到 prefers-color-scheme 翻转变量",
         "en": "Provide an @supports fallback: flip custom properties via prefers-color-scheme when unsupported"
+      },
+      {
+        "zh": "image 档:background-image: light-dark(url(昼), url(夜)) 一条声明;切换 color-scheme 后 computed background-image 的 url 随之变化(读数条实时显示昼夜切换)",
+        "en": "Image tier: one declaration of background-image: light-dark(url(day), url(night)); after switching color-scheme the computed background-image url changes with it (the readout shows the day/night switch live)"
+      },
+      {
+        "zh": "@supports (background-image: light-dark(url(a), url(b))) 检测结果如实标注;不通过时回退 @media (prefers-color-scheme: dark) 分别声明 background-image(<picture><source> 同路)",
+        "en": "The @supports (background-image: light-dark(url(a), url(b))) result is displayed truthfully; when it fails, fall back to declaring background-image separately under @media (prefers-color-scheme: dark) (<picture><source> is the same road)"
       },
       {
         "zh": "浅/深两侧取值各自满足 WCAG AA 对比度(正文 4.5:1)",
@@ -215,8 +248,8 @@
         "en": "Not applicable: no nonessential motion is declared; Calm mode leaves the visual result unchanged."
       },
       "fallback": {
-        "zh": "不支持 light-dark() 的浏览器让整条声明失效:先用普通颜色声明兜底,再用 @supports (color: light-dark(#fff, #000)) 覆写;老浏览器的退路是 @media (prefers-color-scheme: dark) 翻转自定义变量(调研 06§11 记载的传统策略)。demo 已内置该回退。",
-        "en": "Browsers without light-dark() drop the whole declaration: ship a plain color first, then override under @supports (color: light-dark(#fff, #000)); the legacy escape hatch is flipping custom properties under @media (prefers-color-scheme: dark) (the traditional strategy recorded in research 06 §11). The demo includes this fallback."
+        "zh": "不支持 light-dark() 的浏览器让整条声明失效:先用普通颜色声明兜底,再用 @supports (color: light-dark(#fff, #000)) 覆写;老浏览器的退路是 @media (prefers-color-scheme: dark) 翻转自定义变量(调研 06§11 记载的传统策略)。demo 已内置该回退。<image> 形态的回退:<picture><source media=\"(prefers-color-scheme: dark)\">(WebKit 官方列出的暗色手段之一)或 @media 分别声明 background-image;@supports (background-image: light-dark(url(a), url(b))) 检测。",
+        "en": "Browsers without light-dark() drop the whole declaration: ship a plain color first, then override under @supports (color: light-dark(#fff, #000)); the legacy escape hatch is flipping custom properties under @media (prefers-color-scheme: dark) (the traditional strategy recorded in research 06 §11). The demo includes this fallback. Fallback for the <image> form: <picture><source media=\"(prefers-color-scheme: dark)\"> (one of WebKit's listed dark-mode techniques) or declaring background-image separately under @media; detect with @supports (background-image: light-dark(url(a), url(b)))."
       },
       "character": {
         "zh": "不适用：未声明角色层；不得为增加趣味而叠加角色。",

@@ -15,8 +15,8 @@
     "en": "An edge halo / glow border: draw a 1–2px ring with a conic gradient, then stack a blurred twin of the same gradient to spill as a halo — two instances of one gradient: the sharp layer is the line, the blurred layer is the light."
   },
   "origin": {
-    "zh": "「画环」技法谱系出自 CSS-Tricks「Gradient Borders in CSS」(Chris Coyier,2018-12-28,全文核验:双背景 + background-origin padding-box/border-box、伪元素负 z-index、clip-path 等六法);conic 渐变 from/at 语法与角度色标(MDN 全文核验);旋转的前提是 @property 注册角度自定义属性(Baseline 2024-07,MDN 核验);rim 光的可行性另由 hyalite 的 Fresnel sheen + specular line + inset-shadow rim 做法背书(README 全文核验)。双 mask 挖空 + 模糊孪生层的组合配方为本站工程综合 [R](调研 17 §5.3)。",
-    "en": "The ring-drawing lineage comes from CSS-Tricks \"Gradient Borders in CSS\" (Chris Coyier, 2018-12-28, verified in full: dual background + background-origin padding-box/border-box, negative z-index pseudo-elements, clip-path and more — six methods); conic-gradient from/at syntax and angle color stops (MDN verified in full); rotation requires @property-registered angle custom properties (Baseline 2024-07, MDN verified); rim-light feasibility is additionally backed by hyalite's Fresnel sheen + specular line + inset-shadow rim approach (README verified in full). The double-mask ring + blurred-twin combination is this site's engineering synthesis [R] (research 17 §5.3)."
+    "zh": "「画环」技法谱系出自 CSS-Tricks「Gradient Borders in CSS」(Chris Coyier,2018-12-28,全文核验:双背景 + background-origin padding-box/border-box、伪元素负 z-index、clip-path 等六法);conic 渐变 from/at 语法与角度色标(MDN 全文核验);旋转的前提是 @property 注册角度自定义属性(Baseline 2024-07,MDN 核验);rim 光的可行性另由 hyalite 的 Fresnel sheen + specular line + inset-shadow rim 做法背书(README 全文核验)。双 mask 挖空 + 模糊孪生层的组合配方为本站工程综合 [R](调研 17 §5.3)。巡边光束(beam 档)此前只是社区组件(MagicUI BorderBeam 等,21d 调研口径),Ant Design 6.4.0 起将其官方化为 BorderBeam 组件并写明实现:方形渐变层沿边框移动、遮罩只露出与边框重叠部分、圆角 border-radius: inherit 跟随容器,且官方约束 size < 2 × min(宽,高)、prefers-reduced-motion: reduce 下隐藏光束(ant.design/components/border-beam 官方文档口径)。",
+    "en": "The ring-drawing lineage comes from CSS-Tricks \"Gradient Borders in CSS\" (Chris Coyier, 2018-12-28, verified in full: dual background + background-origin padding-box/border-box, negative z-index pseudo-elements, clip-path and more — six methods); conic-gradient from/at syntax and angle color stops (MDN verified in full); rotation requires @property-registered angle custom properties (Baseline 2024-07, MDN verified); rim-light feasibility is additionally backed by hyalite's Fresnel sheen + specular line + inset-shadow rim approach (README verified in full). The double-mask ring + blurred-twin combination is this site's engineering synthesis [R] (research 17 §5.3). The traveling border beam (beam tier) was previously community-only (MagicUI's BorderBeam et al., per research 21); Ant Design 6.4.0 made it official as the BorderBeam component and documents the implementation: a square gradient layer travels the container border, a mask exposes the areas where it overlaps the border, corners follow via border-radius: inherit, with the official rules size < 2 × min(width, height) and the beam hidden under prefers-reduced-motion: reduce (ant.design/components/border-beam, official docs)."
   },
   "params": [
     {
@@ -74,6 +74,113 @@
         "zh": "conic 渐变起始相位(from 角度;静态版)。旋转动画由 @property 注册的 --hg-spin 独立驱动(Baseline 2024-07:未注册的自定义属性不可插值,这是 halo 能不能动起来的分水岭,调研 17 §5.4/§11.8)。reduce 时环静止在 90°。",
         "en": "Starting phase of the conic gradient (the from angle; static version). The rotation is driven independently by the @property-registered --hg-spin (Baseline 2024-07: unregistered custom properties cannot interpolate — the watershed of whether a halo can move at all, research 17 §5.4/§11.8). Under reduce the ring rests at 90°."
       }
+    },
+    {
+      "type": "enum",
+      "name": "form",
+      "options": [
+        {
+          "value": "halo",
+          "label": {
+            "zh": "光晕描边(既有)",
+            "en": "Halo (existing)"
+          }
+        },
+        {
+          "value": "beam",
+          "label": {
+            "zh": "巡边光束 BorderBeam",
+            "en": "BorderBeam"
+          }
+        }
+      ],
+      "default": "halo",
+      "effect": {
+        "zh": "JS 型参数(demo 订阅后切换卡片 data-form)。halo=既有 conic 环 + 模糊孪生层;beam=巡边光束(Ant Design 6.4.0 官方 BorderBeam 组件的实现口径——此前只是社区组件如 MagicUI BorderBeam,现为厂商官方组件):方形渐变层沿边框巡游、遮罩只露出与边框重叠部分、圆角 border-radius: inherit 跟随容器。beam 档专属参数见 size/lineWidth/duration/count/outset/cornerRadius。",
+        "en": "JS-type param (demo subscribes and toggles the card's data-form). halo = the existing conic ring + blurred twin; beam = the traveling border beam (the implementation recipe of Ant Design's official BorderBeam component since 6.4.0 — previously community-only, e.g. MagicUI's BorderBeam, now vendor-official): a square gradient layer travels the border, a mask exposes only where it overlaps the border, and border-radius: inherit follows the container. Beam-only params: size / lineWidth / duration / count / outset / cornerRadius."
+      }
+    },
+    {
+      "type": "dimension",
+      "name": "size",
+      "unit": "px",
+      "min": 40,
+      "max": 600,
+      "step": 10,
+      "default": 100,
+      "cssVar": "--bb-size",
+      "effect": {
+        "zh": "beam 档:方形渐变层的边长(官方默认 100px)。官方硬约束 size < 2 × min(宽,高):超过后光束层同时压住对边,demo 读数条报警并在画面上真实呈现「上下边同亮」。",
+        "en": "Beam tier: side length of the square gradient layer (official default 100px). The official hard rule is size < 2 × min(width, height): past it the layer covers both opposite edges at once — the demo readout raises the alarm and the render genuinely lights both edges."
+      }
+    },
+    {
+      "type": "dimension",
+      "name": "lineWidth",
+      "unit": "px",
+      "min": 0.5,
+      "max": 4,
+      "step": 0.5,
+      "default": 1,
+      "cssVar": "--bb-lw",
+      "effect": {
+        "zh": "beam 档:遮罩环带的宽度(官方默认 1px)——mask 挖空后只露出光束层与边框重叠的这一条,宽了变「跑马灯包边」,窄了在低分屏可能亚像素断裂。",
+        "en": "Beam tier: width of the masked ring band (official default 1px) — after the mask knock-out, only this strip of the beam's overlap with the border shows; wider reads as a marquee trim, narrower can break sub-pixel on low-DPI screens."
+      }
+    },
+    {
+      "type": "dimension",
+      "name": "duration",
+      "unit": "s",
+      "min": 2,
+      "max": 12,
+      "step": 0.5,
+      "default": 6,
+      "cssVar": "--bb-dur",
+      "effect": {
+        "zh": "beam 档:光束巡游一周的时长(官方默认 6s),animation-duration 经 --bb-dur 注入;count > 1 时多光束的相位差按 duration/count 均分,读数换算成角向相位核对 360°/count(误差 ≤ 2°)。",
+        "en": "Beam tier: time for one full lap (official default 6s), injected as animation-duration via --bb-dur; with count > 1 the beams' phase offsets divide duration/count evenly, and the readout converts them to angular phases to verify 360°/count (error ≤ 2°)."
+      }
+    },
+    {
+      "type": "number",
+      "name": "count",
+      "min": 1,
+      "max": 4,
+      "step": 1,
+      "default": 1,
+      "effect": {
+        "zh": "beam 档:同时巡游的光束数量(官方默认 1)。demo 用负 animation-delay 均分相位:count=N 时相邻光束的角向相位差恒 = 360°/N(读数实测 computed animation-delay 换算核对,误差 ≤ 2°);count=1 时该断言不适用,读数如实说明。",
+        "en": "Beam tier: number of beams traveling simultaneously (official default 1). The demo spreads phases with negative animation-delays: at count=N adjacent beams keep an angular phase gap of exactly 360°/N (verified from computed animation-delay in the readout, error ≤ 2°); at count=1 the assertion does not apply and the readout says so."
+      }
+    },
+    {
+      "type": "dimension",
+      "name": "outset",
+      "unit": "px",
+      "min": 0,
+      "max": 16,
+      "step": 1,
+      "default": 0,
+      "cssVar": "--bb-outset",
+      "effect": {
+        "zh": "beam 档:光束允许溢出边框的距离(官方 outset,默认 0)。0 = 光束严格裁进边框;调大后遮罩层整体外扩(inset 取负),溢出部分的光晕可见,容器 overflow 同步放开。",
+        "en": "Beam tier: how far the beam may spill past the border (official outset, default 0). At 0 the beam is clipped strictly inside the border; larger values expand the mask layer outward (negative inset) and the container's overflow opens so the spill shows."
+      }
+    },
+    {
+      "type": "dimension",
+      "name": "cornerRadius",
+      "unit": "px",
+      "min": 0,
+      "max": 28,
+      "step": 1,
+      "default": 18,
+      "cssVar": "--bb-radius",
+      "effect": {
+        "zh": "beam 档:容器圆角(halo 档固定 18px 不受影响)。光束层 border-radius: inherit 跟随容器、offset-path 的 round 也取同一值——改这个参数,demo 读数核对容器 computed 圆角与光束层 computed 圆角相等(断言 2,官方『圆角靠 inherit 跟随容器』的实现口径)。",
+        "en": "Beam tier: container corner radius (the halo tier keeps its fixed 18px). The beam layer's border-radius: inherit follows the container and offset-path's round takes the same value — change this param and the readout verifies the container's computed radius equals the beam layer's (assertion 2, the official inherit-based recipe)."
+      }
     }
   ],
   "browserSupport": {
@@ -83,8 +190,8 @@
     }
   },
   "fallback": {
-    "zh": "不支持 @property 插值的浏览器:旋转停摆,环以 initial-value 静态显示;不支持 mask-composite 时改用 CSS-Tricks 谱系的静态双背景法:background: linear-gradient(#111,#111) padding-box, linear-gradient(120deg, …) border-box; border: 1px solid transparent(该文核验原文)。",
-    "en": "Browsers without @property interpolation: rotation stalls and the ring shows statically via initial-value; without mask-composite, switch to CSS-Tricks' static dual-background method: background: linear-gradient(#111,#111) padding-box, linear-gradient(120deg, …) border-box; border: 1px solid transparent (the article's verified original)."
+    "zh": "不支持 @property 插值的浏览器:旋转停摆,环以 initial-value 静态显示;不支持 mask-composite 时改用 CSS-Tricks 谱系的静态双背景法:background: linear-gradient(#111,#111) padding-box, linear-gradient(120deg, …) border-box; border: 1px solid transparent(该文核验原文)。beam 档:不支持 offset-path: rect() 的环境光束停在起点静态显示(容器不受影响);prefers-reduced-motion: reduce 下光束完全不可见(与 AntD 官方一致),容器本身不受影响。",
+    "en": "Browsers without @property interpolation: rotation stalls and the ring shows statically via initial-value; without mask-composite, switch to CSS-Tricks' static dual-background method: background: linear-gradient(#111,#111) padding-box, linear-gradient(120deg, …) border-box; border: 1px solid transparent (the article's verified original). Beam tier: without offset-path: rect() the beam rests at its start corner, static (container unaffected); under prefers-reduced-motion: reduce the beam is fully invisible (matching AntD's official behavior) while the container itself is unaffected."
   },
   "scenarios": {
     "use": [
@@ -117,23 +224,24 @@
     ]
   },
   "a11y": {
-    "zh": "光圈不得作为选中/错误的唯一指示(状态需有文字/图形冗余,WCAG 1.4.1);旋转动画遵循 prefers-reduced-motion:reduce 时静止在 90° 相位,不做淡出黑掉(保留静态光);光晕层 pointer-events: none,不挡交互。",
-    "en": "The halo must not be the sole indicator of selection/error (states need textual/graphic redundancy, WCAG 1.4.1); rotation respects prefers-reduced-motion — under reduce it rests at the 90° phase rather than going dark (the static light is kept); the halo layer sets pointer-events: none and never blocks interaction."
+    "zh": "光圈不得作为选中/错误的唯一指示(状态需有文字/图形冗余,WCAG 1.4.1);旋转动画遵循 prefers-reduced-motion:reduce 时静止在 90° 相位,不做淡出黑掉(保留静态光);光晕层 pointer-events: none,不挡交互。beam 档遵循 AntD 官方无障碍行为:prefers-reduced-motion: reduce 下光束完全不可见(隐藏而非静止),容器本身不受影响。",
+    "en": "The halo must not be the sole indicator of selection/error (states need textual/graphic redundancy, WCAG 1.4.1); rotation respects prefers-reduced-motion — under reduce it rests at the 90° phase rather than going dark (the static light is kept); the halo layer sets pointer-events: none and never blocks interaction. The beam tier follows AntD's official a11y behavior: under prefers-reduced-motion: reduce the beam is fully invisible (hidden, not parked) while the container itself is unaffected."
   },
   "sources": [
     "https://css-tricks.com/gradient-borders/",
     "https://developer.mozilla.org/en-US/docs/Web/CSS/gradient/conic-gradient",
     "https://developer.mozilla.org/en-US/docs/Web/CSS/@property",
-    "https://github.com/VII-Cae/hyalite--liquid-glass"
+    "https://github.com/VII-Cae/hyalite--liquid-glass",
+    "https://ant.design/components/border-beam"
   ],
   "promptTemplate": {
     "goal": {
-      "zh": "复刻一块光晕描边卡:双 mask 挖空出 1.5px conic 环(三色 + 首尾同色闭合),同源渐变的模糊孪生层外溢成光晕;@property 注册角度后光圈缓慢旋转;prefers-reduced-motion 时静止。",
-      "en": "Recreate a halo-border card: double-mask knock-out draws a 1.5px conic ring (three colors + same-color closure), a blurred twin of the same gradient spills as the halo; with the angle @property-registered the ring rotates slowly; static under prefers-reduced-motion."
+      "zh": "复刻一块光晕描边卡:双 mask 挖空出 1.5px conic 环(三色 + 首尾同色闭合),同源渐变的模糊孪生层外溢成光晕;@property 注册角度后光圈缓慢旋转;prefers-reduced-motion 时静止。加分形态:按 AntD 官方 BorderBeam 口径加巡边光束——方形渐变层沿边框巡游,遮罩只露与边框重叠部分,圆角 border-radius: inherit 跟随容器。",
+      "en": "Recreate a halo-border card: double-mask knock-out draws a 1.5px conic ring (three colors + same-color closure), a blurred twin of the same gradient spills as the halo; with the angle @property-registered the ring rotates slowly; static under prefers-reduced-motion. Bonus tier: per AntD's official BorderBeam recipe, a traveling beam — a square gradient layer running the border, a mask exposing only the border overlap, corners following via border-radius: inherit."
     },
     "scene": {
-      "zh": "光晕描边复刻演示:深色演示台一块高亮卡片,双 mask 挖空出 1.5px conic 环(琥珀→洋红→蓝紫,首尾同色闭合),模糊孪生层(blur 10px、opacity 55%)外溢成光晕。点击「旋转」:@property 注册的角度驱动光圈缓慢环绕;拖动 intensity 越过 70%,光晕淹没卡片层级,面板提示回落;点击焦点钮,光圈停在 90° 表达选中;reduced-motion 档下环静止但保留静态光。移开光标,光环回旋,Done。",
-      "en": "A halo-glow-border demo: a highlighted card sits on a dark stage, a double-mask knock-out drawing a 1.5px conic ring (amber → magenta → blue-violet, same-color closure) while the blurred twin of the same gradient (blur 10px, opacity 55%) spills as the halo. Clicking 'rotate' sets the @property-registered angle driving the ring slowly around; dragging intensity past 70% lets the halo drown the card's hierarchy as the panel nudges back; clicking the focus button parks the ring at the 90° phase to express selection; under the reduced-motion tier the ring rests but keeps its static light. The cursor leaves and the halo resumes its orbit — Done."
+      "zh": "光晕描边复刻:高亮卡,双 mask 挖空 1.5px conic 环(三色闭合),模糊孪生层外溢成晕;拖 intensity 越过 70% 淹没层级;reduce 下环静止。切到巡边光束(AntD 官方 BorderBeam):size 100px 方形渐变层沿边框巡游,遮罩只露 1px 重叠带;拉 size 越过 2×min(宽,高):读数报警、上下边同亮;改 cornerRadius,读数核对两层 computed 圆角相等;count 拨到 3,相邻角向相位差 = 120°(误差 ≤ 2°);reduce 下光束隐藏、容器不受影响。",
+      "en": "A halo-border card on a dark stage: a double-mask knock-out draws a 1.5px conic ring (three stops, same-color closure) while the blurred twin spills as the halo. Drag intensity past 70% and the halo drowns the hierarchy; under reduce the ring rests, keeping static light. Switch to the border-beam tier (AntD official BorderBeam recipe): a 100px square gradient layer travels the border with the mask exposing the 1px overlap; push size past 2x min(width, height) — the readout alarms and both edges genuinely light up; change cornerRadius and the readout verifies container and beam layer computed radii match; flip count to 3, adjacent angular gaps = 120deg (error at most 2deg); under reduce the beam hides fully, container untouched."
     },
     "acceptance": [
       {
@@ -155,6 +263,22 @@
       {
         "zh": "prefers-reduced-motion: reduce 时 animation: none 且相位静止(保留静态光晕,不黑掉)",
         "en": "Under prefers-reduced-motion: reduce, animation: none with the phase at rest (keep the static halo, don't black it out)"
+      },
+      {
+        "zh": "beam 档按官方口径:方形渐变层(边长 size)沿边框巡游(offset-path: rect … round <radius>),mask 只露出与边框重叠的 lineWidth 环带,圆角 border-radius: inherit 跟随容器",
+        "en": "Beam tier per the official recipe: a square gradient layer (side = size) travels the border (offset-path: rect … round <radius>), the mask exposes only the lineWidth band where it overlaps the border, and border-radius: inherit follows the container"
+      },
+      {
+        "zh": "官方约束 size < 2 × min(宽,高):违反时读数报警并真实呈现上下(或左右)边同亮",
+        "en": "Official rule size < 2 × min(width, height): on violation the readout alarms and the render genuinely lights both horizontal (or vertical) edges"
+      },
+      {
+        "zh": "改容器 border-radius 后,光束层 computed 圆角与之相等(断言 2);多光束 count=N 时相邻角向相位差 = 360°/N(换算自 computed animation-delay,误差 ≤ 2°)",
+        "en": "After changing the container radius, the beam layer's computed radius matches it (assertion 2); at count=N the adjacent angular phase gaps equal 360°/N (converted from computed animation-delay, error ≤ 2°)"
+      },
+      {
+        "zh": "beam 档 reduce 下光束完全不可见(隐藏,非静止),容器不受影响;不支持 offset-path: rect() 时光束停在起点静态显示",
+        "en": "Beam tier under reduce: beam fully invisible (hidden, not parked) with the container untouched; without offset-path: rect() the beam rests at its start corner, static"
       }
     ],
     "schemaVersion": 2,
@@ -208,8 +332,8 @@
         "en": "The halo must not be the sole indicator of selection/error (states need textual/graphic redundancy, WCAG 1.4.1); rotation respects prefers-reduced-motion — under reduce it rests at the 90° phase rather than going dark (the static light is kept); the halo layer sets pointer-events: none and never blocks interaction."
       },
       "fallback": {
-        "zh": "不支持 @property 插值的浏览器:旋转停摆,环以 initial-value 静态显示;不支持 mask-composite 时改用 CSS-Tricks 谱系的静态双背景法:background: linear-gradient(#111,#111) padding-box, linear-gradient(120deg, …) border-box; border: 1px solid transparent(该文核验原文)。",
-        "en": "Browsers without @property interpolation: rotation stalls and the ring shows statically via initial-value; without mask-composite, switch to CSS-Tricks' static dual-background method: background: linear-gradient(#111,#111) padding-box, linear-gradient(120deg, …) border-box; border: 1px solid transparent (the article's verified original)."
+        "zh": "不支持 @property 插值的浏览器:旋转停摆,环以 initial-value 静态显示;不支持 mask-composite 时改用 CSS-Tricks 谱系的静态双背景法:background: linear-gradient(#111,#111) padding-box, linear-gradient(120deg, …) border-box; border: 1px solid transparent(该文核验原文)。beam 档:不支持 offset-path: rect() 的环境光束停在起点静态显示(容器不受影响);prefers-reduced-motion: reduce 下光束完全不可见(与 AntD 官方一致),容器本身不受影响。",
+        "en": "Browsers without @property interpolation: rotation stalls and the ring shows statically via initial-value; without mask-composite, switch to CSS-Tricks' static dual-background method: background: linear-gradient(#111,#111) padding-box, linear-gradient(120deg, …) border-box; border: 1px solid transparent (the article's verified original). Beam tier: without offset-path: rect() the beam rests at its start corner, static (container unaffected); under prefers-reduced-motion: reduce the beam is fully invisible (matching AntD's official behavior) while the container itself is unaffected."
       },
       "character": {
         "zh": "不适用：未声明角色层；不得为增加趣味而叠加角色。",
@@ -256,8 +380,8 @@
       }
     },
     "interface": {
-      "zh": "栈与依赖：conic-gradient 全基线;@property 动画角度 Baseline 2024(2024-07 起)——旧浏览器里环静止但显示正常(initial-value 兜底,调研 17 §5.4【S】);mask-composite: exclude + -webkit-mask-composite: xor 双写覆盖 Chromium/Safari/Firefox;无 conic 的极端回退用 linear-gradient 双背景法(2018 年起全支持)。 不支持 @property 插值的浏览器:旋转停摆,环以 initial-value 静态显示;不支持 mask-composite 时改用 CSS-Tricks 谱系的静态双背景法:background: linear-gradient(#111,#111) padding-box, linear-gradient(120deg, …) border-box; border: 1px solid transparent(该文核验原文)。 光圈不得作为选中/错误的唯一指示(状态需有文字/图形冗余,WCAG 1.4.1);旋转动画遵循 prefers-reduced-motion:reduce 时静止在 90° 相位,不做淡出黑掉(保留静态光);光晕层 pointer-events: none,不挡交互。",
-      "en": "Stack & deps: conic-gradient is fully baseline; @property angle animation is Baseline 2024 (since 2024-07) — in older browsers the ring rests but renders fine (initial-value fallback, research 17 §5.4 [S]); mask-composite: exclude + -webkit-mask-composite: xor dual-written to cover Chromium/Safari/Firefox; the extreme fallback without conic is the linear-gradient dual-background method (fully supported since 2018). Browsers without @property interpolation: rotation stalls and the ring shows statically via initial-value; without mask-composite, switch to CSS-Tricks' static dual-background method: background: linear-gradient(#111,#111) padding-box, linear-gradient(120deg, …) border-box; border: 1px solid transparent (the article's verified original). The halo must not be the sole indicator of selection/error (states need textual/graphic redundancy, WCAG 1.4.1); rotation respects prefers-reduced-motion — under reduce it rests at the 90° phase rather than going dark (the static light is kept); the halo layer sets pointer-events: none and never blocks interaction."
+      "zh": "栈与依赖：conic-gradient 全基线;@property 动画角度 Baseline 2024(2024-07 起)——旧浏览器里环静止但显示正常(initial-value 兜底,调研 17 §5.4【S】);mask-composite: exclude + -webkit-mask-composite: xor 双写覆盖 Chromium/Safari/Firefox;无 conic 的极端回退用 linear-gradient 双背景法(2018 年起全支持)。 不支持 @property 插值的浏览器:旋转停摆,环以 initial-value 静态显示;不支持 mask-composite 时改用 CSS-Tricks 谱系的静态双背景法:background: linear-gradient(#111,#111) padding-box, linear-gradient(120deg, …) border-box; border: 1px solid transparent(该文核验原文)。beam 档:不支持 offset-path: rect() 的环境光束停在起点静态显示(容器不受影响);prefers-reduced-motion: reduce 下光束完全不可见(与 AntD 官方一致),容器本身不受影响。 光圈不得作为选中/错误的唯一指示(状态需有文字/图形冗余,WCAG 1.4.1);旋转动画遵循 prefers-reduced-motion:reduce 时静止在 90° 相位,不做淡出黑掉(保留静态光);光晕层 pointer-events: none,不挡交互。",
+      "en": "Stack & deps: conic-gradient is fully baseline; @property angle animation is Baseline 2024 (since 2024-07) — in older browsers the ring rests but renders fine (initial-value fallback, research 17 §5.4 [S]); mask-composite: exclude + -webkit-mask-composite: xor dual-written to cover Chromium/Safari/Firefox; the extreme fallback without conic is the linear-gradient dual-background method (fully supported since 2018). Browsers without @property interpolation: rotation stalls and the ring shows statically via initial-value; without mask-composite, switch to CSS-Tricks' static dual-background method: background: linear-gradient(#111,#111) padding-box, linear-gradient(120deg, …) border-box; border: 1px solid transparent (the article's verified original). Beam tier: without offset-path: rect() the beam rests at its start corner, static (container unaffected); under prefers-reduced-motion: reduce the beam is fully invisible (matching AntD's official behavior) while the container itself is unaffected. The halo must not be the sole indicator of selection/error (states need textual/graphic redundancy, WCAG 1.4.1); rotation respects prefers-reduced-motion — under reduce it rests at the 90° phase rather than going dark (the static light is kept); the halo layer sets pointer-events: none and never blocks interaction."
     },
     "acceptanceEvidence": [
       {

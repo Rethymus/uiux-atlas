@@ -1,0 +1,61 @@
+import { entryUrl } from "@/lib/urls";
+
+## Structure & DOM
+
+A scatter needs no JS: `random()` lives inside the property value, and the browser rolls at evaluation time. The structure is just "container + N absolutely positioned stickers", two declarations per sticker — **the roll happens inside CSS; no random quantity ever touches the DOM**:
+
+```html
+<div class="field" role="img" aria-label="8 stickers scattered by random()">
+  <span class="sticker" data-i="0">1</span>
+  <span class="sticker" data-i="1">2</span>
+  <!-- … -->
+</div>
+```
+
+```css
+.sticker[data-i="0"] { top: random(--cr-twin-t, 0%, 88%, 5%); left: random(--cr-twin-l, 0%, 78%, 5%); }
+.sticker[data-i="1"] { top: random(--cr-twin-t, 0%, 88%, 5%); left: random(--cr-twin-l, 0%, 78%, 5%); } /* same key + args → same roll */
+.sticker[data-i="2"] { top: random(--cr-i2-t, 0%, 88%, 5%); left: random(--cr-i2-l, 0%, 78%, 5%); }
+```
+
+Key points:
+
+- Syntax: `random(<random-key>?, min, max, step?)`; the `<random-key>` is a dashed-ident (e.g. `--cr-twin-t`) — **declarations with the same key and same arguments always evaluate equal**, the mechanical root of "twin stickers with pixel-equal coordinates";
+- **The right way to re-roll is to change the key or the arguments**: a roll happens only when the declaration re-computes; the demo's Re-roll button flips the key suffix (`--cr-twin-t-1 → --cr-twin-t-2`) without writing a single line of JS randomness;
+- Support: Chrome / Edge 156 (2026-10-20), Firefox 161 Stable (2026-11-24), Safari 26.2 (BCD 8.1.12 css.types.random); Baseline: **Limited**; `random-item()` is Firefox preview / Safari 27.3 only (BCD), unsupported in Chrome — never treat it as a Baseline capability;
+- The stage carries `role="img"` plus an aria-label describing the scene, and stickers are aria-hidden: a random scatter is decoration, **the coordinate facts live in the readout text** — a random value must never be the sole carrier of information.
+
+## Styling & Parameters
+
+The demo's params are two JS-type numbers — interval bounds and step — plus two enums (key mode / count), all consumed while **rebuilding the declaration text**:
+
+```css
+/* the actual declaration the demo rebuilds (bounds 80, step 5): */
+.sticker[data-i="0"] { top: random(--cr-twin-t-1, 0%, 80%, 5%); left: random(--cr-twin-l-1, 0%, 80%, 5%); }
+```
+
+Where the numbers come from:
+
+- **Chrome / Edge 156, 2026-10-20** (chromestatus release notes 156 verbatim: "The random() function brings generative randomness to CSS, allowing web authors to generate a random numeric value within a specified range.");
+- **Firefox 161 Stable, 2026-11-24; Safari 26.2** (BCD 8.1.12 css.types.random; web-features and webstatus.dev do not yet record a Safari version) — Baseline: Limited;
+- The default interval 0–80% and 5% step are **demo values** (the spec defines no defaults); rolls snap to step multiples: with 0–80% and a 5% step every coordinate ∈ `{0, 5, …, 80}`, verifiable per sticker via computed readouts;
+- Anti-overflow policy (demo values): the real bounds are min(bound, 88%) vertical and min(bound, 78%) horizontal — the safe margin for 40px stickers on a 400px stage, and readouts judge against those real bounds.
+
+## Motion & Interaction
+
+- **Re-roll = flip the key suffix**: `<random-key>` goes from `--cr-twin-t-1` to `--cr-twin-t-2`; the changed declaration text re-triggers evaluation and every sticker rolls again under new keys — "change the declaration to re-roll" is exactly the fundamental difference from JS randomness;
+- **Twin contrast**: the twin tier gives stickers 1 and 2 the same key, and the readout continuously reports "coordinates pixel-equal ✓"; switch to unique keys and they scatter apart at once — this contrast is the teaching core of `<random-key>`;
+- **Path badge**: the client checks `CSS.supports("top", "random(0%, 100%)")`; when it fails, a seeded mulberry32 JS fallback takes over (inline top/left, same interval / step / key semantics) with a persistent badge naming the path;
+- This entry has **zero animation**: under `prefers-reduced-motion` the visuals do not change (the scatter IS the final state); read it against <a href={entryUrl("en", "motion/stagger-orchestration")}>fixed-step stagger</a> — stagger is "a fixed-step distribution of delays", a random scatter is "a distribution without a beat", and each is the other's teaching counterexample;
+- The boundary with <a href={entryUrl("en", "motion/demo-clock")}>the deterministic demo clock</a>: demo-clock bans all randomness (the scene must be an f(seed, step) pure function) while random() makes randomness the star — **capture/recording scenarios substitute seeded randomness for native randomness**; only teaching scenarios let random() on stage.
+
+## Parameter Sensitivity
+
+| Parameter | Turning it up… | Turning it down… |
+| --- | --- | --- |
+| `upperBound` | spreads the scatter toward the stage edges; at 100% stickers hug the border, so the real bound is clamped by min(bound, 88%/78%) | folds the scatter into a small central patch — weaker randomness, more crowding |
+| `stepSize` | snaps coordinates to a coarse grid (25% leaves only 4 possible spots), making the rasterization visible | approaches a continuous distribution; a 1% step is already indistinguishable by eye |
+| `twinMode` | twin: the teaching focus is the "same key, same value" equality verdict | unique: every sticker rolls independently — a plain scatter with the equality verdict off |
+| `count` | more stickers raise overlap odds and the scatter gets busier | fewer stickers read clearly; 8 is enough to see twin vs unique |
+
+Working values: teach with 0–80% and a 5% step — "snapping visible, interval controllable"; production scatters use continuous intervals (step omitted) plus a safe margin for sticker size; **any capture/test scenario checks demo-clock's no-randomness discipline before reaching for random()**.

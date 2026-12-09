@@ -50,6 +50,18 @@
 
 时长档位本身的四档 16 令牌见 m3-duration-tokens 条目;贝塞尔控制点的数学含义见 cubic-bezier 条目;这些配对在 SPA 路由/整页过场上的 API 落地见 view-transitions 条目。
 
+## 方向感知缓动(GSAP 3.15 easeReverse 思路)
+
+`reversal` 参数切出第二个形态:抽屉先开、关闭途中(at30/at60 或手动按钮)**中途改向**。GSAP 3.15 发布公告(gsap.com/blog/3-15)原话点出关键:「The clever bit - GSAP recalculates easing from precisely where the playhead changed direction and applies it to the remaining distance. So it works smoothly even if you interrupt a tween mid-animation.」没有这层重映射时,反向就是把原缓动倒播——ease-out 的关会变成 ease-in 的开,抽屉急停急起。
+
+数学只是一次缓动重映射,本条目零依赖手写(牛顿迭代贝塞尔求值 + rAF 逐帧采样;**GSAP 是 Standard "no charge" 许可而非 OSI 开源:只借思路、手写实现,绝不引入 GSAP**;Motion 侧对应能力为 14.7.0 加入的 transition.out):
+
+- 关闭段:p(u) = 1 − ease(u);改向发生在 u₀,锚定实测位置 p₀ = 1 − ease(u₀);
+- 重开段(方向感知):p(u′) = p₀ + (1 − p₀) × ease(u′)——**同一缓动重新作用于剩余距离**,从静止再起步;
+- 默认 reverse(对照):p(u′) = 1 − ease(u₀ − u′)——沿原曲线倒着走,保持改向瞬间的速度剖面。
+
+三道断言(读数 + SVG 轨迹):改向帧位置连续(Δ&lt;1px,锚定实测 p₀,并以 DOM 终点 rect 作地面真值复核);反向段逐帧进度与重映射理论曲线误差 &lt;1px;默认 reverse 倒置曲线**不吻合**,偏差量如实报告。prefers-reduced-motion 直切终态。
+
 ## 真实产品案例
 
 - **Android 系统动画**:Emphasized 曲线在 Android 侧以多段 pathInterpolator(`M 0,0 C 0.05,0 … 1,1`)实现——官方认可 CSS 单段贝塞尔表达不了它,这是「Standard 兜底」口径的出处(调研 04§1.4);

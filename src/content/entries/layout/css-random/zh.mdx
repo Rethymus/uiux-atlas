@@ -1,0 +1,61 @@
+import { entryUrl } from "@/lib/urls";
+
+## 结构与 DOM
+
+散布不需要 JS:`random()` 写在属性值里,浏览器在求值时掷点。结构上只有「容器 + N 枚绝对定位贴纸」,每枚贴纸两行声明——**掷点发生在 CSS 内部,DOM 里没有任何随机量**:
+
+```html
+<div class="field" role="img" aria-label="random() 随机散布的 8 枚贴纸">
+  <span class="sticker" data-i="0">1</span>
+  <span class="sticker" data-i="1">2</span>
+  <!-- … -->
+</div>
+```
+
+```css
+.sticker[data-i="0"] { top: random(--cr-twin-t, 0%, 88%, 5%); left: random(--cr-twin-l, 0%, 78%, 5%); }
+.sticker[data-i="1"] { top: random(--cr-twin-t, 0%, 88%, 5%); left: random(--cr-twin-l, 0%, 78%, 5%); } /* 同 key 同参数 → 同掷点 */
+.sticker[data-i="2"] { top: random(--cr-i2-t, 0%, 88%, 5%); left: random(--cr-i2-l, 0%, 78%, 5%); }
+```
+
+关键点:
+
+- `random()` 语法:`random(<random-key>?, 下界, 上界, 步长?)`;`<random-key>` 是 dashed-ident(如 `--cr-twin-t`)——**相同 key + 相同参数的声明取值恒等**,这是「孪生贴纸坐标逐像素相等」的机制根基;
+- **重掷的正确姿势是改 key 或改参数**:声明重算时才会重新掷点;demo 的「重掷」按钮翻转 key 后缀(`--cr-twin-t-1 → --cr-twin-t-2`),不写一行 JS 随机;
+- 支持面:Chrome / Edge 156(2026-10-20)、Firefox 161 Stable(2026-11-24)、Safari 26.2(BCD 8.1.12 css.types.random);Baseline:**Limited**;`random-item()` 仅 Firefox preview / Safari 27.3(BCD),Chrome 尚未支持——别把它当 Baseline 能力写;
+- 舞台 `role="img"` + aria-label 描述场景,贴纸 aria-hidden:随机散布是装饰,**坐标事实由读数条文本承载**,随机值不得成为信息的唯一载体。
+
+## 样式与参数
+
+demo 的参数只有「区间上界」「步长」两个 JS 型数值 + 两个枚举(key 模式 / 枚数),全部在**重建声明文本**时消费:
+
+```css
+/* demo 重建后的实际声明(上界 80、步长 5): */
+.sticker[data-i="0"] { top: random(--cr-twin-t-1, 0%, 80%, 5%); left: random(--cr-twin-l-1, 0%, 80%, 5%); }
+```
+
+数值出处:
+
+- **Chrome / Edge 156,2026-10-20**(chromestatus 发行说明 156 号原文:「The random() function brings generative randomness to CSS, allowing web authors to generate a random numeric value within a specified range.」);
+- **Firefox 161 Stable,2026-11-24;Safari 26.2**(BCD 8.1.12 css.types.random;web-features 与 webstatus.dev 尚未记录 Safari 版本)——Baseline:Limited;
+- 默认区间 0–80%、步长 5% 为**演示值**(官方未规定默认值);掷点吸附步长倍数:`0–80%、步长 5% 时坐标 ∈ {0, 5, …, 80}`,可用 computed 读数逐枚验证;
+- 防溢出口径(演示值):纵轴实际上界 min(上界, 88%)、横轴 min(上界, 78%)——40px 贴纸在 400px 高舞台内的安全界,读数按实际区间判定。
+
+## 动效与交互
+
+- **重掷 = 翻转 key 后缀**:`<random-key>` 从 `--cr-twin-t-1` 变 `--cr-twin-t-2`,声明文本变化触发重新求值,全部贴纸在新 key 下重掷——「改声明才重掷」正是与 JS 随机的根本区别;
+- **孪生对照**:twin 档第 1、2 枚共享同一 key,读数条逐帧给出「坐标逐像素相等 ✓」判定;切「独立 key」后两枚立刻散开——这一对反差就是 `<random-key>` 的教学核心;
+- **路径徽标**:客户端 `CSS.supports("top", "random(0%, 100%)")` 判定;不通过时走 seeded mulberry32 的 JS 回退(内联 top/left,同区间 / 同步长 / 同 key 语义),徽标常驻标明当前路径;
+- 本条**零动画**:`prefers-reduced-motion` 下视觉不变(散布即终态),与 <a href={entryUrl("zh", "motion/stagger-orchestration")}>等步长交错</a> 对照着看——交错是「固定步长的延迟分布」,随机散布是「无节拍的分布」,两者互为对方的教学反例;
+- 与 <a href={entryUrl("zh", "motion/demo-clock")}>确定性演示时钟</a> 的边界:demo-clock 禁用一切随机(场景必须是 f(seed, step) 纯函数),而 random() 把随机当主角——**站内捕获/录制场景用 seed 随机替代原生随机**,教学场景才放 random() 上台。
+
+## 参数敏感度
+
+| 参数 | 调大会… | 调小会… |
+| --- | --- | --- |
+| `upperBound` | 散布向舞台边缘铺开;100% 时贴纸可能贴边,故实际上界被 min(上界, 88%/78%) 钳制 | 散布收拢在舞台中心一小块,「随机感」变弱、拥挤感变强 |
+| `stepSize` | 坐标吸附到粗栅格(25% 时只有 4 个可能落点),散布「栅格化」明显 | 接近连续分布;步长 1% 已难肉眼分辨吸附 |
+| `twinMode` | twin:教学焦点在「同 key 同值」的相等判定 | unique:全部独立掷点,回到普通散布,相等判定关闭 |
+| `count` | 枚数多、重叠概率升,散布更「热闹」 | 枚数少、对比清晰;8 枚够看清孪生与独立性 |
+
+经验:教学演示用 0–80%、步长 5%——「吸附可见、区间可控」;生产散布用连续区间(步长省略)+ 留出贴纸尺寸的安全边;**任何捕获/测试场景先看 demo-clock 的禁随机纪律,再决定要不要 random()**。

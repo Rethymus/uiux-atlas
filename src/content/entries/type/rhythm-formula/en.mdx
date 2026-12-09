@@ -54,6 +54,29 @@ Where the numbers come from: the 16px anchor and 4px half-step translate Materia
 - **Switch the snap unit**: unit 4 → 8 pushes small sizes (11–13px) onto much coarser steps — the reason the half-step exists, at a glance;
 - Rhythm rules redraw instantly with the parameters; no autonomous animation, entrance fade respects `prefers-reduced-motion`.
 
+## text-box-trim in practice: the toggle with box-height readouts
+
+The rhythm formula sets "how much leading"; `text-box: trim-both cap alphabetic` sets "how tall the line box is" — it trims the surplus half-leading above and below so the glyphs (cap top to baseline) become the content box. This has landed from "proposal" to real: Chrome/Edge 133, Firefox 154 (2026-08-18), Safari 18.2, Baseline **Newly available** (2026-08-18, per the property compat key). The demo adds a toggle: the same heading with trim off/on, readouts side by side:
+
+- **Box-height delta**: the measured `offsetHeight` difference off → on ≈ `line-height − cap-height` (cap estimated from Inter's ≈0.727em, stated as such; at 16px/24px that's ≈ 24 − 11.6 = 12.4px);
+- **Whole-declaration @supports probe**: `CSS.supports('text-box', 'trim-both cap alphabetic')` shown verbatim — note this probes the **entire declaration**, not mere property existence;
+- **Supported engines**: computed `textBoxTrim` reads back `trim-both` (the demoHook assertion);
+- **Unsupported engines**: the declaration is dropped wholesale, so both states share **one** height (the assertion holds), and the readout offers the manual fallback — `line-height: 1` (box ≈ the font size) or a negative margin ≈ −(lh−cap)/2 (half trimmed from each side);
+- **Engine differences reported as such**: Firefox 154's `<text-edge>` values (cap/ex/alphabetic) are still preview — parsed but not rendered (BCD 8.1.12) — producing a third state of "@supports true, height unchanged", which the demo labels "accepted but not rendered" instead of masquerading as success; Safari 26.5 breaks text-box in vertical writing and is handled by the same unsupported branch.
+
+```css
+/* Trim only box-height-equals-glyph-height cases: headings, buttons, badges.
+   Never trim body text */
+.heading, .btn {
+  text-box: trim-both cap alphabetic;   /* shorthand = text-box-trim + text-box-edge */
+}
+@supports not (text-box: trim-both cap alphabetic) {
+  .heading { line-height: 1; padding-top: 0.14em; }  /* manual fallback */
+}
+```
+
+Division of labor with the rhythm formula: the leading still snaps by fs×m (the formula owns rhythm); trim merely cuts the already-determined line box down to the glyph boundary (the implementation owns optics) — combined, button text is vertically centered to the pixel for the first time.
+
 ## Real-world examples
 
 - **Apple's iOS text style table**: Body 17pt/22pt (ratio ≈1.294), Footnote 13/18 (≈1.385), Caption 1 12/16 (≈1.333) — the official measured table shows big type taking smaller ratios, small type larger, a converging ladder (research 13 §1.3, Typography.md Specifications);
@@ -66,9 +89,9 @@ Where the numbers come from: the 16px anchor and 4px half-step translate Materia
 | --- | --- | --- | --- |
 | `fs` (font size) | px | practically 11–34 (web body 14–18); inherits and scales | fs→0 is meaningless; px fs recomputes snapped leadings per size, rem fs scales with the root |
 | `m` (multiplier) | unitless | body 1.5–1.75 (convention band, unverified as spec), headings 1.2–1.4; hard floor 1.5 (CJK body) | m=1 glues line boxes to glyphs (cramped); m≤1.2 measurably hurts dyslexic readers; m→2 scatters paragraphs |
-| `unit` (snap unit) | px | 4 or 8; unit < lh or snapping is meaningless | unit=0 skips snapping; unit ≥ lh makes the step bigger than the line box and explodes small type |
+| `unit` (snap unit) | px | 4 or 8; unit &lt; lh or snapping is meaningless | unit=0 skips snapping; unit ≥ lh makes the step bigger than the line box and explodes small type |
 | `lh` (leading) | px (or unitless multiplier) | after snapping ≡0 (mod unit) | 22.5 → 24 is "airier wins"; snapping to 20 loses the breath — pin the direction |
-| Δ (snap delta) | px | |Δ| < unit/2 (a rounding property) | Δ+ adds air, Δ− tightens; Δ always shown, trade-offs transparent |
+| Δ (snap delta) | px | |Δ| &lt; unit/2 (a rounding property) | Δ+ adds air, Δ− tightens; Δ always shown, trade-offs transparent |
 | CJK floor | multiplier/px | line spacing (half-leading ×2) ≥ fs/2, i.e. lh ≥ 1.5×fs; ruby ≥1.5× base | CLREQ is a print-context hard constraint; adopting it as the web floor is engineering convention (stated as such, not spec text) |
 | Paragraph/heading gaps | px (integer rhythm units) | share the grid with lh to align | off-grid paragraph gaps misalign adjacent line rules — the rhythm breaks |
 

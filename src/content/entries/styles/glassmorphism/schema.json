@@ -75,8 +75,47 @@
       "default": 20,
       "cssVar": "--glass-radius",
       "effect": {
-        "zh": "圆角半径。默认 20px 为生成器配方;生产页面玻璃卡圆角集中在 16–20px(superdesign.dev)。",
-        "en": "Corner radius. Default 20px is the generator recipe; production glass cards cluster at 16–20px (superdesign.dev)."
+        "zh": "圆角半径。默认 20px 为生成器配方;生产页面玻璃卡圆角集中在 16–20px(superdesign.dev)。嵌套形态下它就是外框圆角 R——内层圆角应取 max(0, R−P),两段弧才平行(kill-ai-slop 图鉴,Apache-2.0)。",
+        "en": "Corner radius. Default 20px is the generator recipe; production glass cards cluster at 16–20px (superdesign.dev). In the nested form it is the outer radius R — the inner radius must be max(0, R−P) so the two arcs stay parallel (kill-ai-slop catalogue, Apache-2.0)."
+      }
+    },
+    {
+      "type": "dimension",
+      "name": "padding",
+      "unit": "px",
+      "min": 0,
+      "max": 32,
+      "step": 1,
+      "default": 16,
+      "cssVar": "--glass-pad",
+      "effect": {
+        "zh": "嵌套形态的内边距 P(JS 仅供读数,demo 由 --glass-pad 消费)。嵌套圆角规则:内层圆角 = max(0, R−P),此时内外两段弧同心、沿任意法线方向的间距恒等于 P;「同一 token 套两层」时弧心沿对角线错位 √2·P(R=20、P=16 时 ≈22.6px,外扩 6.6px),角部两弧相交、间隙不再恒定——这正是 AI 生成界面最常见的破绽之一(kill-ai-slop 图鉴,Apache-2.0)。",
+        "en": "Inset P of the nested form (readouts compute from it; the demo consumes --glass-pad). Nested-corner rule: inner radius = max(0, R−P) makes both arcs concentric with a constant normal distance of P everywhere; reusing the same token on both layers offsets the arc centers by √2·P along the diagonal (at R=20, P=16 that is ≈22.6px, 6.6px over) so the arcs cross near the corner and the gap stops being constant — one of the most common AI-generated-UI tells (kill-ai-slop catalogue, Apache-2.0)."
+      }
+    },
+    {
+      "type": "enum",
+      "name": "form",
+      "options": [
+        {
+          "value": "glass",
+          "label": {
+            "zh": "单层玻璃卡",
+            "en": "Single glass card"
+          }
+        },
+        {
+          "value": "nested",
+          "label": {
+            "zh": "嵌套圆角对照",
+            "en": "Nested corners"
+          }
+        }
+      ],
+      "default": "glass",
+      "effect": {
+        "zh": "JS 型参数(demo 订阅后切换 data-form)。glass=既有单层玻璃卡;nested=嵌套圆角形态:外框圆角 R、内边距 P 可调,并列演示 max(0, R−P) 与「同一 token 套两层」,读数断言两弧沿 45° 及 15/30/60/75° 四个采样角的间距恒为 P(误差<0.5px)。",
+        "en": "JS-type param (demo subscribes and toggles data-form). glass = the existing single glass card; nested = the nested-corner form with adjustable outer radius R and inset P, juxtaposing max(0, R−P) against the same-token-on-both-layers tell, with readouts asserting the arc spacing stays at P across 45° plus four sample angles 15/30/60/75° (error <0.5px)."
       }
     },
     {
@@ -112,8 +151,8 @@
     }
   },
   "fallback": {
-    "zh": "不支持 backdrop-filter 时,提高填充不透明度(或改用实色 surface)并保留描边与圆角,让文字回到实底上可读;Safari 9–17 记得写 -webkit-backdrop-filter。",
-    "en": "Without backdrop-filter support, raise the fill opacity (or switch to a solid surface) while keeping the border and radius so text sits on a readable base; on Safari 9–17 also write -webkit-backdrop-filter."
+    "zh": "不支持 backdrop-filter 时,提高填充不透明度(或改用实色 surface)并保留描边与圆角,让文字回到实底上可读;Safari 9–17 记得写 -webkit-backdrop-filter。嵌套圆角公式 max(0, R−P) 是纯 CSS 数学,支持 CSS max() 的环境全可用;极老引擎可在构建期把内层圆角预处理成定值。",
+    "en": "Without backdrop-filter support, raise the fill opacity (or switch to a solid surface) while keeping the border and radius so text sits on a readable base; on Safari 9–17 also write -webkit-backdrop-filter. The nested-corner formula max(0, R−P) is pure CSS math, available wherever CSS max() is; on very old engines precompute the inner radius at build time."
   },
   "scenarios": {
     "use": [
@@ -160,16 +199,17 @@
   "sources": [
     "https://glassmorphism.com/",
     "https://superdesign.dev/styles/glassmorphism",
-    "https://hype4.academy/tools/glassmorphism-generator/"
+    "https://hype4.academy/tools/glassmorphism-generator/",
+    "https://github.com/yetone/kill-ai-slop/blob/main/website/src/data/catalogue.ts"
   ],
   "promptTemplate": {
     "goal": {
-      "zh": "用 backdrop-filter 复刻一块毛玻璃卡片:半透明填充、背景模糊、1px 半透明描边、大圆角与柔和投影,悬浮于彩色照片背景之上。",
-      "en": "Replicate a frosted-glass card with backdrop-filter: translucent fill, backdrop blur, a 1px translucent border, large radius and a soft shadow, floating over a colorful photo backdrop."
+      "zh": "用 backdrop-filter 复刻一块毛玻璃卡片:半透明填充、背景模糊、1px 半透明描边、大圆角与柔和投影,悬浮于彩色照片背景之上;再给嵌套面板应用圆角算术——内层圆角 = max(0, R−P),两段弧保持平行。",
+      "en": "Replicate a frosted-glass card with backdrop-filter: translucent fill, backdrop blur, a 1px translucent border, large radius and a soft shadow, floating over a colorful photo backdrop; then apply the corner arithmetic to any nested panel — inner radius = max(0, R−P), keeping both arcs parallel."
     },
     "scene": {
-      "zh": "毛玻璃卡片复刻:一张 blur(20px)、白霜填充 0.15、1px 亮边 0.3、圆角 20px 的玻璃卡悬浮在彩色渐变照片上。拖动 blur 到 40,玻璃变厚、背景糊成色雾;拖回 20,生成器经典配方回归。切换 dark 变体,深填充 rgba(17,25,40,0.55) 压上来、文字反白。点击换纯白背景,玻璃失效只剩淡色矩形——换回彩照,霜面重新成立。@supports 回退同步演示:无 backdrop-filter 时填充加浓保可读。",
-      "en": "A frosted-glass card replication: a glass card — blur(20px), 0.15 white-frost fill, a 1px 0.3 light edge, 20px radius — floats over a colorful gradient photo. Dragging blur to 40 thickens the glass until the backdrop melts into color fog; back at 20 the generator's classic recipe returns. Switching to the dark variant presses rgba(17,25,40,0.55) beneath the text and flips it light. Clicking the backdrop over to pure white collapses the glass into a pale rectangle; back on the photo, the frost stands up again. The @supports fallback demos alongside: without backdrop-filter, a denser fill keeps the text readable."
+      "zh": "毛玻璃卡片复刻:blur(20px)、白霜填充 0.15、1px 亮边 0.3、圆角 20px 的玻璃卡悬浮在彩色渐变上。拖 blur 到 40 玻璃变厚;切 dark 变体深填充反白。切到嵌套圆角形态:调外框圆角 R 与内边距 P,左卡内层取 max(0, R−P),右卡同一 token 套两层,读数采样 15/30/45/60/75° 五角的弧间距——正确配方恒等于 P,同一 token 角部外扩如实报警。点纯白背景玻璃失效;@supports 回退同步演示。",
+      "en": "A frosted-glass card: blur(20px), 0.15 white-frost fill, a 1px 0.3 edge, 20px radius, floating over a colorful gradient photo. Drag blur to 40 and the glass thickens; switch the dark variant and deep fill flips text light. Switch to the nested-corner form: adjust the outer radius R and inset P — the left panel takes max(0, R−P) while the right reuses the same token, and the readout samples arc spacing at 15/30/45/60/75°: the correct recipe holds P while the same-token corner bulge alarms. Click to a plain white backdrop and the glass collapses; back on the photo it stands again. The @supports fallback demos alongside."
     },
     "interface": {
       "zh": "栈:backdrop-filter + 半透明填充/描边/圆角,参数经 --glass-* 变量注入,variant 为 JS 型切 data-variant(dark 叠深色薄层);同写 -webkit-backdrop-filter 兜底 Safari 9–17。不支持 backdrop-filter 时按 @supports 提高填充不透明度(或改实色 surface),保留描边与圆角让文字回到实底可读。",
@@ -195,6 +235,14 @@
       {
         "zh": "提供 @supports 回退:不支持时提高填充不透明度保证可读",
         "en": "Provide an @supports fallback: raise fill opacity for readability when unsupported"
+      },
+      {
+        "zh": "嵌套面板内层圆角 = max(0, 外层圆角 − 两层间距),与外弧同心;禁止把同一个圆角 token 原样套在内外两层",
+        "en": "Nested panels take inner radius = max(0, outer radius − inset), concentric with the outer arc; never reuse the same radius token verbatim on both layers"
+      },
+      {
+        "zh": "两弧沿 45° 及至少 4 个采样角的间距恒等于层间距 P(误差<0.5px),读数并列「同一 token」对照的角部外扩值",
+        "en": "The two arcs stay P apart across 45° plus at least four sample angles (error <0.5px), with the same-token control's corner bulge shown beside"
       }
     ],
     "schemaVersion": 2,
@@ -248,8 +296,8 @@
         "en": "Not applicable: no nonessential motion is declared; Calm mode leaves the visual result unchanged."
       },
       "fallback": {
-        "zh": "不支持 backdrop-filter 时,提高填充不透明度(或改用实色 surface)并保留描边与圆角,让文字回到实底上可读;Safari 9–17 记得写 -webkit-backdrop-filter。",
-        "en": "Without backdrop-filter support, raise the fill opacity (or switch to a solid surface) while keeping the border and radius so text sits on a readable base; on Safari 9–17 also write -webkit-backdrop-filter."
+        "zh": "不支持 backdrop-filter 时,提高填充不透明度(或改用实色 surface)并保留描边与圆角,让文字回到实底上可读;Safari 9–17 记得写 -webkit-backdrop-filter。嵌套圆角公式 max(0, R−P) 是纯 CSS 数学,支持 CSS max() 的环境全可用;极老引擎可在构建期把内层圆角预处理成定值。",
+        "en": "Without backdrop-filter support, raise the fill opacity (or switch to a solid surface) while keeping the border and radius so text sits on a readable base; on Safari 9–17 also write -webkit-backdrop-filter. The nested-corner formula max(0, R−P) is pure CSS math, available wherever CSS max() is; on very old engines precompute the inner radius at build time."
       },
       "character": {
         "zh": "不适用：未声明角色层；不得为增加趣味而叠加角色。",

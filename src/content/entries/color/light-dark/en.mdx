@@ -45,6 +45,28 @@ Where the numbers come from:
 - The demo's neutral surfaces use the system colors `Canvas`/`CanvasText` — CSS Color 4 §6.2 defines system-color keywords to respond to the element's color-scheme, so they dual-mode with zero invented values;
 - Fallback: under `@supports not (color: light-dark(#fff, #000))` the demo falls to flipping custom properties via `prefers-color-scheme` (the traditional strategy recorded in research 06 §11); the `<image>` form falls back to `<picture><source media="(prefers-color-scheme: dark)">` or a separate `background-image` under `@media` (one of WebKit's listed dark-mode techniques).
 
+### The `<image>` form (the demo's image tier)
+
+Switching the `form` param to image, the demo flips a gradient layer and an illustration layer with **one declaration** (WebKit's Safari 27.0 announcement: "Gradients work here too"; the `<image>` form ships in Chrome 150 / Firefox 150 / Safari 27 and is itself Baseline Newly available 2026-09-14, web-features light-dark-image):
+
+```css
+.ld-art {
+  background-image:
+    light-dark(day-gradient, night-gradient),          /* gradient layer: the <image> form takes gradients too */
+    light-dark(var(--ld-img-day), var(--ld-img-night)); /* illustration layer: data-URI SVGs */
+}
+
+/* Detection and fallback: when @supports fails, the fallback card follows only the real OS preference */
+@supports (background-image: light-dark(url(a), url(b))) {
+  .ld-scene { --ld-fallback-art: light-dark(var(--ld-img-day), var(--ld-img-night)); }
+}
+@media (prefers-color-scheme: dark) {
+  .ld-scene { --ld-fallback-art: var(--ld-img-night); }
+}
+```
+
+The demo's two assertion readouts: (1) the `computed background-image` is sampled live across the three color-scheme states, side-judged by the day/night SVG color tokens (`#F4C531` sun / `#C7D2FE` moon) — "the computed value changes when color-scheme switches" is visible on the spot; (2) the `@supports (background-image: light-dark(url(a), url(b)))` result is displayed truthfully — note this is a **syntactic** check, and the side-judged readout is the evidence of the real path; when unsupported the fallback card is driven by `@media` and the demo's three-state switch has no effect on it (exactly the fallback's semantics: it trusts only the OS).
+
 ## Motion & Interaction
 
 The demo's three-state switch never touches a color value; it changes one property:
@@ -61,5 +83,6 @@ The demo's three-state switch never touches a color value; it changes one proper
 | `lightValue` | makes the light-side accent more prominent; too light and white text (on-primary) drops below 4.5:1 | mutes the light side; near the surface tone the button glues to the canvas with weak boundary contrast |
 | `darkValue` | brightens and saturates the dark side; oversaturation on dark grounds is glaring (hype4's warning, research 06 §13) | darkens the dark side; once it dips below the surface lightness the "brighter, less saturated accent" convention breaks and the component recedes into the background |
 | `scheme` | dark: both sides take arg 2; system: follows the OS preference — the most truthful of the three states | light: both sides take arg 1; useful for demos, but in production it means deciding for the user |
+| `form` | image: demonstrates the `<image>` form (one declaration swaps the day/night illustration plus gradients), readouts side-judge live | color: back to the picking demo; `lightValue`/`darkValue` only act on the color tier |
 
 Working pair: the M3 baseline duo (#6750A4/#D0BCFF) is a verified default — 6.44:1 on the light side (white text, AA), 7.7:1 on the dark side (AAA). When swapping in your own brand colors, re-check **both** sides against the four thresholds in the wcag-contrast entry; checking one side is not enough.

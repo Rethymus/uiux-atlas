@@ -83,6 +83,57 @@
         "zh": "子项数量(演示用枚举)。总铺开时间 = stagger × (n−1) 随项数线性增长——项数越多,同样 stagger 下末项等待越久。",
         "en": "Number of children (a demo enum). Total spread = stagger × (n−1) grows linearly with item count — more items mean a longer wait for the last one at the same stagger."
       }
+    },
+    {
+      "type": "enum",
+      "name": "mode",
+      "options": [
+        {
+          "value": "sequence",
+          "label": {
+            "zh": "线性点名(既有)",
+            "en": "Sequence (existing)"
+          }
+        },
+        {
+          "value": "grid",
+          "label": {
+            "zh": "grid 网格欧氏距离",
+            "en": "grid (Euclidean)"
+          }
+        },
+        {
+          "value": "edges",
+          "label": {
+            "zh": "edges 四边向心",
+            "en": "edges (inward)"
+          }
+        },
+        {
+          "value": "random",
+          "label": {
+            "zh": "random 种子洗牌",
+            "en": "random (seeded)"
+          }
+        }
+      ],
+      "default": "sequence",
+      "effect": {
+        "zh": "交错形态切换(JS 型)。sequence 即既有列表编排(staggerChildren);其余三档为 Motion 14.3.0 stagger 新档的零依赖手写复刻(算法出处 packages/motion-dom/src/utils/stagger.ts,blob bcfa5de):grid 每项延迟 = stagger × 该格到起点格的欧氏距离(Math.hypot(c−起点列, r−起点行),起点=首格);edges 取「到最近纵边」与「到最近横边」两个距离的较小者 × stagger——四条边上的项延迟为 0、四边同时起步向心收拢;random 以种子洗牌定序(见 seed 参数)。demo 逐项把公式值与 getAnimations() 读回的 delay 对账,总铺开时长 = stagger × 最大距离。",
+        "en": "Stagger-form switch (JS-type). sequence is the existing list orchestration (staggerChildren); the other three are zero-dependency hand-written replicas of Motion 14.3.0's new stagger tiers (algorithm from packages/motion-dom/src/utils/stagger.ts, blob bcfa5de): grid sets each item's delay = stagger × the Euclidean distance from its cell to the origin cell (Math.hypot(c−originCol, r−originRow), origin = first cell); edges takes the smaller of 'distance to nearest vertical edge' and 'distance to nearest horizontal edge' × stagger — border items sit at delay 0, all four edges start together and converge inward; random orders items by a seeded shuffle (see the seed param). The demo reconciles every item's formula value against the delay read back via getAnimations(); total spread = stagger × max distance."
+      }
+    },
+    {
+      "type": "number",
+      "name": "seed",
+      "min": 0,
+      "max": 99,
+      "step": 1,
+      "default": 7,
+      "effect": {
+        "zh": "random 档的洗牌种子(JS 型)。Motion 原实现用 Math.random 洗牌——不可复现;本站用 mulberry32 种子随机(Fisher–Yates)以便复现与确定性捕获(捕获清单禁用 Math.random),同一 seed + 同一布局必得同一份交错次序——如实标注与上游的差异。",
+        "en": "The shuffle seed for the random tier (JS-type). Motion's original shuffles with Math.random — irreproducible; this site uses a seeded mulberry32 (Fisher–Yates) so runs are reproducible and captures deterministic (the capture manifest forbids Math.random). The same seed + layout always yields the same stagger order — the difference from upstream is stated as-is."
+      }
     }
   ],
   "browserSupport": {
@@ -92,8 +143,8 @@
     }
   },
   "fallback": {
-    "zh": "prefers-reduced-motion 时去掉位移、改用纯 opacity 交错淡入(淡入淡出降级)——大平移是前庭障碍的常见触发源(MDN prefers-reduced-motion,调研 04§6.1),节奏保留、位移取消。",
-    "en": "Under prefers-reduced-motion, drop the displacement and cross-fade with opacity only (a fade fallback) — large translations are a common vestibular trigger (MDN prefers-reduced-motion, research 04 §6.1); the rhythm stays, the movement goes."
+    "zh": "prefers-reduced-motion 时去掉位移、改用纯 opacity 交错淡入(淡入淡出降级),grid/edges/random 三档同时取消全部延迟(全部子项同时入场)——大平移是前庭障碍的常见触发源(MDN prefers-reduced-motion,调研 04§6.1);三档新形态零依赖手写同一距离公式(不引 Motion 运行时之外的新依赖),无 JS 时可用 nth-child 给静态延迟。",
+    "en": "Under prefers-reduced-motion, drop the displacement and cross-fade with opacity only (a fade fallback), and the grid/edges/random tiers cancel all delays (every child enters at once) — large translations are a common vestibular trigger (MDN prefers-reduced-motion, research 04 §6.1); the three new tiers hand-write the same distance formulas with zero dependencies (nothing beyond the Motion runtime), and without JS static delays can come from nth-child."
   },
   "scenarios": {
     "use": [
@@ -130,16 +181,19 @@
     "en": "Displacement entrances are vestibular triggers and must honor prefers-reduced-motion (fade to opacity); the list keeps ul/li semantics and animation never changes the accessibility tree; content before the last item settles should not carry key information, or offer a skip path (HIG: motion is cancellable)."
   },
   "sources": [
-    "https://motion.dev/docs/react-transitions"
+    "https://motion.dev/docs/react-transitions",
+    "https://github.com/motiondivision/motion/blob/main/packages/motion-dom/src/utils/stagger.ts",
+    "https://motion.dev/docs/stagger",
+    "https://github.com/motiondivision/motion/blob/main/CHANGELOG.md"
   ],
   "promptTemplate": {
     "goal": {
-      "zh": "复刻一个列表的错峰入场:N 个列表项从下方 16px 处淡入上浮,相邻项延迟按快照 stagger 错开,容器变体用 staggerChildren 编排;显示总铺开时间 stagger × (n−1)。",
-      "en": "Replicate a staggered list entrance: N list items fade in and rise 16px, adjacent items offset by the snapshot stagger, orchestrated by a container variant with staggerChildren; display the total spread stagger × (n−1)."
+      "zh": "复刻一个列表的错峰入场:N 个列表项从下方 16px 处淡入上浮,相邻项延迟按快照 stagger 错开,容器变体用 staggerChildren 编排;显示总铺开时间 stagger × (n−1)。另含 Motion 14.3.0 stagger 新档的手写复刻形态:grid 档延迟 = stagger × 到起点格的欧氏距离 hypot,edges 档取到最近纵/横边距离的较小者(四边同时起步向心收拢),random 档用种子洗牌复现(标注与上游 Math.random 的差异);逐项断言延迟公式。",
+      "en": "Replicate a staggered list entrance: N list items fade in and rise 16px, adjacent items offset by the snapshot stagger, orchestrated by a container variant with staggerChildren; display the total spread stagger × (n−1). A second form hand-replicates Motion 14.3.0's new stagger tiers: grid delays = stagger × the Euclidean distance to the origin cell (hypot), edges takes the smaller distance to the nearest vertical/horizontal edge (all four edges start together, converging inward), random uses a seeded shuffle for reproducibility (with the Math.random difference from upstream noted); the delay formula is asserted item by item."
     },
     "scene": {
-      "zh": "编排交错复刻演示:一张语义 ul/li 列表,5 个列表项各自从下方 16px 处上浮淡入(单项 0.4s easeOut)。点击重播:容器变体下发 staggerChildren,第一项零延迟立即入场,相邻项相隔 40ms 错峰启动,chip 标出总铺开时间 40 × (5−1) = 160ms——末项落定前,视线已被带队推进;项数调到 8,总铺开线性拉长到 280ms。prefers-reduced-motion 时去掉位移,节奏保留,改为纯 opacity 交错淡入。",
-      "en": "A stagger-orchestration replication demo: a semantic ul/li list whose 5 items fade in while rising 16px (0.4s easeOut each). Click replay: the container variant hands down staggerChildren — item one enters with zero delay, neighbors start 40ms apart, and a chip marks the total spread of 40 × (5−1) = 160ms; before the last item settles, the eye has already been walked down the list. Raise the count to 8 and the spread stretches linearly to 280ms. Under prefers-reduced-motion the displacement is dropped — the rhythm stays, rewritten as an opacity-only staggered cross-fade."
+      "zh": "编排交错演示:语义 ul/li 列表,5 项自下方 16px 上浮淡入。点击重播:容器变体下发 staggerChildren,首项零延迟,相邻项相隔 40ms,chip 标出总铺开 160ms;调到 8 项线性拉长。mode 切 grid:网格排布,每项延迟 = stagger × 到首格欧氏距离,逐格标注;切 edges:四边同时起步、向心收拢;切 random:种子洗牌,同 seed 复现同次序(Motion 原实现 Math.random,如实标注)。reduced-motion 时去位移纯淡入,新三档延迟全取消。",
+      "en": "A stagger-orchestration demo: a semantic ul/li list whose 5 items fade in while rising 16px (0.4s easeOut each). Click replay: the container variant hands down staggerChildren — item one enters at zero delay, neighbors start 40ms apart, and a chip marks the total spread 40 × (5−1) = 160ms; raise the count to 8 and it stretches to 280ms. Switch mode to grid: items lay out as a grid, each delay = stagger × the Euclidean distance to the origin cell, labeled per cell; edges starts all four borders together and converges inward; random orders items by a seeded shuffle — the same seed reproduces the same order (Motion's original shuffles with Math.random; the difference is stated as-is). Under prefers-reduced-motion displacement drops to an opacity fade and the three new tiers cancel all delays."
     },
     "interface": {
       "zh": "栈:Motion 编排交错(JS 必需,不依赖新 CSS 特性)。禁用 JS 时列表直接以最终状态渲染(属预期降级);prefers-reduced-motion 时去掉位移、改用纯 opacity 交错淡入——节奏保留、位移取消,列表保持 ul/li 语义。",
@@ -165,6 +219,18 @@
       {
         "zh": "列表为语义 ul/li,参数或重播变化时整段编排从头重放",
         "en": "The list is semantic ul/li; parameter or replay changes restart the whole orchestration"
+      },
+      {
+        "zh": "grid 档:第 (r,c) 项延迟 = stagger × hypot(c−起点列, r−起点行)(起点=首格),逐项实测值与公式一致,getAnimations() 读回的 delay 逐项对账",
+        "en": "grid tier: item (r,c) delays = stagger × hypot(c−originCol, r−originRow) (origin = first cell); every measured value matches the formula, reconciled item by item against the delay read back via getAnimations()"
+      },
+      {
+        "zh": "edges 档:四条边上的项延迟为 0、越靠中心越晚(延迟 = stagger × min(到最近纵边, 到最近横边)),总铺开 = stagger × 最大距离",
+        "en": "edges tier: border items sit at delay 0 and deeper items wait longer (delay = stagger × min(distance to nearest vertical edge, nearest horizontal edge)); total spread = stagger × max distance"
+      },
+      {
+        "zh": "random 档:种子洗牌定序,同 seed 复现同一交错次序;与 Motion 原实现(Math.random 洗牌,不可复现)的差异如实标注",
+        "en": "random tier: seeded shuffle order, the same seed reproduces the same stagger order; the difference from Motion's original (Math.random shuffle, irreproducible) is stated as-is"
       }
     ],
     "schemaVersion": 2,
@@ -218,8 +284,8 @@
         "en": "Displacement entrances are vestibular triggers and must honor prefers-reduced-motion (fade to opacity); the list keeps ul/li semantics and animation never changes the accessibility tree; content before the last item settles should not carry key information, or offer a skip path (HIG: motion is cancellable)."
       },
       "fallback": {
-        "zh": "prefers-reduced-motion 时去掉位移、改用纯 opacity 交错淡入(淡入淡出降级)——大平移是前庭障碍的常见触发源(MDN prefers-reduced-motion,调研 04§6.1),节奏保留、位移取消。",
-        "en": "Under prefers-reduced-motion, drop the displacement and cross-fade with opacity only (a fade fallback) — large translations are a common vestibular trigger (MDN prefers-reduced-motion, research 04 §6.1); the rhythm stays, the movement goes."
+        "zh": "prefers-reduced-motion 时去掉位移、改用纯 opacity 交错淡入(淡入淡出降级),grid/edges/random 三档同时取消全部延迟(全部子项同时入场)——大平移是前庭障碍的常见触发源(MDN prefers-reduced-motion,调研 04§6.1);三档新形态零依赖手写同一距离公式(不引 Motion 运行时之外的新依赖),无 JS 时可用 nth-child 给静态延迟。",
+        "en": "Under prefers-reduced-motion, drop the displacement and cross-fade with opacity only (a fade fallback), and the grid/edges/random tiers cancel all delays (every child enters at once) — large translations are a common vestibular trigger (MDN prefers-reduced-motion, research 04 §6.1); the three new tiers hand-write the same distance formulas with zero dependencies (nothing beyond the Motion runtime), and without JS static delays can come from nth-child."
       },
       "character": {
         "zh": "不适用：未声明角色层；不得为增加趣味而叠加角色。",

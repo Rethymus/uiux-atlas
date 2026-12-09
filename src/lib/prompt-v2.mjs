@@ -189,19 +189,20 @@ function templateFirstSentence(text) {
 
 /**
  * 「由未签审契约派生的 interface」识别:与 scripts/migrate-v18-contracts.mjs 的
- * isTemplateInterface 同一判定。该迁移脚本给原本没有 interface 的条目写入
+ * isTemplateInterface 同一判定——该脚本给没有 interface 的条目写入固定双语前缀
  *   栈与依赖:{browserSupport.note 首句} {整段 fallback} {interaction.reducedCalm}
- * 尾句直接取自 derived/pending 的交互契约——未签审内容不得改变面向用户的输出。
- * interface 字段自身不带 provenance,只能靠这份模板前缀认出它;手写 interface 不以
- * 该固定前缀开头,永不被误判(2026-12-08 实测:f9f7338 无 interface 的 101 条 ⟺
- * 现存模板 interface 的 101 条,集合相等;其余 146 条手写 interface 全部不命中)。
+ * 未签审内容不得改变面向用户的输出,所以这类 interface 在四层渲染前被屏蔽。
+ * 判定必须是「前缀 only」:上游正文(note/fallback)编辑会让陈旧派生接口不再匹配
+ * 当前字段的完整前缀,但它是迁移产物而非手写——仍须被认出并随 --force-derived 刷新。
+ * 手写 interface 不以该固定前缀开头,永不被误判(2026-12-08 实测:f9f7338 无
+ * interface 的 101 条 ⟺ 现存模板 interface 的 101 条,集合相等;其余 146 条手写
+ * interface 全部不命中)。
  */
 export function isDerivedInterface(schema) {
-  const note = schema?.browserSupport?.note ?? {};
   const it = schema?.promptTemplate?.interface;
   return typeof it?.zh === "string" && typeof it?.en === "string"
-    && it.zh.startsWith(`栈与依赖：${templateFirstSentence(note.zh)} ${schema.fallback?.zh ?? ""}`.trim())
-    && it.en.startsWith(`Stack & deps: ${templateFirstSentence(note.en)} ${schema.fallback?.en ?? ""}`.trim());
+    && it.zh.startsWith("栈与依赖：")
+    && it.en.startsWith("Stack & deps: ");
 }
 
 /**

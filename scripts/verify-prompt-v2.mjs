@@ -365,9 +365,10 @@ async function main() {
       const migrationSource = readFileSync(migrationPath, "utf8");
       const sharedSource = readFileSync(join(root, "src", "lib", "prompt-v2.mjs"), "utf8");
       for (const [label, fragment] of [
-        ["zh 模板前缀", "startsWith(`栈与依赖：${"],
-        ["en 模板前缀", "startsWith(`Stack & deps: ${"],
-        ["首句正则", "/^.*?[。！？!?…](?:\\s|$)/"],
+        ["zh 派生前缀", 'it.zh.startsWith("栈与依赖：")'],
+        ["en 派生前缀", 'it.en.startsWith("Stack & deps: ")'],
+        ["迁移侧 zh 前缀", 'it.zh.startsWith("栈与依赖：")'],
+        ["迁移侧 en 前缀", 'it.en.startsWith("Stack & deps: ")'],
       ]) {
         assert(`derived-interface-template-sync ${label}`, migrationSource.includes(fragment) && sharedSource.includes(fragment), `须同时存在于 scripts/migrate-v18-contracts.mjs 与 src/lib/prompt-v2.mjs:${fragment}`);
       }

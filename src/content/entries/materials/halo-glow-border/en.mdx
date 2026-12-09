@@ -47,6 +47,37 @@ Where the numbers come from:
 - conic-gradient's from/at syntax and angle color stops: MDN verified in full; the static (no-animation) version can directly use the CSS-Tricks dual-background method: `background: linear-gradient(#111,#111) padding-box, linear-gradient(120deg, gold, magenta) border-box; border: 1px solid transparent` (the article's verified original);
 - Rim-light feasibility is additionally backed by hyalite's Fresnel sheen + specular line + inset-shadow rim approach (README verified in full).
 
+## BorderBeam: from community component to vendor-official
+
+The traveling border beam used to live only in community components (MagicUI's BorderBeam et al., per research 21); **Ant Design 6.4.0 made it official as the BorderBeam component and documents the implementation** — the turning point where a folk recipe becomes a design-system standard. The official recipe (ant.design/components/border-beam):
+
+- **A square gradient layer**: a square with side = `size` (default 100px) travels the container border (the demo uses `offset-path: rect(0 100% 100% 0 round <radius>)` with `offset-distance` 0→100%);
+- **A mask exposing only the overlap**: the ring band double-mask knock-out (padding = `lineWidth`, default 1px); the beam square is a child of that layer, clipped by the same mask into the band — only the border overlap is visible;
+- **Corners follow**: `border-radius: inherit` follows the container and `offset-path`'s `round` takes the same value — change the container radius and the beam layer's computed radius matches it (verified by the demo readout);
+- **The official hard rule**: `size < 2 × min(width, height)` — past it the square covers both opposite edges at once, visibly lighting top and bottom simultaneously; the demo readout alarms on violation and the render shows the breakage for real;
+- **Parameters**: `size` (100px) / `lineWidth` (1px) / `duration` (6s) / `count` (multiple beams; the demo spreads phases with negative `animation-delay`, adjacent angular phase gaps = 360°/count, verified from computed animation-delay with error ≤ 2°) / `outset` (how far the beam may spill past the border, default 0);
+- **Accessibility (official behavior)**: under `prefers-reduced-motion: reduce` the beam is **fully invisible** (hidden, not parked) while the container itself is unaffected; without `offset-path: rect()` the beam rests at its start corner, static.
+
+```css
+.beam-ring {                                   /* mask: only the border-overlap band */
+  position: absolute; inset: calc(var(--outset) * -1);
+  border-radius: inherit;                      /* official recipe: corners follow */
+  padding: calc(var(--outset) + var(--line-width));
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude; -webkit-mask-composite: xor;
+  overflow: hidden; pointer-events: none;
+}
+.beam-square {                                 /* the square gradient layer */
+  width: var(--size); height: var(--size);
+  offset-path: rect(0 100% 100% 0 round var(--radius));
+  animation: beam-run var(--duration) linear infinite;
+}
+@keyframes beam-run { to { offset-distance: 100%; } }
+@media (prefers-reduced-motion: reduce) { .beam-ring { visibility: hidden; } }
+```
+
+Division of labor with the halo tier: the halo is "the whole ring present, phase rotating"; the beam is "one segment running, hugging the border". Halo suits selection states and atmosphere; beam suits a "look here once" cue. Both share this entry's stop discipline (3 colors + same-color closure) and the pointer-events: none discipline.
+
 ## Motion & Interaction
 
 - **Rotation**: both layers spin together (same keyframes), linear at 6s per turn; it depends on @property angle interpolation — in older browsers the ring rests but renders fine (initial-value fallback, research 17 §5.4 [S]);

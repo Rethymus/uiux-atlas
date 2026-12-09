@@ -71,6 +71,8 @@ const PRINCIPLES_SLUGS = [
   "prefers-contrast", "keyboard-navigation",
   "aesthetic-usability", "goal-gradient", "pareto-principle",
   "contrast-ratio-formula",
+  // 24 号前沿刷新批次 1(R1-A):减动效终态——reduce-motion 用户的终态呈现与站内覆盖开关。
+  "reduced-motion-final-state",
 ];
 
 const EXPECTED = {
@@ -167,6 +169,8 @@ const EXPECTED = {
     "writing-modes", "custom-scrollbar",
     // 公式批(b25-math):grid-math 落地即并入同一强制校验(同前批动作)。
     "grid-math",
+    // 24 号前沿刷新批次 1(R1-A):CSS random() 原生随机值。
+    "css-random",
   ],
   components: COMPONENT_SLUGS,
   icons: ICONS_SLUGS,

@@ -30,7 +30,7 @@ const itemVariants: Variants = {
 
 ## 样式与参数
 
-两个参数都是 JS 型(demo 订阅 store,无 CSS 变量):
+四个参数都是 JS 型(demo 订阅 store,无 CSS 变量):
 
 - `stagger`:相邻子项的启动间隔,单位 ms,demo 换算成秒传给 staggerChildren(Motion 编排接口以秒为单位,面板层做 ms→s 换算,避免与 M3 时长档位混用时单位出错)。调研只记载 Motion transitions 文档页「含 delay and stagger 编排能力」(调研 04§1.3),staggerChildren 默认值未被截取——**40ms 为社区常见值,未证实**;
 - `items`:子项数量 3–8,演示用枚举;枚举封顶 8 项是有意为之——项数再多,总铺开时间线性失控,长列表应改用按滚动触发的 reveal(见 scroll-driven-animations 条目)而非一次性编排;
@@ -47,6 +47,16 @@ const itemVariants: Variants = {
 - **克制**:HIG 要求反馈动效「简短精确」(调研 04§1.6)——编排是强调手段,同一视图避免多组同时错峰入场;
 - **reduced-motion**:大平移是前庭障碍的常见触发源(调研 04§6.1)——reduce 时子项改用纯 opacity 交错淡入,保留节奏、去掉位移;
 - 参数改动即重播:stagger 滑杆每一步都会让整段编排从头再来,便于对比手感。
+
+## 网格与边缘起点交错(Motion 14.3.0 stagger 新档)
+
+`mode` 参数切出三个新起点形态——Motion 14.3.0(CHANGELOG 标题日期 2026-10-15)给 `stagger` 加了 `grid`、`from: "edges"` 与 `from: "random"`。本条目**零依赖手写同一算法**(不引运行时新依赖),算法出处:motion-dom 的 `packages/motion-dom/src/utils/stagger.ts`(blob bcfa5de,2026-10-13 最后提交);官方文档写「"edges" staggers inwards from both ends at the same time.」。核心只是几行二维距离公式:
+
+- **grid(网格欧氏距离)**:第 (r,c) 项的延迟 = stagger × hypot(c−起点列, r−起点行)——起点格 0 延迟,离起点越远(对角线)越晚;demo 起点固定为首格 (0,0),每格右上角实时标注自己的延迟值;
+- **edges(四边向心)**:延迟 = stagger × min(到最近纵边的距离, 到最近横边的距离)——**四条边上的项延迟为 0,四边同时起步、向中心收拢**;这是「从边缘来」语义的网格版,与向心收拢的秩序感天然匹配;
+- **random(种子洗牌)**:用种子随机(Fisher–Yates,站内 mulberry32)洗牌定序,同 seed + 同布局必得同一份次序——**与上游的差异如实标注:Motion 原实现用 Math.random 洗牌,不可复现**;站内种子化是为了复现与确定性捕获(捕获清单禁用 Math.random)。
+
+三道断言(读数实时可见):逐项把公式值与 `getAnimations()` 读回的 `effect.getComputedTiming().delay` 对账(grid/edges/random 三档全部命中,max|Δ| = 0ms);总铺开时长 = stagger × 最大距离单位(grid 档 n=8、3×3 时 = hypot(2,2) ≈ 2.83 个单位,edges 档恒为 1);reduced-motion 下**取消全部延迟**(全部子项同时入场),叠加既有的去位移纯淡入降级。
 
 ## 参数敏感度
 

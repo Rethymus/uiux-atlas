@@ -51,8 +51,8 @@ const PAGES = [
   { label: "en 首页", rel: "en/index.html", baselineBytes: 50330, islandCap: 2 }, // 2026-12-04 V14 Selection Lab 有意新增后重锚(原 42391)
   { label: "zh 分类页 styles", rel: "styles/index.html", baselineBytes: 57653, islandCap: 2 }, // 2026-11-29 重锚(原 43584,11-28 锚;超出主因 = R1 验证徽章/四层 prompt + R2-3 techniques props + R2-4 微元数据/预设标记,均早于本锚定批;R2-5 增量约 2.9KB:搜索/排序控件 547B + aliases 岛屿 props 2,388B)
   { label: "en 分类页 styles", rel: "en/styles/index.html", baselineBytes: 59031, islandCap: 2 }, // 2026-11-29 重锚(原 44610,11-28 锚;归因同上,另含 en 词条更长)
-  { label: "zh 条目页 styles/glassmorphism", rel: "styles/glassmorphism/index.html", baselineBytes: 78348, islandCap: 4 }, // 2026-11-29 重锚(原 63606,V4 时代基线;条目页随图谱/配方/路径/液体切换模块自然增长)
-  { label: "en 条目页 styles/glassmorphism", rel: "en/styles/glassmorphism/index.html", baselineBytes: 76251, islandCap: 4 }, // 2026-11-29 重锚(原 63425,V4 时代基线)
+  { label: "zh 条目页 styles/glassmorphism", rel: "styles/glassmorphism/index.html", baselineBytes: 89782, islandCap: 4 }, // 2026-12-09 重锚(原 78348,11-29 锚;增长原因 = 24 号前沿刷新批次 1 的嵌套圆角教学形态:form/padding 参数 + 嵌套对照构图与三组读数,为内容性增长非回归)
+  { label: "en 条目页 styles/glassmorphism", rel: "en/styles/glassmorphism/index.html", baselineBytes: 91699, islandCap: 4 }, // 2026-12-09 重锚(原 76251,11-29 锚;同上,嵌套圆角教学形态内容性增长)
 ];
 const BUDGET_FACTOR = 1.1; // ask 规定:实测值 ×1.1 上浮
 

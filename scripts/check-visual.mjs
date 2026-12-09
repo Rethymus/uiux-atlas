@@ -34,7 +34,18 @@
 // --hide-scrollbars 生效),修复后重证,再 --update。
 //
 // 基线刷新记录(非回归原因,含证据):
-//   2026-12-09:home-light / en-home-light(及 README 侧 home-light-1440、
+//   2026-12-09(24 号刷新批次 1):styles-glassmorphism-dark(9,109px = 0.703%)、
+//   graph-dark(6,161px = 0.475%)超 0.1% 阈值;README 侧 entry-glassmorphism-
+//   dark-1440(0.703%)/ entry-glassmorphism-light-1440(0.712%,9,230px)同因超阈。
+//   归因:① glassmorphism 本批(24 号前沿刷新批次 1)嵌套圆角教学形态(form/pad
+//   参数 + 嵌套对照构图)与 gm-fade 入场动画修复、arcGap 几何更正——意向内容变更
+//   (dark 9,109px / light 9,230px,README 双跑哈希 82ad17af/5bb6cc84 两轮全同);
+//   ② graph 页图谱新增 layout/css-random 与 principles/reduced-motion-final-state
+//   两节点及 5 条新关系(4 条互链反向供货 + grain-gradient 供货),力导向布局整体
+//   重排——意向内容变更。双跑稳定性证明:同构建连拍两次,主 20 张与 README 9 张
+//   截图哈希均逐字节一致。仅重建上述 2+2 张受影响样页,其余 18+7 张旧基线原样
+//   保留(其间 ≤0.03% 的微小漂移未超阈值,不吸收进基线)。
+//   2026-12-09(H2 收口期浅色漂移):home-light / en-home-light(及 README 侧 home-light-1440、
 //   entry-glassmorphism-light-1440、resources-light-1440)三/五张浅色样页与旧基线
 //   出现「页头+文档顶部渐变带」±1/255 逐像素漂移(3,758 / 2,943 / 3,345 / 2,513 px,
 //   逐通道差恰为 ±1,无结构差异,全部 dark 样页 0 差)。逐项排查:

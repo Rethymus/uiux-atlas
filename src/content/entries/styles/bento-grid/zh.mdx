@@ -56,6 +56,36 @@ bento 的 DOM 就是一个 grid 容器加若干格子,**DOM 顺序 = 阅读顺�
 - 断点 768px→2 列、480px→1 列并重置 span;`span 2×2` hero;
 - 代表案例:Apple MacBook Air「Get the highlights」区、Raycast、Amie、GitHub Copilot;画廊 bentogrids.com。
 
+## 间隙装饰线:在 gap 里画线(gap decorations)
+
+bento 的格间分隔此前只能靠「1px gap + 容器底色当线」或逐格边框拼。Chrome/Edge 149(2026-06-02)把它做成容器上的一行声明——`column-rule` 从多栏布局推广到 grid/flex,新增 `row-rule` 与 `row-rule-width / column-rule-inset` 等长属性,线宽、颜色、inset 全部可动画,**空单元格的间隙同样有线**(线条属于间隙而不是格子)。Chrome 149 发行说明原文:
+
+> CSS gap decorations let you style gaps in container layouts like grid and flexbox, similar to column-rule in multiple-column layout.
+
+**兼容性实测口径(2026-12-09,Edge 158 stable)**:`CSS.supports('row-rule-width','repeat(2, 1px) 4px')` 返回 **false**(纯 `repeat(2, 1px)` 反而为 true)——混合图案在发行说明里并未列出,stable 上声明会被整条丢弃退回均匀线宽;demo 对该图案单独探测并如实标注。
+
+```css
+.bento {
+  row-rule: 1px solid oklch(0.52 0.02 260);
+  column-rule: 1px solid oklch(0.52 0.02 260);
+  row-rule-inset: 0px;          /* 线相对间隙中心的偏移 */
+  column-rule-inset: 0px;
+}
+/* 粗细相间图案:一行声明替代伪元素拼装(数独/日历式分隔线)。
+   注意:混合图案 Chrome 149 stable 实测 CSS.supports=false,声明被丢弃退回均匀线宽 */
+.bento--pattern {
+  row-rule-width: repeat(2, 1px) 4px;
+  column-rule-width: repeat(2, 1px) 4px;
+}
+```
+
+支持现状(Baseline **Limited**,如实口径):BCD 8.1.12 里 `row-rule`、`column-rule-inset` 仅 Chrome 149,Firefox / Safari 未支持;`css.properties.rule` 同样只有 Chrome 149(2026-12-05 读取)。demo 用 `@supports (row-rule-width: 1px)` 整条检测并把结果如实读出:
+
+- **支持(本站演示环境为 Chromium 149+)**:原生路线直接生效,拖动线宽滑杆,computed `column-rule-width` 读数前后变化——线宽可动画的直接证据;网格里特意留一个空单元格,它的四周间隙照样有线;
+- **不支持**:auto 档自动退经典路线(Comeau classic workaround):`gap` 压到线宽 + 容器底色当线,格子自带背景盖住其余容器色——两条路线观感接近;代价也如实演示:空单元格处容器色直接暴露(没有格子盖着它),且 inset 偏移没有对应能力(底色缝永远居中)。
+
+回退谱系:经典底色法(零成本)→ `background-image` 网格线(需要精确对位)→ 相邻边框 + 负 margin(全兼容但逐格维护)。
+
 ## 动效与交互
 
 bento 是静态布局,动效只做「入场编排」与「可点击暗示」:
