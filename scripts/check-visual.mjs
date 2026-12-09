@@ -33,6 +33,26 @@
 // (字体未就绪 → 加大 settle;动效未冻结 → 检查 RM 规则覆盖;滚动条差异 → 确认
 // --hide-scrollbars 生效),修复后重证,再 --update。
 //
+// 基线刷新记录(非回归原因,含证据):
+//   2026-12-09:home-light / en-home-light(及 README 侧 home-light-1440、
+//   entry-glassmorphism-light-1440、resources-light-1440)三/五张浅色样页与旧基线
+//   出现「页头+文档顶部渐变带」±1/255 逐像素漂移(3,758 / 2,943 / 3,345 / 2,513 px,
+//   逐通道差恰为 ±1,无结构差异,全部 dark 样页 0 差)。逐项排查:
+//   ① 浏览器版本——排除:msedge.exe ProductVersion=158.0.4370.61(2026-12-05 20:22
+//     由 158.0.4370.45 自动更新),但用仍保留的 158.0.4370.45 旧版可执行文件对同一
+//     dist 重拍,home-light/en-home-light 与今日 .61 产物逐字节一致(0a95942d /
+//     be30f42a),两版本渲染相同 → 非浏览器更新所致;
+//   ② 根因——意向内容变更的副作用:V18 页脚新增「交互契约工作台」入口(li)与 H1
+//     条目页瘦身使 body 总高变化,而浅色主题的环境光晕 --bg-wash 三盏灯以 body
+//     高度百分比定位(如 at 12% -8%),body 高每变一截灯位随之漂移数 px,渐变斜坡
+//     区 ±1 取整翻转;实证:从 dist 去掉该页脚 li 重拍,home-light/en-home-light 与
+//     旧基线逐字节一致(ad15c1ee/4cefe7a9),resources-light-1440 同样逐字节归位,
+//     entry-glassmorphism-light-1440 残余 598px ±1 同带(另有 H1 瘦身改变条目页
+//     body 高,同类机制);今日(12-09)同构建四轮重拍逐字节一致。
+//   判定:非回归(无结构差异、浏览器无关、由已入库的意向功能/瘦身内容所致),
+//   按既有 --update 模式仅重建上述受影响样页;该脆弱性已在 notes 记为 P3
+//   (--bg-wash 以 body 高度百分比定位,任何改变页高的内容都会移动浅色顶部光晕)。
+//
 // 默认不写任何文件(与 check-perf/check-layout 同口径);仅 --update 写基线
 // (--readme 时为 docs/screenshots/ 九张)、--out 写截图、FAIL 时写排查产物到
 // out/visual-fail/。检查顺序:check:all 末尾(最后一步;check:readme-shots 紧随其后;

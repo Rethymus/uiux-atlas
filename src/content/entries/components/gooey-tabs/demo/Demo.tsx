@@ -149,6 +149,7 @@ const css = `
   margin-top: 16px; min-height: 158px; padding: 14px 16px;
   border-radius: 10px; background: var(--gt-panel);
 }
+.gt-panel[hidden] { display: none; }
 .gt-panel h4 { margin: 0 0 8px; font-size: 15px; font-weight: 650; }
 .gt-panel > p { margin: 0 0 10px; font-size: 13px; line-height: 1.7; opacity: 0.86; }
 .gt-row {
@@ -425,19 +426,22 @@ export default function Demo({ entryId, schema }: DemoProps) {
       <div className="gt-stage">
         {/* goo 滤镜定义:stdDeviation 可调;alpha 行 0 0 0 18 -7(Bebber 基础方逐字),
             RGB 三行恒等保色;最后一级 feComposite atop(fancy-goo 写法)。
-            filter region 外扩 + .gt-liquid 的 28px 出血层,双保险防 blur 在容器边被裁 */}
-        <svg width="0" height="0" aria-hidden="true" focusable="false" style={{ position: "absolute" }}>
-          <filter id={filterId} x="-15%" y="-80%" width="130%" height="260%">
-            <feGaussianBlur in="SourceGraphic" stdDeviation={params.stdDeviation} result="blur" />
-            <feColorMatrix
-              in="blur"
-              type="matrix"
-              values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 18 -7"
-              result="goo"
-            />
-            <feComposite in="SourceGraphic" in2="goo" operator="atop" />
-          </filter>
-        </svg>
+            filter region 外扩 + .gt-liquid 的 28px 出血层,双保险防 blur 在容器边被裁;
+            与液态层同受 mounted 门控(无 JS 时不注入) */}
+        {mounted && (
+          <svg width="0" height="0" aria-hidden="true" focusable="false" style={{ position: "absolute" }}>
+            <filter id={filterId} x="-15%" y="-80%" width="130%" height="260%">
+              <feGaussianBlur in="SourceGraphic" stdDeviation={params.stdDeviation} result="blur" />
+              <feColorMatrix
+                in="blur"
+                type="matrix"
+                values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 18 -7"
+                result="goo"
+              />
+              <feComposite in="SourceGraphic" in2="goo" operator="atop" />
+            </filter>
+          </svg>
+        )}
         <div className="gt-frame">
           <div className="gt-bar">
             {/* 液态层:脚本挂载(无 JS 即不存在),纯装饰 */}
@@ -482,27 +486,31 @@ export default function Demo({ entryId, schema }: DemoProps) {
               ))}
             </div>
           </div>
-          <div
-            className="gt-panel"
-            role="tabpanel"
-            id={`gt-panel-${activeDef.key}`}
-            aria-labelledby={`gt-tab-${activeDef.key}`}
-            tabIndex={0}
-          >
-            <h4>
-              {activeDef.zh} {activeDef.en}
-            </h4>
-            <p>
-              {activeDef.body.zh}
-              <br />
-              {activeDef.body.en}
-            </p>
-            {activeDef.rows.map((r) => (
-              <div key={r} className="gt-row">
-                {r}
-              </div>
-            ))}
-          </div>
+          {TABS.map((t, i) => (
+            <div
+              key={t.key}
+              className="gt-panel"
+              role="tabpanel"
+              id={`gt-panel-${t.key}`}
+              aria-labelledby={`gt-tab-${t.key}`}
+              tabIndex={0}
+              hidden={active !== i}
+            >
+              <h4>
+                {t.zh} {t.en}
+              </h4>
+              <p>
+                {t.body.zh}
+                <br />
+                {t.body.en}
+              </p>
+              {t.rows.map((r) => (
+                <div key={r} className="gt-row">
+                  {r}
+                </div>
+              ))}
+            </div>
+          ))}
         </div>
         <div className="gt-readout">
           <span className="gt-chip">σ {params.stdDeviation}</span>

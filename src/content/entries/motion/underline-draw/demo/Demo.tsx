@@ -60,8 +60,8 @@ const TABS: TabDef[] = [
     zh: "组件库",
     en: "Component library",
     body: {
-      zh: "长度取自 getTotalLength();stroke-dasharray 与 dashoffset 同值拉满,offset 归零即描画。",
-      en: "The length comes from getTotalLength(); dasharray and dashoffset are both filled, and easing the offset to zero draws the line.",
+      zh: "长度取自 getTotalLength();实段取 L、间隙扩为 L+4×线宽防圆头露点、初始 dashoffset 取 L+线宽(pathLength=1 下同比例归一),offset 归零即描画。",
+      en: "The length comes from getTotalLength(); with dash L, gap L+4×strokeWidth (preventing round-cap leaks) and initial offset L+strokeWidth (normalized under pathLength=1), easing offset to zero draws the line.",
     },
   },
   {
@@ -138,13 +138,15 @@ const css = `
 .ud-tab:hover { color: var(--text); }
 .ud-tab[aria-selected="true"] { color: var(--text); font-weight: 650; }
 /* 焦点环不在此覆盖:沿用 global.css 的 :focus-visible(2px accent + offset 1px) */
-.ud-svg { position: absolute; left: 0; display: block; overflow: visible; pointer-events: none; }
-.ud-path { fill: none; stroke: var(--ud-color, #1677ff); stroke-width: var(--ud-stroke, 2px); }
+.ud-svg { position: absolute; left: 0; bottom: -6px; width: 100%; height: 12px; display: block; overflow: visible; pointer-events: none; }
+.ud-path { fill: none; stroke: var(--ud-color, #1677ff); stroke-width: var(--ud-stroke, 2px); stroke-dasharray: 1; stroke-dashoffset: 1; }
+.ud-tab[aria-selected="true"] .ud-path { stroke-dashoffset: 0; }
 .ud-bar {
-  position: absolute; bottom: -1px; left: 0; width: 0; height: var(--ud-stroke, 2px);
+  position: absolute; bottom: -1px; left: 0; width: 100%; height: var(--ud-stroke, 2px);
   background: var(--ud-color, #1677ff);
   transform: scaleX(0); pointer-events: none;
 }
+.ud-tab[aria-selected="true"] .ud-bar { transform: scaleX(1); }
 .ud-panel { padding: 14px 20px 16px; min-height: 92px; }
 .ud-panel h4 { margin: 0 0 6px; font-size: 15px; font-weight: 650; }
 .ud-panel p { margin: 0; font-size: 13px; line-height: 1.7; color: var(--text-dim); }
@@ -165,8 +167,9 @@ const css = `
 /**
  * 下划线描画:每枚标签自带一条下划线,换项时「旧线擦除 + 新线描画」接力。
  * - strokeWidth / color 为 CSS 变量型(--ud-stroke / --ud-color);其余六个为 JS 型;
- * - svg 引擎:path 的长度取 getTotalLength(),dasharray = L 与 L+4×线宽的间隙,dashoffset 同为 L(+1 个线宽),
- *   offset L→0 即「从起点描画」,0→−L 即「向前擦除」;svg 以 scaleX(−1) 翻转来改起笔端;
+ * - svg 引擎:静态标记带 pathLength="1" 与默认 CSS 选中态(无 JS 时直接显示完整下划线);JS 接管后
+ *   以 getTotalLength() 取长 L,归一坐标系下设 dasharray = 1 与 1+4×sw/L、dashoffset = ±(1+sw/L),
+ *   offset → 0 即「从起点描画」,0 → ±pad 按行进方向朝新项一侧擦除;svg 以 scaleX(−1) 翻转改起笔端;
  * - scaleX 引擎:矩形下划线 transform: scaleX(0→1),transform-origin 随方向左右互换(无 SVG 的降级通路);
  * - 接力:sequential 用 transition-delay(旧线 100ms 擦完新线起笔),parallel 同时;
  * - 中断续接:重新描画一条擦到一半的线时从当前 offset 续接;线完全不可见时才重置方向与起点;
@@ -246,6 +249,10 @@ export default function Demo({ entryId, schema }: DemoProps) {
 
   const drawCurve = () => `cubic-bezier(${paramsRef.current.drawEasing.join(", ")})`;
 
+  /** pathLength=1 归一坐标系下的线宽余量(等价实长 L+sw / L+4×sw) */
+  const normPad = (r: LineRec, sw: number) => (r.L > 0 ? 1 + sw / r.L : 1);
+  const normGap = (r: LineRec, sw: number) => (r.L > 0 ? 1 + (4 * sw) / r.L : 1);
+
   /** 量标签、生成路径、取长度。只动几何;当前项的 offset 保持原样(可能正在描画),其余线停回「未起笔」 */
   const rebuild = () => {
     const { strokeWidth, path: kind, engine } = paramsRef.current;
@@ -260,18 +267,22 @@ export default function Demo({ entryId, schema }: DemoProps) {
       if (engine === "svg" && r.svg && r.path) {
         r.svg.setAttribute("width", String(w));
         r.svg.setAttribute("height", String(H));
+        r.svg.setAttribute("viewBox", `0 0 ${w} ${H}`);
         r.svg.style.left = `${left}px`;
         r.svg.style.bottom = `${-H / 2}px`;
+        r.svg.style.width = `${w}px`;
+        r.svg.style.height = `${H}px`;
         r.path.setAttribute("d", buildD(kind, w, H, strokeWidth));
         r.path.style.strokeLinecap = kind === "straight" ? "butt" : "round";
         r.L = r.path.getTotalLength();
-        // 间隙取 L + 4×线宽:圆头线帽下,「未起笔 / 已擦除」态才不会在另一端露出下一截虚线的圆头
+        // 间隙取 L + 4×线宽(pathLength=1 归一为 1 + 4×sw/L):圆头线帽下,「未起笔 / 已擦除」态才不会在另一端露出下一截虚线的圆头
         // (同为 L 时实测会各露一枚 4px 圆点)
-        r.path.style.strokeDasharray = `${r.L} ${r.L + 4 * strokeWidth}`;
-        if (!current) setSvgOffset(r, r.L + strokeWidth, "none");
+        r.path.style.strokeDasharray = `1 ${normGap(r, strokeWidth)}`;
+        if (!current) setSvgOffset(r, normPad(r, strokeWidth), "none");
       } else if (r.bar) {
         r.bar.style.left = `${left}px`;
         r.bar.style.width = `${w}px`;
+        r.L = w;
         if (!current) {
           r.bar.style.transition = "none";
           r.bar.style.transform = "scaleX(0)";
@@ -288,7 +299,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
     for (let i = 0; i < TABS.length; i++) {
       const r = rec(i);
       const on = currentOn && i === selectedRef.current;
-      if (r.path) setSvgOffset(r, on ? 0 : r.L + sw, "none");
+      if (r.path) setSvgOffset(r, on ? 0 : normPad(r, sw), "none");
       if (r.bar) {
         r.bar.style.transition = "none";
         r.bar.style.transform = on ? "scaleX(1)" : "scaleX(0)";
@@ -296,15 +307,18 @@ export default function Demo({ entryId, schema }: DemoProps) {
     }
   };
 
-  /** 旧线擦除:svg 向前擦(offset → −L−sw),scaleX 通路朝终点一侧收拢 */
-  const erase = (i: number) => {
+  /** 旧线擦除:svg 按行进方向相对当前朝向选正负偏移(始终朝新项一侧收缩,不翻转曲线);scaleX 画满时按方向设 origin */
+  const erase = (i: number, dirRight: boolean) => {
     const sw = paramsRef.current.strokeWidth;
     const r = rec(i);
-    if (r.path) setSvgOffset(r, -(r.L + sw), `stroke-dashoffset ${ERASE}ms ${ACCEL}`);
+    if (r.path) {
+      const sign = dirRight !== r.flip ? -1 : 1;
+      setSvgOffset(r, sign * normPad(r, sw), `stroke-dashoffset ${ERASE}ms ${ACCEL}`);
+    }
     if (r.bar) {
       // 画到一半的线保持原 origin 原路收回,避免换 origin 造成跳变
       const m = new DOMMatrixReadOnly(getComputedStyle(r.bar).transform);
-      if (Math.abs(m.m11 - 1) < 0.01) r.bar.style.transformOrigin = r.flip ? "left center" : "right center";
+      if (Math.abs(m.m11 - 1) < 0.01) r.bar.style.transformOrigin = dirRight ? "right center" : "left center";
       r.bar.style.transition = `transform ${ERASE}ms ${ACCEL}`;
       r.bar.style.transform = "scaleX(0)";
     }
@@ -315,12 +329,13 @@ export default function Demo({ entryId, schema }: DemoProps) {
     const p = paramsRef.current;
     const r = rec(i);
     if (r.path) {
+      const pad = normPad(r, p.strokeWidth);
       const cur = Math.abs(Number.parseFloat(getComputedStyle(r.path).strokeDashoffset));
-      const invisible = !Number.isFinite(cur) || cur >= r.L + p.strokeWidth - 0.5;
+      const invisible = !Number.isFinite(cur) || cur >= pad - 0.005;
       if (invisible) {
         r.flip = !dirRight;
         if (r.svg) r.svg.style.transform = r.flip ? "scaleX(-1)" : "";
-        setSvgOffset(r, r.L + p.strokeWidth, "none");
+        setSvgOffset(r, pad, "none");
         void r.path.getBoundingClientRect();
       }
       setSvgOffset(r, 0, `stroke-dashoffset ${p.drawDuration}ms ${drawCurve()} ${delay}ms`);
@@ -338,7 +353,10 @@ export default function Demo({ entryId, schema }: DemoProps) {
     const sw = paramsRef.current.strokeWidth;
     const a = rec(prev);
     const b = rec(next);
-    if (a.path) setSvgOffset(a, -(a.L + sw), "none");
+    if (a.path) {
+      const sign = dirRight !== a.flip ? -1 : 1;
+      setSvgOffset(a, sign * normPad(a, sw), "none");
+    }
     if (a.bar) {
       a.bar.style.transition = "none";
       a.bar.style.transform = "scaleX(0)";
@@ -368,11 +386,15 @@ export default function Demo({ entryId, schema }: DemoProps) {
     const p = paramsRef.current;
     if (reducedRef.current || (p.replay === "once" && drawnOnceRef.current)) {
       swapInstantly(prev, idx, dirRight);
-      setReadout((r) => ({ ...r, dir: dirRight ? "→" : "←", mode: reducedRef.current ? "reduced-motion 直出" : "once:瞬时换线" }));
+      setReadout({
+        len: rec(idx).L,
+        dir: dirRight ? "→" : "←",
+        mode: reducedRef.current ? "reduced-motion 直出" : "once:瞬时换线",
+      });
       return;
     }
     drawnOnceRef.current = true;
-    erase(prev);
+    erase(prev, dirRight);
     draw(idx, dirRight, p.relay === "sequential" ? ERASE : 0);
     setReadout({
       len: rec(idx).L,
@@ -387,7 +409,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
     clearTimer();
     const idx = selectedRef.current;
     const dirRight = lastDirRef.current;
-    erase(idx);
+    erase(idx, dirRight);
     timerRef.current = window.setTimeout(() => draw(idx, dirRight, 0), ERASE);
   };
 
@@ -479,6 +501,8 @@ export default function Demo({ entryId, schema }: DemoProps) {
                 {svgEngine ? (
                   <svg
                     className="ud-svg"
+                    viewBox="0 0 100 12"
+                    preserveAspectRatio="none"
                     aria-hidden="true"
                     focusable="false"
                     ref={(el) => {
@@ -487,6 +511,8 @@ export default function Demo({ entryId, schema }: DemoProps) {
                   >
                     <path
                       className="ud-path"
+                      d="M0 6 H100"
+                      pathLength={1}
                       ref={(el) => {
                         pathRefs.current[i] = el;
                       }}
@@ -525,7 +551,11 @@ export default function Demo({ entryId, schema }: DemoProps) {
           </button>
         </div>
         <div className="ud-readout">
-          <span className="ud-tag">路径长度 getTotalLength {readout.len.toFixed(1)}px</span>
+          <span className="ud-tag">
+            {svgEngine
+              ? `路径长度 getTotalLength ${readout.len.toFixed(1)}px`
+              : `直条宽度 width ${readout.len.toFixed(1)}px (无 SVG)`}
+          </span>
           <span className="ud-tag">描画 {params.drawDuration}ms</span>
           <span className="ud-tag">擦除 {ERASE}ms</span>
           <span className="ud-tag">方向 {readout.dir}</span>

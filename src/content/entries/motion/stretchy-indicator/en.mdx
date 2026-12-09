@@ -6,8 +6,8 @@ The stretchy indicator = one persistent capsule plus a segmented tab rail. The c
 <div class="si-rail" role="tablist" aria-label="View segments">
   <span class="si-line" aria-hidden="true">      <!-- capsule: decorative, injected by JS, no focusable content -->
     <span class="si-core"></span>
-    <span class="si-cap si-cap-l"></span>
-    <span class="si-cap si-cap-r"></span>
+    <span class="si-cap"></span> <!-- left cap -->
+    <span class="si-cap"></span> <!-- right cap -->
   </span>
   <button role="tab" aria-selected="true" aria-controls="si-panel" tabindex="0">Overview</button>
   <button role="tab" aria-selected="false" aria-controls="si-panel" tabindex="-1">Details</button>
@@ -18,7 +18,7 @@ The stretchy indicator = one persistent capsule plus a segmented tab rail. The c
 
 Key points:
 
-- The three slices only write `transform`: caps at `translateX(x)` and `translateX(x + w − cap)`, the core at `translateX(x + cap) scaleX((w − 2 × cap) / baseWidth)`;
+- The three slices only write `transform`: caps at `translateX(x)` and `translateX(x + w − cap)`, the core at `translateX(x + cap / 2) scaleX((w − cap) / baseWidth)` — the core fills between the two cap centers so the caps and the core fuse into one full capsule;
 - One "move" is one leg: the start geometry is whatever is on screen right now (so interruptions continue), the end geometry comes from `offsetLeft` / `offsetWidth`; a ResizeObserver re-measures after font load or container changes;
 - Translation and deformation are two independent curves: translation follows a FLIP-style rigid interpolation (or a spring), deformation adds a stretch envelope on top — exactly the boundary between this entry and `motion/slot-spring` (displacement physics only);
 - The text layer is never scaled: aerotwist's original warns that scale back-calculation stretches text (as retold by the site's `motion/flip-technique`).
@@ -61,7 +61,7 @@ Where the numbers come from, with honest labeling:
 ## Motion & Interaction
 
 - **Travel phase** (duration T): the leading edge (or trailing, or center) follows the curve toward the target while the width adds a sinusoidal stretch on top of the rigid interpolation, peaking at `stretch` halfway;
-- **Rebound phase** (duration T/2): on arrival the capsule contracts around the landing point to the valley and returns to 1 — the `sin(πu)(1 − u)` envelope matches the travel phase's end slope and ends with zero slope, so it never stops dead with leftover velocity;
+- **Rebound phase** (duration T/2): on arrival the capsule contracts around the landing point to the valley and returns to 1 — the `sin(πu)(1 − u)` envelope is continuous in width with the travel phase's final frame, enters at roughly 1.5× its end slope (rebound ratio 0.75 over the half-duration T/2), and ends with zero slope, so it never stops dead with leftover velocity;
 - **Interruption**: clicking again mid-move starts the next leg from the geometry currently on screen; in spring mode the current velocity is converted to the new leg as well (`v₀ = v_old × dx_old / dx_new`) — never a restart from rest;
 - **Two physics modes**: tween interpolates with duration/easing; spring integrates 300/25 with semi-implicit Euler, overshooting the displacement by about 3.8% before settling, with the stretch envelope scaled by t_peak;
 - **Keyboard**: APG Tabs — roving tabindex, `←` / `→` cycle, `Home` / `End` jump to the ends; content is preloaded, so selection follows focus; the focus ring is the site-wide `:focus-visible` (2px, offset 1px), drawn on the tab element and never deformed by the stretch;

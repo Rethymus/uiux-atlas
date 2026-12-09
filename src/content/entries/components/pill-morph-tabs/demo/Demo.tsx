@@ -150,6 +150,7 @@ const css = `
   margin-top: 16px; min-height: 158px; padding: 14px 16px;
   border-radius: 10px; background: var(--pm-panel);
 }
+.pm-panel[hidden] { display: none; }
 .pm-panel h4 { margin: 0 0 8px; font-size: 15px; font-weight: 650; }
 .pm-panel > p { margin: 0 0 10px; font-size: 13px; line-height: 1.7; opacity: 0.86; }
 .pm-row {
@@ -402,6 +403,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
     visibility: box && width > 0 ? "visible" : "hidden",
   });
   // 圆角为 0 时圆帽宽度为 0:不渲染也不命名(隐藏元素不参与 View Transitions)
+  const capW = r > 0 ? r + 0.5 : 0;
   const capVt = named && r > 0 ? "true" : "false";
 
   const eng = engine();
@@ -442,25 +444,29 @@ export default function Demo({ entryId, schema }: DemoProps) {
                     ...nameStyle(`${uid}-m`),
                   }}
                 />
-                <span
-                  ref={(el) => {
-                    pieceRefs.current.l = el;
-                  }}
-                  className="pm-piece pm-cap"
-                  data-vt={capVt}
-                  style={{ ...pieceStyle(px, r + 0.5, `${r}px 0 0 ${r}px`), ...nameStyle(`${uid}-l`) }}
-                />
-                <span
-                  ref={(el) => {
-                    pieceRefs.current.r = el;
-                  }}
-                  className="pm-piece pm-cap"
-                  data-vt={capVt}
-                  style={{
-                    ...pieceStyle(px + pw - r - 0.5, r + 0.5, `0 ${r}px ${r}px 0`),
-                    ...nameStyle(`${uid}-r`),
-                  }}
-                />
+                {r > 0 && (
+                  <>
+                    <span
+                      ref={(el) => {
+                        pieceRefs.current.l = el;
+                      }}
+                      className="pm-piece pm-cap"
+                      data-vt={capVt}
+                      style={{ ...pieceStyle(px, capW, `${r}px 0 0 ${r}px`), ...nameStyle(`${uid}-l`) }}
+                    />
+                    <span
+                      ref={(el) => {
+                        pieceRefs.current.r = el;
+                      }}
+                      className="pm-piece pm-cap"
+                      data-vt={capVt}
+                      style={{
+                        ...pieceStyle(px + pw - capW, capW, `0 ${r}px ${r}px 0`),
+                        ...nameStyle(`${uid}-r`),
+                      }}
+                    />
+                  </>
+                )}
               </div>
             )}
             <div
@@ -491,27 +497,31 @@ export default function Demo({ entryId, schema }: DemoProps) {
               ))}
             </div>
           </div>
-          <div
-            className="pm-panel"
-            role="tabpanel"
-            id={`pm-panel-${activeDef.key}`}
-            aria-labelledby={`pm-tab-${activeDef.key}`}
-            tabIndex={0}
-          >
-            <h4>
-              {activeDef.zh} {activeDef.en}
-            </h4>
-            <p>
-              {activeDef.body.zh}
-              <br />
-              {activeDef.body.en}
-            </p>
-            {activeDef.rows.map((row) => (
-              <div key={row} className="pm-row">
-                {row}
-              </div>
-            ))}
-          </div>
+          {TABS.map((t, i) => (
+            <div
+              key={t.key}
+              className="pm-panel"
+              role="tabpanel"
+              id={`pm-panel-${t.key}`}
+              aria-labelledby={`pm-tab-${t.key}`}
+              tabIndex={0}
+              hidden={active !== i}
+            >
+              <h4>
+                {t.zh} {t.en}
+              </h4>
+              <p>
+                {t.body.zh}
+                <br />
+                {t.body.en}
+              </p>
+              {t.rows.map((row) => (
+                <div key={row} className="pm-row">
+                  {row}
+                </div>
+              ))}
+            </div>
+          ))}
         </div>
         <div className="pm-readout">
           <span className="pm-chip">engine: {eng}</span>

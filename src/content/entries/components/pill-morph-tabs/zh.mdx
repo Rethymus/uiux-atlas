@@ -18,11 +18,12 @@
   </div>
 </div>
 <div role="tabpanel" id="panel-overview" aria-labelledby="tab-overview" tabindex="0">…</div>
+<div role="tabpanel" id="panel-spec" aria-labelledby="tab-spec" tabindex="0" hidden>…</div>
 ```
 
 关键点:
 
-- **为什么拆三片**:Chrome 官方文档写明,默认过渡下 group 在前后尺寸之间补间,旧/新快照的宽是 group 的 100%、高为 `auto`——无论 group 尺寸怎样都保持自身长宽比。单枚胶囊整体命名,两条路都有缺陷(Edge 158 实测:宽 100→200、高 36,过渡中点 group 宽 149):① 纯默认——旧快照被等比放大到 149×53.7、新快照等比缩到 149×26.8,圆帽仍是圆的,但胶囊高度在补间中不守恒(旧的溢出、新的不足);② 按官方 aspect-ratio 配方给快照设 `height: 100%`(`object-fit` 取默认 `fill`)——高度守恒,但旧快照被横向拉宽、新快照被压窄,圆帽成了椭圆。拆片之后两枚圆帽的 group 尺寸全程不变(18×36,只平移),中段是纯色矩形,横向拉伸看不出变形——圆帽全程正圆、高度全程 36px;
+- **为什么拆三片**:Chrome 官方文档写明,默认过渡下 group 在前后尺寸之间补间,旧/新快照的宽是 group 的 100%、高为 `auto`——无论 group 尺寸怎样都保持自身长宽比。单枚胶囊整体命名,两条路都有缺陷(Edge 158 实测:宽 100→200、高 36,过渡中点 group 宽 149):① 纯默认——旧快照被等比放大到 149×53.7、新快照等比缩到 149×26.8,圆帽仍是圆的,但胶囊高度在补间中不守恒(旧的溢出、新的不足);② 按官方 aspect-ratio 配方给快照设 `height: 100%`(`object-fit` 取默认 `fill`)——高度守恒,但旧快照被横向拉宽、新快照被压窄,圆帽成了椭圆。拆片之后两枚圆帽的 group 尺寸全程不变(18×36,演示含 0.5px 防缝压边实为 18.5×36,只平移),中段是纯色矩形,横向拉伸看不出变形——圆帽全程正圆、高度全程 36px;
 - **共享元素不要求同一个 DOM 节点**:过渡前给旧位姿赋名、过渡后新位姿带同名,`::view-transition-group(name)` 自动补间位置与尺寸(站内 view-transitions 条目的原理解释);本条只有一枚胶囊,三枚名字各自恒有且仅有一个持有者;
 - **名字必须同时唯一**:同一时刻两个元素同名,整个过渡被跳过(官方警告);圆角档位为 None 时两枚圆帽宽度为 0,demo 既不渲染也不给它们命名;
 - 胶囊三片整体 `aria-hidden`、不含可聚焦元素,位置由脚本按活动标签测量——无 JS 时它们不存在。
@@ -49,8 +50,18 @@
 
 ```js
 const apply = () => flushSync(() => setActive(next));   // DOM 更新在回调内同步完成
-if (!document.startViewTransition || reduced) apply();  // 直切
-else document.startViewTransition(apply).finished.catch(() => undefined);
+if (reduced) { apply(); return; }                       // prefers-reduced-motion: 直切
+const eng = engine === "vt" && !document.startViewTransition
+  ? (Element.prototype.animate ? "flip" : "transition") // 无 API 时落到 FLIP 或 CSS 过渡
+  : engine;
+if (eng === "vt") {
+  document.startViewTransition(apply).finished.catch(() => undefined);
+} else {
+  const first = capture();                              // First: 量三片当前视觉位姿
+  apply();
+  if (eng === "flip") runFlip(first);                   // WAAPI 反向 transform 归位
+  else runCssTransition(first);                         // CSS 过渡兜底
+}
 ```
 
 数值出处:

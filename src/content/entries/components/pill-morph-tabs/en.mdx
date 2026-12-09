@@ -18,11 +18,12 @@ The pill is a **shared element**: the pill on the old tab and the pill on the ne
   </div>
 </div>
 <div role="tabpanel" id="panel-overview" aria-labelledby="tab-overview" tabindex="0">…</div>
+<div role="tabpanel" id="panel-spec" aria-labelledby="tab-spec" tabindex="0" hidden>…</div>
 ```
 
 Key points:
 
-- **Why three pieces**: Chrome's official doc states that in the default transition the group tweens from the before size to the after size while the old and new snapshots stay 100% of the group's width with `auto` height — they keep their own aspect ratio whatever the group does. Name a single whole pill and either route has a defect (measured in Edge 158: width 100→200, height 36, group width 149 at the midpoint): (1) pure default — the old snapshot scales uniformly to 149×53.7 and the new one down to 149×26.8, so the caps stay round but the pill's height is not conserved (the old one overflows, the new one falls short); (2) the official aspect-ratio recipe, `height: 100%` on the snapshots with the default `object-fit: fill` — height is conserved, but the old snapshot is stretched wide and the new one squeezed narrow, turning the caps into ellipses. Split into pieces, the two caps' groups never change size (18×36, translate only) and the middle is a flat rectangle whose horizontal stretch shows nothing — round caps throughout, 36px tall throughout;
+- **Why three pieces**: Chrome's official doc states that in the default transition the group tweens from the before size to the after size while the old and new snapshots stay 100% of the group's width with `auto` height — they keep their own aspect ratio whatever the group does. Name a single whole pill and either route has a defect (measured in Edge 158: width 100→200, height 36, group width 149 at the midpoint): (1) pure default — the old snapshot scales uniformly to 149×53.7 and the new one down to 149×26.8, so the caps stay round but the pill's height is not conserved (the old one overflows, the new one falls short); (2) the official aspect-ratio recipe, `height: 100%` on the snapshots with the default `object-fit: fill` — height is conserved, but the old snapshot is stretched wide and the new one squeezed narrow, turning the caps into ellipses. Split into pieces, the two caps' groups never change size (18×36 — 18.5×36 in the demo with its 0.5px seam-covering lip, translate only) and the middle is a flat rectangle whose horizontal stretch shows nothing — round caps throughout, 36px tall throughout;
 - **A shared element need not be one DOM node**: give the old pose a name before the transition, let the new pose carry the same name, and `::view-transition-group(name)` tweens position and size (the view-transitions entry's explanation); here there is one pill, so each of the three names always has exactly one holder;
 - **Names must be unique at all times**: two elements sharing a name at once skip the whole transition (official warning); in the None corner tier both caps are zero-width, so the demo neither renders nor names them;
 - The three pieces are `aria-hidden` as a whole and hold no focusable elements; their position is measured by script from the active tab — without JS they do not exist.
@@ -49,8 +50,18 @@ Key points:
 
 ```js
 const apply = () => flushSync(() => setActive(next));   // DOM update completes synchronously in the callback
-if (!document.startViewTransition || reduced) apply();  // hard cut
-else document.startViewTransition(apply).finished.catch(() => undefined);
+if (reduced) { apply(); return; }                       // prefers-reduced-motion: hard cut
+const eng = engine === "vt" && !document.startViewTransition
+  ? (Element.prototype.animate ? "flip" : "transition") // without the API, fall back to FLIP or CSS transition
+  : engine;
+if (eng === "vt") {
+  document.startViewTransition(apply).finished.catch(() => undefined);
+} else {
+  const first = capture();                              // First: measure the three pieces' current visual boxes
+  apply();
+  if (eng === "flip") runFlip(first);                   // WAAPI inverted transform back to rest
+  else runCssTransition(first);                         // CSS transition fallback
+}
 ```
 
 Where the numbers come from:

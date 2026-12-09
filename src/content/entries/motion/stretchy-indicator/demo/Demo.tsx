@@ -234,10 +234,10 @@ export default function Demo({ entryId, schema }: DemoProps) {
     const capR = capRRef.current;
     if (!core || !capL || !capR) return;
     const cap = capSizeRef.current;
-    const inner = Math.max(0.001, w - cap * 2);
+    const inner = Math.max(0.001, w - cap);
     capL.style.transform = `translateX(${x}px)`;
     capR.style.transform = `translateX(${x + w - cap}px)`;
-    core.style.transform = `translateX(${x + cap}px) scaleX(${inner / CORE_BASE})`;
+    core.style.transform = `translateX(${x + cap / 2}px) scaleX(${inner / CORE_BASE})`;
   };
 
   const measure = (i: number): Rect => {
@@ -493,8 +493,11 @@ export default function Demo({ entryId, schema }: DemoProps) {
           <span className="si-tag">{readout.note}</span>
         </div>
         <p className="si-hint">
-          点击标签或用方向键换位;胶囊前缘先行、中段拉伸,到位后回弹收拢。端帽始终为正圆,全程只动 transform。
-          Click a tab or use the arrow keys; the capsule's leading edge goes first while its core stretches, then it rebounds on arrival. The end caps stay round — transform only.
+          {params.anchor === "leading"
+            ? "点击标签或用方向键换位;胶囊前缘先行、中段拉伸(anchor=leading),到位后回弹收拢。端帽始终为正圆,全程只动 transform。 Click a tab or use the arrow keys; the capsule's leading edge goes first while its core stretches (anchor=leading), then it rebounds on arrival. The end caps stay round — transform only."
+            : params.anchor === "center"
+              ? "点击标签或用方向键换位;胶囊两端对称拉伸(anchor=center),到位后居中回弹收拢。端帽始终为正圆,全程只动 transform。 Click a tab or use the arrow keys; the capsule stretches symmetrically from the center (anchor=center), then rebounds on arrival. The end caps stay round — transform only."
+              : "点击标签或用方向键换位;胶囊后缘按曲线走、前缘先冲过头(anchor=trailing),到位后回弹收拢。端帽始终为正圆,全程只动 transform。 Click a tab or use the arrow keys; the capsule's trailing edge follows the curve while the front overshoots (anchor=trailing), then it rebounds on arrival. The end caps stay round — transform only."}
         </p>
         <style>{css}</style>
       </div>

@@ -5,8 +5,8 @@
 ```html
 <button role="tab" aria-selected="true" aria-controls="ud-panel" tabindex="0">
   <span class="ud-label">首页</span>
-  <svg class="ud-svg" aria-hidden="true" focusable="false" width="28" height="12">
-    <path class="ud-path" d="M0 6 H28" />
+  <svg class="ud-svg" aria-hidden="true" focusable="false" viewBox="0 0 100 12" preserveAspectRatio="none">
+    <path class="ud-path" d="M0 6 H100" pathLength="1" />
   </svg>
 </button>
 <!-- 无 SVG 的降级通路:一枚矩形下划线 -->
@@ -18,9 +18,9 @@
 
 关键点:
 
-- `stroke-dasharray` 定「实段长、间隙长」,`stroke-dashoffset` 定「相位」:两者配合,`offset = L` 时整条线不可见,`offset = 0` 时完整——把 offset 从 L 过渡到 0 就是描画(Jake Archibald 原文配方);
-- 本条目把间隙取为 `L + 4 × 线宽` 而非原文的 `L`:圆头线帽下,等长间隙会让「未起笔」态在线的另一端露出下一截虚线的圆头,「已擦除」态则在起点露出——本会话在 Edge 无头环境用 canvas 采样实测,两者各露一枚 4px 圆点,加宽间隙后为 0;
-- 起笔端由方向决定:向右走从左端起笔,向左走把整个 svg `scaleX(-1)` 翻转——翻转只在线完全不可见时执行,避免半截线突然镜像;擦到一半又被重新选中的线从当前 offset 续接;
+- `stroke-dasharray` 定「实段长、间隙长」,`stroke-dashoffset` 定「相位」:两者配合,`offset = L` 时整条线不可见,`offset = 0` 时完整——把 offset 从 L 过渡到 0 就是描画(Jake Archibald 原文配方);在 `<path>` 上声明 `pathLength="1"` 后,纯 CSS 即可用 `stroke-dasharray: 1`、`stroke-dashoffset: 1 → 0` 实现无 JS 静态默认态(选中项 `dashoffset: 0`、其余 `1`);
+- JS 接管后先以 `getTotalLength()` 测出真实路径长 `L`,再把间隙扩为 `L + 4 × 线宽`(归一坐标系下 `1 + 4×sw/L`)、初始偏移取 `L + 线宽`(归一 `1 + sw/L`):圆头线帽下,等长间隙会让「未起笔」态在线的另一端露出下一截虚线的圆头,「已擦除」态则在起点露出——本会话在 Edge 无头环境用 canvas 采样实测,两者各露一枚 4px 圆点,加宽间隙后为 0;
+- 起笔端由方向决定:向右走从左端起笔,向左走把整个 svg `scaleX(-1)` 翻转——翻转只在线完全不可见时执行,避免半截线突然镜像;擦除时按行进方向相对当前朝向选正负偏移(`dirRight !== flip ? -pad : +pad`),无需翻转路径就能让旧线始终朝新项一侧收缩;擦到一半又被重新选中的线从当前 offset 续接;
 - 线的左缘与宽度取自文字 `span` 的 `offsetLeft` / `offsetWidth`,字体加载后由 ResizeObserver 重生成路径并重新取长度;
 - 线是装饰层:`aria-hidden="true"` + `focusable="false"`,选中由 `aria-selected` 与文字样式承载,不是选中的唯一线索。
 
@@ -29,10 +29,13 @@
 八个参数:两个 CSS 变量型(`strokeWidth` → `--ud-stroke`、`color` → `--ud-color`),六个 JS 型(`drawDuration`、`drawEasing`、`relay`、`path`、`engine`、`replay`)。
 
 ```js
-// 旧线向前擦除:offset 0 → −L − sw(100ms,M3 standard-accelerate)
+// pathLength="1" 下按 L = getTotalLength() 折算线宽余量(等价实长 L + 4×sw / L + sw)
+const pad = 1 + sw / L;
+// 旧线朝新项一侧擦除:按行进方向相对当前朝向选正负偏移(100ms,M3 standard-accelerate)
+const sign = dirRight !== flip ? -1 : 1;
 path.style.transition = "stroke-dashoffset 100ms cubic-bezier(0.3, 0, 1, 1)";
-path.style.strokeDashoffset = String(-(L + sw));
-// 新线描画:offset L + sw → 0(250ms,standard-decelerate;先擦后画时延迟 100ms)
+path.style.strokeDashoffset = String(sign * pad);
+// 新线描画:offset pad → 0(250ms,standard-decelerate;先擦后画时延迟 100ms)
 path.style.transition = `stroke-dashoffset ${drawDuration}ms cubic-bezier(0, 0, 0, 1) ${delay}ms`;
 path.style.strokeDashoffset = "0";
 
@@ -43,10 +46,13 @@ bar.style.transform = "scaleX(1)";
 ```
 
 ```css
-.ud-svg  { position: absolute; left: 0; bottom: -6px; overflow: visible; pointer-events: none; }
-.ud-path { fill: none; stroke: var(--ud-color, #1677ff); stroke-width: var(--ud-stroke, 2px); }
-.ud-bar  { position: absolute; bottom: -1px; height: var(--ud-stroke, 2px); background: var(--ud-color, #1677ff);
-           transform: scaleX(0); }
+.ud-svg  { position: absolute; left: 0; bottom: -6px; width: 100%; height: 12px; overflow: visible; pointer-events: none; }
+.ud-path { fill: none; stroke: var(--ud-color, #1677ff); stroke-width: var(--ud-stroke, 2px);
+           stroke-dasharray: 1; stroke-dashoffset: 1; }
+.ud-tab[aria-selected="true"] .ud-path { stroke-dashoffset: 0; }
+.ud-bar  { position: absolute; bottom: -1px; left: 0; width: 100%; height: var(--ud-stroke, 2px);
+           background: var(--ud-color, #1677ff); transform: scaleX(0); }
+.ud-tab[aria-selected="true"] .ud-bar { transform: scaleX(1); }
 ```
 
 数值出处与诚实标注:

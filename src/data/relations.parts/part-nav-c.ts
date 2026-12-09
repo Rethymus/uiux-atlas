@@ -13,7 +13,7 @@ import type { CuratedRelation } from "../relations";
  *
  * 边界声明（路线图 §二 R2 风险项）：
  *  · scroll-aware-nav 与 layout/position-sticky（先修机制）、motion/slot-spring（同族不同物理）
- *    逐条划界——sticky 管「停住」，slot-spring 管「选中在哪」，本条管「页头在不在」；
+ *    逐条划界——sticky 管「停住」，slot-spring 管「选中在哪」，本条管「停住之后怎么收缩、材质化或显隐」；
  *  · dock-magnify 与 motion/magnetic-hover 方向相反（尺寸场 vs 位移吸附），互引区分；
  *  · tab-panel-shift 与 components/tabs 是宿主与规格的分工（语义在 tabs，数值在本条）。
  * gooey-tabs 与 goo 家族（motion/theme-goo-filter 等）的双向声明不在本 part：该条目由
@@ -43,8 +43,8 @@ export const partNavC: Record<string, CuratedRelation[]> = {
       slug: "motion/slot-spring",
       kind: "contrasts",
       why: {
-        zh: "同属导航动效但物理相反：滑签是可中断的物理弹簧（300/25，过冲约 3.8%），页头三态是定时缓动加滞回状态机——大面积的页头位移别借弹簧，过冲会在页头下方露出内容缝；一个管「选中在哪」，一个管「页头在不在」。",
-        en: "Both are navigation motion with opposite physics: the slot pill is an interruptible physical spring (300/25, about 3.8% overshoot) while the header's three states are a timed ease plus a hysteresis state machine — do not borrow the spring for a full-width header, whose overshoot would expose a content seam; one governs where selection is, the other whether the header is.",
+        zh: "同属导航动效但物理相反：滑签是可中断的物理弹簧（300/25，过冲约 3.8%），页头三态是定时缓动加状态判定——大面积的页头位移别借弹簧，过冲会在页头下方露出内容缝；一个管「选中在哪」，一个管「停住之后怎么收缩、材质化或显隐」。",
+        en: "Both are navigation motion with opposite physics: the slot pill is an interruptible physical spring (300/25, about 3.8% overshoot) while the header's three states are a timed ease plus state rules — do not borrow the spring for a full-width header, whose overshoot would expose a content seam; one governs where selection is, the other how the pinned header shrinks, materializes, or hides.",
       },
       evidence: "切换槽位 = 同一元素的物理位移",
     },
@@ -52,8 +52,8 @@ export const partNavC: Record<string, CuratedRelation[]> = {
       slug: "components/dock-magnify",
       kind: "contrasts",
       why: {
-        zh: "同是导航条对连续输入的响应，读的信号不同：滚动感知页头读滚动方向（下行让路、上行回来），Dock 放大读指针位置（距离场调制尺寸）——一个服务滚动意图，一个服务悬停预览。",
-        en: "Both are navigation bars answering a continuous input, but they read different signals: the scroll-aware header reads scroll direction (yield on the way down, return on the way up) while the magnifying dock reads pointer position (a distance field modulating size) — one serves scroll intent, the other hover preview.",
+        zh: "同是导航条对连续输入的响应，读的信号不同：滚动感知页头读滚动位置与方向（越过阈值收缩材质化、滚回阈值内恢复；hide 档下行藏、上行显），Dock 放大读指针位置（距离场调制尺寸）——一个服务滚动场景，一个服务悬停预览。",
+        en: "Both are navigation bars answering a continuous input, but they read different signals: the scroll-aware header reads scroll position and direction (shrink and materialize past the threshold, restore within it; hide down and reveal up in hide mode) while the magnifying dock reads pointer position (a distance field modulating size) — one serves scrolling, the other hover preview.",
       },
       evidence: "导航项不再是 hover 开关,而是一个随指针起伏的标量场",
     },
@@ -121,8 +121,8 @@ export const partNavC: Record<string, CuratedRelation[]> = {
       slug: "motion/scroll-aware-nav",
       kind: "pairs-with",
       why: {
-        zh: "两处方向语义并读：面板进场方向跟随标签轴（服务内容轴），滚动感知页头的方向跟随滚动意图（下行让路、上行恢复）——组合起来，用户不用读文档就能预判动效去向。",
-        en: "Read the two direction semantics together: the panel's entry direction follows the tab axis (serving the content axis) while the scroll-aware header follows scroll intent (yield down, restore up) — combined, users can predict where motion goes without reading a manual.",
+        zh: "两处空间与滚动语义并读：面板进场方向跟随标签轴（服务内容轴），滚动感知页头随滚动位置收缩材质化（滚回阈值内恢复），并在 hide 档按滚动方向下行藏、上行显——组合起来，用户不用读文档就能预判动效去向。",
+        en: "Read the two spatial cues together: the panel's entry direction follows the tab axis (serving the content axis) while the scroll-aware header shrinks and materializes past the threshold (restoring within it) and hides down / reveals up in hide mode — combined, users can predict where motion goes without reading a manual.",
       },
       evidence: "方向即意图,页头始终为内容让路",
     },

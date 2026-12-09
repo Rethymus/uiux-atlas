@@ -6,8 +6,8 @@
 <div class="si-rail" role="tablist" aria-label="视图分段">
   <span class="si-line" aria-hidden="true">      <!-- 胶囊:装饰层,JS 注入,不含可聚焦元素 -->
     <span class="si-core"></span>
-    <span class="si-cap si-cap-l"></span>
-    <span class="si-cap si-cap-r"></span>
+    <span class="si-cap"></span> <!-- 左端帽 -->
+    <span class="si-cap"></span> <!-- 右端帽 -->
   </span>
   <button role="tab" aria-selected="true" aria-controls="si-panel" tabindex="0">概览</button>
   <button role="tab" aria-selected="false" aria-controls="si-panel" tabindex="-1">明细</button>
@@ -18,7 +18,7 @@
 
 关键点:
 
-- 三片只写 `transform`:端帽 `translateX(x)` 与 `translateX(x + w − 端帽)`,中段 `translateX(x + 端帽) scaleX((w − 2 × 端帽) / 基础宽)`;
+- 三片只写 `transform`:端帽 `translateX(x)` 与 `translateX(x + w − 端帽)`,中段 `translateX(x + 端帽 / 2) scaleX((w − 端帽) / 基础宽)`——中段从两端圆心之间补齐,端帽才与中段熔成完整胶囊;
 - 一次「换位」是一段 leg:起点几何取屏幕上的当前几何(中断续接),终点取 `offsetLeft` / `offsetWidth` 测量值;ResizeObserver 负责字体加载与容器变化后的重算;
 - 位移与形变是两条独立的曲线:位移走 FLIP 式刚性插值(或弹簧),形变叠加一个拉伸包络——这正是本条与 `motion/slot-spring`(只有位移物理)的分界;
 - 文字层永远不做 scale:aerotwist 原文警告 scale 反算会拉伸文字(站内 `motion/flip-technique` 转述)。
@@ -61,7 +61,7 @@ acc = -stiffness * (p - 1) - damping * v;   v += acc * h;   p += v * h;
 ## 动效与交互
 
 - **位移段**(时长 T):前缘(或后缘、居中)沿曲线走向目标,宽度在刚性插值之上叠加正弦拉伸,在中点达到峰值 `stretch`;
-- **回弹段**(时长 T/2):到位后围绕落点居中收缩到谷值再回到 1——`sin(πu)(1 − u)` 包络的起点斜率与位移段末帧连续、终点斜率为零,不会带着速度戛然而止;
+- **回弹段**(时长 T/2):到位后围绕落点居中收缩到谷值再回到 1——`sin(πu)(1 − u)` 包络在衔接处与位移段末帧宽度连续、起点斜率约 1.5 倍(回弹比 0.75 乘半程时长 T/2)、终点斜率为零,不会带着速度戛然而止;
 - **中断续接**:换位途中再次点击,新一段从屏幕上的当前几何出发;spring 档还把当前速度换算到新一段(`v₀ = v_old × dx_old / dx_new`),不归零重启;
 - **两种物理**:tween 用 duration/easing 插值;spring 用 300/25 的半隐式欧拉积分,位移过冲约 3.8% 后回稳,拉伸包络按 t_peak 定标;
 - **键盘**:APG Tabs——roving tabindex,`←` / `→` 循环、`Home` / `End` 跳首尾;内容预载,选中随焦点;焦点环沿用全站 `:focus-visible`(2px、offset 1px),画在标签元素上,不随胶囊拉伸变形;

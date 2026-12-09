@@ -11,8 +11,8 @@
     <!-- 指示线:装饰层,JS 注入;aria-hidden + pointer-events:none,不含可聚焦元素 -->
     <span class="ml-line" aria-hidden="true" data-preview="false">
       <span class="ml-core"></span>
-      <span class="ml-cap ml-cap-l"></span>
-      <span class="ml-cap ml-cap-r"></span>
+      <span class="ml-cap"></span> <!-- 左端帽 -->
+      <span class="ml-cap"></span> <!-- 右端帽 -->
     </span>
   </div>
   <div role="tabpanel" id="panel-home" aria-labelledby="tab-home" tabindex="0">…当前项内容…</div>
@@ -34,8 +34,8 @@
 ```css
 /* 指示线三片:端帽 translateX,中段 scaleX(基础宽 100px,实际宽 = scaleX × 100px) */
 .ml-line { position: absolute; left: 0; z-index: 1; pointer-events: none; }
-.ml-nav[data-morph="underline"] .ml-line { bottom: -1px; height: var(--ml-thickness, 2px); } /* Coyier: height: 2px */
-.ml-nav[data-morph="pill"] .ml-line { top: 8px; bottom: 8px; }                              /* 内缩 8px 为演示值 */
+.ml-nav[data-morph="underline"] .ml-line { bottom: 0; height: var(--ml-thickness, 2px); } /* Coyier: height: 2px */
+.ml-nav[data-morph="pill"] .ml-line { top: 8px; bottom: 8px; height: auto; }              /* 内缩 8px 为演示值 */
 .ml-core { position: absolute; width: 100px; height: 100%; transform-origin: left center;
            background: var(--ml-color, #fe4902); }
 .ml-cap  { position: absolute; width: var(--ml-cap); height: var(--ml-cap); background: var(--ml-color, #fe4902); }
@@ -51,7 +51,7 @@ const aim = (i, preview) => {
   const x = el.offsetLeft, w = el.offsetWidth, cap = line.offsetHeight;
   capL.style.transform = `translateX(${x}px)`;
   capR.style.transform = `translateX(${x + w - cap}px)`;
-  core.style.transform = `translateX(${x + cap}px) scaleX(${(w - cap * 2) / 100})`;
+  core.style.transform = `translateX(${x + cap / 2}px) scaleX(${(w - cap) / 100})`;
   line.dataset.preview = preview;                 // 透明度交给 CSS 变量
 };
 // lerp 引擎:单 rAF 逐帧插值,到位即停帧(0.15 = 站内 magnetic-hover 默认 lerp)
@@ -69,18 +69,18 @@ const tick = () => {
 | --- | --- | --- |
 | 指示线高度 | 2px | Coyier 原文 CSS `height: 2px`(本会话实抓);Ant Design 6 `lineWidthBold = lineWidth + 1`、Arco `@tabs-line-size-ink-stroke: 2px`(23b §2.1);TDesign 为 3px |
 | 指示线颜色 | `#fe4902` | Coyier 原文 CSS `background: #fe4902`(本会话实抓) |
-| 时长 × 曲线 | 250ms × `cubic-bezier(0, 0, 0, 1)` | M3 官方配对 Standard decelerate 250ms(站内 `motion/easing-pairs` origin 记载 tokens-specs 页 std-decel 曲线);属 23b 候选 1 的演示建议值——原文 `.animate()` 未指定时长与曲线,jQuery 默认 400ms swing 一事未核验 |
+| 时长 × 曲线 | 250ms × `cubic-bezier(0, 0, 0, 1)` | M3 官方配对 Standard decelerate 250ms(原属入屏配对;屏内起止按站内 `motion/easing-pairs` 为 Standard 300ms,此处沿用 23b 候选 1 的演示建议值)——原文 `.animate()` 未指定时长与曲线,jQuery 默认 400ms swing 一事未核验 |
 | 组件库 ink bar 对照 | antd 0.3s(未写缓动,即 CSS 默认 `ease`)、TDesign 0.24s `cubic-bezier(0.38, 0, 0.24, 1)`、Arco 0.2s `cubic-bezier(0.34, 0.69, 0.1, 1)` | 23b §2.1 源码级一手 |
 | 悬停预览透明度 | 0.4 | 23b §五签名配置「hover 预览 40% 透明度、当前项 100%」——演示建议值,非官方 |
 | lerp 系数 | 0.15 | 站内 `motion/magnetic-hover` 默认值(补研 12§5 实现片段)——非官方规范 |
-| pill 型圆角与叠序 | `border-radius: 5px`、指示层 z-index 100 / 链接层 200 | 23b 候选 1 对原文示例二的记载(本会话抓到的正文不含示例二的 CSS) |
+| pill 型圆角与叠序 | `border-radius: 5px`、指示层 z-index 100 / 链接层 200 | 原文实抓(评论区存档)命中(23b 候选 1 同步记载) |
 | pill 型内缩、中段基础宽 | 8px、100px | 演示值 / 实现常量 |
 
 ## 动效与交互
 
 - **悬停预览**:指针进入其它标签,线滑过去、宽度随标签伸缩,同时淡到 `hoverOpacity`(默认 0.4)——预览不改变任何选中状态;
 - **回巢**:指针离开导航,线回到当前项并恢复 100%(原文默认:`.stop().animate({ left: origLeft, width: origWidth })`);`settle=sticky` 变体则停在最后悬停项;
-- **两种引擎**:`transition` 把目标交给 CSS 过渡,中断时浏览器从当前值续接,天然等价于原文 `.stop()` 的防排队;`lerp` 用单个 `requestAnimationFrame` 逐帧插值,连续扫过多枚链接时线滞后再追上(23b 签名巧思「墨线惯性接力」),到位即停帧;
+- **两种引擎**:`transition` 把目标交给 CSS 过渡,中断时浏览器从当前值续接,天然等价于原文 `.stop()` 的防排队;`lerp` 用单个 `requestAnimationFrame` 做一阶逐帧插值,连续扫过多枚链接时线滞后再追上(无速度状态与过冲,仅借 23b「墨线惯性接力」的连续跟随意象),到位即停帧;
 - **键盘**:APG Tabs——roving tabindex,`←` / `→` 循环、`Home` / `End` 跳首尾;demo 面板内容预载,选中随焦点(自动激活);焦点环沿用全站 `:focus-visible`(2px、offset 1px),画在标签元素上并叠在指示线之上,不被线的动画吞掉;
 - **触屏**:`(hover: hover) and (pointer: fine)` 双门控,触屏没有悬停预览,线退化为普通的选中态滑移指示器;
 - **reduced-motion**:过渡时长视作 0,线直落目标项,预览只剩透明度差(状态信息仍在);
@@ -101,7 +101,7 @@ const tick = () => {
 | `duration` | 超过 400ms 线明显滞后于指针,密集导航里读成「拖影」 | 低于 150ms 接近瞬跳,失去滑移的连续感 |
 | `easing` | 减速形(默认)起步快、落定稳;带回弹的曲线在窄间距下会压到邻项 | 线性曲线机械、缺少落定感 |
 | `morph` | pill 视觉更重,适合少量大字号导航;会与文字抢对比 | underline 轻量,是密集链接页头的默认解 |
-| `engine` | lerp 帧率相关(每帧 × 0.15),连续扫过有惯性;落点精度依赖收敛阈值 | transition 的时长曲线精确可控,但没有速度接力 |
+| `engine` | lerp 帧率相关(每帧 × 0.15),连续扫过滞后追随(无过冲);落点精度依赖收敛阈值 | transition 的时长曲线精确可控,不带逐帧滞后追随 |
 | `settle` | sticky 让线停在最后悬停项,预览态会长期停留在非当前项上 | nest 离开即回当前项,任何时刻线都指向有效状态 |
 
 经验区间:2px 线、250–300ms、减速曲线、预览 0.4 / 当前 1.0、回巢开(23b §五签名配置);组件库 ink bar 的官方滑移落在 200–300ms 的减速/标准形(23b §2.1)。

@@ -111,8 +111,35 @@ check("ledger-notices", ledger.metrics.notices === 0, String(ledger.metrics.noti
 check("ledger-deterministic", ledger.metrics.deterministicCaptures === 2, String(ledger.metrics.deterministicCaptures));
 
 const promptReport = readJson("out/prompt-test/v2-report.json");
-check("prompt-parity-report", promptReport.failures.length === 0 && promptReport.checks.length >= 6000, `${promptReport.checks.length} checks`);
-check("prompt-parity-roster", promptReport.v2Ids.length === 247, String(promptReport.v2Ids.length));
+// H1 Phase 2 split verify-prompt-v2's report from flat `v2Ids` (247) into `signedIds` (v2) + `unsignedIds`
+// (4-layer legacy parity); derive the minimum check count from its per-entry invariants instead of the
+// pre-split 6000 floor (which assumed 12×2 v2-section checks on all 247 entries).
+const promptSigned = Array.isArray(promptReport.signedIds) ? promptReport.signedIds : [];
+const promptUnsigned = Array.isArray(promptReport.unsignedIds) ? promptReport.unsignedIds : [];
+const promptTrueOld = promptReport.trueOldParity ?? {};
+const promptEligible = Number.isInteger(promptTrueOld.eligibleEntries) ? promptTrueOld.eligibleEntries : -1;
+const promptPartitionOk = promptEligible >= 0
+  && Array.isArray(promptTrueOld.editedSinceBase)
+  && Array.isArray(promptTrueOld.newSinceBase)
+  && promptEligible + promptTrueOld.editedSinceBase.length + promptTrueOld.newSinceBase.length === promptUnsigned.length;
+const promptMinChecks = promptSigned.length * 31 + promptUnsigned.length * 11 + Math.max(promptEligible, 0) * 4 + 15;
+check(
+  "prompt-parity-report",
+  promptReport.failures.length === 0
+    && promptPartitionOk
+    && promptReport.checks.length >= promptMinChecks
+    && promptReport.checks.every((item) => item.ok === true),
+  `${promptReport.checks.length} checks (min ${promptMinChecks}; ${promptSigned.length} signed + ${promptUnsigned.length} unsigned, ${promptEligible} true-old eligible)`,
+);
+const promptUniqueIds = new Set([...promptSigned, ...promptUnsigned]);
+check(
+  "prompt-parity-roster",
+  promptSigned.length === contractGate.approved
+    && promptUnsigned.length === contractGate.derivedPending
+    && promptSigned.length + promptUnsigned.length === contractGate.contracts
+    && promptUniqueIds.size === contractGate.contracts,
+  `${promptSigned.length} signed + ${promptUnsigned.length} unsigned = ${promptUniqueIds.size}`,
+);
 
 const palette = readJson("dist/registry/palette.json");
 check("palette-contracts-destination", palette.destinations.some((item) => item.slug === "contracts" && item.route === "contracts/"));

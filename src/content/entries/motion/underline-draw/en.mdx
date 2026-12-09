@@ -5,8 +5,8 @@ In the draw paradigm **every tab owns its own underline** (rather than one line 
 ```html
 <button role="tab" aria-selected="true" aria-controls="ud-panel" tabindex="0">
   <span class="ud-label">Home</span>
-  <svg class="ud-svg" aria-hidden="true" focusable="false" width="42" height="12">
-    <path class="ud-path" d="M0 6 H42" />
+  <svg class="ud-svg" aria-hidden="true" focusable="false" viewBox="0 0 100 12" preserveAspectRatio="none">
+    <path class="ud-path" d="M0 6 H100" pathLength="1" />
   </svg>
 </button>
 <!-- The no-SVG fallback route: a rectangular underline -->
@@ -18,9 +18,9 @@ In the draw paradigm **every tab owns its own underline** (rather than one line 
 
 Key points:
 
-- `stroke-dasharray` sets the dash and gap length and `stroke-dashoffset` the phase: together, `offset = L` makes the whole line invisible and `offset = 0` makes it complete — transitioning the offset from L to 0 is the draw (Jake Archibald's recipe);
-- This entry sets the gap to `L + 4 × strokeWidth` instead of the article's `L`: with round line caps an equal gap lets the "not yet started" state leak the next dash's round cap at the far end, and the "erased" state leak one at the start — measured in this session by canvas sampling in headless Edge (a 4px dot each; zero after widening the gap);
-- Which end starts is decided by direction: rightward travel starts from the left end, leftward travel flips the whole svg with `scaleX(-1)` — the flip only happens while the line is fully invisible so a half-drawn line never mirrors abruptly, and a half-erased line that is selected again continues from its current offset;
+- `stroke-dasharray` sets the dash and gap length and `stroke-dashoffset` the phase: together, `offset = L` makes the whole line invisible and `offset = 0` makes it complete — transitioning the offset from L to 0 is the draw (Jake Archibald's recipe); declaring `pathLength="1"` on `<path>` lets pure CSS provide the static no-JS default (`stroke-dasharray: 1`, `stroke-dashoffset: 0` on the selected tab and `1` on the rest);
+- Once JS runs, it reads the true length `L` via `getTotalLength()`, widens the gap to `L + 4 × strokeWidth` (`1 + 4×sw/L` in normalized units) and sets the initial offset to `L + strokeWidth` (`1 + sw/L`): with round line caps an equal gap lets the "not yet started" state leak the next dash's round cap at the far end, and the "erased" state leak one at the start — measured in this session by canvas sampling in headless Edge (a 4px dot each; zero after widening the gap);
+- Which end starts is decided by direction: rightward travel starts from the left end, leftward travel flips the whole svg with `scaleX(-1)` — the flip only happens while the line is fully invisible so a half-drawn line never mirrors abruptly; on erase, choosing the offset sign against the current orientation (`dirRight !== flip ? -pad : +pad`) retracts the old line toward the new item's side without mirroring curved paths, and a half-erased line that is selected again continues from its current offset;
 - The line's left edge and width come from the text `span`'s `offsetLeft` / `offsetWidth`; after font load a ResizeObserver regenerates the path and re-reads the length;
 - The line is decorative: `aria-hidden="true"` + `focusable="false"`; selection is carried by `aria-selected` and the text style, never by the line alone.
 
@@ -29,10 +29,13 @@ Key points:
 Eight parameters: two CSS-variable types (`strokeWidth` → `--ud-stroke`, `color` → `--ud-color`) and six JS types (`drawDuration`, `drawEasing`, `relay`, `path`, `engine`, `replay`).
 
 ```js
-// Old line, forward erase: offset 0 → −L − sw (100ms, M3 standard-accelerate)
+// Under pathLength="1", scale the stroke-width margins by L = getTotalLength() (equivalent to L + 4×sw / L + sw)
+const pad = 1 + sw / L;
+// Old line erases toward the new item's side by picking the offset sign against current orientation (100ms, M3 standard-accelerate)
+const sign = dirRight !== flip ? -1 : 1;
 path.style.transition = "stroke-dashoffset 100ms cubic-bezier(0.3, 0, 1, 1)";
-path.style.strokeDashoffset = String(-(L + sw));
-// New line, draw: offset L + sw → 0 (250ms, standard-decelerate; delayed 100ms in erase-then-draw mode)
+path.style.strokeDashoffset = String(sign * pad);
+// New line, draw: offset pad → 0 (250ms, standard-decelerate; delayed 100ms in erase-then-draw mode)
 path.style.transition = `stroke-dashoffset ${drawDuration}ms cubic-bezier(0, 0, 0, 1) ${delay}ms`;
 path.style.strokeDashoffset = "0";
 
@@ -43,10 +46,13 @@ bar.style.transform = "scaleX(1)";
 ```
 
 ```css
-.ud-svg  { position: absolute; left: 0; bottom: -6px; overflow: visible; pointer-events: none; }
-.ud-path { fill: none; stroke: var(--ud-color, #1677ff); stroke-width: var(--ud-stroke, 2px); }
-.ud-bar  { position: absolute; bottom: -1px; height: var(--ud-stroke, 2px); background: var(--ud-color, #1677ff);
-           transform: scaleX(0); }
+.ud-svg  { position: absolute; left: 0; bottom: -6px; width: 100%; height: 12px; overflow: visible; pointer-events: none; }
+.ud-path { fill: none; stroke: var(--ud-color, #1677ff); stroke-width: var(--ud-stroke, 2px);
+           stroke-dasharray: 1; stroke-dashoffset: 1; }
+.ud-tab[aria-selected="true"] .ud-path { stroke-dashoffset: 0; }
+.ud-bar  { position: absolute; bottom: -1px; left: 0; width: 100%; height: var(--ud-stroke, 2px);
+           background: var(--ud-color, #1677ff); transform: scaleX(0); }
+.ud-tab[aria-selected="true"] .ud-bar { transform: scaleX(1); }
 ```
 
 Where the numbers come from, with honest labeling:

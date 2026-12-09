@@ -59,7 +59,7 @@
 
 数值出处:
 
-- **Headroom.js v0.12.0 dist(库的官方默认值)**:`tolerance` 为 `{up: 0, down: 0}`、`offset` 为 0,类名含 `headroom--pinned` / `headroom--unpinned` / `headroom--top` / `headroom--notTop`(`Headroom.options`,第 414–430 行;unpkg 实抓,与调研 23b 存档逐字一致);
+- **Headroom.js v0.12.0 dist(库的官方默认值)**:`tolerance` 为 `{up: 0, down: 0}`、`offset` 为 0,类名含 `headroom--pinned` / `headroom--unpinned` / `headroom--top` / `headroom--not-top`(`Headroom.options`,第 414–430 行;unpkg 实抓,与调研 23b 存档逐字一致);
 - **判定同源**:下行、不在顶、位移超容差 → unpin;上行且超容差,或在顶 → pin(dist 第 348–358 行);
 - **演示值(不是任何平台的官方规格)**:展开 64px、收缩 48px、阈值 2px、容差 8px、模糊 16px、材质不透明度 72%;
 - **官方档位**:过渡 200ms + Standard `cubic-bezier(0.2, 0, 0, 1)` 取 M3 short4(选择控件示例档,站内 motion/m3-duration-tokens 条目);
@@ -67,7 +67,7 @@
 
 ## 动效与交互
 
-- **收缩**:越过 `threshold` 的一瞬进入已滚动态,高度 64px → `collapsedHeight`,回到阈值内即恢复。只动高度这一个布局属性,是状态切换而不是循环动画;
+- **收缩**:越过 `threshold` 的一瞬进入已滚动态,高度 64px → `collapsedHeight`,滚回阈值以内即恢复。这里直接过渡 `height`(偏离「只动 transform/opacity」的纯合成约束),会在 200ms 状态切换期间触发一次布局重排——换取页头真实盒高与命中区同步缩小且文字不变形;若长页对重排敏感,生产环境可改用外层固定高度 + 背景层 `transform` 位移/缩放或无过渡直切;
 - **材质化**:背景换半透明加 `backdrop-filter` 模糊,1px 边界线以同一时长淡入——边界线只在滚动后存在,静止时页头与正文之间没有任何描边;
 - **隐藏显形(Headroom 模式)**:每次滚动只在 rAF 里结算一次;`distance` 没超过 `tolerance` 时方向不成立、状态保持,这就是防抖的全部来源。容差为 0 时,任何 1px 位移都可能翻转状态;
 - **焦点强制显形**:焦点落进页头任一链接即进入「焦点在页头」态,隐藏被覆盖;焦点离开后,状态交还给下一次滚动;

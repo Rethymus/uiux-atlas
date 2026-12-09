@@ -1,6 +1,6 @@
 # 交接说明 · 现代前端 UI/UX 设计全解图集
 
-> 给下一位接手者（人或 agent）的唯一入口。最后更新：2026-12-05（接管复核）。
+> 给下一位接手者（人或 agent）的唯一入口。最后更新：2026-12-09（H2 交接收口）。
 > 本文只写**已核实**的事实；每一节都能用命令或文件复核。拿不准的写「待定」，不写成事实。
 
 ## 0. 一分钟状态
@@ -8,8 +8,8 @@
 | 项 | 状态 |
 |---|---|
 | 线上站点 | `main` @ `f9f7338`（V13b），https://rethymus.github.io/uiux-atlas/ ，12-03 部署后巡验 532/532 |
-| 交接分支 | `handover/v14-v18-snapshot` @ `1390c3f`：V13c 9 条导航条目 + 高级 agent 的 V14–V17 + V18 S1，**原样封存** |
-| 交接分支的门禁 | **未全绿**：6 道失败（见 §4），未部署 |
+| 交接分支 | `handover/v14-v18-snapshot` @ `230c642` + 工作树收口改动：V13c 9 条导航条目 + 高级 agent 的 V14–V17 + V18 契约层 + H1 两阶段成果 + H2 收口修复（契约编译器 / Prompt 签审路由 / 条目页瘦身 / 导航 9 条修订 / 视觉基线刷新） |
+| 交接分支的门禁 | **29 道全绿**（2026-12-09 收口实跑；`check:all` 26 道 + 链外 `check:contracts` / `check:demo-kit` / `check:demo-tour`，口径见 §4），即将 `--ff-only` 并入 `main`，再部署 |
 | 铁律 | `main` 只收全量门禁通过的提交。修复在交接分支上做，全绿后 `--ff-only` 并入 `main`，再部署 |
 
 ## 1. 项目是什么
@@ -52,42 +52,37 @@
 | 前沿刷新路线图（2026-12-08 定稿） | `F:/ZCodeData/UIUX/out/design-study/24-frontier-refresh.md` 与 `.json`（6 批 72 条候选、21 条站内条目更正、26 个待人工裁决项；分路报告 24a–24e） |
 | 设计规范 / MCP 文档 | `docs/design-spec.md`、`docs/mcp-setup.md`、`docs/liquid-theme.md` |
 
-## 4. 门禁状态（交接快照原样，2026-12-05 17:35 起实跑）
+## 4. 门禁状态（收口实跑，2026-12-09）
 
-通过：`astro check`（0 errors）、`build`（559 页）、`verify-entries`、`verify-dist`、`verify-agent-surface`、`check:contrast`、`check:layout`、`check:a11y`、`check:theme-fx`、`check:nav-fx`、`check:precision-model`、`test:palette-search`、`check:selection-lab`、`check:v14-recorders`、`check:v14-a11y`、`verify-prompt-test`、`verify:registry`、`check:relations`、`check:graph`。
+**29 道全绿**：`check:all` 26 道 + 链外 3 道（`check:contracts` / `check:demo-kit` / `check:demo-tour`），全部退出码 0：
 
-失败：
+- `astro check` 448 files，0 errors / 0 warnings + 33 hints；`build` 559 页（49.42s）
+- `verify-entries` `{"expected":247,"found":247,"techniquesVocab":200,"problems":0,"notices":0}`；`verify-dist` 556 页 0 missing / 0 contentFails；`verify-agent-surface` 2,600 项 0 失败
+- `check:contrast` 12/12；`check:perf` 六关键页 46 项 0 失败；`check:layout` 73/73；`check:a11y` 559 页 0 违规
+- `check:theme-fx` 10 页全部通过；`check:nav-fx` 15 checks 0 failures；`check:precision-model` 13 项 0 失败；`test:palette-search` 11/11；`check:selection-lab` 37 checks 0 failures；`check:specimen-bench` 42/42；`check:v14-recorders` 17 checks 0 failures；`check:v14-a11y` 91 checks 0 failures
+- `verify-prompt-test` 四夹具 4/4（247 条三态：4 verified / 243 unverified）；`verify:prompt-v2` 3,841 项断言（2 已签审 + 245 派生 parity）全过；`test:mcp` 39/39；`verify:registry` `{"expected":54,"items":54,"problems":0}`；`check:relations` 247 页 / 741 推荐 / 稀疏 0；`check:graph` 37 项全过
+- `check:visual` 20/20、`check:readme-shots` 9/9（0 变化像素）；`check:contracts` 35/35（247 = 2 已签审 + 245 派生待审，6,422 个双语字段值配对）；`check:demo-kit` / `check:demo-tour` PASS；`check:demos --all` 全站 **247/247**（0 失败、0 harnessErrors；slider 183、option-button 45、color-input 1、recipe 18）
 
-| 门禁 | 现象 | 根因 |
-|---|---|---|
-| `check:perf` | 条目页 HTML 字节预算：zh 104,855B > 86,183B，en 103,130B > 83,877B（V17 基线 78,348 / 76,251B） | v0 外链把整段 v2 Prompt 做 URL 编码进 `href`（18,366 字符）；两个岛屿的 props 各带一份含契约的 schema |
-| `verify:prompt-v2` | `ERR_MODULE_NOT_FOUND … prompt-v2.mjs` | 校验器用 `git show HEAD:src/lib/prompt.ts` 当「旧版」基准；快照一提交，HEAD 就变成含 v2 的版本 |
-| `test:mcp` | 断言 4：Prompt 应含「blur 30px」 | 全量切到 v2 渲染后旧版内容不再出现；V18 S1 之后这道门禁没再跑过 |
-| `check:visual` | 2/20：首页 light、en 首页 light | 仅浅色、仅页头区、通道差恰为 ±1/255；疑为无头 Edge 光栅抖动，**待双跑判定** |
-| `check:readme-shots` | 3/9：首页 light、条目页 light、资源页 light | 同上 |
-| `check:specimen-bench` | `visual-compare-light-1440` 变化 1.72% | 待查（比上面的 ±1 抖动大得多，可能是真实变化） |
+交接快照上的 6 道失败**全部已修复**：
 
-另：`check:demos --all` 在交接快照上实跑 **247/247 通过**（0 失败、0 harness-error；slider 183、option-button 45、color-input 1、recipe 18），V16 / V17 的「演示门禁清零」结论独立复现成立。未进 `check:all`、需单独跑的：`check:contracts`、`check:demo-kit`、`check:demo-tour`。
+| 门禁 | 当时现象 | 根因 | 修复方式 |
+|---|---|---|---|
+| `check:perf` | 条目页 HTML 字节预算：zh 104,855B > 86,183B，en 103,130B > 83,877B（V17 基线 78,348 / 76,251B） | v0 外链把整段 v2 Prompt 做 URL 编码进 `href`（18,366 字符）；两个岛屿的 props 各带一份含契约的 schema | Prompt 按签审路由（未签审回旧四层，长度大减）+ 条目页岛屿 props 瘦身；收口实跑 46 项 0 失败 |
+| `verify:prompt-v2` | `ERR_MODULE_NOT_FOUND … prompt-v2.mjs` | 校验器用 `git show HEAD:src/lib/prompt.ts` 当「旧版」基准；快照一提交，HEAD 就变成含 v2 的版本 | 去 HEAD 依赖，旧版基准固定引用 `f9f7338`（站点）/ `1390c3f`（MCP）；收口实跑 3,841 项全过 |
+| `test:mcp` | 断言 4：Prompt 应含「blur 30px」 | 全量切到 v2 渲染后旧版内容不再出现；V18 S1 之后这道门禁没再跑过 | v2 仅对 2 条已签审条目启用，其余 245 条逐字节回旧四层；收口实跑 39/39 |
+| `check:visual` | 2/20：首页 light、en 首页 light | `--bg-wash` 按 body 高度百分比定位：V18 页脚契约 li 与条目页瘦身改变 body 高度，浅色顶部光晕随之漂移，渐变带 ±1/255 取整翻转（dark 页零差异） | 判定为内容性变化；按「双跑 diff=0」纪律重建 2 张基线（home-light / en-home-light），原因写入 `scripts/check-visual.mjs` 基线注释；收口实跑 20/20 |
+| `check:readme-shots` | 3/9：首页 light、条目页 light、资源页 light | 同上 | 重拍受影响 3 张浅色截图入库；收口实跑 9/9 |
+| `check:specimen-bench` | `visual-compare-light-1440` 变化 1.72%（0% / 1.72% / 38% 三态摆动） | 截图 `captureBeyondViewport` 缺省 true 会按 clip 尺寸临时改写捕获表面，模态顶层 dialog 重铺相位摆动 | 截图改 `captureBeyondViewport: false`（`scripts/check-specimen-bench.mjs` 内注释）；收口实跑 42/42 |
 
-## 5. 已核实的缺陷（收口修复清单）
+## 5. 已核实的缺陷（收口修复清单，2026-12-09 全部已解决）
 
-- **D1 页面体积**：见上表 `check:perf`。修复方向是瘦身，不是放宽基线。
-- **D2 契约编译器**（`src/lib/interaction-contract.mjs`）：
-  - `pickFrom()` 对中英文**分别**做关键词匹配，一边命中、另一边落回默认「不适用」→ 派生契约双语分叉：`interruption` 42 处、`keyboard` 77、`pointerTouch` 9、`focus` 14、`reducedCalm` 2。
-  - `sentences()` 把 `!important` 里的 `!` 当句末 → 文本被截断成 `animation: none !`。
-  - 关键词抽取把「无 JS 时…」整句塞进 `keyboard` / `pointerTouch` / `focus` 槽，字段名与内容不符。
-- **D3 Prompt 质量**：245/247 条契约是「派生 + 待审」，但 v2 渲染把契约、捕获清单、验收证据整块 JSON（中英混排）塞进每条 Prompt（毛玻璃一条 6,182 字符、4 个 JSON 块）。
-- **D4 校验器依赖 HEAD**：见上表 `verify:prompt-v2`。
-- **D5 v0 外链**：18,366 字符的 URL 很可能超过常见服务端 URL 上限，链接本身可能失效。
-- **D6 导航条目 9 条从未评审**（V13c 的评审阶段没跑到）。接管复核时做了独立评审：**9 条全部需要修**（三批各 3 条）。实质问题：
-  - `components/magic-line`：pill 型线高为 0（基础规则 `height: 0` 未被覆盖，scene 承诺的「圆角胶囊」不成立）；默认下划线被滚动容器裁成 1px。两处是按 CSS 规范的静态分析结论，修完须对构建产物截图确认。
-  - `motion/underline-draw`：「无 JS 降级」只写在 schema 里，代码没有 `pathLength`；`avoid[3]` 中英矛盾；「旧线总是朝新项一侧收缩」在反向换项时可被自身剧本证伪。
-  - `motion/stretchy-indicator`：中文 scene 写「设置」，实际标签是「设置与偏好」，照剧本复刻会得到四个等宽标签。
-  - `components/pill-morph-tabs`：MDX 教「无 View Transitions 即直切」，演示实际走 FLIP / CSS 过渡兜底；「None 档圆帽宽 0 不渲染」实为 0.5px 可见；「18×36」实为 18.5×36。该条 Demo 是第二次运行重写的，MDX 还是第一版。
-  - `motion/scroll-aware-nav`：goal / scene / tagline 写「向上滚动即恢复 64px」，演示是「回到阈值内才恢复」，且与自身 acceptance 矛盾。
-  - `components/dock-magnify`：scene 写「舞台底部」，演示是纵向居中列；「关掉推开」对应的 `spread` 实为枚举 push | overlap。
-  - `motion/tab-panel-shift`：「无 JS 时全部面板平铺」只写在文档里，代码没有这个形态。
-- **D7 口径**：`verify-entries` 对 v2 的校验被放宽（`creativeDirection` / `antiDefaults` / `recorder` 不再必需），而工作台标题写「Prompt v2 · 247」。应区分「已签审 2 / 派生待审 245」。
+- **D1 页面体积——已解决**：Prompt 按签审路由（未签审回旧四层）+ 条目页岛屿 props 瘦身；`check:perf` 六关键页 46 项断言 0 失败（收口实跑）。
+- **D2 契约编译器——已解决**：`src/lib/interaction-contract.mjs` 三缺陷修复（双语原子匹配 / `!important` 截断 / 槽位语义），245 份派生契约重新派生；`check:contracts` 35 项断言（含 6,422 个双语字段值 zh/en 配对、无截断、括号配对、槽位无串位）全过。
+- **D3 Prompt 质量——已解决**：未签审契约不再把契约 / 捕获清单 / 验收证据 JSON 块塞进 Prompt；仅 2 条已签审条目输出 v2，其余 245 条站点与 MCP 输出逐字节回旧四层（`verify:prompt-v2` 3,841 项 parity 断言，基准固定 `f9f7338`）。
+- **D4 校验器依赖 HEAD——已解决**：`verify:prompt-v2` 旧版基准固定引用 `f9f7338` / `1390c3f`，不随 HEAD 漂移。
+- **D5 v0 外链——已解决**：编码后 Prompt 超过 `V0_URL_MAX_LENGTH`（7,000，见 `src/lib/prompt.ts` 头注）即降级为不可聚焦说明态；复制 / 查看 / 下载三出口与主按钮「复制复刻 Prompt / Copy replication prompt」文案逐字不变（收口分布 zh 241 / en 49 条说明态）。
+- **D6 导航条目 9 条——已解决**：经三轮复核全部修复并入册（`magic-line` / `underline-draw` / `stretchy-indicator` / `pill-morph-tabs` / `scroll-aware-nav` / `dock-magnify` / `tab-panel-shift` 等）；复核中另发现并修复 `components/m3-navigation-pill` 指示器 0×0（参数缺 dimension/px 导致 CSS 失效）与 `motion/stretchy-indicator` 胶囊中段几何（哑铃形），均 Edge 实测确认。
+- **D7 口径——已解决**：工作台双语标签拆分为「Prompt v2 · 已签审 2 / 派生待审 245」，`check:contracts` 断言名册与标签渲染，`verify-entries` notices 0。
 
 ## 6. 债务台账（V17 冻结值，`out/v18-debt-ledger.json`）
 
@@ -102,6 +97,11 @@
 | Prompt 夹具已验证 | 4 / 247 |
 | 未做的实机验收 | Claude / Cursor 走查、Lighthouse、axe、Firefox / WebKit、物理设备、真实读屏器 |
 
+### 6.1 收口新增债务（P3，2026-12-09，如实记录）
+
+- **`--bg-wash` 按 body 高度百分比定位**：任何改变页高的内容都会移动浅色主题顶部光晕——本轮 `check:visual` / `check:readme-shots` 失败的根因；处置 = 内容性基线刷新（按「双跑 diff=0」纪律重建 2 张基线 + 重拍 3 张 README 截图，原因已写入 `scripts/check-visual.mjs` 基线注释）。后续大改版面时应优先把光晕改为固定 / 视口锚定，否则每次页高变化都会重演。
+- **palette-results 视觉对比在 0.032% ↔ 0.042% 两值间摆动**：63px 常量差 + 输入光标闪烁；Edge 158 不支持 `caret-animation`，差异在 0.1% 阈值内（`check:specimen-bench` 曾被该两值漂移掩盖），如实记录、不修。
+
 ## 7. 时间线
 
 | 时间 | 事件 |
@@ -111,6 +111,7 @@
 | 12-03 18:07 → 12-05 15:49 | V13c 工作流：9 条导航条目落盘；多次撞 5 小时用量上限；两次 `InputHashMismatch`（并发回调里串行发第二个 ask 导致续跑错位）；最后被手动停止，评审阶段未跑 |
 | 12-04 14:20 → 12-05 13:54 | 高级 agent：22 号调研 → V14（Selection Lab、站点级动效、Prompt v2、Agent 消费面）→ V15（演示真实性）→ V16（Precision Slider Lab，演示门禁清零）→ V17（Specimen Bench、目录优先首页）→ V18 S1（契约基础层，未完） |
 | 12-05 17:30 → | 接管复核：封存快照、复跑门禁、审计契约质量、独立评审导航条目、许可合规复核 |
+| 12-08 → 12-09 | H1 交接收口工作流：契约编译器修复 + 245 份契约重新派生 + Prompt 按签审路由 + 条目页瘦身（成果以 WIP 提交 `230c642` 入库）；H2 收口：构建验证 → 导航 9 条修订与三轮复核 → 浅色视觉判定与基线刷新 → **29 道门禁全绿**，待并入 `main` |
 
 ## 8. 操作指南
 
@@ -140,7 +141,7 @@ pnpm run deploy && node scripts/check-live.mjs
 
 ## 10. 路线图
 
-1. **交接收口**（H2 收口发布工作流）：阶段一/二成果已入库待验（见 §12）→ 构建验证 → 导航 9 条修订 → 浅色页视觉判定 → 全量门禁全绿 → 并入 `main` → 部署 → 线上巡验。
+1. **交接收口**（H2 收口发布工作流）：**已完成到全绿**（阶段一/二构建验证、导航 9 条修订、浅色页视觉判定、29 道门禁全绿，见 §12）→ 剩余：并入 `main` → 部署 → 线上巡验。
 2. **角色动效与拟人化**（已调研：`23c-character-mascot.md`）：9 条新条目 + `components/empty` 改写，合规门禁 `check:characters` 先行。
 3. **性能底座与感官前沿**（已调研：`23d-wow-motion-frontier.md`）：离线程动效底座 + 11 条，画布演示门禁先行。
 4. **CSS 前沿基线 → 滚动叙事 → 着色器底座 → 指针/文字/AI 语义**（已调研：`21-frontier-audit.md` 及 21a–21e，四轮 48 条 + 储备池 24 条）。
@@ -169,3 +170,10 @@ pnpm run deploy && node scripts/check-live.mjs
 - **阶段二（源码完成、未经构建验证）**：Prompt 按签审状态路由（仅 2 条已签审条目输出 v2，其余逐字节回旧四层）、条目页岛屿 props 瘦身、v0 外链超长降级为说明态、`verify:prompt-v2` 去 HEAD 依赖（固定引用 f9f7338）并扩派生条目 parity 断言。
 
 H2 从「构建验证」起步，不重做这两块；研究侧 R0 已完成（24 号路线图），无需重跑。
+
+**H2 收口结论（2026-12-09，均已实跑核验）**：
+
+- **29 道门禁全绿**：`check:all` 26 道 + 链外 `check:contracts` / `check:demo-kit` / `check:demo-tour`，全部退出码 0（逐道口径见 §4）。
+- **导航 9 条入册**：D6 所列 9 条导航/标签指示器条目全部修复并经三轮复核关闭；复核中另发现并修复 `m3-navigation-pill` 指示器 0×0（参数缺 dimension/px 导致 CSS 失效）与 `stretchy-indicator` 胶囊中段几何（哑铃形），均 Edge 实测确认。
+- **视觉判定结论**：浅色 2 张基线（home-light / en-home-light）+ 3 张 README 截图（首页 / 条目页 / 资源页浅色）的变化为**内容性变化**（V18 页脚契约 li 与条目页瘦身改变 body 高度，`--bg-wash` 光晕按 body 高度百分比定位随之漂移、渐变带 ±1/255 取整翻转），非回归；dark 页零差异。按「双跑 diff=0」纪律重建/重拍后，`check:visual` 20/20、`check:readme-shots` 9/9、`check:specimen-bench` 42/42（`captureBeyondViewport` 摆动已修复）。
+- 下一步：快进并入 `main` → `pnpm run deploy` → `node scripts/check-live.mjs` 线上巡验。收口报告 `out/handover-closeout-report.md` 随后归档。

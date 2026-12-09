@@ -20,7 +20,7 @@
 
 关键点:
 
-- 链接本身就是放大的对象,命中区随图标一起变大;槽位(`li`)保持静止,几何只在它身上量一次;
+- 链接本身就是放大的对象,命中区随图标一起变大;槽位(`li`)保持静止,几何只在静止槽位上量,不在被变形的链接上量;
 - 链接的可访问名称来自自身文字(视觉隐藏的 `.sr`),旁边的标签是同一份文本的装饰副本,`aria-hidden`;
 - 当前页只由 `aria-current="page"` 标记,小圆点与图形都 `aria-hidden`;
 - 每帧只写 `transform`(平移 + 缩放):不改 `width`、不逐帧改 CSS 变量,推开让位靠平移累加完成。
@@ -38,7 +38,7 @@ item.style.transform = `translateX(${shift}px) scale(${scale})`;
 ```
 
 ```css
-.slot { position: relative; width: 48px; height: 48px; }   /* 静止槽位:几何只量一次 */
+.slot { position: relative; width: 48px; height: 48px; }   /* 静止槽位:只在静止槽位上量,不在被变形的链接上量 */
 .item {
   position: absolute; inset: 0;
   transform-origin: 50% 100%;            /* 自底缘立起 */
@@ -66,12 +66,12 @@ item.style.transform = `translateX(${shift}px) scale(${scale})`;
 - **基线**:`axis = bottom` 自底缘立起(`transform-origin` 取底边中点),`side` 自左缘向右展开;
 - **回落**:指针离开后,各图标以 `settleMs` 回到 1×;重新进入时先去掉过渡再逐帧直写,避免回落与跟踪打架;
 - **键盘等价**:焦点(仅 `:focus-visible`)落进链接时,以该链接中心作为「指针位置」触发同款放大——键盘用户看到的是同一片场;
-- **性能与门控**:事件只记录坐标,计算与写入都在 rAF 回调里;图标数量少(23b 建议 ≤10 枚),每帧只写 `transform`;放大只在 `(hover: hover) and (pointer: fine)` 且非 reduced-motion 时启动。
+- **性能与门控**:指针跟踪时事件只记录坐标,计算与写入都在 rAF 回调里;图标数量少(23b 建议 ≤10 枚),每帧只写 `transform`;放大只在 `(hover: hover) and (pointer: fine)` 且非 reduced-motion 时启动。
 
 ## 真实产品案例
 
 - **macOS Dock**:放大是系统默认行为,「放大」开关在系统设置里人人可开(调研 23b 记为 2001 年至今的系统默认行为)——「眼前一亮」的合法证据是系统级的长期默认存在;但放大曲线与半径 Apple 从未公开(23b:HIG 四个 Dock slug 均 404);
-- **Apple HIG《Sliders》的 live feedback 例**:官方以「拖 Size 滑杆时 Dock 图标动态缩放」说明滑杆应即时反馈——这是 Apple 文档里唯一涉及 Dock 图标缩放的一句,讲的是尺寸设置而非放大曲线(本轮复核,原文在该页 live feedback 段)。
+- **Apple HIG《Sliders》的 live feedback 例**:官方以「拖 Size 滑杆时 Dock 图标动态缩放」说明滑杆应即时反馈——这是本轮检索到的 Apple 文档里唯一涉及 Dock 图标缩放的一句,讲的是尺寸设置而非放大曲线(本轮复核,原文在该页 live feedback 段)。
 
 ## 参数敏感度
 

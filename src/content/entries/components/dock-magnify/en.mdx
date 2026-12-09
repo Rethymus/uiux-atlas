@@ -20,7 +20,7 @@ Nav items stop being hover switches and become a scalar field rising and falling
 
 Key points:
 
-- The link itself is what magnifies, so its hit area grows together with the icon; the slot (`li`) stays still and geometry is measured on it once;
+- The link itself is what magnifies, so its hit area grows together with the icon; the slot (`li`) stays still, and geometry is measured only on the resting slot, never on the transformed link;
 - Each link's accessible name comes from its own text (the visually hidden `.sr`); the label beside it is a decorative copy of that text and is `aria-hidden`;
 - The current page is marked only by `aria-current="page"`; the dot and the glyph are `aria-hidden`;
 - Only `transform` (translate + scale) is written per frame — never `width`, never a per-frame CSS variable — and making room is done by accumulated translation.
@@ -38,7 +38,7 @@ item.style.transform = `translateX(${shift}px) scale(${scale})`;
 ```
 
 ```css
-.slot { position: relative; width: 48px; height: 48px; }   /* resting slot: geometry measured once */
+.slot { position: relative; width: 48px; height: 48px; }   /* resting slot: measure here, never on the transformed link */
 .item {
   position: absolute; inset: 0;
   transform-origin: 50% 100%;            /* rises from the bottom edge */
@@ -66,12 +66,12 @@ Where the numbers come from:
 - **Baseline**: `axis = bottom` rises from the bottom edge (`transform-origin` at bottom center); `side` expands rightward from the left edge;
 - **Settling**: after the pointer leaves, every icon returns to 1x over `settleMs`; on re-entry the transition is removed before per-frame writes so settling and tracking never fight;
 - **Keyboard equivalent**: when focus (`:focus-visible` only) lands on a link, that link's center acts as the "pointer position" and triggers the same magnification — keyboard users see the same field;
-- **Performance and gating**: events only record coordinates; computation and writes happen inside the rAF callback; the icon count stays small (23b suggests ≤10) and only `transform` is written per frame; magnification starts only under `(hover: hover) and (pointer: fine)` without reduced motion.
+- **Performance and gating**: while tracking the pointer, events only record coordinates and computation and writes happen inside the rAF callback; the icon count stays small (23b suggests ≤10) and only `transform` is written per frame; magnification starts only under `(hover: hover) and (pointer: fine)` without reduced motion.
 
 ## Real-world examples
 
 - **macOS Dock**: magnification is default system behavior, with a Magnification toggle everyone can flip in System Settings (design study 23b records it as the default since 2001) — the legitimate wow credential is a long-standing system default; yet Apple never published the magnification curve or radius (23b: all four HIG Dock slugs return 404);
-- **The live-feedback example in Apple's HIG Sliders**: the guide cites Dock icons scaling dynamically while the Size slider is dragged to argue that sliders should give instant feedback — the one Apple sentence that touches Dock icon scaling, and it is about size settings rather than the magnification curve (re-verified this session in the page's live-feedback section).
+- **The live-feedback example in Apple's HIG Sliders**: the guide cites Dock icons scaling dynamically while the Size slider is dragged to argue that sliders should give instant feedback — the only sentence found in this audit of Apple's docs that touches Dock icon scaling, and it is about size settings rather than the magnification curve (re-verified this session in the page's live-feedback section).
 
 ## Parameter Sensitivity
 

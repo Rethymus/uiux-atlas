@@ -59,7 +59,7 @@ Six parameters: `mode`, `threshold` and `tolerance` are JS-type (the demo subscr
 
 Where the numbers come from:
 
-- **Headroom.js v0.12.0 dist (the library's official defaults)**: `tolerance` of `{up: 0, down: 0}`, `offset` of 0, and the class names `headroom--pinned` / `headroom--unpinned` / `headroom--top` / `headroom--notTop` (`Headroom.options`, lines 414–430; fetched from unpkg and byte-identical to the design study 23b archive);
+- **Headroom.js v0.12.0 dist (the library's official defaults)**: `tolerance` of `{up: 0, down: 0}`, `offset` of 0, and the class names `headroom--pinned` / `headroom--unpinned` / `headroom--top` / `headroom--not-top` (`Headroom.options`, lines 414–430; fetched from unpkg and byte-identical to the design study 23b archive);
 - **Same-source decision rule**: scrolling down, not at the top and past the tolerance → unpin; scrolling up past the tolerance, or at the top → pin (dist lines 348–358);
 - **Demo values (not any platform's official spec)**: 64px expanded, 48px collapsed, 2px threshold, 8px tolerance, 16px blur, 72% surface opacity;
 - **Official tier**: the 200ms transition with the Standard `cubic-bezier(0.2, 0, 0, 1)` curve is M3 short4 (the selection-control example, motion/m3-duration-tokens on this site);
@@ -67,7 +67,7 @@ Where the numbers come from:
 
 ## Motion & Interaction
 
-- **Shrink**: the moment `threshold` is crossed the header enters its scrolled state, its height going from 64px to `collapsedHeight`; returning above the threshold restores it. Only this one layout property moves — a state switch, not a looping animation;
+- **Shrink**: the moment `threshold` is crossed the header enters its scrolled state, its height going from 64px to `collapsedHeight`; scrolling back within the threshold restores it. This directly transitions `height` (an explicit trade-off against the strict transform/opacity-only rule), triggering layout reflow during the 200ms state switch so the real box height and hit area shrink together without distorting text; on long pages sensitive to reflow, production builds can instead keep a fixed outer height and shift/scale a backdrop layer via `transform`, or switch height without a transition;
 - **Materialize**: the background turns translucent with a `backdrop-filter` blur and the 1px edge line fades in over the same duration — the edge line exists only after scrolling; at rest there is no stroke between header and body;
 - **Hide on scroll (Headroom mode)**: scrolling is settled once per rAF; when `distance` has not exceeded `tolerance` the direction does not count and the state holds — that is the entire source of debounce. At tolerance 0 any 1px move can flip the state;
 - **Focus-forced reveal**: focus entering any header link enters the "focus in header" state and overrides hiding; once focus leaves, the state is handed back to the next scroll;

@@ -144,6 +144,7 @@ const css = `
   min-height: 176px; padding: 16px;
   background: var(--mnp-surface); color: var(--mnp-on-surface);
 }
+.mnp-screen[hidden] { display: none; }
 .mnp-screen:focus-visible { outline: 2px solid var(--mnp-on-surface); outline-offset: -2px; }
 .mnp-screen h4 { margin: 0 0 8px; font-size: 15px; font-weight: 650; }
 .mnp-screen > p { margin: 0 0 10px; font-size: 13px; line-height: 1.7; opacity: 0.86; }
@@ -270,7 +271,6 @@ export default function Demo({ entryId, schema }: DemoProps) {
     }
   };
 
-  const def = DESTS[active];
   const motion = MOTION[params.motion] ?? MOTION.standard;
 
   return (
@@ -282,27 +282,31 @@ export default function Demo({ entryId, schema }: DemoProps) {
           data-motion={params.motion}
           data-prominent={params.labelProminent}
         >
-          <div
-            className="mnp-screen"
-            role="tabpanel"
-            id={`mnp-panel-${def.key}`}
-            aria-labelledby={`mnp-tab-${def.key}`}
-            tabIndex={0}
-          >
-            <h4>
-              {def.zh} {def.en}
-            </h4>
-            <p>
-              {def.body.zh}
-              <br />
-              {def.body.en}
-            </p>
-            {def.rows.map((row) => (
-              <div key={row} className="mnp-row">
-                {row}
-              </div>
-            ))}
-          </div>
+          {DESTS.map((d, i) => (
+            <div
+              key={d.key}
+              className="mnp-screen"
+              role="tabpanel"
+              id={`mnp-panel-${d.key}`}
+              aria-labelledby={`mnp-tab-${d.key}`}
+              tabIndex={0}
+              hidden={active !== i}
+            >
+              <h4>
+                {d.zh} {d.en}
+              </h4>
+              <p>
+                {d.body.zh}
+                <br />
+                {d.body.en}
+              </p>
+              {d.rows.map((row) => (
+                <div key={row} className="mnp-row">
+                  {row}
+                </div>
+              ))}
+            </div>
+          ))}
           <div
             className="mnp-bar"
             role="tablist"

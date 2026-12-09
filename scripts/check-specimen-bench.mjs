@@ -67,7 +67,15 @@ const shot = async (page, name, selector = ".cmdk-dialog-shell") => {
   const y = Math.max(0, Math.floor(box.y));
   const width = Math.max(1, Math.min(Math.ceil(box.width), (viewport?.width ?? 1440) - x));
   const height = Math.max(1, Math.min(Math.ceil(box.height), (viewport?.height ?? 900) - y));
-  const png = await page.screenshot({ clip: { x, y, width, height }, animations: "disabled" });
+  // captureBeyondViewport:false(2026-12-09 稳定性修复,非回归):clip 截图默认
+  // captureBeyondViewport:true 会按 clip 尺寸临时改写捕获表面,模态顶层 dialog 的
+  // 分形几何(如 849.65625px 高)随之在两个重铺相位间摆动,visual-compare-light-1440
+  // 间歇取到 1.72%(14360px)甚至 38%(316802px)的相位态(42 项里其余 6 张视觉对
+  // 比同受影响;palette-results-dark 曾以 0.032/0.042% 两值漂移,被 0.1% 阈值掩盖)。
+  // 机制实证:对 .cmdk-dialog-shell 人为提层(will-change:transform / translateZ(0))
+  // 同样复现 14360/316802 相位态;false 固定取屏上已沉降的同一光栅相位——
+  // 三会话 × 12 次连拍全部与基线 0 差。捕获配方修复,阈值与基线均不动。
+  const png = await page.screenshot({ clip: { x, y, width, height }, animations: "disabled", captureBeyondViewport: false });
   writeFileSync(path, png);
   if (!name.startsWith("home-")) {
     const baselinePath = join(baselineDir, `${name}.png`);

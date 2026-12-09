@@ -3,8 +3,8 @@
 M3 导航栏的每个目的地 = **24px 图标 + 垫在图标后的 64×32 全圆胶囊 + 标签**三件套(23b §2.2;数值见下一节的 token 表)。关键结构决定:每个目的地**各自带一枚指示器**,显隐只由 CSS 的 `aria-selected` 选择器决定——所以无 JS 时初始选中项照常呈现;切换时胶囊在原位展开收拢,从不在目的地之间滑动(滑动式归共享元素胶囊与卡槽弹簧两条条目)。
 
 ```html
-<nav class="bar" role="tablist" aria-label="主导航">   <!-- demo 切换本页面板:APG Tabs;真实链接导航用 nav + a + aria-current="page" -->
-  <button role="tab" class="dest" aria-selected="true" aria-controls="panel-home" tabindex="0">
+<div class="bar" role="tablist" aria-label="主导航">   <!-- demo 切换本页面板:APG Tabs;真实链接导航用 nav + a + aria-current="page" -->
+  <button role="tab" id="tab-home" class="dest" aria-selected="true" aria-controls="panel-home" tabindex="0">
     <span class="stack">
       <span class="indicator" aria-hidden="true"></span>   <!-- 64×32 全圆胶囊,未选中时收成正圆并透明 -->
       <svg class="icon" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24">…</svg>
@@ -12,14 +12,15 @@ M3 导航栏的每个目的地 = **24px 图标 + 垫在图标后的 64×32 全�
     <span class="label">首页</span>                        <!-- label-medium;选中项 weight-prominent -->
   </button>
   <!-- … -->
-</nav>
-<div role="tabpanel" id="panel-home" aria-labelledby="…" tabindex="0">…</div>
+</div>
+<div role="tabpanel" id="panel-home" aria-labelledby="tab-home" tabindex="0">…</div>
+<div role="tabpanel" id="panel-search" aria-labelledby="tab-search" tabindex="0" hidden>…</div>
 ```
 
 关键点:
 
 - **胶囊是装饰层**:指示器元素 `aria-hidden`,选中语义只由 `aria-selected` 承载;真实产品的目的地若是页面跳转链接,语义改为 `nav` + `a` + `aria-current="page"`;
-- **官方基线下胶囊对容器的对比只有 1.13:1(亮)/1.75:1(暗)**——它是色调层次而非边界,所以图标色(on-surface-variant → on-secondary-container)与标签字重(500→700)必须同步切换,三重承载;
+- **官方基线下胶囊对容器的对比只有 1.13:1(亮)/1.75:1(暗)**——它是色调层次而非边界,所以图标色(on-surface-variant → on-secondary-container)、标签色与标签字重(500→700)必须同步切换,三重承载;
 - 容器 `container-shape: corner-none`(直角),`container-elevation: level2`;目的地内部「图标居中于胶囊、标签在下」的 4px 间距是排布值,token 文件未载;
 - 图标与标签文字对各自背景的对比实算均 ≥7:1(亮色 13.24 / 14.85 / 8.13,暗色 7.19 / 12.57 / 9.56)。
 
@@ -93,7 +94,7 @@ M3 导航栏的每个目的地 = **24px 图标 + 垫在图标后的 64×32 全�
 | `indicatorHeight` | 压近标签;24 以下时图标反而溢出胶囊 | 图标溢出胶囊,轮廓不完整 |
 | `barHeight` | 留白变多;偏离 80 即非官方值 | 64 以下标签与图标开始顶边 |
 | `motion` | expressive:宽度冲过目标再回稳,表现力强但不是该组件的官方动效 | standard:无过冲,克制落定(建议兜底档) |
-| `labelProminent` | on:活动标签 700,与胶囊、图标色三重承载 | off:只靠图标色与胶囊,选中态载体变少 |
+| `labelProminent` | on:活动标签 700,与胶囊、图标色、标签色共同承载 | off:靠图标色、标签色与胶囊,选中态载体变少 |
 | `scheme` | dark:胶囊对容器 1.75:1,层次更明显 | light:胶囊对容器仅 1.13:1,几乎只剩色调差 |
 
 经验区间:几何守住 64×32 / 80px / 24px 三组官方值;动效取 Standard 300ms 兜底;亮色基线下不要把胶囊当唯一选中载体。

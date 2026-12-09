@@ -3,8 +3,8 @@
 Each M3 navigation bar destination = a **24px icon + a fully round 64×32 pill seated behind it + a label** (23b §2.2; numbers in the token table below). The decisive structural fact: every destination **carries its own indicator**, shown and hidden purely by CSS `aria-selected` selectors — so without JS the initially selected item still renders, and on switch the pills unfold and fold in place, never sliding between destinations (the traveling kind belongs to the shared-element pill and slot-spring entries).
 
 ```html
-<nav class="bar" role="tablist" aria-label="Primary">   <!-- the demo switches an in-page panel: APG Tabs; real link navigation uses nav + a + aria-current="page" -->
-  <button role="tab" class="dest" aria-selected="true" aria-controls="panel-home" tabindex="0">
+<div class="bar" role="tablist" aria-label="Primary">   <!-- the demo switches an in-page panel: APG Tabs; real link navigation uses nav + a + aria-current="page" -->
+  <button role="tab" id="tab-home" class="dest" aria-selected="true" aria-controls="panel-home" tabindex="0">
     <span class="stack">
       <span class="indicator" aria-hidden="true"></span>   <!-- fully round 64×32 pill; folds to a transparent circle when unselected -->
       <svg class="icon" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24">…</svg>
@@ -12,14 +12,15 @@ Each M3 navigation bar destination = a **24px icon + a fully round 64×32 pill s
     <span class="label">Home</span>                       <!-- label-medium; weight-prominent when active -->
   </button>
   <!-- … -->
-</nav>
-<div role="tabpanel" id="panel-home" aria-labelledby="…" tabindex="0">…</div>
+</div>
+<div role="tabpanel" id="panel-home" aria-labelledby="tab-home" tabindex="0">…</div>
+<div role="tabpanel" id="panel-search" aria-labelledby="tab-search" tabindex="0" hidden>…</div>
 ```
 
 Key points:
 
 - **The pill is decoration**: the indicator element is `aria-hidden` and selection is carried only by `aria-selected`; when real destinations are page links, switch the semantics to `nav` + `a` + `aria-current="page"`;
-- **On the official baseline the pill is only 1.13:1 (light) / 1.75:1 (dark) against the container** — a tonal layer rather than a boundary, so icon color (on-surface-variant → on-secondary-container) and label weight (500→700) must switch in step, three carriers together;
+- **On the official baseline the pill is only 1.13:1 (light) / 1.75:1 (dark) against the container** — a tonal layer rather than a boundary, so icon color (on-surface-variant → on-secondary-container), label color, and label weight (500→700) must switch in step, three carriers together;
 - The container's `container-shape` is `corner-none` (square) and `container-elevation` is `level2`; the 4px gap between "icon centered on the pill" and "label below" is a layout value not present in the token file;
 - Icon and label text each clear 7:1 against their backgrounds (computed: light 13.24 / 14.85 / 8.13, dark 7.19 / 12.57 / 9.56).
 
@@ -93,7 +94,7 @@ These color and type values are outside what 23b records (the report stops at to
 | `indicatorHeight` | crowds the label; below 24 the icon overflows the pill | the icon overflows the pill and the silhouette breaks |
 | `barHeight` | more whitespace; anything other than 80 is non-official | below 64 the label and icon start touching the edges |
 | `motion` | expressive: width overshoots and settles, expressive but not this component's official motion | standard: no overshoot, restrained settle (the recommended stand-in) |
-| `labelProminent` | on: active label at 700, three carriers with the pill and icon color | off: only icon color and the pill remain, fewer selection carriers |
+| `labelProminent` | on: active label at 700, carried alongside the pill, icon color and label color | off: relies on icon color, label color and the pill, fewer selection carriers |
 | `scheme` | dark: pill at 1.75:1 against the container, the layer reads more clearly | light: pill at just 1.13:1, almost only a tonal difference |
 
 Working ranges: hold the three official geometry values 64×32 / 80px / 24px; take Standard 300ms as the motion stand-in; on the light baseline never let the pill be the only carrier of selection.

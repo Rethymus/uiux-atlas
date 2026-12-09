@@ -18,12 +18,12 @@
   "system": "community",
   "star": 3,
   "tagline": {
-    "zh": "页头随滚动意图变形:下行越过阈值就收缩并材质化(背景模糊 + 1px 边界线),上行即恢复;激进变体是下行藏、上行显——方向即意图,页头始终为内容让路。",
-    "en": "The header bends to scroll intent: scrolling down past a threshold shrinks it and turns its surface to glass (backdrop blur plus a 1px edge line), scrolling up restores it; the aggressive variant hides on the way down and reappears on the way up — direction is intent, and the header always yields to content."
+    "zh": "页头随滚动意图变形:下行越过阈值就收缩并材质化(背景模糊 + 1px 边界线),滚回阈值(2px)以内即恢复;激进变体是下行藏、上行显——方向即意图,页头始终为内容让路。",
+    "en": "The header bends to scroll intent: scrolling down past a threshold shrinks it and turns its surface to glass (backdrop blur plus a 1px edge line), and scrolling back within the threshold (2px) restores it; the aggressive variant hides on the way down and reappears on the way up — direction is intent, and the header always yields to content."
   },
   "origin": {
-    "zh": "隐藏显形的判定照搬 Headroom.js v0.12.0 的 dist 源码:默认 tolerance 为 {up: 0, down: 0}、offset 为 0,类名含 pinned / unpinned / top / notTop(Headroom.options,第 414–430 行,unpkg 实抓,见调研 23b 候选 9;按路线图 §1.5-9 口径不写年代)。Apple HIG《Tab bars》要求导航条在用户导航时保持可见(23b §2.2 curl 全文),因此本条目把「收缩 + 材质化」设为默认、「隐藏显形」降为激进变体。收缩 64→48px、阈值 2px、容差 8px、模糊 16px、材质不透明度 72% 均为演示值;过渡 200ms + Standard 曲线取 M3 short4 官方档(站内 motion/m3-duration-tokens)。",
-    "en": "The show/hide decision mirrors Headroom.js v0.12.0's dist source: default tolerance {up: 0, down: 0}, offset 0, and class names pinned / unpinned / top / notTop (Headroom.options, lines 414–430, fetched from unpkg, see design study 23b candidate 9; per roadmap §1.5-9 no founding year is claimed). Apple's HIG for tab bars asks that the bar stay visible while people navigate (23b §2.2, full-text curl), so this entry defaults to shrink + materialize and demotes hide-on-scroll to an aggressive variant. The 64→48px shrink, 2px threshold, 8px tolerance, 16px blur and 72% surface opacity are demo values; the 200ms Standard transition is M3's short4 tier (motion/m3-duration-tokens on this site)."
+    "zh": "隐藏显形的判定取 Headroom.js v0.12.0 dist 源码的模式自写、不引依赖:库默认 tolerance 为 {up: 0, down: 0}、offset 为 0,类名含 headroom--pinned / headroom--unpinned / headroom--top / headroom--not-top(Headroom.options,第 414–430 行,unpkg 实抓,见调研 23b 候选 9;按路线图 §1.5-9 口径不写年代)。Apple HIG《Tab bars》要求导航条在用户导航时保持可见(23b §2.2 curl 全文),因此本条目把「收缩 + 材质化」设为默认、「隐藏显形」降为激进变体。收缩 64→48px、阈值 2px、容差 8px、模糊 16px、材质不透明度 72% 均为演示值;过渡 200ms + Standard 曲线取 M3 short4 官方档(站内 motion/m3-duration-tokens)。",
+    "en": "The show/hide decision adopts the pattern from Headroom.js v0.12.0's dist source and is hand-written with zero dependencies: the library defaults to tolerance {up: 0, down: 0}, offset 0, and class names headroom--pinned / headroom--unpinned / headroom--top / headroom--not-top (Headroom.options, lines 414–430, fetched from unpkg, see design study 23b candidate 9; per roadmap §1.5-9 no founding year is claimed). Apple's HIG for tab bars asks that the bar stay visible while people navigate (23b §2.2, full-text curl), so this entry defaults to shrink + materialize and demotes hide-on-scroll to an aggressive variant. The 64→48px shrink, 2px threshold, 8px tolerance, 16px blur and 72% surface opacity are demo values; the 200ms Standard transition is M3's short4 tier (motion/m3-duration-tokens on this site)."
   },
   "params": [
     {
@@ -94,8 +94,8 @@
       "default": 48,
       "cssVar": "--san-collapsed",
       "effect": {
-        "zh": "CSS 型(--san-collapsed)。已滚动态的页头高度;展开态固定 64px。默认 48px 为演示值(23b §五签名配置「收缩 64→48px」),非任何平台官方规格。",
-        "en": "CSS-type (--san-collapsed). Header height in the scrolled state; the expanded height is fixed at 64px. Default 48px is a demo value (23b §五 signature setup, 64→48px), not any platform's official spec."
+        "zh": "CSS 型(--san-collapsed)。已滚动态的页头高度;展开态固定 64px。默认 48px 为演示值(23b §五签名配置「收缩 64→48px」),非任何平台官方规格。注意:本演示直接过渡 height,状态切换期间会触发布局重排(偏离「只动 transform/opacity」原则),以换取页头真实盒高与命中区同步缩小且文字不变形。",
+        "en": "CSS-type (--san-collapsed). Header height in the scrolled state; the expanded height is fixed at 64px. Default 48px is a demo value (23b §五 signature setup, 64→48px), not any platform's official spec. Note: this demo transitions height directly and triggers layout reflow during the state switch (a trade-off against the transform/opacity-only rule) so the real header box and hit area shrink without distorting text."
       }
     },
     {
@@ -185,12 +185,12 @@
   ],
   "promptTemplate": {
     "goal": {
-      "zh": "复刻一个滚动感知页头:内滚文档里的 sticky 页头,向下滚动越过 2px 阈值后以 200ms 收缩到 48px 并材质化(模糊 16px + 1px 边界线),向上滚动即恢复;切到 hide 档演示下行隐藏、上行显形与焦点强制显形。",
-      "en": "Replicate a scroll-aware header: a sticky header inside a scrolling document that shrinks to 48px over 200ms and materializes (16px blur + 1px edge line) once scrolling passes a 2px threshold and restores on upward scroll; switch to hide mode to demonstrate hide-on-scroll-down, reveal-on-scroll-up and focus-forced reveal."
+      "zh": "复刻一个滚动感知页头:内滚文档里的 sticky 页头,向下滚动越过 2px 阈值后以 200ms 收缩到 48px 并材质化(模糊 16px + 1px 边界线),滚回阈值(2px)以内即恢复;切到 hide 档演示下行隐藏、上行显形与焦点强制显形。",
+      "en": "Replicate a scroll-aware header: a sticky header inside a scrolling document that shrinks to 48px over 200ms and materializes (16px blur + 1px edge line) once scrolling passes a 2px threshold and restores once scrolled back within the 2px threshold; switch to hide mode to demonstrate hide-on-scroll-down, reveal-on-scroll-up and focus-forced reveal."
     },
     "scene": {
-      "zh": "滚动感知页头演示:舞台中部一页可滚动文档,顶部停着 64px 高的页头,内含四枚导航链接。向下滚动文档:越过 2px 阈值,页头在 200ms 内收缩到 48px,背景模糊 16px,1px 边界线显形;向上滚动,页头恢复 64px。切到 hide 档再向下滚动:页头上移隐藏;按 Tab 让焦点落入页头链接,隐藏的页头立即显形。prefers-reduced-motion 下直切状态。",
-      "en": "A scroll-aware header demo: mid-stage sits a scrollable document with a 64px header pinned at its top, holding four nav links. The pointer scrolls down through the document: past the 2px threshold the header shrinks to 48px in 200ms, its background blurs by 16px and a 1px edge line appears; scrolling up restores 64px. Switch to hide mode and scroll down again: the whole header slides away; press Tab so focus lands on a header link and the hidden header reappears at once. Under prefers-reduced-motion states switch without transition."
+      "zh": "滚动感知页头演示:舞台中部一页可滚动文档,顶部停着 64px 高的页头,内含四枚导航链接。向下滚动文档:越过 2px 阈值,页头在 200ms 内收缩到 48px,背景模糊 16px,1px 边界线显形;滚回阈值(2px)以内,页头恢复 64px。切到 hide 档再向下滚动:页头上移隐藏;按 Tab 让焦点落入页头链接,隐藏的页头立即显形。prefers-reduced-motion 下直切状态。",
+      "en": "A scroll-aware header demo: mid-stage sits a scrollable document with a 64px header pinned at its top, holding four nav links. The pointer scrolls down through the document: past the 2px threshold the header shrinks to 48px in 200ms, its background blurs by 16px and a 1px edge line appears; scrolling back within the 2px threshold restores 64px. Switch to hide mode and scroll down again: the whole header slides away; press Tab so focus lands on a header link and the hidden header reappears at once. Under prefers-reduced-motion states switch without transition."
     },
     "visualChecks": [
       "收缩后页头高度为 48px,1px 边界线仅在滚动后可见 / The shrunken header measures 48px and a 1px edge line is visible only after scrolling",
@@ -198,8 +198,8 @@
       "边界线与阈值标记 aria-hidden,当前页只由 aria-current 标记 / Edge line and threshold marker are aria-hidden; the current page is marked only by aria-current"
     ],
     "interface": {
-      "zh": "技术栈:纯 React + 原生 DOM/CSS(position: sticky、transition、backdrop-filter),零第三方库;Headroom 式方向判定用 scroll 事件 + requestAnimationFrame 自写。reduced-motion 声明:prefers-reduced-motion 下收缩与材质化直切、不播过渡,隐藏显形关闭、页头常驻。Done when:向下滚动收缩并材质化、向上恢复、hide 档下行隐藏上行显形、焦点强制显形与 reduced-motion 降级均可复现。",
-      "en": "Stack: plain React + native DOM/CSS (position: sticky, transition, backdrop-filter), zero third-party libraries; the Headroom-style direction detection is hand-written with scroll events + requestAnimationFrame. Reduced-motion declaration: under prefers-reduced-motion shrink and materialize switch instantly with no transition and hide-on-scroll is disabled (the header stays resident). Done when: shrink + materialize on downward scroll, restore on upward scroll, hide and reveal in hide mode, focus-forced reveal and the reduced-motion fallback all reproduce."
+      "zh": "技术栈:纯 React + 原生 DOM/CSS(position: sticky、transition、backdrop-filter),零第三方库;Headroom 式方向判定用 scroll 事件 + requestAnimationFrame 自写。reduced-motion 声明:prefers-reduced-motion 下收缩与材质化直切、不播过渡,隐藏显形关闭、页头常驻。Done when:向下滚动收缩并材质化、滚回阈值(2px)以内恢复、hide 档下行隐藏上行显形、焦点强制显形与 reduced-motion 降级均可复现。",
+      "en": "Stack: plain React + native DOM/CSS (position: sticky, transition, backdrop-filter), zero third-party libraries; the Headroom-style direction detection is hand-written with scroll events + requestAnimationFrame. Reduced-motion declaration: under prefers-reduced-motion shrink and materialize switch instantly with no transition and hide-on-scroll is disabled (the header stays resident). Done when: shrink + materialize on downward scroll, restore when scrolled back within the 2px threshold, hide and reveal in hide mode, focus-forced reveal and the reduced-motion fallback all reproduce."
     },
     "acceptance": [
       {
@@ -227,8 +227,8 @@
     "interaction": {
       "version": 1,
       "trigger": {
-        "zh": "页头随滚动意图变形:下行越过阈值就收缩并材质化(背景模糊 + 1px 边界线),上行即恢复;激进变体是下行藏、上行显——方向即意图,页头始终为内容让路。",
-        "en": "The header bends to scroll intent: scrolling down past a threshold shrinks it and turns its surface to glass (backdrop blur plus a 1px edge line), scrolling up restores it; the aggressive variant hides on the way down and reappears on the way up — direction is intent, and the header always yields to content."
+        "zh": "页头随滚动意图变形:下行越过阈值就收缩并材质化(背景模糊 + 1px 边界线),滚回阈值(2px)以内即恢复;激进变体是下行藏、上行显——方向即意图,页头始终为内容让路。",
+        "en": "The header bends to scroll intent: scrolling down past a threshold shrinks it and turns its surface to glass (backdrop blur plus a 1px edge line), and scrolling back within the threshold (2px) restores it; the aggressive variant hides on the way down and reappears on the way up — direction is intent, and the header always yields to content."
       },
       "states": [
         {

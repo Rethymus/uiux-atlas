@@ -108,7 +108,7 @@ const css = `
   overflow-x: auto; scrollbar-width: none;
 }
 .ml-nav::-webkit-scrollbar { display: none; }
-.ml-nav[data-morph="underline"] { border-bottom: 1px solid var(--border-strong); }
+.ml-nav[data-morph="underline"] { border-bottom: 1px solid var(--border-strong); padding-bottom: 2px; }
 .ml-tab {
   position: relative; z-index: 2; flex: 0 0 auto;
   border: 0; background: none; cursor: pointer;
@@ -123,8 +123,8 @@ const css = `
   position: absolute; left: 0; top: 0; width: 0; height: 0;
   z-index: 1; pointer-events: none;
 }
-.ml-nav[data-morph="underline"] .ml-line { top: auto; bottom: -1px; height: var(--ml-thickness, 2px); }
-.ml-nav[data-morph="pill"] .ml-line { top: ${PILL_INSET}px; bottom: ${PILL_INSET}px; }
+.ml-nav[data-morph="underline"] .ml-line { top: auto; bottom: 0; height: var(--ml-thickness, 2px); }
+.ml-nav[data-morph="pill"] .ml-line { top: ${PILL_INSET}px; bottom: ${PILL_INSET}px; height: auto; }
 /* 首次测量落位前不可见,避免 0 宽残影 */
 .ml-line:not([data-ready="true"]) { visibility: hidden; }
 .ml-line[data-preview="true"] { opacity: var(--ml-hover-opacity, 0.4); }
@@ -222,10 +222,10 @@ export default function Demo({ entryId, schema }: DemoProps) {
     const capR = capRRef.current;
     if (!core || !capL || !capR) return;
     const cap = capRef.current;
-    const inner = Math.max(0.001, w - cap * 2);
+    const inner = Math.max(0.001, w - cap);
     capL.style.transform = `translateX(${x}px)`;
     capR.style.transform = `translateX(${x + w - cap}px)`;
-    core.style.transform = `translateX(${x + cap}px) scaleX(${inner / CORE_BASE})`;
+    core.style.transform = `translateX(${x + cap / 2}px) scaleX(${inner / CORE_BASE})`;
   };
 
   /** 端帽尺寸跟随形态与线高(ResizeObserver 回调里同步) */
@@ -470,8 +470,9 @@ export default function Demo({ entryId, schema }: DemoProps) {
           </span>
         </div>
         <p className="ml-hint">
-          悬停其它项 = 预览,离开 = 回巢;点击或方向键换当前项。线压在链接层之下且 pointer-events: none,只动 transform/opacity。
-          Hover previews, leaving returns to the nest; click or arrow keys to switch. The line sits beneath the links (pointer-events: none) and animates transform/opacity only.
+          {params.settle === "nest"
+            ? "悬停其它项 = 预览,离开 = 回巢;点击或方向键换当前项。线压在链接层之下且 pointer-events: none,只动 transform/opacity。 Hover previews, leaving returns to the nest; click or arrow keys to switch. The line sits beneath the links (pointer-events: none) and animates transform/opacity only."
+            : "悬停其它项 = 预览,离开 = 粘滞在最后悬停项(settle=sticky);点击或方向键换当前项。线压在链接层之下且 pointer-events: none,只动 transform/opacity。 Hover previews, leaving stays on the last hovered item (settle=sticky); click or arrow keys to switch. The line sits beneath the links (pointer-events: none) and animates transform/opacity only."}
         </p>
         <style>{css}</style>
       </div>
