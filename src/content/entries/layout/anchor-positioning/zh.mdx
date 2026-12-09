@@ -12,7 +12,7 @@
 
 关键点:
 
-- 属性族(MDN 逐项核实,调研 11§1):`anchor-name`(命名锚点)、`position-anchor`(关联)、`anchor()/anchor-size()`(取锚点位置/尺寸)、`position-area`(声明式九宫格)、`position-try-fallbacks`/`position-try-order`/`@position-try`(溢出备选位置)、`position-visibility`(条件隐藏:always / anchors-visible / no-overflow)、`anchor-center`(相对锚点居中)、`anchor-scope`(限定查找范围)与全局属性 `anchor`;
+- 属性族(MDN 逐项核实,调研 11§1):`anchor-name`(命名锚点)、`position-anchor`(关联)、`anchor()/anchor-size()`(取锚点位置/尺寸)、`position-area`(声明式九宫格)、`position-try-fallbacks`/`position-try-order`/`@position-try`(溢出备选位置)、`position-visibility`(条件隐藏:always / [ anchor-valid || anchor-visible || no-overflow ],取值为单数;复数 anchors-visible 是 legacy alias,Safari 27.0 / Chrome 157 起改名,规范称 UA 可识别旧名但 not required to)、`anchor-center`(相对锚点居中)、`anchor-scope`(限定查找范围)与全局属性 `anchor`;
 - 溢出换位与条件隐藏是定位之外的两个核心机制——浮层放不下自动翻面,锚点滚出视口自动隐藏;
 - anchor 只管位置:焦点管理、Esc 关闭、读屏播报归 popover/dialog 语义。
 
@@ -30,7 +30,8 @@
   position-area: bottom center;
   margin-top: var(--ap-offset);        /* 8px:11§1 片段 A 的间距值 */
   position-try-fallbacks: --pop-top;   /* 放不下则尝试上方 */
-  position-visibility: anchors-visible;
+  position-visibility: anchors-visible;  /* 复数旧名:legacy alias */
+  position-visibility: anchor-visible;   /* 单数:Safari 27.0 / Chrome 157 起 */
 }
 @position-try --pop-top { position-area: top center; }
 
@@ -45,7 +46,7 @@
 @supports (anchor-name: --a) { /* 增强样式 */ }
 ```
 
-数值出处:间距默认 8px 取自调研 11§1 片段(`calc(anchor(bottom) + 8px)`);属性族与机制描述为 MDN 模块页/参考页逐项核实(调研 11§1);支持数据:Chrome/Edge 125(2024-05)、Safari/iOS 26(WWDC25 预告;首个 beta 不含 position-visibility)、Firefox 147(2026-01-13 发布说明「Support for CSS anchor positioning was added」);增补(position-visibility、flip-x/flip-y、伪元素)为 Safari 26.2;zoom/transform 定位时序修正 Chrome 144 / Safari 27,Firefox 未支持(调研 11§1,BCD + 官方发布说明,2026-11-22 抓取)。
+数值出处:间距默认 8px 取自调研 11§1 片段(`calc(anchor(bottom) + 8px)`);属性族与机制描述为 MDN 模块页/参考页逐项核实(调研 11§1);支持数据:Chrome/Edge 125(2024-05)、Safari/iOS 26(WWDC25 预告;首个 beta 不含 position-visibility)、Firefox 147(2026-01-13 发布说明「Support for CSS anchor positioning was added」);增补(position-visibility、flip-x/flip-y、伪元素)为 Safari 26.2;zoom/transform 定位时序修正 Chrome 144 / Safari 27,Firefox 未支持(调研 11§1,BCD + 官方发布说明,2026-11-22 抓取);position-visibility 取值改名:单数 anchor-visible / anchor-valid 为 Chrome 157 / Firefox 162 / Safari 27,复数 anchors-visible 为 legacy alias;Safari 27.0 补 transform-aware 锚点定位,position-anchor 初始值改 normal。
 
 ## 动效与交互
 

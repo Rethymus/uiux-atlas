@@ -14,9 +14,9 @@
 
 - 新 display 值:`grid-lanes`(块级)/ `inline-grid-lanes`(行内),条目放入一个轴的预定义轨道(grid axis),在另一轴自由堆叠(stacking axis)(调研 11§4B);
 - **自动放置规则**:未显式放置的条目按已放置条目尺寸,放入**剩余空间最大的列**(调研 05§5/11§4B);
-- 新属性 `fit-tolerance`: `normal | <length-percentage> | infinite`(调研 11§4B);
+- 新属性 `fit-tolerance`: `normal | <length-percentage [0,∞]> | infinite`;`normal` 在 grid lanes 中解析为 1em(其它布局模式为 0),WebKit 称默认即 1em 并建议多数情况显著调大(So most of the time, you should increase this number significantly)(css-grid-3 §4.2、WebKit 官方博文);
 - item-flow / item-* 统一提案**已被放弃**,收敛为 grid lanes(基于 2026-01-21 Working Draft 的 Recent Changes,调研 05§5);
-- 实验性:语法未冻结(Safari 27.2 仍在改名属性,调研 11§4B),生产勿唯一依赖。
+- 实验性来自支持面而非语法:属性名已定稿——Grid Lanes 已于 Safari 26.4(2026-03-24)正式发布,Safari 27.2(2026-10-26)已将 flow-tolerance 更名为 fit-tolerance,旧名暂作 deprecated alias(WebKit:Be sure to update your code soon);仍未定的是显式控制流向的属性(复用 grid-auto-flow 还是新建如 grid-lanes-direction),规范当前稿为 2026-10-21 Editor's Draft(调研 11§4B)。支持面 Safari 26.4+ / 27.2+、Firefox preview、Chrome 未支持,生产勿唯一依赖。
 
 ## 样式与参数
 
@@ -64,4 +64,4 @@
 | `gap` | 泳道与轨道间距变大:呼吸感强,堆叠高度差被间隙放大 | 布局更密:高度差视觉更连续,接近无缝瀑布流 |
 | `engine` | grid-lanes 档:支持环境泳道排布、无行带;不支持环境普通网格(行带错位) | columns 档:全平台一致的瀑布流,但顺序按列、DOM 顺序与视觉顺序脱节 |
 
-经验要点:现在就可以写双声明(规范推荐降级),但生产落地仍需 columns/JS 兜底(调研 05§5);顺序敏感内容(步骤流、排行榜)别用泳道;关注 Safari 27.2 后续命名定稿再全面切换。
+经验要点:现在就可以写双声明(规范推荐降级),但生产落地仍需 columns/JS 兜底(调研 05§5);顺序敏感内容(步骤流、排行榜)别用泳道;属性命名已定稿(fit-tolerance,flow-tolerance 旧名暂作 deprecated alias),关注 Firefox / Chrome 支持面扩大再全面切换。

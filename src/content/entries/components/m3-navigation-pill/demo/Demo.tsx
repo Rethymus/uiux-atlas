@@ -350,10 +350,15 @@ export default function Demo({ entryId, schema }: DemoProps) {
         <div className="mnp-readout">
           <span className="mnp-chip">
             indicator {params.indicatorWidth}×{params.indicatorHeight}
-            {params.indicatorWidth === 64 && params.indicatorHeight === 32 ? "" : "(非官方值)"}
+            {params.indicatorWidth === 64 && params.indicatorHeight === 32
+              ? "(baseline)"
+              : params.indicatorWidth === 56 && params.indicatorHeight === 32
+                ? "(flexible)"
+                : "(演示值)"}
           </span>
           <span className="mnp-chip">
-            container {params.barHeight}px{params.barHeight === 80 ? "" : "(非官方值)"}
+            container {params.barHeight}px
+            {params.barHeight === 80 ? "(baseline)" : params.barHeight === 64 ? "(flexible)" : "(演示值)"}
           </span>
           <span className="mnp-chip">label-medium 12/16 · active {params.labelProminent === "on" ? "700" : "500"}</span>
           <span className="mnp-chip">{motion.label}</span>

@@ -14,8 +14,8 @@
     "en": "Dark mode is not the light palette inverted — Apple's own words: 'not necessarily inversions'. Four patterns: layering (base/elevated lift), saturation (accent brightens & desaturates), shadows (surface lift takes over), brand color (swap the accent pair, dim imagery)."
   },
   "origin": {
-    "zh": "Apple HIG Dark Mode 原文:暗色调色板「不一定是浅色的简单反转」、系统提供随外观自动适配的 semantic colors、前台呈现自动切 elevated 背景(调研 06§12/§13);Android 文档以 DayNight+主题属性为正路、Force Dark 自动反色为需充分测试的兜底反例(调研 06§12);暗色 accent 基线 #6750A4→#D0BCFF 出自 M3 官方值(调研 06§7)。",
-    "en": "Apple HIG Dark Mode states the dark palette is 'not necessarily inversions' of light, that the system ships appearance-adaptive semantic colors, and that foreground presentation switches to elevated backgrounds automatically (research 06 §12/§13); the Android docs treat DayNight + theme attributes as the right road and Force Dark's auto-inversion as a test-heavy fallback counterexample (research 06 §12); the accent baseline #6750A4→#D0BCFF comes from official M3 values (research 06 §7)."
+    "zh": "Apple HIG Dark Mode 原文:暗色调色板「不一定是浅色的简单反转」、系统提供随外观自动适配的 semantic colors、前台呈现自动切 elevated 背景(调研 06§12/§13);平台级「直接反转」案例并列两条:Android 文档以 DayNight+主题属性为正路、Force Dark 自动反色为需充分测试的兜底反例(调研 06§12),以及 Safari 27.3 的 Adaptive Dark Mode(检索时为 beta;核实员 2026-12-07 复查仍无正式版发布文,本会话未联网复核)——仅当用户手动开启且系统外观为深色时,才对未声明 color-scheme: light dark 的浅色页面自动暗化,「不声明就是授权反转」(css-color-adjust §2.5:…the author has not disallowed this (by using the only keyword));暗色 accent 基线 #6750A4→#D0BCFF 出自 M3 官方值(调研 06§7)。",
+    "en": "Apple HIG Dark Mode states the dark palette is 'not necessarily inversions' of light, that the system ships appearance-adaptive semantic colors, and that foreground presentation switches to elevated backgrounds automatically (research 06 §12/§13); two platform-level 'direct inversion' cases stand side by side: the Android docs treat DayNight + theme attributes as the right road and Force Dark's auto-inversion as a test-heavy fallback counterexample (research 06 §12), and Safari 27.3's Adaptive Dark Mode (in Beta at the time of research; the verifier re-checked on 2026-12-07 and still found no stable-release announcement, and this session did not re-verify online) — only when the user manually enables it and the system appearance is dark does it darken light pages that do not declare color-scheme: light dark; not declaring is authorizing inversion (css-color-adjust §2.5: …the author has not disallowed this (by using the only keyword)); the accent baseline #6750A4→#D0BCFF comes from official M3 values (research 06 §7)."
   },
   "params": [
     {
@@ -107,13 +107,13 @@
   ],
   "browserSupport": {
     "note": {
-      "zh": "模式本身是配色纪律,无新 API 依赖:demo 用 CSS 自定义属性 + prefers-color-scheme 语义(Baseline 2020-01,调研 06§11);对比度复核为 JS 内联 WCAG 公式,与浏览器支持无关。oklch() 色值需 Baseline 2023-05(调研 06§1),hex 参数值不受影响。",
-      "en": "The patterns are color discipline, not new APIs: the demo uses custom properties + prefers-color-scheme semantics (Baseline 2020-01, research 06 §11); the contrast audit is inline WCAG math, independent of browser support. oklch() values need Baseline 2023-05 (research 06 §1); the hex params are unaffected."
+      "zh": "配色纪律为主,但「不声明 color-scheme 就是授权反转」已有平台行为:Safari 27.3 的 Adaptive Dark Mode(检索时为 beta;核实员 2026-12-07 复查仍无正式版发布文,本会话未联网复核)仅当用户手动开启且系统外观为深色时,才对未声明 color-scheme: light dark 的浅色页面自动暗化(WebKit;css-color-adjust §2.5 完整条件句带 …the author has not disallowed this (by using the only keyword))。demo 用 CSS 自定义属性 + prefers-color-scheme 语义(Baseline 2020-01,调研 06§11);对比度复核为 JS 内联 WCAG 公式,与浏览器支持无关。oklch() 色值需 Baseline 2023-05(调研 06§1),hex 参数值不受影响。",
+      "en": "The patterns are mostly color discipline, but \"not declaring color-scheme is authorizing inversion\" now has a platform behavior: Safari 27.3's Adaptive Dark Mode (in Beta at the time of research; the verifier re-checked on 2026-12-07 and still found no stable-release announcement, and this session did not re-verify online) darkens light pages that do not declare color-scheme: light dark only when the user manually enables it and the system appearance is dark (WebKit; css-color-adjust §2.5's full conditional carries …the author has not disallowed this (by using the only keyword)). The demo uses custom properties + prefers-color-scheme semantics (Baseline 2020-01, research 06 §11); the contrast audit is inline WCAG math, independent of browser support. oklch() values need Baseline 2023-05 (research 06 §1); the hex params are unaffected."
     }
   },
   "fallback": {
-    "zh": "三档策略切换由 JS 完成,无浏览器兼容分叉;老浏览器若不支持 oklch() 兜底色,演示字色会回退为继承色——参数默认值全部为 hex,主路径不受影响。语义暗色的工程回退是 @media (prefers-color-scheme: dark) 翻转变量(调研 06§11 记载的传统策略)。",
-    "en": "The three-way strategy switch is pure JS with no compatibility fork; if a legacy browser drops oklch() fallback colors, demo text inherits instead — all param defaults are hex and the main path is unaffected. The engineering fallback for semantic dark is flipping variables under @media (prefers-color-scheme: dark) (the traditional strategy recorded in research 06 §11)."
+    "zh": "三档策略切换由 JS 完成,无浏览器兼容分叉;老浏览器若不支持 oklch() 兜底色,演示字色会回退为继承色——参数默认值全部为 hex,主路径不受影响。语义暗色的工程回退是 @media (prefers-color-scheme: dark) 翻转变量(调研 06§11 记载的传统策略)。被 Adaptive Dark Mode 二次暗化的浅色页面,退出写法是 color-scheme: light only(WebKit;only 自 Safari 27.3 beta 2 起;Chromium 博客写 only light,须真机验证)。",
+    "en": "The three-way strategy switch is pure JS with no compatibility fork; if a legacy browser drops oklch() fallback colors, demo text inherits instead — all param defaults are hex and the main path is unaffected. The engineering fallback for semantic dark is flipping variables under @media (prefers-color-scheme: dark) (the traditional strategy recorded in research 06 §11). For light pages secondarily darkened by Adaptive Dark Mode, the opt-out is color-scheme: light only (WebKit; only since Safari 27.3 beta 2; Chromium's post writes only light — verify on real devices)."
   },
   "scenarios": {
     "use": [
@@ -161,7 +161,9 @@
     "https://developer.apple.com/design/human-interface-guidelines/dark-mode",
     "https://developer.android.com/develop/ui/views/theming/darktheme",
     "https://developer.android.com/develop/ui/views/theming/dynamic-colors",
-    "https://github.com/primer/primitives"
+    "https://github.com/primer/primitives",
+    "https://webkit.org/blog/18541/introducing-adaptive-dark-mode/",
+    "https://drafts.csswg.org/css-color-adjust/"
   ],
   "promptTemplate": {
     "goal": {
@@ -293,8 +295,8 @@
       }
     },
     "interface": {
-      "zh": "栈与依赖：模式本身是配色纪律,无新 API 依赖:demo 用 CSS 自定义属性 + prefers-color-scheme 语义(Baseline 2020-01,调研 06§11);对比度复核为 JS 内联 WCAG 公式,与浏览器支持无关。oklch() 色值需 Baseline 2023-05(调研 06§1),hex 参数值不受影响。 三档策略切换由 JS 完成,无浏览器兼容分叉;老浏览器若不支持 oklch() 兜底色,演示字色会回退为继承色——参数默认值全部为 hex,主路径不受影响。语义暗色的工程回退是 @media (prefers-color-scheme: dark) 翻转变量(调研 06§11 记载的传统策略)。 不适用：未声明非必要动效；Calm mode 不改变视觉结果。",
-      "en": "Stack & deps: The patterns are color discipline, not new APIs: the demo uses custom properties + prefers-color-scheme semantics (Baseline 2020-01, research 06 §11); the contrast audit is inline WCAG math, independent of browser support. oklch() values need Baseline 2023-05 (research 06 §1); the hex params are unaffected. The three-way strategy switch is pure JS with no compatibility fork; if a legacy browser drops oklch() fallback colors, demo text inherits instead — all param defaults are hex and the main path is unaffected. The engineering fallback for semantic dark is flipping variables under @media (prefers-color-scheme: dark) (the traditional strategy recorded in research 06 §11). Not applicable: no nonessential motion is declared; Calm mode leaves the visual result unchanged."
+      "zh": "栈与依赖：配色纪律为主,但「不声明 color-scheme 就是授权反转」已有平台行为:Safari 27.3 的 Adaptive Dark Mode(检索时为 beta;核实员 2026-12-07 复查仍无正式版发布文,本会话未联网复核)仅当用户手动开启且系统外观为深色时,才对未声明 color-scheme: light dark 的浅色页面自动暗化(WebKit;css-color-adjust §2.5 完整条件句带 …the author has not disallowed this (by using the only keyword))。demo 用 CSS 自定义属性 + prefers-color-scheme 语义(Baseline 2020-01,调研 06§11);对比度复核为 JS 内联 WCAG 公式,与浏览器支持无关。oklch() 色值需 Baseline 2023-05(调研 06§1),hex 参数值不受影响。 三档策略切换由 JS 完成,无浏览器兼容分叉;老浏览器若不支持 oklch() 兜底色,演示字色会回退为继承色——参数默认值全部为 hex,主路径不受影响。语义暗色的工程回退是 @media (prefers-color-scheme: dark) 翻转变量(调研 06§11 记载的传统策略)。 不适用：未声明非必要动效；Calm mode 不改变视觉结果。",
+      "en": "Stack & deps: The patterns are mostly color discipline, but \"not declaring color-scheme is authorizing inversion\" now has a platform behavior: Safari 27.3's Adaptive Dark Mode (in Beta at the time of research; the verifier re-checked on 2026-12-07 and still found no stable-release announcement, and this session did not re-verify online) darkens light pages that do not declare color-scheme: light dark only when the user manually enables it and the system appearance is dark (WebKit; css-color-adjust §2.5's full conditional carries …the author has not disallowed this (by using the only keyword)). The demo uses custom properties + prefers-color-scheme semantics (Baseline 2020-01, research 06 §11); the contrast audit is inline WCAG math, independent of browser support. oklch() values need Baseline 2023-05 (research 06 §1); the hex params are unaffected. The three-way strategy switch is pure JS with no compatibility fork; if a legacy browser drops oklch() fallback colors, demo text inherits instead — all param defaults are hex and the main path is unaffected. The engineering fallback for semantic dark is flipping variables under @media (prefers-color-scheme: dark) (the traditional strategy recorded in research 06 §11). Not applicable: no nonessential motion is declared; Calm mode leaves the visual result unchanged."
     },
     "acceptanceEvidence": [
       {

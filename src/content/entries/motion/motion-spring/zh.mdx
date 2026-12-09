@@ -46,7 +46,7 @@ animation: arrive 0.42s linear(var(--spring-samples)) forwards;
 ## 动效与交互
 
 - **可打断的真弹簧**:点击改目标、拖动参数滑杆,动画都从中途状态(位置+速度)继续,而不是跳回起点重新播——physics 模式的标志性特征;
-- **两种模式的对照**:durationBased 由 bounce+duration 定义,「更容易理解、可导出纯 CSS」,但打断后速度被刻意归零(源码注释:继承速度会让小行程弹簧剧烈振荡);physics 模式则继承速度;
+- **两种模式的对照**:时长弹簧分两种形态——duration+bounce 在已查的所有版本(含站内实装 motion-dom 12.43.0)都从静止起步,打断后速度被刻意归零(12.43.0 源码注释 spring.mjs:130-133:继承速度会让小行程弹簧剧烈振荡);visualDuration+bounce 自 Motion 14.12.0(2026-11-10)起继承速度,12.x 仍归零;physics 模式则继承速度;
 - **拖拽场景的近亲**:拖拽释放属于 `inertia` 动画(power 0.8、timeConstant 700,可用 modifyTarget 吸附网格,min/max 边界以 bounceStiffness 500/bounceDamping 10 回弹)——它同样消费「释放瞬间的速度」,与 physics 弹簧构成手势动效全家桶;
 - **reduced-motion**:`useReducedMotion()` 检测到 reduce 时跳过动画直出终态(点击瞬间到位),并停用 ping-pong 循环;
 - 性能:只动画 `transform`(球体位移),符合 web.dev「只动 transform/opacity」的底线。

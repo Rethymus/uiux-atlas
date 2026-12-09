@@ -83,7 +83,8 @@ const css = `
  * 核心是「可打断且从当前速度继续」——对同一个 MotionValue 重复调用 animate(),
  * physics 模式下 velocity 默认取当前值速度(motion.dev 文档;
  * motion-dom@12.43.0 animateMotionValue 传 value.getVelocity())。
- * durationBased 模式由 bounce+duration 驱动,打断后速度被刻意归零——两种模式的对照正是演示点。
+ * durationBased 模式由 bounce+duration 驱动,打断后速度被刻意归零(motion-dom 12.43.0;
+ * visualDuration+bounce 自上游 Motion 14.12.0 起继承速度)——两种模式的对照正是演示点。
  * prefers-reduced-motion 时直出终态。
  */
 export default function Demo({ entryId, schema }: DemoProps) {

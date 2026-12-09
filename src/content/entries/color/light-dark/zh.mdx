@@ -16,9 +16,9 @@
 
 关键点:
 
-- `light-dark()` 属于 CSS Color 5,Baseline 2024-05(MDN,调研 06§11);**免写 `@media (prefers-color-scheme)`**;
+- `light-dark()` 属于 CSS Color 5,2024-05-13 起 Baseline Newly available、2026-11-13 起 Widely available(MDN,调研 06§11);**免写 `@media (prefers-color-scheme)`**;
 - 取哪个值只看**元素的 color-scheme**:`color-scheme: light dark` = 跟随系统;`color-scheme: light` / `dark` = 钉死单侧;
-- 它接受完整的 `<color>`——MDN 明确它也接受 `<image>`,可以整段换渐变背景(调研 06§11);
+- 它接受完整的 `<color>`——MDN 明确它也接受 `<image>`,可以整段换渐变背景(调研 06§11);`<image>` 形态(含渐变,如 `background-image: light-dark(url(day.png), url(night.png))` 一条声明切换亮暗插图)为 Chrome 150 / Firefox 150 / Safari 27,自身 Baseline Newly available 2026-09-14(web-features light-dark-image;WebKit Safari 27.0 官宣),不支持时回退 `<picture><source media="(prefers-color-scheme: dark)">` 或 `@media` 分别声明 `background-image`;
 - 嵌入式 SVG/iframe 继承父元素的 color-scheme,嵌入内容也能跟着双态(调研 06§11)。
 
 ## 样式与参数
@@ -43,7 +43,7 @@
 - 默认两色取 **M3 官方基线**:亮色 primary `#6750A4` / 暗色 primary `#D0BCFF`(Android 开发者文档原文,调研 06§7)——这对值同时演示了「暗色 accent 提亮降饱和」惯例(调研 06§14);
 - 实测对比度(本条目写作时以 WCAG 2.1 公式计算):`#6750A4` 对白字 6.44:1(过 AA 不过 AAA);`#D0BCFF` 配 on-primary `#381E72` 达 7.7:1(AAA 过)——暗色侧反而更耐读;
 - demo 中性底色用系统色 `Canvas`/`CanvasText`——CSS Color 4 §6.2 规定系统色关键词响应元素 color-scheme,天然双态、零发明值;
-- 回退:`@supports not (color: light-dark(#fff, #000))` 时落到 `prefers-color-scheme` 翻转变量(调研 06§11 记载的传统策略)。
+- 回退:`@supports not (color: light-dark(#fff, #000))` 时落到 `prefers-color-scheme` 翻转变量(调研 06§11 记载的传统策略);`<image>` 形态的回退是 `<picture><source media="(prefers-color-scheme: dark)">` 或 `@media` 分别声明 `background-image`(WebKit 官方列出的暗色手段之一)。
 
 ## 动效与交互
 

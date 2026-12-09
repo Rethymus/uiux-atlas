@@ -61,7 +61,8 @@ const css = `
   position-anchor: --ap-btn;          /* 关联锚点 */
   position-area: bottom center;        /* 声明式九宫格(引擎不支持时整组声明无效,走 JS 回退) */
   margin-top: var(--ap-offset);
-  position-visibility: anchors-visible;
+  position-visibility: anchors-visible;  /* legacy plural alias */
+  position-visibility: anchor-visible;   /* singular: Safari 27.0 / Chrome 157 onward */
   width: min(230px, 60vw);
   padding: 10px 12px;
   border: 1px solid color-mix(in srgb, currentColor 32%, transparent);
@@ -244,9 +245,9 @@ ${tryFallback === "on" ? `@position-try --ap-flip { position-area: ${flipArea}; 
           </span>
         </div>
         <p className="ap-hint">
-          原生路径:<code>anchor-name: --ap-btn</code> 命名锚点 → <code>position-area</code> 贴合 → <code>@position-try</code> 溢出翻面 → <code>position-visibility: anchors-visible</code> 条件隐藏,零 JS。
+          原生路径:<code>anchor-name: --ap-btn</code> 命名锚点 → <code>position-area</code> 贴合 → <code>@position-try</code> 溢出翻面 → <code>position-visibility: anchor-visible</code>(旧复数名 anchors-visible 为 legacy alias)条件隐藏,零 JS。
           切 area 四向 / 开关 tryFallback 观察换位;支持面:Chrome/Edge 125、Safari 26(position-visibility 增补 26.2)、Firefox 147(调研 11§1)。
-          Native path: <code>anchor-name: --ap-btn</code> names the anchor → <code>position-area</code> pins it → <code>@position-try</code> flips on overflow → <code>position-visibility: anchors-visible</code> hides conditionally, all CSS.
+          Native path: <code>anchor-name: --ap-btn</code> names the anchor → <code>position-area</code> pins it → <code>@position-try</code> flips on overflow → <code>position-visibility: anchor-visible</code> (legacy plural anchors-visible) hides conditionally, all CSS.
           Switch area / toggle tryFallback to watch the flip; support: Chrome/Edge 125, Safari 26 (position-visibility in 26.2), Firefox 147 (research 11 §1).
         </p>
         <style>{css}</style>

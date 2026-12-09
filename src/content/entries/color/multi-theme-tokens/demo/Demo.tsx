@@ -59,9 +59,14 @@ const css = `
   --tk-on-primary: #e5e7eb;
 }
 @supports (color: color-mix(in oklab, red, blue)) {
-  .tk-scene[data-theme="blue"]    { --tk-brand: oklch(0.62 0.19 250); }
-  .tk-scene[data-theme="crimson"] { --tk-brand: oklch(0.58 0.2 20); }
-  .tk-scene[data-theme="forest"]  { --tk-brand: oklch(0.6 0.15 150); }
+  /* 每套主题随 data-theme 同步声明 color-scheme。三套主题都是浅色,声明 light only 而非
+     light dark——写 light dark 等于虚假声明支持暗色。触发条件:仅当用户在 Safari 27.3(beta)
+     开启 Adaptive Dark Mode 且系统外观为深色时,未声明的浅色主题才会被整页二次暗化、品牌色
+     被引擎算法改写(WebKit introducing-adaptive-dark-mode;css-color-adjust §2.5)。
+     确有暗色配色的主题才声明 dark。 */
+  .tk-scene[data-theme="blue"]    { --tk-brand: oklch(0.62 0.19 250); color-scheme: light only; }
+  .tk-scene[data-theme="crimson"] { --tk-brand: oklch(0.58 0.2 20);  color-scheme: light only; }
+  .tk-scene[data-theme="forest"]  { --tk-brand: oklch(0.6 0.15 150); color-scheme: light only; }
   .tk-scene {
     --tk-primary: var(--tk-brand);
     --tk-primary-hover: color-mix(in oklab, var(--tk-brand), black calc(var(--tk-hover-mix)));

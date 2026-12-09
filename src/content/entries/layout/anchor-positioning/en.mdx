@@ -12,7 +12,7 @@ Two elements — anchor + pop: **the anchor declares `anchor-name`, the pop link
 
 Key points:
 
-- The property family (verified item-by-item on MDN, research 11 §1): `anchor-name` (name the anchor), `position-anchor` (link), `anchor()/anchor-size()` (read anchor position/size), `position-area` (declarative nine-region grid), `position-try-fallbacks`/`position-try-order`/`@position-try` (overflow fallbacks), `position-visibility` (conditional hiding: always / anchors-visible / no-overflow), `anchor-center` (center on the anchor), `anchor-scope` (scope the lookup), plus the global `anchor` attribute;
+- The property family (verified item-by-item on MDN, research 11 §1): `anchor-name` (name the anchor), `position-anchor` (link), `anchor()/anchor-size()` (read anchor position/size), `position-area` (declarative nine-region grid), `position-try-fallbacks`/`position-try-order`/`@position-try` (overflow fallbacks), `position-visibility` (conditional hiding: always / [ anchor-valid || anchor-visible || no-overflow ], singular values; the plural anchors-visible is a legacy alias renamed in Safari 27.0 / Chrome 157, with the spec noting UAs may recognize the old name but are not required to), `anchor-center` (center on the anchor), `anchor-scope` (scope the lookup), plus the global `anchor` attribute;
 - Overflow flipping and conditional hiding are the two mechanisms beyond placement — the pop flips when it can't fit and hides when the anchor leaves the viewport;
 - anchor handles placement only: focus management, Esc dismissal and screen-reader announcements belong to popover/dialog semantics.
 
@@ -30,7 +30,8 @@ Three parameters: area is JS-type (generates the position-area declaration and f
   position-area: bottom center;
   margin-top: var(--ap-offset);        /* 8px: the gap from snippet A, research 11 §1 */
   position-try-fallbacks: --pop-top;   /* try above when it can't fit below */
-  position-visibility: anchors-visible;
+  position-visibility: anchors-visible;  /* legacy plural alias */
+  position-visibility: anchor-visible;   /* singular: Safari 27.0 / Chrome 157 onward */
 }
 @position-try --pop-top { position-area: top center; }
 
@@ -45,7 +46,7 @@ Three parameters: area is JS-type (generates the position-area declaration and f
 @supports (anchor-name: --a) { /* enhancement */ }
 ```
 
-Where the numbers come from: the 8px default gap comes from research 11 §1 snippets (`calc(anchor(bottom) + 8px)`); the property family and mechanisms are verified on MDN module/reference pages (research 11 §1); support: Chrome/Edge 125 (2024-05), Safari/iOS 26 (WWDC25 preview; first beta lacks position-visibility), Firefox 147 (2026-01-13 release notes: "Support for CSS anchor positioning was added"); additions (position-visibility, flip-x/flip-y, pseudo-elements) in Safari 26.2; the zoom/transform positioning-timing fix in Chrome 144 / Safari 27, unsupported in Firefox (research 11 §1, BCD + official release notes, fetched 2026-11-22).
+Where the numbers come from: the 8px default gap comes from research 11 §1 snippets (`calc(anchor(bottom) + 8px)`); the property family and mechanisms are verified on MDN module/reference pages (research 11 §1); support: Chrome/Edge 125 (2024-05), Safari/iOS 26 (WWDC25 preview; first beta lacks position-visibility), Firefox 147 (2026-01-13 release notes: "Support for CSS anchor positioning was added"); additions (position-visibility, flip-x/flip-y, pseudo-elements) in Safari 26.2; the zoom/transform positioning-timing fix in Chrome 144 / Safari 27, unsupported in Firefox (research 11 §1, BCD + official release notes, fetched 2026-11-22); position-visibility value rename: singular anchor-visible / anchor-valid in Chrome 157 / Firefox 162 / Safari 27, with the plural anchors-visible kept as a legacy alias; Safari 27.0 adds transform-aware anchor positioning and changes position-anchor's initial value to normal.
 
 ## Motion & Interaction
 

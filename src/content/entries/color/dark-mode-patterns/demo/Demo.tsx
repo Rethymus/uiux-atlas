@@ -210,6 +210,10 @@ export default function Demo({ entryId, schema }: DemoProps) {
   const patternsOn = strategy === "dark-semantic";
 
   const vars = {
+    // color-scheme 随档位声明:浅色档写 light only(不是 light dark——虚假声明暗色支持会让 UA
+    // 默认色/表单控件/滚动条在系统深色外观下转暗,且 Safari 27.3 beta 的 Adaptive Dark Mode
+    // 只对未声明 color-scheme: light dark 的页面授权二次暗化);确有暗色配色的两档声明 dark。
+    colorScheme: strategy === "light" ? "light only" : "dark",
     "--dp-canvas-v": t.canvas,
     "--dp-surface-v": t.surface,
     "--dp-fg-v": t.fg,

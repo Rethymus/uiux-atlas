@@ -56,6 +56,7 @@
 ## 真实产品案例
 
 - **Apple iOS/iPadOS 系统暗色**:base / elevated 两组背景实装,前台呈现(popover、modal sheet)自动从 base 切到 elevated;系统 semantic colors 随外观自动适配,自定义色要求 Xcode Color Set 提供亮/暗变体(Apple HIG,调研 06§13);
+- **Safari 27.3 Adaptive Dark Mode(检索时为 beta;核实员 2026-12-07 复查仍无正式版发布文,本会话未联网复核)**:平台级「直接反转」的首号案例——仅当用户手动开启该功能且系统外观为深色时,才会对未声明 `color-scheme: light dark` 的浅色页面自动暗化;「不声明就是授权反转」(css-color-adjust §2.5 完整条件句:…the author has not disallowed this (by using the only keyword)),与 Android Force Dark 并列(WebKit 官方博文 introducing-adaptive-dark-mode);
 - **Android Force Dark**:「分析每个 View 自动反色」的官方兜底方案,文档明示要充分测试、按 View 排除——官方亲自给「直接反转」路线标了警示牌(调研 06§12);
 - **GitHub Primer**:dark 与 dark-dimmed 两套暗色主题并存,同一套语义 token 的两张映射表,而非一套色加深(调研 06§10)——「暗色是独立映射表」的工程实证。
 
@@ -68,4 +69,4 @@
 | `elevation` | base→raised→overlay,semantic 档逐档提亮 | inverted 档三档无差异——层级是否成立一眼可辨 |
 | `accentDark` | 更亮更饱和的暗色 accent | 非 UI 文字(accent/表面 3:1 闸)余量变化;过饱和在暗底刺眼(hype4,调研 06§13) |
 
-经验:暗色主题是**重新挑色**不是翻转;每张暗色映射表逐组合重跑对比度(Apple 底线 4.5:1、小字力争 7:1,调研 06§13),层级交给表面提亮,阴影只做辅助。
+经验:暗色主题是**重新挑色**不是翻转;每张暗色映射表逐组合重跑对比度(Apple 底线 4.5:1、小字力争 7:1,调研 06§13),层级交给表面提亮,阴影只做辅助。color-scheme 声明分两种情况:确有暗色配色的页面,先在 HTML meta 或 `:root` 声明 `color-scheme: light dark`,不要靠 JS 后注入(WebKit「Don't wait to inject this information later via JavaScript.」说的是声明暗色支持);只有浅色的页面不要写 light dark——等于虚假声明支持暗色,系统深色外观下 UA 默认色、表单控件、滚动条会转暗,其退出写法是 `color-scheme: light only`(WebKit;only 自 Safari 27.3 beta 2 起;Chromium 博客写 only light,须真机验证)。
