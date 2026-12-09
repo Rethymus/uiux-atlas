@@ -7,7 +7,7 @@
 
 | 项 | 状态 |
 |---|---|
-| 线上站点 | https://rethymus.github.io/uiux-atlas/ （`main` @ round26 收口提交 = V14–V18 + 24 号刷新批次 1,249 条;部署与巡验数字见最新 round 报告） |
+| 线上站点 | https://rethymus.github.io/uiux-atlas/ （`main` @ `2927acd` round26 = V14–V18 + 24 号刷新批次 1,249 条 / 890 参数 / 563 页；2026-12-10 部署后巡验 **562/562 全过**） |
 | 工作分支 | `main`(长期委托宪章 §0.5 生效起主线直接在 main;`handover/v14-v18-snapshot` 为 V14–V18 期历史快照) |
 | 门禁 | `pnpm run check:all`(29 道,含链尾全站 demo 门禁)+ 链外 `check:contracts` / `check:demo-kit` / `check:demo-tour`;2026-12-10 round26 收口:8 轮收敛后端到端全绿(demo 门禁 249/249、visual 20+9 全过) |
 | 铁律 | `main` 只收全量门禁通过的提交(不变) |
