@@ -1,0 +1,1146 @@
+{
+ "scheme": {
+  "id": "uiux-atlas-vocab",
+  "title": {"zh": "现代前端 UI/UX 设计词汇受控词表", "en": "Modern Front-end UI/UX Design Controlled Vocabulary"},
+  "version": "0.1.0-p1",
+  "generatedAt": "2026-12-10",
+  "retrievalDate": "2026-12-09",
+  "charter": "design-study/25-vocab-charter.md §2(三支柱:SKOS 受控词表)与 §7(纪律)",
+  "scope": [
+   "25a 浮层家族 36 格全部收录词(含特例格与子型词)",
+   "25a 表盘术语速查表全部词 + 25a 表盘注记 3/4 点名 SKOS 处理的词(fuel/battery gauge 双挂、dual-axis/multi-series/radar 类比映射)",
+   "matrix/display.json、input.json、feedback.json、navigation.json、window-panel.json 全部「收录」格 term(gauge-backfill.md 升格词 threshold band gauge 一并收录)",
+   "方言 altLabel 全量并入:25a 浮层方言速查总表 + 各矩阵 dialects 字段;「待核对」方言一律不收,记入 pending"
+  ],
+  "rules": [
+   "拍板项 D1 取 SKOS core 简表起步:每概念 id/prefLabel/altLabel/definition/broader/related/relatedMatch/externalAuthority/disputed;结构留全量 SKOS 升级口(narrower 由他人 broader 反推,暂不冗余存储)",
+   "扩展字段(全量升级口):kind(family-head|term)、provenance[](矩阵格回溯,章程 §2 可追溯要求)、notes[](格内注记)",
+   "争议纪律:三处已知争议(OpenUI Toast/Alert 映射 vs 章程示例、Quick Pick vs Quick Open、PiP floating vs stacked)+ 各矩阵争议格(display node-graph、feedback skeleton、25a command-palette 模态性、25a 表盘 dual-axis/multi-series 类比)如实标注 disputed 并列两方证据,不做静默选择;本版落位一律沿用矩阵既有落位并注明",
+   "方言映射纪律:可核验方言以语料机器面为准(OpenUI 正规字段 openUIName 优先于章程散文);被冻结语料反证或无机器面的散文方言不收 altLabel,记入 pending;OpenUI 概念映射与本词表分层冲突(Toast/Alert/Switch/Tooltip)记入 disputes,不并入 altLabel",
+   "双挂词纪律(25a 全局注记 4):knob/toast/menubar/tabs/command palette/navigation drawer 按 25a 既有判词建 broader 双亲;fuel/battery gauge 的 G1①/G1② 双挂为家族内双格,以 dial-gauge 家族头为单 broader 并在 definition 记双格归属",
+   "dedupe 规则:同一 vendor 词形只挂一个概念(如 VS Code Panel→side-panel(底部 dock)、HIG panel→floating-panel;sidebar→side-panel;shadcn resizable→split-pane);Editor groups→split-pane,tab-panel 记注",
+   "概念计数与引用完整性:broader/related 仅指向本文件存在的概念 id,机器可校验(.vocab-tools-tmp/validate_skos.py);relatedMatch/externalAuthority 为外部标识不参加引用校验",
+   "related 边按 25a/矩阵判词方向单边记录(SKOS related 语义对称,回边不冗余存储;全量升级时可机械展开为对称)"
+  ]
+ },
+ "concepts": [
+  {"id": "overlay", "kind": "family-head", "prefLabel": {"zh": "浮层", "en": "overlay"}, "altLabel": [], "definition": {"zh": "以模态性、锚定、持久性三轴(O1/O2/O3)组织的覆盖层控件家族,36 格全填(收录 26/有据不适用 8/cross-ref 2)。", "en": "The overlay family organized by modality, anchoring and persistence axes (O1/O2/O3), fully filled across 36 cells."}, "broader": [], "related": ["dialog", "tooltip", "toast"], "relatedMatch": [], "externalAuthority": [], "disputed": [], "provenance": ["25a-vocab-axes.md 家族一(全填示范)"], "notes": ["家族头概念:仅作 broader 双亲的挂靠点,不参与 E2 检索词"]},
+
+  {"id": "dialog", "kind": "term", "prefLabel": {"zh": "模态对话框", "en": "dialog"}, "altLabel": [
+   {"en": "Modal", "vendor": "Ant Design/Arco/Semi(25a 速查;components-antd/arco/semi 字面在册)"},
+   {"en": "Modal", "vendor": "Bootstrap/Carbon/Semantic UI/Lightning(机器面 OpenUI Dialog←Modal)"},
+   {"en": "Modal dialog", "vendor": "Atlaskit(机器面)"},
+   {"en": "Corner Dialog", "vendor": "Evergreen(机器面)"},
+   {"en": "Prompt", "vendor": "Lightning(机器面)"},
+   {"en": "Dialog", "vendor": "MUI/Radix/Material(MCW)/UI Fabric/FAST/Chromium 系浏览器"},
+   {"en": "Dialog", "vendor": "shadcn-ui(registry)"},
+   {"en": "react-dialog", "vendor": "Fluent v9(代码面)"}],
+   "definition": {"zh": "遮罩居中的模态窗,以下显式动作关闭。", "en": "A masked, centered modal window closed by explicit actions."},
+   "broader": ["overlay"], "related": ["alert-dialog", "full-screen-dialog", "session-timeout-dialog", "blocking-loading"], "relatedMatch": ["APG:dialog-modal", "HTML:dialog", "OpenUI:dialog", "shadcn-registry:dialog(base/aria/radix 三方言链)"], "externalAuthority": [], "disputed": [],
+   "provenance": ["25a 浮层 ①-③-② 收录", "matrix/feedback.json#F1完成×F2阻断(cross-ref 指针行:success dialog→本格)"], "notes": ["方言依据:OpenUI 正规映射 Dialog←Ant=Modal 等 13 条;25a 散文 Bootstrap=Dialog 与机器面 Bootstrap=Modal 出入,按机器面收 Modal,Dialog 记 pending"]},
+
+  {"id": "alert-dialog", "kind": "term", "prefLabel": {"zh": "强确认对话框", "en": "alert dialog"}, "altLabel": [
+   {"en": "AlertDialog", "vendor": "Radix(冻结 6 包在册)"},
+   {"en": "alert-dialog", "vendor": "shadcn-ui(base/aria/radix 方言链)"},
+   {"en": "alert", "vendor": "iOS HIG(presentation 索引页官方词,强确认特型)"},
+   {"en": "Alert dialog", "vendor": "Spectrum(机器面)"}],
+   "definition": {"zh": "不可点遮罩/Esc 轻关的强确认模态窗,必须显式选择。", "en": "A confirmation modal that cannot be light-dismissed via mask or Esc and demands an explicit choice."},
+   "broader": ["dialog"], "related": ["popconfirm", "action-sheet"], "relatedMatch": ["APG:alertdialog"], "externalAuthority": [], "disputed": [],
+   "provenance": ["25a 浮层 ①-③-② 收录(同格第二词)"], "notes": ["Ant/Arco/Semi=Modal.confirm 为 25a 散文,静态方法不在冻结 props 面→pending"]},
+
+  {"id": "command-palette", "kind": "term", "prefLabel": {"zh": "命令面板", "en": "command palette"}, "altLabel": [
+   {"en": "Command Palette", "vendor": "VS Code(官方工作台解剖)"},
+   {"en": "Quick Pick", "vendor": "VS Code(25a 草案口径;与 Quick Open 同族两词,见 DP-04)"},
+   {"en": "Quick Open", "vendor": "VS Code(现行官方页口径,见 DP-04)"},
+   {"en": "Command", "vendor": "shadcn-ui(registry)/Chakra UI(矩阵 dialects)"},
+   {"en": "cmdk", "vendor": "社区(25a 记录;本批冻结语料无机器面→pending,不收 altLabel)"}],
+   "definition": {"zh": "键盘唤起的全局命令/目的地输入浮层,模态性=输入捕获(争议格:非视觉遮罩)。", "en": "A keyboard-invoked global command/destination input overlay; its modality is input capture (disputed: no visual mask)."},
+   "broader": ["overlay", "navigation"], "related": ["search-field", "nav-menu", "dialog"], "relatedMatch": ["shadcn-registry:command(base/aria/radix 方言链)"], "externalAuthority": [], "disputed": [
+    "DP-03:模态性口径(视觉遮罩 vs 输入捕获;25a 注记 5 争议格,输入捕获式模态反例=VS Code Quick Pick 无视觉遮罩但拦截键盘)",
+    "DP-04:VS Code 同族两词 Quick Pick(草案)/Quick Open(现行页)孰为规范名或分立(extract-report-C 关键发现 2)"],
+   "provenance": ["25a 浮层 ①-③-② 收录(同格第三词,争议格)", "matrix/navigation.json#N1全局×N2列表(双挂浮层,SKOS broader 双亲:本格+浮层 ①-③-②)", "matrix/input.json#I1=文本|I2=③|I3=即时(crossRef:输入侧词归此,术语单格归属浮层)"], "notes": ["25a 注记 5:定义分歧=模态性是「输入捕获」而非「视觉遮罩」时矩阵轴值需 P1 细化"]},
+
+  {"id": "interstitial", "kind": "term", "prefLabel": {"zh": "全屏插页", "en": "interstitial"}, "altLabel": [
+   {"en": "app open ad", "vendor": "广告域惯例"},
+   {"en": "splash interstitial", "vendor": "广告域惯例"}],
+   "definition": {"zh": "广告/开屏场景的全屏插页,超时或可跳过关闭。", "en": "A full-screen insertive page (ads/splash) closed on timeout or skip."},
+   "broader": ["overlay"], "related": ["kiosk"], "relatedMatch": [], "externalAuthority": ["数字广告行业惯例(25a 特例格注记 4:方言来自行业惯例,挂 externalAuthority 不挂库)"], "disputed": [],
+   "provenance": ["25a 浮层 ①-②-① 收录(特例);①-④-① 同词互引"], "notes": []},
+
+  {"id": "session-timeout-dialog", "kind": "term", "prefLabel": {"zh": "会话超时框", "en": "session-timeout dialog"}, "altLabel": [], "definition": {"zh": "倒计时归零自动关闭的全屏模态框(银行/安全域惯例)。", "en": "A fullscreen modal auto-closed when its countdown reaches zero (banking/security convention)."},
+   "broader": ["dialog"], "related": [], "relatedMatch": [], "externalAuthority": ["银行/安全域会话超时惯例(25a 特例格注记 4)"], "disputed": [],
+   "provenance": ["25a 浮层 ①-③-① 收录(特例,证明矩阵容纳非常规形态)"], "notes": []},
+
+  {"id": "kiosk", "kind": "term", "prefLabel": {"zh": "自助终端锁定屏", "en": "kiosk"}, "altLabel": [], "definition": {"zh": "自助终端锁定全屏的持久模态形态(零售/政务惯例)。", "en": "A persistent fullscreen lock mode for self-service terminals (retail/government convention)."},
+   "broader": ["overlay"], "related": ["interstitial"], "relatedMatch": [], "externalAuthority": ["零售/政务自助终端惯例(25a 特例格注记 4)"], "disputed": [],
+   "provenance": ["25a 浮层 ①-③-③ 收录(特例)"], "notes": []},
+
+  {"id": "full-screen-dialog", "kind": "term", "prefLabel": {"zh": "全屏对话框", "en": "full-screen dialog"}, "altLabel": [
+   {"en": "full-screen dialog", "vendor": "Material(tokens md-comp-full-screen-dialog 机器面 ✓)"},
+   {"en": "fullScreen presentation", "vendor": "iOS(25a)"},
+   {"en": "fullscreenDialog", "vendor": "Flutter(25a)"}],
+   "definition": {"zh": "全屏页面级模态,接管整屏后以显式动作关闭。", "en": "A fullscreen page-level modal taking over the screen, closed by explicit actions."},
+   "broader": ["dialog"], "related": ["lightbox"], "relatedMatch": ["Material-tokens:md-comp-full-screen-dialog(tokens.json 实测在册)"], "externalAuthority": [], "disputed": [],
+   "provenance": ["25a 浮层 ①-④-② 收录"], "notes": ["同格另收 lightbox(媒体接管+翻页,web 惯例,无库方言)"]},
+
+  {"id": "lightbox", "kind": "term", "prefLabel": {"zh": "灯箱", "en": "lightbox"}, "altLabel": [], "definition": {"zh": "图片灯箱:媒体接管全屏并支持翻页的 web 惯例形态,无库方言。", "en": "An image lightbox: a web-convention fullscreen media takeover with paging; no library dialect."},
+   "broader": ["overlay"], "related": ["full-screen-dialog"], "relatedMatch": [], "externalAuthority": [], "disputed": [],
+   "provenance": ["25a 浮层 ①-④-② 收录(同格另收)"], "notes": []},
+
+  {"id": "onboarding-wizard", "kind": "term", "prefLabel": {"zh": "全屏引导流程", "en": "onboarding wizard"}, "altLabel": [
+   {"en": "product tour", "vendor": "增长域惯例"}],
+   "definition": {"zh": "全屏引导流程:持久模态序列(product tour 惯例)。", "en": "A fullscreen onboarding flow: a persistent modal sequence (product tour convention)."},
+   "broader": ["overlay"], "related": ["steps"], "relatedMatch": [], "externalAuthority": ["增长/产品引导惯例(25a 特例格注记 4)"], "disputed": [],
+   "provenance": ["25a 浮层 ①-④-③ 收录(特例)", "matrix/navigation.json#N1分页×N2步骤(cross-ref:wizard=RAC Wizard/WizardPanels 同词互引)"], "notes": []},
+
+  {"id": "tooltip", "kind": "term", "prefLabel": {"zh": "工具提示", "en": "tooltip"}, "altLabel": [
+   {"en": "Tooltip", "vendor": "全库通用(antd/arco/semi/tdesign/mui/chakra/react-spectrum/base-ui/OpenUI 词表 18 家机器面)"},
+   {"en": "Tooltips", "vendor": "Boosted/Bootstrap(机器面)"},
+   {"en": "react-tooltip", "vendor": "Fluent v9(工件 ✓)"}],
+   "definition": {"zh": "hover/focus 触发的短说明浮层,移出即消(light dismiss)。", "en": "A short hover/focus-triggered explanatory overlay dismissed on pointer leave."},
+   "broader": ["overlay"], "related": ["popover", "hover-card"], "relatedMatch": ["APG:tooltip", "OpenUI:tooltip"], "externalAuthority": [], "disputed": [
+    "DP-11:OpenUI 正规映射 Tooltip←Atlaskit=Inline dialog、Tooltip←Bootstrap=Popover 与本词表 dialog/popover 分层冲突;按本词表分层 Bootstrap=Popover 挂 popover,映射出入待裁决(不做静默选择)"],
+   "provenance": ["25a 浮层 ②-①-① 收录(O1=②+O2=①+O3=① 示例格)"], "notes": []},
+
+  {"id": "popover", "kind": "term", "prefLabel": {"zh": "气泡卡", "en": "popover"}, "altLabel": [
+   {"en": "Popover", "vendor": "Radix(冻结 6 包)/Bootstrap(JS 部件)/Arco/Semi/Chakra/Atlaskit/Lightning/Primer/Evergreen(机器面)"},
+   {"en": "Popovers", "vendor": "Boosted(机器面)"},
+   {"en": "popover", "vendor": "iOS(iPad,HIG presentation 索引页官方词)"},
+   {"en": "Popup", "vendor": "Semantic UI/Stardust(机器面;OpenUI popup 概念 43 厂商名聚合,粒度另裁)"}],
+   "definition": {"zh": "点击触发的富内容浮层,点外即关;iPhone 上自适应回退为 sheet(UIKit popoverPresentationController 平台适配惯例)。", "en": "A click-triggered rich-content overlay dismissed on outside click; on iPhone it adaptively falls back to a sheet (UIKit platform adaptation)."},
+   "broader": ["overlay"], "related": ["tooltip", "hover-card", "teaching-popover", "popconfirm", "sheet"], "relatedMatch": ["OpenUI:popover", "shadcn-registry:popover(base/aria/radix 三方言链)"], "externalAuthority": [], "disputed": [],
+   "provenance": ["25a 浮层 ②-①-① 收录(同格)", "25a 浮层 ③-①-② 收录(适配形态:popover→sheet 回退,行为注记随本概念,不另立词)"], "notes": []},
+
+  {"id": "hover-card", "kind": "term", "prefLabel": {"zh": "悬浮卡", "en": "hover card"}, "altLabel": [
+   {"en": "HoverCard", "vendor": "UI Fabric(机器面在册)"},
+   {"en": "HoverCard", "vendor": "Radix(25a 散文;冻结 6 包无 hover-card→pending)"}],
+   "definition": {"zh": "hover 触发的富预览浮层,popover 的 hover 触发子型。", "en": "A hover-triggered rich preview overlay; the hover-triggered subtype of popover."},
+   "broader": ["popover"], "related": ["tooltip"], "relatedMatch": [], "externalAuthority": [], "disputed": [],
+   "provenance": ["25a 浮层 ②-①-① 收录(popover 子型)"], "notes": []},
+
+  {"id": "dropdown-menu", "kind": "term", "prefLabel": {"zh": "下拉菜单", "en": "dropdown menu"}, "altLabel": [
+   {"en": "DropdownMenu", "vendor": "Radix(冻结 6 包)"},
+   {"en": "Dropdown", "vendor": "Ant Design/Arco/Semi/TDesign/Bootstrap(JS 部件)/Boosted/Semantic/Stardust"},
+   {"en": "Menu", "vendor": "MUI(25a)"},
+   {"en": "Dropdown Menu", "vendor": "Atlaskit(机器面)"},
+   {"en": "popover-menu", "vendor": "25a 原词拼法"}],
+   "definition": {"zh": "触发器锚的菜单类浮层,列项选择后关闭。", "en": "A trigger-anchored menu overlay closing after item selection."},
+   "broader": ["overlay"], "related": ["context-menu", "submenu", "select", "tabs", "menubar"], "relatedMatch": ["APG:menu-button", "shadcn-registry:dropdown-menu(base/aria/radix 三方言链)"], "externalAuthority": [], "disputed": [],
+   "provenance": ["25a 浮层 ②-①-① 收录(同格)"], "notes": ["tabs 的溢出下拉菜单归本概念(导航矩阵双挂注记);Base UI MenuSubmenu* 子菜单亦属浮层菜单"]},
+
+  {"id": "submenu", "kind": "term", "prefLabel": {"zh": "子菜单", "en": "submenu"}, "altLabel": [
+   {"en": "MenuSubmenu", "vendor": "Base UI(MenuSubmenuRoot/MenuSubmenuTrigger 部件,机器面)"}],
+   "definition": {"zh": "父菜单项锚定的二级浮层菜单(APG menu 模式内)。", "en": "A secondary flyout menu anchored to a parent menu item (within the APG menu pattern)."},
+   "broader": ["dropdown-menu"], "related": ["menubar"], "relatedMatch": [], "externalAuthority": [], "disputed": [],
+   "provenance": ["25a 浮层 ②-①-① 收录(dropdown menu 子型)"], "notes": []},
+
+  {"id": "context-menu", "kind": "term", "prefLabel": {"zh": "右键菜单", "en": "context menu"}, "altLabel": [
+   {"en": "ContextMenu", "vendor": "Radix(25a 散文;冻结 6 包无 context-menu→pending)"},
+   {"en": "右键菜单", "zh": "右键菜单", "vendor": "VS Code(指针语料 D6)"}],
+   "definition": {"zh": "右键/长按指针坐标锚的菜单浮层。", "en": "A menu overlay anchored to pointer coordinates via right-click or long-press."},
+   "broader": ["overlay"], "related": ["dropdown-menu", "selection-menu"], "relatedMatch": [], "externalAuthority": [], "disputed": [],
+   "provenance": ["25a 浮层 ②-②-① 收录(坐标锚)"], "notes": []},
+
+  {"id": "selection-menu", "kind": "term", "prefLabel": {"zh": "选区菜单", "en": "selection menu"}, "altLabel": [
+   {"en": "Edit menu", "vendor": "iOS HIG(25a 注记)"},
+   {"en": "selection floating toolbar", "vendor": "Android(25a 注记)"}],
+   "definition": {"zh": "文本选区几何锚的菜单(选区锚介于触发器锚与坐标锚之间,25a 草案归坐标锚注记)。", "en": "A menu anchored to the text-selection geometry (between trigger and coordinate anchoring; 25a files it under coordinate anchoring)."},
+   "broader": ["overlay"], "related": ["context-menu"], "relatedMatch": [], "externalAuthority": [], "disputed": [],
+   "provenance": ["25a 浮层 ②-②-① 收录(同格注记)"], "notes": []},
+
+  {"id": "listbox", "kind": "term", "prefLabel": {"zh": "选择列表浮层", "en": "listbox"}, "altLabel": [
+   {"en": "Select dropdown", "vendor": "Ant Design(25a,浮层面)"},
+   {"en": "Listbox", "vendor": "APG 模式/FAST/WAI-ARIA 词表(机器面)"}],
+   "definition": {"zh": "选择控件的选项列表浮层(listbox 语义),select 控件的浮层面。", "en": "The option-list overlay of a select control (listbox semantics)."},
+   "broader": ["overlay"], "related": ["select", "combobox"], "relatedMatch": ["APG:listbox", "HTML:select(原生)"], "externalAuthority": [], "disputed": [],
+   "provenance": ["25a 浮层 ②-①-① 收录(select 浮层)"], "notes": ["MUI=Select+Menu、Radix=Select、Fluent=react-select 等控件词归 select 概念,浮层面归本概念"]},
+
+  {"id": "popconfirm", "kind": "term", "prefLabel": {"zh": "气泡确认框", "en": "popconfirm"}, "altLabel": [
+   {"en": "Popconfirm", "vendor": "Ant Design(冻结面在册)/TDesign/Arco/Semi(25a;OpenUI antd 词表在册)"}],
+   "definition": {"zh": "气泡形态的二次确认浮层,需点确认/取消。", "en": "A bubble confirmation overlay requiring confirm/cancel."},
+   "broader": ["overlay"], "related": ["popover", "teaching-popover", "alert-dialog"], "relatedMatch": [], "externalAuthority": [], "disputed": [],
+   "provenance": ["25a 浮层 ②-①-② 收录"], "notes": []},
+
+  {"id": "teaching-popover", "kind": "term", "prefLabel": {"zh": "教学引导气泡", "en": "teaching popover"}, "altLabel": [
+   {"en": "react-teaching-popover", "vendor": "Fluent v9(工件 ✓)"},
+   {"en": "Callout", "vendor": "UI Fabric/XAML(机器面;OpenUI Popup←UI Fabric=Callout)"},
+   {"en": "TeachingBubble", "vendor": "UI Fabric(机器面)"}],
+   "definition": {"zh": "教学引导气泡:需手动关闭的非模态引导浮层。", "en": "A guidance popover requiring manual dismissal."},
+   "broader": ["overlay"], "related": ["popover", "popconfirm"], "relatedMatch": [], "externalAuthority": [], "disputed": [],
+   "provenance": ["25a 浮层 ②-①-② 收录(同格)"], "notes": []},
+
+  {"id": "snackbar", "kind": "term", "prefLabel": {"zh": "轻量自动消失消息条", "en": "snackbar"}, "altLabel": [
+   {"en": "Snackbar", "vendor": "Material Components Web(机器面 Snackbars)/MUI(components-mui 字面在册)"},
+   {"en": "Message", "vendor": "Ant Design/TDesign/Arco(25a 速查;TDesign/Arco 字面在册,antd 词形见 OpenUI antd.json 2019 快照——静态 API 面,机器面映射出入见 DP-02)"},
+   {"en": "Message", "vendor": "Semantic UI(机器面)"}],
+   "definition": {"zh": "底部轻量、超时自动消失的消息条,可带动作;与 toast 为同格近义互映。", "en": "A lightweight bottom message bar auto-dismissed on timeout, optionally with actions; near-synonymous mirror of toast."},
+   "broader": ["overlay"], "related": ["toast", "alert", "notification"], "relatedMatch": [], "externalAuthority": [], "disputed": [
+    "DP-02:OpenUI 正规映射 Alert←Ant Design=Message、Alert←MCW Snackbar 把两词归入 alert 概念,与本词表 snackbar 分层冲突(extract-report-B 关键发现);本版按 25a/矩阵分层收词,映射出入待裁决"],
+   "provenance": ["25a 浮层 ②-③-① 收录", "25a 浮层方言速查总表 行 1(轻量自动消失消息条)", "matrix/feedback.json#F1完成×F2非阻断(inline message 格注记引用)"], "notes": ["O3① 合并了「超时自动消失」与「light dismiss」两机制(25a 注记 1 已知压缩点),SKOS 全量升级时建议拆 related 语义"]},
+
+  {"id": "toast", "kind": "term", "prefLabel": {"zh": "轻提示", "en": "toast"}, "altLabel": [
+   {"en": "Toast", "vendor": "Semi Design(字面在册)/Chakra UI/Bootstrap(JS 部件)/Carbon/Primer/Spectrum/Oat/Lightning(机器面)"},
+   {"en": "Toasts", "vendor": "Bootstrap/Boosted(机器面)"},
+   {"en": "sonner", "vendor": "shadcn-ui 生态(registry toast/sonner 两条目在册)"},
+   {"en": "react-toast", "vendor": "Fluent v9(工件 ✓)"},
+   {"en": "Toaster", "vendor": "Evergreen(机器面)"},
+   {"en": "ToastRoot", "vendor": "Base UI(ToastRoot/ToastProvider/ToastViewport 部件族)"},
+   {"en": "Notification", "vendor": "Ant Design/OpenUI 正规映射 Toast←Ant=Notification(机器面;与 25a「Ant=Notification 归 notification」出入,见 DP-01)"},
+   {"en": "Notification", "vendor": "Lightning(机器面 Toast←Lightning=Notification,映射出入见 DP-01)"}],
+   "definition": {"zh": "轻量通知条(右上/底部栈),自动消失或轻关闭;完成阶段用途由反馈家族双挂(本概念 broader 双亲=浮层+反馈)。", "en": "A lightweight notification toast (top-right/bottom stack) auto-dismissed or light-dismissed; its completion-stage use is double-hung by the feedback family (dual broader: overlay + feedback)."},
+   "broader": ["overlay", "feedback"], "related": ["snackbar", "notification", "transient-banner"], "relatedMatch": ["OpenUI:toast"], "externalAuthority": [], "disputed": [
+    "DP-01:OpenUI 正规映射 Toast←Ant Design=Notification(机器面 251 条聚合)与 25a 章程方言「轻提示 Ant=message / 需清除通知 Ant=Notification」归类冲突(extract-report-B 关键发现);本版两词形均如实收录并分别标注映射来源,归属终裁待决"],
+   "provenance": ["25a 浮层 ②-③-① 收录(同格近义)", "25a 浮层方言速查总表 行 1", "matrix/feedback.json#F1完成×F2非阻断(success toast 双挂收录,SKOS broader 双亲:本格+浮层 ②-③-①)", "25a 全局注记 4 双挂词清单"], "notes": ["Radix=Toast(25a 散文)被冻结语料反证:radix 冻结 6 包无 toast 包→pending;Ant Design=Message/notification 词形仅见 OpenUI antd.json 2019 快照(静态 API 面)"]},
+
+  {"id": "transient-banner", "kind": "term", "prefLabel": {"zh": "短暂横幅", "en": "transient banner"}, "altLabel": [
+   {"en": "banner", "vendor": "iOS HIG(notification banner,短暂)"}],
+   "definition": {"zh": "数秒自动收起的短暂横幅通知(iOS notification banner)。", "en": "A short-lived banner notification auto-retracted after seconds (iOS notification banner)."},
+   "broader": ["overlay"], "related": ["notification", "banner"], "relatedMatch": [], "externalAuthority": [], "disputed": [],
+   "provenance": ["25a 浮层 ②-③-① 收录(同格变体)", "25a 浮层速查总表 行 2(iOS=banner 短暂)"], "notes": []},
+
+  {"id": "notification", "kind": "term", "prefLabel": {"zh": "通知卡", "en": "notification"}, "altLabel": [
+   {"en": "Notification", "vendor": "Arco/Semi/TDesign(components 字面在册)/Ant Design(OpenUI antd.json 2019 快照,静态 API 面)"},
+   {"en": "notification", "vendor": "iOS HIG(通知中心,持久)"},
+   {"en": "Notifications", "vendor": "Auth0 Styleguide(机器面)"},
+   {"en": "Flag", "vendor": "Atlaskit(机器面 toast 系近件,映射粒度待裁)"}],
+   "definition": {"zh": "需手动清除的栈式通知卡。", "en": "A stacked notification card cleared manually."},
+   "broader": ["overlay"], "related": ["toast", "transient-banner", "banner"], "relatedMatch": [], "externalAuthority": [], "disputed": [],
+   "provenance": ["25a 浮层 ②-③-② 收录", "25a 浮层方言速查总表 行 2(需清除通知)"], "notes": ["OpenUI Toast←Ant/Lightning=Notification 映射出入见 DP-01,不重复挂 disputed"]},
+
+  {"id": "banner", "kind": "term", "prefLabel": {"zh": "常驻横幅", "en": "banner"}, "altLabel": [
+   {"en": "Banner", "vendor": "Material(Android)(25a)/Atlaskit(机器面)/USWDS(机器面)"},
+   {"en": "announcement bar", "vendor": "通用惯例"}],
+   "definition": {"zh": "应用内常驻横幅,直至处理或关闭。", "en": "An in-app persistent banner staying until handled or closed."},
+   "broader": ["overlay"], "related": ["notification", "transient-banner", "alert", "cookie-banner"], "relatedMatch": [], "externalAuthority": [], "disputed": [],
+   "provenance": ["25a 浮层 ②-③-② 收录(同格)"], "notes": ["与反馈家族内联 alert 的划界=是否 overlay(章程 §2 矩阵定位);Semi=Banner 为 alert 条幅变体,词形挂 alert 概念(撞名复核见 pending)"]},
+
+  {"id": "cookie-banner", "kind": "term", "prefLabel": {"zh": "同意征求横幅", "en": "cookie banner"}, "altLabel": [
+   {"en": "consent notice", "vendor": "GDPR/CMP 语境"}],
+   "definition": {"zh": "合规同意征求横幅(非组件库方言)。", "en": "A consent banner (compliance pattern, not a library dialect)."},
+   "broader": ["overlay"], "related": ["banner"], "relatedMatch": [], "externalAuthority": ["GDPR / ePrivacy(25a 注记 4:SKOS 挂法规依据,不挂库)"], "disputed": [],
+   "provenance": ["25a 浮层 ②-③-② 收录(同格特例)"], "notes": []},
+
+  {"id": "navigation-drawer", "kind": "term", "prefLabel": {"zh": "常驻导航侧板", "en": "navigation drawer (persistent)"}, "altLabel": [
+   {"en": "navigation drawer", "vendor": "Material(tokens md-comp-navigation-drawer 机器面 ✓)"},
+   {"en": "Drawer", "vendor": "MUI(persistent)/Fluent v9 react-drawer(工件 ✓)"}],
+   "definition": {"zh": "常驻侧导航板(非模态持久停靠);窗口构双挂词:broader 双亲=浮层+窗口面板。", "en": "A persistent side navigation panel (non-modal docked); a window-frame double-hung word with dual broader: overlay + window/panel."},
+   "broader": ["overlay", "window-panel"], "related": ["drawer-side-sheet", "nav-menu", "side-panel"], "relatedMatch": ["Material-tokens:md-comp-navigation-drawer(tokens.json 实测在册)"], "externalAuthority": [], "disputed": [],
+   "provenance": ["25a 浮层 ②-③-③ 收录", "25a 浮层注记 3:navigation drawer/menubar 双挂(broader 双亲)"], "notes": ["25a 注记 3 判据:是否具备窗口构(标题/尺寸调整/停靠目标)"]},
+
+  {"id": "menubar", "kind": "term", "prefLabel": {"zh": "菜单条", "en": "menubar"}, "altLabel": [
+   {"en": "Menu Bar", "vendor": "VS Code/桌面惯例(指针语料 D6)"},
+   {"en": "Menu and Menubar", "vendor": "WAI-ARIA(OpenUI w3 词表机器面)"}],
+   "definition": {"zh": "常驻菜单条,其弹出子菜单归浮层菜单;窗口工具构双挂词:broader 双亲=浮层+窗口面板。", "en": "A persistent menu bar whose flyout submenus are overlay menus; a window-tooling double-hung word with dual broader: overlay + window/panel."},
+   "broader": ["overlay", "window-panel"], "related": ["dropdown-menu", "submenu", "toolbar"], "relatedMatch": ["APG:menubar", "OpenUI:menu(WAI-ARIA Menu and Menubar)"], "externalAuthority": [], "disputed": [],
+   "provenance": ["25a 浮层 ②-③-③ 收录(同格)", "25a 全局注记 4 双挂词清单", "matrix/navigation.json#N1全局×N2条形 注记(menubar 属窗口家族工具构)"], "notes": []},
+
+  {"id": "standard-bottom-sheet", "kind": "term", "prefLabel": {"zh": "常驻底部板", "en": "standard bottom sheet"}, "altLabel": [], "definition": {"zh": "Material 常驻底部板,与 modal bottom sheet(半模态)区分。", "en": "Material's persistent bottom sheet, distinct from the modal (semi-modal) bottom sheet."},
+   "broader": ["overlay"], "related": ["bottom-sheet"], "relatedMatch": [], "externalAuthority": [], "disputed": [],
+   "provenance": ["25a 浮层 ②-③-③ 收录(同格)"], "notes": []},
+
+  {"id": "sticky-announcement-bar", "kind": "term", "prefLabel": {"zh": "常驻公告条", "en": "sticky announcement bar"}, "altLabel": [], "definition": {"zh": "常驻公告条(弱据收录,P1 社区语料复核)。", "en": "A persistent announcement bar (weak-evidence collection, pending community-corpus recheck)."},
+   "broader": ["overlay"], "related": ["banner"], "relatedMatch": [], "externalAuthority": [], "disputed": [],
+   "provenance": ["25a 浮层 ②-③-③ 收录(同格,弱据)"], "notes": ["弱据收录先例与 TOC 一致;复核项见 pending"]},
+
+  {"id": "bottom-sheet", "kind": "term", "prefLabel": {"zh": "半模态底板", "en": "bottom sheet (dismissible)"}, "altLabel": [
+   {"en": "modal bottom sheet", "vendor": "Material(dismissible 档,25a)"},
+   {"en": "Popup", "vendor": "ant-design-mobile(25a;不在冻结语料白名单→pending)"}],
+   "definition": {"zh": "点遮罩即关的半模态底板。", "en": "A semi-modal bottom panel dismissed by tapping the mask."},
+   "broader": ["overlay"], "related": ["sheet", "action-sheet", "standard-bottom-sheet"], "relatedMatch": [], "externalAuthority": [], "disputed": [],
+   "provenance": ["25a 浮层 ③-③-① 收录"], "notes": []},
+
+  {"id": "sheet", "kind": "term", "prefLabel": {"zh": "页单", "en": "sheet"}, "altLabel": [
+   {"en": "Sheet", "vendor": "iOS HIG(pageSheet/formSheet,presentation 索引页官方词)/shadcn-ui(registry)"},
+   {"en": "Side Sheet", "vendor": "Evergreen(机器面)"}],
+   "definition": {"zh": "半模态页单:下滑或按钮关闭,iOS sheet 语义(O1③ 半模态示例格)。", "en": "A semi-modal sheet dismissed by swipe-down or button (iOS sheet semantics; the O1=3 example cell)."},
+   "broader": ["overlay"], "related": ["bottom-sheet", "action-sheet", "drawer-side-sheet", "popover"], "relatedMatch": ["shadcn-registry:sheet"], "externalAuthority": [], "disputed": [],
+   "provenance": ["25a 浮层 ③-③-② 收录(O1=③+O2=③+O3=② 示例格)"], "notes": ["Fluent 无一级半模态术语(其 Dialog 可非模态),方言缺口如实标注不硬造(25a 注记 2)"]},
+
+  {"id": "action-sheet", "kind": "term", "prefLabel": {"zh": "底部操作清单", "en": "action sheet"}, "altLabel": [
+   {"en": "Action Sheet", "vendor": "iOS HIG(presentation 索引页官方词)"},
+   {"en": "ActionSheet", "vendor": "ant-design-mobile(25a;不在冻结语料白名单→pending)"}],
+   "definition": {"zh": "底部操作清单:必须选择或取消的半模态板。", "en": "A bottom action list: a semi-modal panel demanding a choice or cancel."},
+   "broader": ["overlay"], "related": ["sheet", "bottom-sheet", "alert-dialog"], "relatedMatch": [], "externalAuthority": [], "disputed": [],
+   "provenance": ["25a 浮层 ③-③-② 收录(同格)"], "notes": []},
+
+  {"id": "drawer-side-sheet", "kind": "term", "prefLabel": {"zh": "侧滑半模态板", "en": "drawer / side sheet"}, "altLabel": [
+   {"en": "Drawer", "vendor": "Ant Design(冻结面在册)/Arco/MUI(temporary)/Lion/KoliBri/Atlaskit(机器面)/Fluent v9 react-drawer(工件 ✓)/Material Components Web(机器面 Drawers)"},
+   {"en": "SideSheet", "vendor": "Semi Design(components-semi 字面在册)"},
+   {"en": "Offcanvas", "vendor": "Bootstrap(JS 部件在册)"},
+   {"en": "modal side sheet", "vendor": "Material(25a)"},
+   {"en": "Sideslider", "vendor": "Arco 旧名(25a;冻结面无此字面→pending)"}],
+   "definition": {"zh": "带遮罩的侧滑半模态板;与停靠侧板的边界=是否具备窗口构(25a 浮层注记 3)。", "en": "A masked sliding side panel (semi-modal); bounded against docked side panels by the window-frame test."},
+   "broader": ["overlay"], "related": ["sheet", "bottom-sheet", "navigation-drawer", "side-panel"], "relatedMatch": ["shadcn-registry:drawer(base/aria/radix 三方言链)"], "externalAuthority": [], "disputed": [],
+   "provenance": ["25a 浮层 ③-③-② 收录(同格)"], "notes": []},
+
+  {"id": "dial-gauge", "kind": "family-head", "prefLabel": {"zh": "表盘", "en": "dial / gauge"}, "altLabel": [], "definition": {"zh": "按读数意图、刻度几何、指示件拓扑、更新语义四轴(G1-G4)组织的测量显示家族,300 格全填;本版收词范围=25a 表盘术语速查表+注记 3/4 点名词。", "en": "The measurement-display family on four axes (reading intent, scale geometry, indicator topology, update semantics), fully filled across 300 cells; this version collects the quick-reference table plus note-3/4 named words."}, "broader": [], "related": ["gauge", "meter"], "relatedMatch": [], "externalAuthority": ["ISA-101 公开概览(闭源付费,依据强度=公开概览,页码级证据待拍板项 D5)"], "disputed": [], "provenance": ["25a-vocab-axes.md 家族二(全填示范)", "matrix/gauge-backfill.md"], "notes": ["家族头概念;300 格中非速查表收录词(speedometer、box plot 等)未入本版,见 pending 批量条目"]},
+
+  {"id": "gauge", "kind": "term", "prefLabel": {"zh": "仪表盘", "en": "gauge"}, "altLabel": [], "definition": {"zh": "刻度+指针/弧条的测量显示总称。", "en": "The general term for measurement displays with a scale plus needle/arc."},
+   "broader": ["dial-gauge"], "related": ["radial-gauge", "linear-gauge", "meter"], "relatedMatch": ["Grafana-panel:gauge(选项面 showThresholdMarkers/showThresholdLabels/segmentCount 机器面)"], "externalAuthority": [], "disputed": [],
+   "provenance": ["25a 表盘术语速查表", "matrix/gauge-backfill.md §4-E1/E3"], "notes": []},
+
+  {"id": "radial-gauge", "kind": "term", "prefLabel": {"zh": "径向仪表", "en": "radial gauge"}, "altLabel": [
+   {"en": "gauge", "vendor": "Grafana(panel typeId=gauge,径向弧刻度,机器面 ✓)"}],
+   "definition": {"zh": "径向弧刻度的仪表(Grafana gauge 面板)。", "en": "A gauge with a radial arc scale (the Grafana gauge panel)."},
+   "broader": ["gauge"], "related": ["linear-gauge", "threshold-band-gauge", "fuel-gauge"], "relatedMatch": [], "externalAuthority": [], "disputed": [],
+   "provenance": ["25a 表盘术语速查表(Grafana gauge ✓)", "matrix/gauge-backfill.md §3.1(②-⑤-②-② 升格宿主面)"], "notes": []},
+
+  {"id": "linear-gauge", "kind": "term", "prefLabel": {"zh": "线性条仪表", "en": "linear gauge / bar gauge"}, "altLabel": [
+   {"en": "bar gauge", "vendor": "Grafana(panelTypeId=bargauge,机器面 ✓)"},
+   {"en": "bargauge", "vendor": "Grafana(typeId 字面)"},
+   {"en": "bar gauge with limits", "vendor": "25a(Grafana bargauge 软/硬限区段;选项名已核=fieldConfig.thresholds.steps,gauge-backfill §4-E1)"},
+   {"en": "lcd", "vendor": "Grafana bargauge displayMode=lcd(分段 LCD 叠加方言,gauge-backfill §4-E3)"}],
+   "definition": {"zh": "线性条形的量值仪表;range slider 的读出语义双挂本概念所在线性区间格。", "en": "A bar-form linear quantity gauge; the range slider's readout sense double-hangs this linear-interval cell."},
+   "broader": ["gauge"], "related": ["radial-gauge", "threshold-band-gauge", "meter", "slider", "level-meter"], "relatedMatch": [], "externalAuthority": [], "disputed": [],
+   "provenance": ["25a 表盘术语速查表(Grafana bargauge ✓)"], "notes": []},
+
+  {"id": "threshold-band-gauge", "kind": "term", "prefLabel": {"zh": "阈值区带表", "en": "threshold band gauge"}, "altLabel": [
+   {"en": "showThresholdMarkers", "vendor": "Grafana gauge(选项面字段,区带段直接渲染,机器面)"}],
+   "definition": {"zh": "量值表盘上以两界(及以上)阈值色带表达合格/报警区间的形态(gauge-backfill 升格词,格位 ②-⑤-②-②)。", "en": "A quantity gauge expressing ok/alarm intervals as threshold color bands (gauge-backfill upgrade, cell 2-5-2-2)."},
+   "broader": ["gauge"], "related": ["radial-gauge", "linear-gauge"], "relatedMatch": ["Grafana-fieldConfig:thresholds.steps(区带数据落点,非 bargauge 专属)"], "externalAuthority": [], "disputed": [],
+   "provenance": ["matrix/gauge-backfill.md §3.1(唯一升格格)", "extract/domains-grafana-panels.json gauge.own_fields"], "notes": ["机械域词 tolerance band gauge 白名单外,externalAuthority 候选→pending"]},
+
+  {"id": "bullet-graph", "kind": "term", "prefLabel": {"zh": "子弹图", "en": "bullet graph"}, "altLabel": [], "definition": {"zh": "量值+目标对比+优劣带的线性对比仪表(Stephen Few)。", "en": "A linear comparison gauge of quantity versus target with qualitative bands (Stephen Few)."},
+   "broader": ["gauge"], "related": ["linear-gauge"], "relatedMatch": [], "externalAuthority": ["Stephen Few 子弹图设计文献(25a 表盘速查)"], "disputed": [],
+   "provenance": ["25a 表盘术语速查表", "25a 表盘 300 格 G1=④①线性①定点"], "notes": ["流式弱(25a 注记)"]},
+
+  {"id": "meter", "kind": "term", "prefLabel": {"zh": "标量测量", "en": "meter"}, "altLabel": [
+   {"en": "Meter", "vendor": "Web Platform/Chromium/Firefox/WebKit(机器面)/WAI-ARIA(OpenUI w3 词表)"}],
+   "definition": {"zh": "已知范围内的标量测量显示;HTML meter 元素与 APG meter 模式同名不同层,双挂 relatedMatch 防合并丢维。", "en": "A scalar measurement within a known range; the HTML meter element and APG meter pattern are same-named different layers, both hung as relatedMatch."},
+   "broader": ["dial-gauge"], "related": ["gauge", "linear-gauge", "level-meter"], "relatedMatch": ["HTML:meter", "APG:meter", "OpenUI:meter"], "externalAuthority": [], "disputed": [],
+   "provenance": ["25a 表盘术语速查表", "25a 表盘注记 7(双挂 relatedMatch)"], "notes": []},
+
+  {"id": "sparkline", "kind": "term", "prefLabel": {"zh": "迷你趋势线", "en": "sparkline"}, "altLabel": [], "definition": {"zh": "无轴迷你趋势线+末端点标记(末端点=定点语义弱化注记)。", "en": "An axis-free miniature trend line with an end-point marker (weakened fixed-point semantics, noted)."},
+   "broader": ["dial-gauge"], "related": ["trend", "stat"], "relatedMatch": [], "externalAuthority": [], "disputed": [],
+   "provenance": ["25a 表盘术语速查表", "25a 表盘 300 格 G1=③①线性①定点"], "notes": ["Grafana stat.graphMode=line/area 证实「数字直读+sparkline」互映(gauge-backfill §4-E3)"]},
+
+  {"id": "knob", "kind": "term", "prefLabel": {"zh": "旋钮", "en": "knob"}, "altLabel": [
+   {"en": "rc-knob", "vendor": "音频插件社区惯例(25a)"}],
+   "definition": {"zh": "可旋转输入兼读出的旋钮;家族间双挂词:broader 双亲=表盘+输入(25a 注记 4)。", "en": "A rotatable input-that-reads knob; a cross-family double-hung word with dual broader: dial + input."},
+   "broader": ["dial-gauge", "input"], "related": ["rotary-encoder", "slider"], "relatedMatch": [], "externalAuthority": [], "disputed": [],
+   "provenance": ["25a 表盘术语速查表(双挂输入家族)", "25a 全局注记 4 双挂词清单", "matrix/input.json#I1=连续量|I2=②|I3=即时(crossRef:knob/fader 单格归属表盘家族)"], "notes": ["fader 词在 input 矩阵 crossRef 出现但非速查表词,未入本版→pending 批量条目"]},
+
+  {"id": "rotary-encoder", "kind": "term", "prefLabel": {"zh": "旋转编码输入", "en": "rotary encoder"}, "altLabel": [], "definition": {"zh": "旋转编码输入的软件抽象,常映射 knob;双挂同 knob。", "en": "The software abstraction of rotary-encoder input, usually mapped to knob; double-hung like knob."},
+   "broader": ["dial-gauge", "input"], "related": ["knob"], "relatedMatch": [], "externalAuthority": [], "disputed": [],
+   "provenance": ["25a 表盘术语速查表"], "notes": []},
+
+  {"id": "segment-display", "kind": "term", "prefLabel": {"zh": "分段数码显示", "en": "segment display / seven-segment"}, "altLabel": [
+   {"en": "seven-segment display", "vendor": "25a(七段数码管)"},
+   {"en": "16-segment", "vendor": "25a 方言"},
+   {"en": "nixie tube", "zh": "辉光管", "vendor": "25a 方言"},
+   {"en": "flip counter", "zh": "翻牌计数器", "vendor": "25a 方言"},
+   {"en": "odometer", "zh": "里程计", "vendor": "25a(同格机械轮)"},
+   {"en": "segment display readout", "vendor": "25a(轮询,如万用表)"},
+   {"en": "digital readout", "vendor": "25a(流式,如航空数字高度)"}],
+   "definition": {"zh": "分段(有序离散位)刻度的数字读出显示族。", "en": "The family of numeric readouts on segmental (ordered discrete) scales."},
+   "broader": ["dial-gauge"], "related": ["stat", "ticker"], "relatedMatch": [], "externalAuthority": [], "disputed": [],
+   "provenance": ["25a 表盘术语速查表", "25a 表盘 300 格 G1=②③分段①定点"], "notes": []},
+
+  {"id": "level-meter", "kind": "term", "prefLabel": {"zh": "电平表", "en": "level meter"}, "altLabel": [], "definition": {"zh": "线性刻度的电平表(流式示例格 G1=②①线性①定点③流式)。", "en": "A linear-scale level meter (the streaming example cell)."},
+   "broader": ["dial-gauge"], "related": ["vu-meter", "meter", "linear-gauge"], "relatedMatch": [], "externalAuthority": [], "disputed": [],
+   "provenance": ["25a 表盘术语速查表", "25a 轴定义示例格"], "notes": []},
+
+  {"id": "vu-meter", "kind": "term", "prefLabel": {"zh": "音量单位表", "en": "VU meter"}, "altLabel": [], "definition": {"zh": "音量单位表(VU 刻度非线性≈对数)。", "en": "A volume-unit meter (VU scale, quasi-logarithmic)."},
+   "broader": ["dial-gauge"], "related": ["level-meter"], "relatedMatch": [], "externalAuthority": [], "disputed": [],
+   "provenance": ["25a 表盘术语速查表"], "notes": []},
+
+  {"id": "analog-clock", "kind": "term", "prefLabel": {"zh": "模拟钟", "en": "analog clock"}, "altLabel": [], "definition": {"zh": "环形刻度+时针分针多件实时显示(自明词,P1 收)。", "en": "An annular-scale clock with hour/minute hands as multiple live indicators (self-evident word, collected at P1)."},
+   "broader": ["dial-gauge"], "related": ["compass-rose"], "relatedMatch": [], "externalAuthority": [], "disputed": [],
+   "provenance": ["25a 表盘术语速查表(自明词 P1 收)"], "notes": []},
+
+  {"id": "attitude-indicator", "kind": "term", "prefLabel": {"zh": "姿态仪", "en": "attitude indicator"}, "altLabel": [
+   {"en": "artificial horizon", "zh": "人工地平仪", "vendor": "25a 同词"}],
+   "definition": {"zh": "俯仰梯线性刻度+天地/飞机双指示件的实时姿态显示(航空 PFD,例外格 ①-③-③-③)。", "en": "A live attitude display with linear pitch ladder and sky/ground plus aircraft dual indicators (aviation PFD; the exceptional cell)."},
+   "broader": ["dial-gauge"], "related": [], "relatedMatch": [], "externalAuthority": ["航空 PFD 公开常识;ARINC 661 widget 级存在性(J661 全清单 pending,SourceForge 白名单外)"], "disputed": [],
+   "provenance": ["25a 表盘 300 格 G1=①①线性③双针③流式(例外格)"], "notes": ["依据强度:公开常识,ARINC 661 P1 核(25a)"]},
+
+  {"id": "compass-rose", "kind": "term", "prefLabel": {"zh": "罗盘刻度盘", "en": "compass rose"}, "altLabel": [], "definition": {"zh": "方向环形刻度+方位针的显示盘(自明词,P1 收)。", "en": "A directional annular scale with a bearing needle (self-evident word, collected at P1)."},
+   "broader": ["dial-gauge"], "related": ["analog-clock"], "relatedMatch": [], "externalAuthority": [], "disputed": [],
+   "provenance": ["25a 表盘术语速查表(自明词 P1 收)"], "notes": []},
+
+  {"id": "annunciator-panel", "kind": "term", "prefLabel": {"zh": "告警灯牌", "en": "annunciator panel"}, "altLabel": [
+   {"en": "alarm annunciator", "vendor": "ISA-101/SCADA 惯例(25a 方言)"}],
+   "definition": {"zh": "多灯阵列逐一标注状态的告警灯牌(无刻度×多件示例格)。", "en": "An alarm lamp array annotating states one lamp at a time (the no-scale × multi-indicator example cell)."},
+   "broader": ["dial-gauge"], "related": [], "relatedMatch": [], "externalAuthority": ["ISA-101/SCADA 公开概览(闭源付费,页码级证据待拍板项 D5)"], "disputed": [],
+   "provenance": ["25a 表盘术语速查表", "25a 轴定义示例格(G1=①+G2=④+G3=④+G4=②)"], "notes": ["静态复盘图待提取(gauge-backfill §3.2)"]},
+
+  {"id": "stat", "kind": "term", "prefLabel": {"zh": "数字直读", "en": "stat / big number"}, "altLabel": [
+   {"en": "stat", "vendor": "Grafana(panelTypeId=stat,机器面 ✓)"},
+   {"en": "big number", "vendor": "25a"},
+   {"en": "numeric readout", "vendor": "ISA-101 公开摘要(gauge-backfill §4-E2 altLabel 供给)"},
+   {"en": "graphMode", "vendor": "Grafana stat(line/area,数字直读+迷你趋势混合格机器面)"}],
+   "definition": {"zh": "无刻度定点的纯数字直读(静态/轮询);ISA-101 numeric readout 为其公开摘要方言。", "en": "A scale-free fixed-point plain-number readout (static/polled); ISA-101's numeric readout is its public-summary dialect."},
+   "broader": ["dial-gauge"], "related": ["sparkline", "ticker", "segment-display"], "relatedMatch": [], "externalAuthority": [], "disputed": [],
+   "provenance": ["25a 表盘术语速查表(Grafana stat ✓)", "matrix/gauge-backfill.md §4-E2"], "notes": []},
+
+  {"id": "ticker", "kind": "term", "prefLabel": {"zh": "行情数字条", "en": "ticker"}, "altLabel": [], "definition": {"zh": "流式滚动数字条(G4=③ 流式示例格)。", "en": "A streaming rolling number strip (the G4=3 streaming example cell)."},
+   "broader": ["dial-gauge"], "related": ["stat"], "relatedMatch": [], "externalAuthority": [], "disputed": [],
+   "provenance": ["25a 表盘术语速查表", "25a 轴定义示例格(G1=②+G2=④+G3=①+G4=③)"], "notes": []},
+
+  {"id": "state-timeline", "kind": "term", "prefLabel": {"zh": "状态时间线", "en": "state-timeline"}, "altLabel": [
+   {"en": "state timeline", "vendor": "Grafana(panelTypeId=state-timeline,机器面 ✓)"}],
+   "definition": {"zh": "分段状态随时间的状态×趋势混合显示;家族内双挂 G1①/G1③ 两格(格位记入定义)。", "en": "Segmented states over time, a state-by-trend hybrid; intra-family double-hung across G1=1 and G1=3 cells."},
+   "broader": ["dial-gauge"], "related": ["status-history", "trend"], "relatedMatch": [], "externalAuthority": [], "disputed": [],
+   "provenance": ["25a 表盘术语速查表(Grafana ✓)", "25a 表盘 300 格 G1=③③分段④多件(双挂 G1=①)"], "notes": []},
+
+  {"id": "status-history", "kind": "term", "prefLabel": {"zh": "状态历史带", "en": "status-history"}, "altLabel": [
+   {"en": "status history", "vendor": "Grafana(Periodic status history,机器面 ✓)"},
+   {"en": "status heatmap", "vendor": "Grafana 显示名(机器面)"}],
+   "definition": {"zh": "轮询周期的状态历史带(gauge-backfill:属轮询格,不顶替静态格)。", "en": "The periodically polled status-history band (gauge-backfill: belongs to the polled cell, not the static one)."},
+   "broader": ["dial-gauge"], "related": ["state-timeline"], "relatedMatch": [], "externalAuthority": [], "disputed": [],
+   "provenance": ["25a 表盘术语速查表(Grafana ✓)", "matrix/gauge-backfill.md §3.2"], "notes": []},
+
+  {"id": "heatmap", "kind": "term", "prefLabel": {"zh": "热力图", "en": "heatmap"}, "altLabel": [
+   {"en": "heatmap", "vendor": "Grafana(panelTypeId=heatmap,机器面 ✓)"}],
+   "definition": {"zh": "分箱×时间的分布热力图(趋势×分布混合,cross-ref G1=③)。", "en": "A binned-by-time distribution heatmap (trend-by-distribution hybrid, cross-ref to G1=3)."},
+   "broader": ["dial-gauge"], "related": ["histogram"], "relatedMatch": [], "externalAuthority": [], "disputed": [],
+   "provenance": ["25a 表盘术语速查表(Grafana ✓)"], "notes": []},
+
+  {"id": "histogram", "kind": "term", "prefLabel": {"zh": "直方图", "en": "histogram"}, "altLabel": [
+   {"en": "histogram", "vendor": "Grafana(panelTypeId=histogram,机器面 ✓)"}],
+   "definition": {"zh": "分箱=分段刻度的频率分布直方图。", "en": "A frequency histogram whose bins act as segment scales."},
+   "broader": ["dial-gauge"], "related": ["heatmap"], "relatedMatch": [], "externalAuthority": [], "disputed": [],
+   "provenance": ["25a 表盘术语速查表(Grafana ✓)"], "notes": []},
+
+  {"id": "candlestick", "kind": "term", "prefLabel": {"zh": "K 线图", "en": "candlestick"}, "altLabel": [
+   {"en": "candlestick", "vendor": "Grafana(panelTypeId=candlestick,机器面 ✓)"}],
+   "definition": {"zh": "OHLC 区间的金融趋势图(区间语义)。", "en": "The financial OHLC-interval trend chart."},
+   "broader": ["dial-gauge"], "related": ["timeseries"], "relatedMatch": [], "externalAuthority": [], "disputed": [],
+   "provenance": ["25a 表盘术语速查表(Grafana ✓)"], "notes": []},
+
+  {"id": "pie-chart", "kind": "term", "prefLabel": {"zh": "饼图", "en": "pie chart"}, "altLabel": [
+   {"en": "piechart", "vendor": "Grafana(panelTypeId=piechart,机器面 ✓)"},
+   {"en": "donut chart", "zh": "环形图", "vendor": "25a(同格变体)"}],
+   "definition": {"zh": "角度分区的占比对比图(几何枚举外注记:实为角度分区,暂归分段)。", "en": "A share-comparison chart partitioning by angle (out-of-enumeration geometry note: angular partitioning filed under segment scales)."},
+   "broader": ["dial-gauge"], "related": [], "relatedMatch": [], "externalAuthority": [], "disputed": [],
+   "provenance": ["25a 表盘术语速查表(Grafana piechart ✓)", "25a 表盘 300 格 G1=④③分段①定点(注记 1)"], "notes": []},
+
+  {"id": "timeseries", "kind": "term", "prefLabel": {"zh": "时序图", "en": "timeseries"}, "altLabel": [
+   {"en": "timeseries", "vendor": "Grafana(panelTypeId=timeseries,机器面 ✓)"},
+   {"en": "time series", "vendor": "25a 拼法"}],
+   "definition": {"zh": "时间序列线图(趋势族载体)。", "en": "The time-series line chart (the trend-family carrier)."},
+   "broader": ["dial-gauge"], "related": ["trend", "dual-axis-chart", "multi-series-chart", "candlestick"], "relatedMatch": [], "externalAuthority": [], "disputed": [],
+   "provenance": ["25a 表盘术语速查表(Grafana ✓)"], "notes": []},
+
+  {"id": "trend", "kind": "term", "prefLabel": {"zh": "无轴迷你时序", "en": "trend"}, "altLabel": [
+   {"en": "trend", "vendor": "Grafana(panelTypeId=trend,机器面 ✓)"},
+   {"en": "trend display", "vendor": "ISA-101 公开摘要(gauge-backfill §4-E2 依据词,非 altLabel 口径)"}],
+   "definition": {"zh": "无轴迷你时序(Grafana trend;与 sparkline 同义互映)。", "en": "An axis-free miniature time series (Grafana trend; synonymous mirror of sparkline)."},
+   "broader": ["dial-gauge"], "related": ["sparkline", "timeseries", "state-timeline"], "relatedMatch": [], "externalAuthority": [], "disputed": [],
+   "provenance": ["25a 表盘术语速查表(Grafana trend ✓)", "matrix/gauge-backfill.md §4-E2"], "notes": []},
+
+  {"id": "fuel-gauge", "kind": "term", "prefLabel": {"zh": "油表", "en": "fuel gauge"}, "altLabel": [], "definition": {"zh": "量值编码状态判定的油表(偏低=警示,汽车 HMI 总线周期刷新);家族内双挂 G1①/G1② 两格(语义双挂记入定义,家族头粒度下单 broader)。", "en": "A fuel gauge reading as a status judgment (low = warn, polled over the vehicle bus); intra-family double-hung across G1=1/G1=2 (recorded here; single family-head broader)."},
+   "broader": ["dial-gauge"], "related": ["battery-gauge", "radial-gauge"], "relatedMatch": [], "externalAuthority": ["汽车 HMI 惯例(总线周期刷新,公开常识级,25a)"], "disputed": [],
+   "provenance": ["25a 表盘 300 格 G1=①①线性①定点②轮询 + G1=②⑤区带①定点②轮询", "25a 表盘注记 4(SKOS 双挂 G1①/G1② 两个 broader;本版以家族头粒度落位)"], "notes": []},
+
+  {"id": "battery-gauge", "kind": "term", "prefLabel": {"zh": "电量条", "en": "battery gauge"}, "altLabel": [], "definition": {"zh": "电量条,与油表同为量值/状态双读;家族内双挂 G1①/G1②。", "en": "A battery gauge, dual-read as quantity and status like the fuel gauge; intra-family double-hung across G1=1/G1=2."},
+   "broader": ["dial-gauge"], "related": ["fuel-gauge"], "relatedMatch": [], "externalAuthority": ["汽车/移动设备 HMI 惯例(公开常识级,25a)"], "disputed": [],
+   "provenance": ["25a 表盘 300 格 G1=①①线性①定点②轮询", "25a 表盘注记 4"], "notes": []},
+
+  {"id": "radar-chart", "kind": "term", "prefLabel": {"zh": "雷达图", "en": "radar chart"}, "altLabel": [], "definition": {"zh": "多轴辐射的对比图(几何枚举外,暂归多件类比;SKOS related 而非 broader)。", "en": "A multi-axis radial comparison chart (out-of-enumeration geometry, filed under multi-indicator analogy; SKOS related, not broader)."},
+   "broader": ["dial-gauge"], "related": ["multi-series-chart", "dual-axis-chart"], "relatedMatch": [], "externalAuthority": [], "disputed": [],
+   "provenance": ["25a 表盘 300 格 G1=④①线性④多件(几何枚举外注记)", "25a 表盘注记 3(SKOS 用 related)"], "notes": ["静态/轮询 ✓ 流式弱(25a)"]},
+
+  {"id": "dual-axis-chart", "kind": "term", "prefLabel": {"zh": "双轴图", "en": "dual-axis chart"}, "altLabel": [], "definition": {"zh": "两序列叠加的双轴图:两序列类比双针(易误读,使用警示)。", "en": "A two-series overlay chart: two series analogized to two needles (misread-prone; usage warning)."},
+   "broader": ["dial-gauge"], "related": ["multi-series-chart", "timeseries", "radar-chart"], "relatedMatch": [], "externalAuthority": [], "disputed": [
+    "DP-08:类比映射争议格——双轴图把「双针」类比到双序列是否成立收录;25a 表盘注记 3 判词=SKOS 用 related 而非 broader 并挂使用警示,本版照判词执行,收录终裁待决"],
+   "provenance": ["25a 表盘 300 格 G1=③①线性③双针 收录(争议格)×3", "25a 表盘注记 3"], "notes": []},
+
+  {"id": "multi-series-chart", "kind": "term", "prefLabel": {"zh": "多序列线图", "en": "multi-series chart"}, "altLabel": [], "definition": {"zh": "多序列线图:多序列类比多针。", "en": "A multi-series line chart: multiple series analogized to multiple needles."},
+   "broader": ["dial-gauge"], "related": ["dual-axis-chart", "timeseries", "radar-chart"], "relatedMatch": [], "externalAuthority": [], "disputed": [
+    "DP-09:类比映射争议格——多序列类比「多件/多针」是否成立收录;25a 表盘注记 3 判词=SKOS 用 related 而非 broader,本版照判词执行"],
+   "provenance": ["25a 表盘 300 格 G1=③①线性④多件 收录(争议格)×3", "25a 表盘注记 3"], "notes": []},
+
+  {"id": "display", "kind": "family-head", "prefLabel": {"zh": "显示", "en": "display"}, "altLabel": [], "definition": {"zh": "按内容拓扑、密度、媒体形态三轴(S1-S3)组织的内容呈现家族;P1 机械提取填格。", "en": "The content-presentation family on three axes (content topology, density, media form); cells machine-extracted at P1."}, "broader": [], "related": ["list", "tree-view"], "relatedMatch": [], "externalAuthority": [], "disputed": [], "provenance": ["25a-vocab-axes.md 家族三", "matrix/display.json"], "notes": ["家族头概念"]},
+
+  {"id": "list", "kind": "term", "prefLabel": {"zh": "列表", "en": "list"}, "altLabel": [
+   {"en": "List", "vendor": "antd/Arco/Semi/TDesign/MUI/Chakra(components 字面在册)/Bootstrap(机器面 List)"},
+   {"en": "MdList", "vendor": "Material Web(机器面 MdList/MdListItem/MdItem)"},
+   {"en": "List group", "vendor": "Boosted(机器面)"},
+   {"en": "dashlist", "vendor": "Grafana(Widgets 列表型面板,矩阵 dialects)"},
+   {"en": "alertlist", "vendor": "Grafana(矩阵 dialects)"},
+   {"en": "annolist", "vendor": "Grafana(矩阵 dialects)"}],
+   "definition": {"zh": "以单列同构行呈现条目的内容拓扑;同格同词跨 S2 三格(紧凑档方言=MUI dense)。", "en": "A single-column uniform-row content topology; same word across the three density cells (compact dialect = MUI dense)."},
+   "broader": ["display"], "related": ["tree-view", "grid"], "relatedMatch": ["HTML:ul", "HTML:ol", "HTML:li", "APG:feed(流式条目列表模式)", "OpenUI:list"], "externalAuthority": [], "disputed": [],
+   "provenance": ["matrix/display.json#S1=list|S2=①②|S3=text-only + rich-media 两格(同格同词)", "extract/openui.json mapping.List ← 9 厂商名"], "notes": ["同格变体注记:Descriptions/DataList/dl(键值对)、Timeline、semi OverflowList/ScrollList——变体词不占本概念 altLabel;宽松档 size 值映射待提取;bootstrap=List group 纯 CSS 面待核对"]},
+
+  {"id": "tree-view", "kind": "term", "prefLabel": {"zh": "树形视图", "en": "tree view"}, "altLabel": [
+   {"en": "Tree", "vendor": "antd/Arco/Semi/TDesign/components 字面在册)/react-spectrum"},
+   {"en": "TreeView", "vendor": "Chakra(components 字面在册)"},
+   {"en": "NavigationTree", "vendor": "react-spectrum(树形全局导航;nav-menu 格亦引,dedupe 归 nav-menu)"}],
+   "definition": {"zh": "层级缩进、可展开折叠的树形内容拓扑。", "en": "A hierarchical, indented, expandable/collapsible content topology."},
+   "broader": ["display"], "related": ["data-table", "nav-menu"], "relatedMatch": ["APG:treeview", "APG:treegrid(树×表混合格,related 不占新格)"], "externalAuthority": [], "disputed": [],
+   "provenance": ["matrix/display.json#S1=tree|S2=①②|S3=text-only(同格同词)", "extract/openui.json(54 概念无 tree 目录页,概念缺口注记)"], "notes": ["MUI=TreeView、Fluent=react-tree 未入冻结面→pending;紧凑方言唯一在册证据=Arco Tree size prop"]},
+
+  {"id": "grid", "kind": "term", "prefLabel": {"zh": "内容网格", "en": "grid (content)"}, "altLabel": [
+   {"en": "GridList", "vendor": "react-spectrum(props layout/orientation 在册)"},
+   {"en": "SimpleGrid", "vendor": "Chakra(minChildWidth/columns 在册)"},
+   {"en": "List(grid)", "vendor": "antd/Arco/Semi(List grid prop,列表转网格)"}],
+   "definition": {"zh": "等宽多列网格排布同构条目/卡片的内容拓扑。", "en": "A content topology arranging homogeneous items/cards in equal-width columns."},
+   "broader": ["display"], "related": ["list", "image-list"], "relatedMatch": ["APG:grid(交互数据网格模式)"], "externalAuthority": [], "disputed": [],
+   "provenance": ["matrix/display.json#S1=grid|S2=①②|S3=text-only(同格同词)"], "notes": ["布局网格(antd/mui/chakra Grid,span/gutter 语义)是 CSS 布局原语,不占内容拓扑格;shadcn registry 无 grid 条目"]},
+
+  {"id": "image-list", "kind": "term", "prefLabel": {"zh": "图片网格", "en": "image list / masonry"}, "altLabel": [
+   {"en": "ImageList", "vendor": "MUI(variant/gap/cols/rowHeight 在册)"},
+   {"en": "Masonry", "vendor": "antd(gutter/columns 在册)"},
+   {"en": "Image(gallery)", "vendor": "TDesign(gallery prop 在册)"},
+   {"en": "Image", "vendor": "Chakra(fit/align 在册)"},
+   {"en": "image", "vendor": "OpenUI(mapping ← 7 厂商名,含 Bootstrap/Boosted=Img、GoodBarber=Thumbnail)"}],
+   "definition": {"zh": "图片/媒体瓦片的网格拓扑,含规则网格与瀑布流(masonry)变体。", "en": "A grid topology of image/media tiles, spanning regular grids and masonry variants."},
+   "broader": ["display"], "related": ["grid"], "relatedMatch": ["HTML:img", "HTML:picture", "HTML:figure", "OpenUI:image"], "externalAuthority": [], "disputed": [],
+   "provenance": ["matrix/display.json#S1=grid|S2=①②|S3=rich-media(同格同词)"], "notes": ["ImageList variant=masonry 与 antd Masonry 同义互映(variant 字面值待核对→pending)"]},
+
+  {"id": "data-table", "kind": "term", "prefLabel": {"zh": "数据表格", "en": "data table"}, "altLabel": [
+   {"en": "Table", "vendor": "antd/Arco/Semi/TDesign/MUI/Chakra/react-spectrum(components 字面在册)/OpenUI(mapping ← 9 厂商名)"},
+   {"en": "table", "vendor": "shadcn-ui(registry)"},
+   {"en": "Data table", "vendor": "Carbon(机器面)"},
+   {"en": "Data Tables", "vendor": "Lightning/Material Components Web(机器面)"},
+   {"en": "Dynamic table", "vendor": "Atlaskit(机器面)"},
+   {"en": "DetailsList", "vendor": "UI Fabric(机器面)"},
+   {"en": "Tree Grid", "vendor": "Lightning(机器面;树×表混合,见 tree-view relatedMatch)"},
+   {"en": "Tables", "vendor": "Auth0/Boosted/Bootstrap(机器面;bootstrap 纯 CSS 面待核对)"}],
+   "definition": {"zh": "行×列对齐的结构化数据拓扑,含表头、排序、固定列等机制;紧凑方言=各库 size prop(MUI size+padding 在册)。", "en": "A row-column aligned structured-data topology with header, sorting and column mechanics; compact dialect = per-library size props."},
+   "broader": ["display"], "related": ["tree-view", "table-panel"], "relatedMatch": ["APG:table", "HTML:table", "HTML:td", "HTML:th", "OpenUI:table"], "externalAuthority": [], "disputed": [],
+   "provenance": ["matrix/display.json#S1=table|S2=①②|S3=text-only(同格同词)"], "notes": ["虚拟滚动方言在册:Ant virtual/Arco virtualized/TDesign lazyLoad;rich-media 三格有据不适用(8 家 props 无媒体槽)"]},
+
+  {"id": "table-panel", "kind": "term", "prefLabel": {"zh": "表格面板", "en": "table panel"}, "altLabel": [
+   {"en": "table", "vendor": "Grafana(Misc GA,'Supports many column styles')"},
+   {"en": "logstable", "vendor": "Grafana(Logs Table,undocumented-dev beta,如实标注)"}],
+   "definition": {"zh": "以查询结果表呈现数据的面板形态(表格拓扑的数据可视化用法)。", "en": "A panel presenting query results as a table (the data-viz use of the table topology)."},
+   "broader": ["display"], "related": ["data-table"], "relatedMatch": [], "externalAuthority": [], "disputed": [],
+   "provenance": ["matrix/display.json#S1=table|S2=②|S3=data-viz"], "notes": ["表内迷你图列(sparkline column)待 Grafana table 列型面回填(待提取格)"]},
+
+  {"id": "canvas", "kind": "term", "prefLabel": {"zh": "自由画布", "en": "canvas"}, "altLabel": [
+   {"en": "canvas", "vendor": "Grafana(Misc GA,'Explicit element placement')"},
+   {"en": "canvas", "vendor": "Figma(五区之一,scrollable canvas)"}],
+   "definition": {"zh": "元素按显式坐标自由放置的二维内容拓扑;密度轴对自由放置不适用(S2 三格同词覆盖)。", "en": "A 2D content topology placing elements at explicit coordinates; the density axis does not apply (three S2 cells share the word)."},
+   "broader": ["display"], "related": ["node-graph"], "relatedMatch": ["HTML:canvas(位图绘制原语,另一层)"], "externalAuthority": [], "disputed": [],
+   "provenance": ["matrix/display.json#S1=canvas|S2=①②③|S3=rich-media(同格同词)"], "notes": ["三源分层(面板画布/设计画布/位图原语)是否拆分概念:display 矩阵注记「SKOS 阶段分概念」,本版单概念+relatedMatch,拆分裁决→pending;白板(whiteboard)词不在语料(不硬造)"]},
+
+  {"id": "node-graph", "kind": "term", "prefLabel": {"zh": "节点图", "en": "node graph"}, "altLabel": [
+   {"en": "nodeGraph", "vendor": "Grafana(Node Graph,Misc GA,机器面)"},
+   {"en": "flamegraph", "vendor": "Grafana(调用图变体,矩阵 dialects)"},
+   {"en": "traces", "vendor": "Grafana(调用链变体,矩阵 dialects)"}],
+   "definition": {"zh": "节点-边拓扑的关系数据可视化(力导向布局,密度轴不适用)。", "en": "Relationship-data visualization over a node-edge topology (force-directed; density axis N/A)."},
+   "broader": ["display"], "related": ["canvas"], "relatedMatch": [], "externalAuthority": [], "disputed": [
+    "DP-06:是否入显示家族 S1(跨域格)——节点链路图本质是数据关系可视化,与表盘(图表)家族边界不清;本版按矩阵落位 broader=display,两读法并记待拍板"],
+   "provenance": ["matrix/display.json#S1=graph|S2=①②③|S3=data-viz(争议 3 格)", "matrix-report-D1 §3(争议格清单)", "25a 家族三注记「graph 是否入家族…属跨域格,拍板项」"], "notes": ["openui 54 概念无 graph 目录页(概念缺口佐证);带头像节点图 rich-media 三格待提取"]},
+
+  {"id": "input", "kind": "family-head", "prefLabel": {"zh": "输入", "en": "input"}, "altLabel": [], "definition": {"zh": "按值域类型、操纵模态、校验时机三轴(I1-I3)组织的输入控件家族。", "en": "The input-control family on three axes (value-domain type, manipulation modality, validation timing)."}, "broader": [], "related": ["checkbox", "slider", "knob"], "relatedMatch": [], "externalAuthority": [], "disputed": [], "provenance": ["25a-vocab-axes.md 家族四", "matrix/input.json"], "notes": ["家族头概念"]},
+
+  {"id": "checkbox", "kind": "term", "prefLabel": {"zh": "勾选框", "en": "checkbox"}, "altLabel": [
+   {"en": "Checkbox", "vendor": "antd/Arco/Semi/TDesign/MUI/Chakra/react-spectrum(components 字面在册)"},
+   {"en": "CheckboxRoot", "vendor": "Base UI(required prop 在册)"},
+   {"en": "MdCheckbox", "vendor": "Material Web(indeterminate/required 在册)"},
+   {"en": "checkbox", "vendor": "shadcn-ui(registry)"},
+   {"en": "CheckboxGroup", "vendor": "Ant Design/OpenUI antd 词表(机器面;组词归 checkbox-group)"}],
+   "definition": {"zh": "独立勾选控件,选中态随表单提交一并校验(required 同意条款)。", "en": "A standalone check control validated with form submission (required consent)."},
+   "broader": ["input"], "related": ["switch", "checkbox-group", "checkbox-indeterminate"], "relatedMatch": ["APG:checkbox", "HTML:input", "OpenUI:checkbox(全平台同名机器面)"], "externalAuthority": [], "disputed": [],
+   "provenance": ["matrix/input.json#I1=布尔|I2=①|I3=提交时"], "notes": ["required 提交校验方言在册四家;bootstrap 表单控件纯 CSS 面待核对"]},
+
+  {"id": "checkbox-indeterminate", "kind": "term", "prefLabel": {"zh": "半选态勾选", "en": "indeterminate checkbox"}, "altLabel": [
+   {"en": "indeterminate", "vendor": "antd/Arco/TDesign/MUI/Chakra=indeterminate、Base UI CheckboxRoot.indeterminate、react-spectrum isIndeterminate、Material Web MdCheckbox.indeterminate(8 家 props 机器面)"}],
+   "definition": {"zh": "checkbox 的半选三元态(input 矩阵明示 SKOS 建子概念,不占新格)。", "en": "The tri-state indeterminate variant of checkbox (the input matrix directs a SKOS subconcept, no new cell)."},
+   "broader": ["checkbox"], "related": [], "relatedMatch": [], "externalAuthority": [], "disputed": [],
+   "provenance": ["matrix/input.json#I1=布尔|I2=①|I3=即时(【indeterminate 三元态单列】注记)"], "notes": []},
+
+  {"id": "switch", "kind": "term", "prefLabel": {"zh": "滑块开关", "en": "switch"}, "altLabel": [
+   {"en": "Switch", "vendor": "antd/Arco/Semi/TDesign/MUI/Chakra/react-spectrum(components 字面在册)/OpenUI(mapping ← 7 厂商名)"},
+   {"en": "SwitchRoot", "vendor": "Base UI"},
+   {"en": "MdSwitch", "vendor": "Material Web(selected/required 在册)"},
+   {"en": "switch", "vendor": "shadcn-ui(registry)"},
+   {"en": "Switches", "vendor": "Boosted/Material Components Web(机器面)"}],
+   "definition": {"zh": "即切即生效的滑块开关,表达设置即时生效(与 checkbox 的同格 split 判词=表达差异)。", "en": "An instantly-effective sliding toggle expressing immediate settings (the same-cell split vs checkbox is expressive difference)."},
+   "broader": ["input"], "related": ["toggle", "checkbox"], "relatedMatch": ["APG:switch", "OpenUI:switch"], "externalAuthority": [], "disputed": [
+    "DP-10:OpenUI 正规映射 Switch←Atlaskit/Carbon/UI Fabric=Toggle、Lightning=Checkbox Toggle、Stardust=Checkbox,把 vendor 词 Toggle 归入开关概念,与本词表 toggle(按压态按钮)撞名分层冲突;本版分层收词(toggle 独立概念),映射出入待裁决"],
+   "provenance": ["matrix/input.json#I1=布尔|I2=①|I3=即时(同格双词 split)", "extract/openui.json mapping.Switch + sample_stem_match.switch"], "notes": ["tdesign beforeChange/customValue、semi/arco loading 方言在册"]},
+
+  {"id": "toggle", "kind": "term", "prefLabel": {"zh": "按压切换钮", "en": "toggle"}, "altLabel": [
+   {"en": "Toggle", "vendor": "Base UI(pressed/defaultPressed/onPressedChange 机器面)/Chakra"},
+   {"en": "toggle", "vendor": "shadcn-ui(registry toggle/toggle-group)"}],
+   "definition": {"zh": "按压态按钮,点击即时翻转 pressed 布尔(直接操纵即时格)。", "en": "A pressed-state button instantly flipping a boolean on click (direct-manipulation instant cell)."},
+   "broader": ["input"], "related": ["switch", "segmented-control"], "relatedMatch": [], "externalAuthority": [], "disputed": [],
+   "provenance": ["matrix/input.json#I1=布尔|I2=②|I3=即时"], "notes": ["轴压缩注记:I2 未设「点选式」取值,click-toggle 暂归直接操纵格;ToggleGroup multiple=布尔集合变体;OpenUI Toggle→Switch 映射冲突见 DP-10"]},
+
+  {"id": "select", "kind": "term", "prefLabel": {"zh": "下拉选择", "en": "select"}, "altLabel": [
+   {"en": "Select", "vendor": "antd/Arco/Semi/TDesign/MUI/Chakra/react-spectrum/Radix(冻结 6 包)/OpenUI(mapping ← 19 厂商名)"},
+   {"en": "SelectRoot", "vendor": "Base UI(required/multiple 在册)"},
+   {"en": "MdFilledSelect", "vendor": "Material Web(required/typeaheadDelay 在册;MdOutlinedSelect 同族)"},
+   {"en": "select", "vendor": "shadcn-ui(registry select/native-select)"},
+   {"en": "Cascader", "zh": "级联选择", "vendor": "Ant Design(复合变体:选项源为级联,在册)"},
+   {"en": "TreeSelect", "vendor": "Ant Design(复合变体:选项源为树,OpenUI 词表在册)"},
+   {"en": "Selection Dropdown", "vendor": "Semantic UI(机器面)"},
+   {"en": "Picker", "vendor": "Spectrum(机器面 Select←Picker)"}],
+   "definition": {"zh": "从有限选项集取值的表单控件族之首:下拉选择(select / radio-group / checkbox-group 同格族;级联与双框迁移为复合变体)。", "en": "The head of the finite-option form-control family (select / radio-group / checkbox-group share the cell; cascader and transfer are compound variants)."},
+   "broader": ["input"], "related": ["radio-group", "checkbox-group", "combobox", "listbox", "segmented-control", "transfer"], "relatedMatch": ["HTML:select", "HTML:option", "HTML:optgroup", "APG:listbox", "OpenUI:select(selectlist/selectmenu 三概念页并存,层次裁决→pending)"], "externalAuthority": [], "disputed": [],
+   "provenance": ["matrix/input.json#I1=离散枚举|I2=①|I3=提交时 + 同格同词跨 I3 两格"], "notes": ["Transfer 方言有自己的概念(input 序列格),不在本概念 altLabel 重复;拖选枚举(滑过星级拖选)待提取;OpenUI 19 厂商映射含跨层词(Ant=Autocomplete/Chromium=Datalist→combobox),不并入本概念 altLabel"]},
+
+  {"id": "radio-group", "kind": "term", "prefLabel": {"zh": "单选组", "en": "radio group"}, "altLabel": [
+   {"en": "Radio", "vendor": "Ant Design/Arco(机器面 Radio Button←Ant=Radio 系)/OpenUI(mapping ← 13 厂商名)"},
+   {"en": "RadioGroup", "vendor": "MUI/Chakra/Base UI/react-spectrum(components 字面在册)"},
+   {"en": "Radio Button", "vendor": "Carbon(机器面)"},
+   {"en": "ChoiceGroup", "vendor": "UI Fabric(机器面)"}],
+   "definition": {"zh": "互斥单选的选项组控件(select 族成员)。", "en": "The mutually exclusive option-group control (a select-family member)."},
+   "broader": ["input"], "related": ["select", "segmented-control"], "relatedMatch": ["APG:radio"], "externalAuthority": [], "disputed": [],
+   "provenance": ["matrix/input.json#I1=离散枚举|I2=①(同格族)"], "notes": []},
+
+  {"id": "checkbox-group", "kind": "term", "prefLabel": {"zh": "多选组", "en": "checkbox group"}, "altLabel": [
+   {"en": "CheckboxGroup", "vendor": "Ant Design(OpenUI antd 词表机器面)"},
+   {"en": "Checkbox group", "vendor": "Spectrum(机器面)"},
+   {"en": "Checkbox Group", "vendor": "Lion(机器面)"},
+   {"en": "Checkbox Button Group", "vendor": "Lightning(机器面)"}],
+   "definition": {"zh": "多选的选项组控件(select 族成员,多选档)。", "en": "The multi-select option-group control (the multi-select member of the select family)."},
+   "broader": ["input"], "related": ["checkbox", "select"], "relatedMatch": [], "externalAuthority": [], "disputed": [],
+   "provenance": ["matrix/input.json#I1=离散枚举|I2=①(同格族:checkbox-group 多选)"], "notes": []},
+
+  {"id": "segmented-control", "kind": "term", "prefLabel": {"zh": "分段控件", "en": "segmented control"}, "altLabel": [
+   {"en": "Segmented", "vendor": "Ant Design(options/shape 在册)"},
+   {"en": "SegmentGroup", "vendor": "Chakra"},
+   {"en": "ToggleButtonGroup", "vendor": "MUI(exclusive 在册)"},
+   {"en": "MdOutlinedSegmentedButtonSet", "vendor": "Material Web(multiselect 在册)"},
+   {"en": "Segmented Control", "vendor": "Evergreen(OpenUI 词表机器面)"}],
+   "definition": {"zh": "互斥分段切换的枚举控件(select 族内联形态;矩阵 dialects 字段的独立组件词升格为概念)。", "en": "A mutually exclusive segmented enum control (inline form within the select family; promoted from the matrix dialects field)."},
+   "broader": ["input"], "related": ["radio-group", "select", "toggle"], "relatedMatch": [], "externalAuthority": [], "disputed": [],
+   "provenance": ["matrix/input.json#I1=离散枚举|I2=①|I3=即时(dialects:antd Segmented/mui ToggleButtonGroup/chakra SegmentGroup/MCW SegmentedButtonSet)"], "notes": ["升格说明:dialects 字段中词义独立的组件词,本版升格为概念以避免方言污染,provenance 指回原格"]},
+
+  {"id": "rating", "kind": "term", "prefLabel": {"zh": "评分", "en": "rating"}, "altLabel": [
+   {"en": "Rating", "vendor": "MUI(precision/onChangeActive 在册)/UI Fabric(OpenUI 词表)/Spectrum(OpenUI 词表)"},
+   {"en": "Rate", "vendor": "antd/tdesign(allowHalf/gap/texts 在册)/Arco"},
+   {"en": "Star rating", "vendor": "Boosted(OpenUI 词表)"}],
+   "definition": {"zh": "星级评分控件:枚举×连续边界变体(allowHalf 半星;矩阵注记 SKOS related)。", "en": "A star-rating control: an enum-by-continuous boundary variant (allowHalf; the matrix note directs SKOS related)."},
+   "broader": ["input"], "related": ["select", "segmented-control", "slider"], "relatedMatch": [], "externalAuthority": [], "disputed": [],
+   "provenance": ["matrix/input.json#I1=离散枚举|I2=①|I3=即时(dialects mui Rating/antd Rate/tdesign Rate/arco Rate)"], "notes": []},
+
+  {"id": "combobox", "kind": "term", "prefLabel": {"zh": "组合框", "en": "combobox"}, "altLabel": [
+   {"en": "Combobox", "vendor": "Chakra/Base UI(ComboboxRoot,autoHighlight/multiple 在册)/OpenUI(mapping ← 15 厂商名)"},
+   {"en": "ComboBox", "vendor": "react-spectrum(defaultFilter/formValue 在册)"},
+   {"en": "combobox", "vendor": "shadcn-ui(registry)"},
+   {"en": "Autocomplete", "vendor": "MUI/Primer(机器面)"},
+   {"en": "AutoComplete", "vendor": "antd/Arco/Semi/TDesign(components 字面在册)"},
+   {"en": "Combo Box", "vendor": "USWDS(机器面)"},
+   {"en": "Combobox.Popup", "vendor": "多库弹出部件面(机器面)"}],
+   "definition": {"zh": "键盘输入过滤选项、即输即选的枚举入口(文本+枚举混合格);查询文本侧双挂文本格,浮层面归 listbox。", "en": "A keyboard-filtered entry into an option set, selecting as you type (text-by-enum hybrid); the query-text side double-hangs the text cell, the popup side lives at listbox."},
+   "broader": ["input"], "related": ["listbox", "select", "search-field"], "relatedMatch": ["APG:combobox", "HTML:datalist", "OpenUI:combobox(combobox-old 两代概念页并存)"], "externalAuthority": [], "disputed": [],
+   "provenance": ["matrix/input.json#I1=离散枚举|I2=③|I3=即时", "25a 浮层 ②-①-①(combobox listbox 格:浮层面)"], "notes": ["OpenUI combobox/combobox-old 两代并存→pending;机器面跨层映射(Ant=Select→OpenUI Combobox 等)不并入 altLabel"]},
+
+  {"id": "number-input", "kind": "term", "prefLabel": {"zh": "数值输入", "en": "number input / spinbutton"}, "altLabel": [
+   {"en": "InputNumber", "vendor": "antd/Arco/Semi/TDesign(components 字面在册)"},
+   {"en": "NumberInput", "vendor": "Chakra"},
+   {"en": "NumberFieldRoot", "vendor": "Base UI(min/max/step/snapOnStep/scrubbing 在册)"},
+   {"en": "NumberField", "vendor": "react-spectrum(isRequired/isInvalid 在册)"},
+   {"en": "spinbutton", "vendor": "APG 模式/Fluent v9 react-spinbutton(代码面)"},
+   {"en": "Number input", "vendor": "Carbon(机器面)"},
+   {"en": "Number", "vendor": "Chromium/Firefox/WebKit/Web Platform(机器面)"},
+   {"en": "Input Stepper", "vendor": "Lion(机器面)"},
+   {"en": "Input Amount", "vendor": "Lion(机器面)"},
+   {"en": "InputNumber", "vendor": "OpenUI(mapping ← 9 厂商名)"},
+   {"en": "Meter", "vendor": "WAI-ARIA(OpenUI InputNumber←Meter,跨层映射仅记注)"}],
+   "definition": {"zh": "数值域输入:带步进与边界钳制的表单控件;spinbutton 为文本+连续混合形态(APG 模式)。", "en": "Numeric entry with stepping and range clamping; the spinbutton is the text-plus-continuous hybrid form (APG pattern)."},
+   "broader": ["input"], "related": ["slider", "text-field"], "relatedMatch": ["APG:spinbutton", "HTML:input(type=number)"], "externalAuthority": [], "disputed": [],
+   "provenance": ["matrix/input.json#I1=连续量|I2=①|I3=提交时 + 同格同词跨 I3 两格"], "notes": ["tdesign RangeInput(双端区间文本)为区间变体→related slider;semi scientificNotation/currency、base-ui smallStep/largeStep 方言在册;WAI-ARIA InputNumber←Meter 为 OpenUI 跨层映射,记注不收"]},
+
+  {"id": "slider", "kind": "term", "prefLabel": {"zh": "滑杆", "en": "slider"}, "altLabel": [
+   {"en": "Slider", "vendor": "antd/Arco/Semi/TDesign/MUI/Chakra/base-ui(SliderRoot)/react-spectrum/Material Web(MdSlider)/shadcn-ui/OpenUI(mapping ← 7 厂商名)"},
+   {"en": "Range", "vendor": "Chromium/Firefox/WebKit/Web Platform/Atlaskit/Boosted(机器面 Slider←Range)"},
+   {"en": "Range Slider", "vendor": "USWDS(机器面)"},
+   {"en": "range slider", "zh": "区间滑杆", "vendor": "25a(双拇指变体;antd/arco/tdesign/MdSlider range prop + APG slider-multithumb 在册)"},
+   {"en": "Sliders", "vendor": "Material Components Web(机器面)"}],
+   "definition": {"zh": "拖动滑块在连续量程上取值的直接操纵控件;range slider(双拇指)取区间,语义双挂表盘线性区间格。", "en": "A direct-manipulation control dragging a thumb along a continuous scale; the range slider (two thumbs) selects an interval, semantically double-hung to the gauge linear-interval cell."},
+   "broader": ["input"], "related": ["knob", "linear-gauge", "number-input", "rating"], "relatedMatch": ["APG:slider", "APG:slider-multithumb", "OpenUI:slider"], "externalAuthority": [], "disputed": [],
+   "provenance": ["matrix/input.json#I1=连续量|I2=②|I3=即时(crossRef 表盘家族)", "25a 家族四注记(knob/fader 双挂表盘)"], "notes": ["react-spectrum ColorSlider/ColorArea/ColorWheel 二维连续特例注记;Base UI NumberFieldScrubArea 拖擦变体注记"]},
+
+  {"id": "text-field", "kind": "term", "prefLabel": {"zh": "文本输入", "en": "text field / textarea"}, "altLabel": [
+   {"en": "Input", "vendor": "antd/Arco/Semi(status/validateStatus 在册)/Chakra/Base UI"},
+   {"en": "TextArea", "zh": "多行文本", "vendor": "Semi(maxCount)/react-spectrum;tdesign=Textarea(maxcharacter/onValidate)"},
+   {"en": "TextField", "vendor": "MUI(error/helperText/required/multiline 在册)/react-spectrum(isInvalid/isRequired)"},
+   {"en": "MdFilledTextField", "vendor": "Material Web(required/pattern/maxLength/minLength/errorText 在册;MdOutlinedTextField 同族)"},
+   {"en": "input", "vendor": "shadcn-ui(registry input/textarea)"},
+   {"en": "InputText", "vendor": "OpenUI(mapping ← 20 厂商名)"},
+   {"en": "Text field", "vendor": "FAST/Material Components Web(机器面)"},
+   {"en": "Text input", "vendor": "Carbon(机器面)"},
+   {"en": "TextInput", "vendor": "Primer(机器面)"},
+   {"en": "Textfield", "vendor": "Atlaskit/GoodBarber(机器面)"},
+   {"en": "Text area", "vendor": "Spectrum(机器面;Spectrum 同概念两映射 Text area/Text field)"},
+   {"en": "FormControl", "vendor": "Bootstrap(机器面 InputText←FormControl;CSS 面待核对)"}],
+   "definition": {"zh": "自由文本输入控件,提交时按 required/pattern/maxlength 校验;即时格同词跨格(onValidate/validateStatus/isInvalid/FieldError 方言在册)。", "en": "Free-text entry validated on submit against required/pattern/maxlength; the instant cell shares the word (onValidate/validateStatus/isInvalid/FieldError dialects attested)."},
+   "broader": ["input"], "related": ["validation-message", "editable", "search-field", "number-input"], "relatedMatch": ["HTML:input", "HTML:textarea", "OpenUI:inputtext"], "externalAuthority": [], "disputed": [],
+   "provenance": ["matrix/input.json#I1=文本|I2=①|I3=提交时 + 同格同词跨 I3 两格"], "notes": ["antd TextArea 为 Input.TextArea 部件面(字面未单列);arco maxLength/showWordLimit 在册"]},
+
+  {"id": "editable", "kind": "term", "prefLabel": {"zh": "就地编辑", "en": "editable"}, "altLabel": [
+   {"en": "Editable", "vendor": "Chakra UI(v3 Ark 包装,props 面空)"},
+   {"en": "Inline edit", "vendor": "Atlaskit(OpenUI 词表机器面)"}],
+   "definition": {"zh": "点击文本就地进入编辑态、Enter/失焦提交的 click-to-edit 控件(单方言格)。", "en": "A click-to-edit control entering in-place edit mode, committing on Enter/blur (single-dialect cell)."},
+   "broader": ["input"], "related": ["text-field"], "relatedMatch": [], "externalAuthority": [], "disputed": [],
+   "provenance": ["matrix/input.json#I1=文本|I2=②|I3=提交时"], "notes": ["shadcn registry 无 editable 条目(如实,不编造);commit 语义字段待 Ark 类型面回填→pending;归 ② 为 I2 取值粒度妥协(轴压缩点)"]},
+
+  {"id": "search-field", "kind": "term", "prefLabel": {"zh": "搜索框", "en": "search field / command input"}, "altLabel": [
+   {"en": "SearchField", "vendor": "react-spectrum(isEmpty/isRequired/isInvalid 在册)"},
+   {"en": "Search", "vendor": "Carbon/Semantic UI(机器面)/Chromium/Firefox/WebKit/Web Platform(机器面)"},
+   {"en": "SearchBox", "vendor": "UI Fabric(OpenUI 词表)"},
+   {"en": "search", "vendor": "HTML(search 元素,relatedMatch)"},
+   {"en": "input-group", "vendor": "shadcn-ui(registry)"}],
+   "definition": {"zh": "键盘输入为主要通道的即时过滤/执行入口(搜索框、命令面板输入侧);command palette 术语单格归属浮层,本概念收输入侧词。", "en": "A keyboard-driven entry for instant filtering/execution (search field, command-palette input side); the command-palette term itself lives in the overlay family."},
+   "broader": ["input"], "related": ["combobox", "command-palette", "text-field"], "relatedMatch": ["HTML:search"], "externalAuthority": [], "disputed": [],
+   "provenance": ["matrix/input.json#I1=文本|I2=③|I3=即时(crossRef 浮层 command palette 格)"], "notes": ["chakra=Command 方言 dedupe 归 command-palette 概念;cmdk 待核对(pending)"]},
+
+  {"id": "transfer", "kind": "term", "prefLabel": {"zh": "双框迁移", "en": "transfer"}, "altLabel": [
+   {"en": "Transfer", "vendor": "antd/Arco/Semi/TDesign(components 字面在册;dataSource/targetKeys/draggable/type/treeProps 方言在册)"}],
+   "definition": {"zh": "在源/目标两个集合间迁移成员的复合序列控件。", "en": "A compound sequence control shuttling members between source and target sets."},
+   "broader": ["input"], "related": ["select"], "relatedMatch": [], "externalAuthority": [], "disputed": [],
+   "provenance": ["matrix/input.json#I1=序列|I2=①|I3=提交时"], "notes": ["select 格 dialects 中的 Transfer dedupe 归本概念;选项源变体:tdesign tree/semi type=table 在册"]},
+
+  {"id": "pin-input", "kind": "term", "prefLabel": {"zh": "定长序列输入", "en": "pin input / OTP"}, "altLabel": [
+   {"en": "input-otp", "vendor": "shadcn-ui(registry)"},
+   {"en": "PinInput", "vendor": "Chakra"},
+   {"en": "VerificationCode", "vendor": "Arco(length/masked/validate/onFinish 在册)"},
+   {"en": "Input.OTP", "vendor": "Ant Design(子组件面;ConfigProvider.props 含 otp 全局配置,顶层无独立导出——层级注记)"}],
+   "definition": {"zh": "定长逐格输入的序列控件(验证码/口令),逐位即时回填并自动跳格。", "en": "A fixed-length per-digit sequence control (verification code/passcode) with instant fill and auto-advance."},
+   "broader": ["input"], "related": ["text-field"], "relatedMatch": [], "externalAuthority": [], "disputed": [],
+   "provenance": ["matrix/input.json#I1=序列|I2=①|I3=即时"], "notes": ["OTP 判定依据=定长有序逐位(与 tags input 变长集合并集区分)"]},
+
+  {"id": "file-upload", "kind": "term", "prefLabel": {"zh": "文件上传", "en": "file upload / dropzone"}, "altLabel": [
+   {"en": "Upload", "vendor": "antd(onDrop/directory/multiple/maxCount 在册)/Arco/TDesign"},
+   {"en": "DropZone", "vendor": "react-spectrum"},
+   {"en": "FileUpload", "vendor": "Chakra"},
+   {"en": "File uploader", "vendor": "Carbon(机器面)"},
+   {"en": "File input", "vendor": "Boosted/USWDS(机器面)"},
+   {"en": "Filepicker", "vendor": "Evergreen(机器面)"},
+   {"en": "File Selector", "vendor": "Lightning(机器面)"},
+   {"en": "File", "vendor": "OpenUI(mapping ← 6 厂商名)"}],
+   "definition": {"zh": "拖放文件即取的集合输入,含拖拽排序的序列直接操纵变体。", "en": "A set-input taking files by drag-and-drop, with drag-to-reorder as the direct-manipulation sequence variant."},
+   "broader": ["input"], "related": ["tags-input"], "relatedMatch": [], "externalAuthority": [], "disputed": [],
+   "provenance": ["matrix/input.json#I1=序列|I2=②|I3=即时"], "notes": ["拖拽排序方言在册:arco dragToSort/semi draggable/tdesign dragSort;shadcn registry=attachment 附件条目注记"]},
+
+  {"id": "tags-input", "kind": "term", "prefLabel": {"zh": "标签输入", "en": "tags input / token field"}, "altLabel": [
+   {"en": "InputTag", "vendor": "Arco(tokenSeparators/validate/saveOnBlur 在册)"},
+   {"en": "TagInput", "vendor": "Semi(separator/split/addOnBlur 在册)/TDesign(max/minCollapsedNum/onEnter 在册)"},
+   {"en": "TagsInput", "vendor": "Chakra"},
+   {"en": "TokenField", "vendor": "react-spectrum(Token/TokenInput 在册)"},
+   {"en": "TagGroup", "vendor": "react-spectrum(TagList 在册)"},
+   {"en": "ComboboxChips", "vendor": "Base UI(ComboboxChip/ComboboxChipRemove,多选 combobox chips 变体)"},
+   {"en": "Tag Input", "vendor": "Evergreen(OpenUI 词表)"}],
+   "definition": {"zh": "键盘输入+分隔符/回车即时把文本切成 token 序列的控件(文本+序列混合格,与 combobox 文本→枚举对称)。", "en": "A control splitting typed text into a token sequence on separators/Enter (text-by-sequence hybrid, symmetric to combobox's text-to-enum)."},
+   "broader": ["input"], "related": ["combobox", "file-upload"], "relatedMatch": [], "externalAuthority": [], "disputed": [],
+   "provenance": ["matrix/input.json#I1=序列|I2=③|I3=即时"], "notes": ["OpenUI Tag←7 厂商名(Atlaskit/Lightning/Spectrum=Badge 系)为静态标签词,与输入态区分(注记)"]},
+
+  {"id": "feedback", "kind": "family-head", "prefLabel": {"zh": "反馈", "en": "feedback"}, "altLabel": [], "definition": {"zh": "按阶段与阻断性两轴(F1/F2)组织的操作反馈家族。", "en": "The operation-feedback family on two axes (stage, blocking)."}, "broader": [], "related": ["progress", "toast"], "relatedMatch": [], "externalAuthority": [], "disputed": [], "provenance": ["25a-vocab-axes.md 家族五", "matrix/feedback.json"], "notes": ["家族头概念"]},
+
+  {"id": "blocking-loading", "kind": "term", "prefLabel": {"zh": "阻断式加载", "en": "blocking loading"}, "altLabel": [
+   {"en": "Spin", "zh": "全局旋转", "vendor": "Ant Design(props: fullscreen 机器面)"},
+   {"en": "Loading", "vendor": "TDesign(props: fullscreen/preventScrollThrough/showOverlay 机器面)"},
+   {"en": "LoaderOverlay", "vendor": "Chakra UI(机器面)"}],
+   "definition": {"zh": "以全屏遮罩/滚动锁暂停交互直至操作完成的进行中反馈;与浮层 ①-③-② 划界=是否带确认动作构。", "en": "In-progress feedback suspending interaction (fullscreen cover/scroll lock) until completion; bounded against overlay dialogs by the explicit-actions test."},
+   "broader": ["feedback"], "related": ["spinner", "progress", "dialog"], "relatedMatch": [], "externalAuthority": [], "disputed": [],
+   "provenance": ["matrix/feedback.json#F1进行中×F2阻断"], "notes": ["Semi/Arco Spin 冻结 props 面无 fullscreen(逐一核对),如实不作方言"]},
+
+  {"id": "progress", "kind": "term", "prefLabel": {"zh": "进度条", "en": "progress"}, "altLabel": [
+   {"en": "Progress", "vendor": "antd/Arco/Semi/TDesign/Chakra/FAST/Semantic UI/Bootstrap/Boosted/KoliBri/Oat/浏览器系(机器面)"},
+   {"en": "LinearProgress", "vendor": "MUI(机器面方言)"},
+   {"en": "CircularProgress", "vendor": "MUI"},
+   {"en": "MdLinearProgress", "vendor": "Material Web(tokens md-comp-linear-progress 实测)"},
+   {"en": "MdCircularProgress", "vendor": "Material Web(md-comp-circular-progress 实测)"},
+   {"en": "ProgressCircle", "vendor": "Chakra"},
+   {"en": "ProgressRoot", "vendor": "Base UI(ProgressTrack/ProgressIndicator/ProgressLabel 部件族)"},
+   {"en": "ProgressBar", "vendor": "react-spectrum/Lightning(机器面)"},
+   {"en": "ProgressList", "vendor": "react-spectrum(分步进度变体,与 steps 互见)"},
+   {"en": "progress", "vendor": "shadcn-ui(registry)"},
+   {"en": "Linear Progress", "vendor": "Material Components Web(OpenUI 词表)"},
+   {"en": "Progress indicator", "vendor": "Carbon/Atlaskit(机器面)"},
+   {"en": "Progress Bar / Progress Indicator", "vendor": "Lightning(OpenUI 词表)"},
+   {"en": "Progress bar / Progress circle", "vendor": "Spectrum(OpenUI 词表)"},
+   {"en": "progress 元素", "zh": "进度条元素", "vendor": "Web Platform(HTMLProgressElement,relatedMatch)"}],
+   "definition": {"zh": "以条/环几何呈现任务推进量的非阻断进行中反馈,分确定与不确定两型;progress 强调推进量几何,spinner 只表忙,skeleton 以真实结构占位。", "en": "Non-blocking in-progress feedback showing advancement as bar/ring geometry, determinate or indeterminate; progress carries quantity, spinner only busyness, skeleton occupies real structure."},
+   "broader": ["feedback"], "related": ["spinner", "skeleton", "steps"], "relatedMatch": ["HTML:progress"], "externalAuthority": [], "disputed": [],
+   "provenance": ["matrix/feedback.json#F1进行中×F2非阻断(progress 词)"], "notes": ["APG 30 模式无 progress、OpenUI 54 目录无 progress 概念(反证如实);Ant Progress type/steps 属性线索(枚举未展开如实);Radix 冻结 6 包无 progress(如实)"]},
+
+  {"id": "spinner", "kind": "term", "prefLabel": {"zh": "加载指示器", "en": "spinner"}, "altLabel": [
+   {"en": "Spin", "vendor": "Ant Design/Arco/Semi(components 字面在册)"},
+   {"en": "Loading", "vendor": "TDesign/Carbon(Loading/Inline loading 内联变体,机器面)"},
+   {"en": "Spinner", "vendor": "Chakra(双入口)/Atlaskit/Evergreen/Oat/Auth0(机器面)/shadcn-ui(registry)"},
+   {"en": "Loader", "vendor": "Chakra(双入口)/Semantic UI/Stardust(机器面)"},
+   {"en": "Spinners", "vendor": "Bootstrap/Boosted/Lightning(机器面)"},
+   {"en": "react-spinner", "vendor": "Fluent v9(代码面)"}],
+   "definition": {"zh": "仅表达「忙」的旋转指示件,不承载推进量(与 progress 的划界写在此句)。", "en": "A spinning busy indicator carrying no quantity (the boundary against progress is this sentence)."},
+   "broader": ["feedback"], "related": ["progress", "blocking-loading"], "relatedMatch": [], "externalAuthority": [], "disputed": [],
+   "provenance": ["matrix/feedback.json#F1进行中×F2非阻断(spinner 词)"], "notes": ["Spectrum=Progress ring 可确定量,界=是否承载量,不入本词 altLabel→pending 裁决;APG/OpenUI 反证如实;OpenUI 27 厂商词表 9 家独立承载 spinning 词形"]},
+
+  {"id": "result-page", "kind": "term", "prefLabel": {"zh": "结果页", "en": "result page"}, "altLabel": [
+   {"en": "Result", "vendor": "Ant Design(props: status/title/extra)/Arco(components 字面在册)"}],
+   "definition": {"zh": "整页替换的流程终点呈现(成功/失败/无权限),阻断性来自页面级替换;同词覆盖失败×阻断格(stats 展开 2 格)。", "en": "A full-page end-of-flow presentation (success/failure/no-permission), blocking via whole-page replacement; same word covers the failure x blocking cell (2 expanded cells)."},
+   "broader": ["feedback"], "related": ["empty-state", "dialog"], "relatedMatch": [], "externalAuthority": [], "disputed": [],
+   "provenance": ["matrix/feedback.json#F1完成×F2阻断 + F1失败×F2阻断(同词合并行)"], "notes": ["OpenUI 54 目录/27 厂商词表均无 result 概念(如实);错误码页(404/500)为惯例子型;status 枚举值未展开如实"]},
+
+  {"id": "alert", "kind": "term", "prefLabel": {"zh": "内联提示条", "en": "alert (inline message)"}, "altLabel": [
+   {"en": "Alert", "vendor": "antd/Arco/TDesign/MUI(AlertTitle 部件)/Bootstrap/Chakra(机器面)/shadcn-ui(registry)/Lightning/KoliBri/Oat(机器面);Semi 冻结组件面无 Alert(见本概念 Banner 条)"},
+   {"en": "Alerts", "vendor": "Boosted/Auth0(机器面)"},
+   {"en": "MessageBar", "vendor": "Fluent v9 react-message-bar(代码面;OpenUI 词表 message←UI Fabric=MessageBar)"},
+   {"en": "In-line alert", "vendor": "Spectrum(机器面)"},
+   {"en": "Alert banner", "vendor": "Spectrum(机器面)"},
+   {"en": "Site Alert", "vendor": "USWDS(机器面)"},
+   {"en": "Banner", "vendor": "Semi(条幅变体;与浮层 banner 概念撞名,复核→pending)"},
+   {"en": "Inline message / Section message", "vendor": "Atlaskit(OpenUI 词表 message 词干机器面)"},
+   {"en": "Summary Box", "vendor": "USWDS(机器面,提示框近件)"}],
+   "definition": {"zh": "页面流内(非浮层)的状态提示条:alert 的 success/error 语义变体覆盖完成格与失败格;与浮层 banner 划界=是否 overlay。", "en": "An in-flow (non-overlay) status notice bar: success/error variants cover the completion and failure cells; bounded against overlay banners by the is-overlay test."},
+   "broader": ["feedback"], "related": ["banner", "validation-message", "snackbar"], "relatedMatch": ["OpenUI:alert(research 页)"], "externalAuthority": [], "disputed": [
+    "DP-02:OpenUI 正规映射 Alert←Ant Design=Message、Alert←MCW Snackbar 把轻提示词归入 alert 概念,与本词表 alert(内联提示条)分层冲突(extract-report-B 关键发现);本版按 25a/矩阵分层收词,映射出入待裁决"],
+   "provenance": ["matrix/feedback.json#F1完成×F2非阻断(inline success message) + F1失败×F2非阻断(inline error message,同词合并行)"], "notes": ["HTML 无专用校验元素(<output> 义为计算输出,反证如实);OpenUI Alert←Evergreen=Toaster 亦为跨层映射记注"]},
+
+  {"id": "validation-message", "kind": "term", "prefLabel": {"zh": "内联校验消息", "en": "validation message"}, "altLabel": [
+   {"en": "FieldError", "vendor": "React Aria Components/Base UI(FieldRoot/FieldControl/FieldDescription 部件族,机器面)"},
+   {"en": "field", "vendor": "shadcn-ui(registry;经 base/aria/radix 方言链回溯 Base UI FieldError)"},
+   {"en": "Validation", "vendor": "USWDS(OpenUI 词表机器面)"},
+   {"en": "helperText", "vendor": "MUI TextField(props 面,机器面)"},
+   {"en": "validateStatus", "vendor": "Ant Design Form(props 面,机器面)"}],
+   "definition": {"zh": "字段级/表单级校验失败的内联文本,渲染于页面流内、紧邻触发字段,非浮层;与浮层划界=是否 overlay(写入定义)。", "en": "Field/form-level inline validation failure text rendered in the page flow next to the field, non-overlay; the is-overlay boundary is written into the definition."},
+   "broader": ["feedback"], "related": ["text-field", "alert"], "relatedMatch": [], "externalAuthority": [], "disputed": [],
+   "provenance": ["matrix/feedback.json#F1失败×F2非阻断(validation message 词)"], "notes": ["校验时机属输入家族 I3 轴,双挂注记不另立格;APG 30 模式无 validation 模式(反证如实)"]},
+
+  {"id": "empty-state", "kind": "term", "prefLabel": {"zh": "空态", "en": "empty state"}, "altLabel": [
+   {"en": "Empty", "vendor": "antd/Arco/Semi/TDesign(components 字面在册)"},
+   {"en": "EmptyState", "vendor": "Chakra"},
+   {"en": "empty", "vendor": "shadcn-ui(registry)"},
+   {"en": "Empty state", "vendor": "Atlaskit(OpenUI 词表机器面)"},
+   {"en": "ComboboxEmpty", "vendor": "Base UI(部件级空结果态)"}],
+   "definition": {"zh": "数据缺省时的占位呈现(说明文案+可选动作),内联非阻断。", "en": "The placeholder presentation when data is absent (copy plus optional actions), inline and non-blocking."},
+   "broader": ["feedback"], "related": ["result-page", "skeleton"], "relatedMatch": [], "externalAuthority": [], "disputed": [],
+   "provenance": ["matrix/feedback.json#F1空态×F2非阻断(25a 示例词 Ant=Empty、shadcn empty 经核实成立)"], "notes": ["OpenUI 54 目录无 empty 概念、Material Web 54 元素无、Radix 冻结面无(均如实);空态×阻断格有据不适用(Empty 族无阻断变体)"]},
+
+  {"id": "skeleton", "kind": "term", "prefLabel": {"zh": "骨架屏", "en": "skeleton"}, "altLabel": [
+   {"en": "Skeleton", "vendor": "antd/Arco/Semi/TDesign/MUI/Chakra(components 字面在册)/shadcn-ui(registry)/FAST/Oat(机器面)"},
+   {"en": "Placeholders", "vendor": "Boosted(OpenUI Skeleton 映射机器面)"},
+   {"en": "Shimmer", "vendor": "UI Fabric(OpenUI Skeleton 映射机器面)"},
+   {"en": "Placeholder", "vendor": "Semantic UI(OpenUI Skeleton 映射机器面)"}],
+   "definition": {"zh": "内容加载期以灰块/微光占位真实结构的非阻断反馈;与 progress/spinner 划界=是否以真实结构布局占位(格位争议见 DP-07)。", "en": "Non-blocking feedback occupying the real structure with grey blocks/shimmer while loading; bounded against progress/spinner by the real-structure test (cell dispute DP-07)."},
+   "broader": ["feedback"], "related": ["progress", "spinner", "empty-state"], "relatedMatch": ["OpenUI:skeleton"], "externalAuthority": [], "disputed": [
+    "DP-07:格位争议(非词真伪)——skeleton 既是加载反馈(进行中)又被 F1 枚举单立「占位骨架」值;矩阵按枚举归占位骨架格、进行中格不重收(避免双计),SKOS 与 progress/spinner 建 related;与 HTML input placeholder 属性严格区分"],
+   "provenance": ["matrix/feedback.json#F1占位骨架×F2非阻断(争议格)", "matrix-report-D2 §3"], "notes": ["Material Web 54 元素无骨架、Radix/Bootstrap 冻结面无(如实)"]},
+
+  {"id": "navigation", "kind": "family-head", "prefLabel": {"zh": "导航", "en": "navigation"}, "altLabel": [], "definition": {"zh": "按层级范围与形态两轴(N1/N2)组织的导航家族。", "en": "The navigation family on two axes (scope, form)."}, "broader": [], "related": ["nav-menu", "tabs", "command-palette"], "relatedMatch": ["HTML:nav"], "externalAuthority": [], "disputed": [], "provenance": ["25a-vocab-axes.md 家族六", "matrix/navigation.json"], "notes": ["家族头概念"]},
+
+  {"id": "tab-bar", "kind": "term", "prefLabel": {"zh": "页签栏/导航栏", "en": "tab bar / nav bar"}, "altLabel": [
+   {"en": "MdNavigationBar", "vendor": "Material Web(MdNavigationTab 部件;tokens md-comp-navigation-bar 实测机器面)"},
+   {"en": "navigation-bar", "vendor": "OpenUI(概念页;与 Figma navigation bar 撞名,后者归 toolbar 格并 related 本概念)"},
+   {"en": "Tab bar (iOS)", "vendor": "Spectrum(OpenUI 词表)"},
+   {"en": "Bottom navigation (Android)", "vendor": "Spectrum(OpenUI 词表)"},
+   {"en": "Navbar", "vendor": "Bootstrap/Boosted(OpenUI 词表;Orange navbar 变体)"},
+   {"en": "Global Navigation", "vendor": "Lightning/Atlaskit(OpenUI 词表)"},
+   {"en": "Tab Bar", "vendor": "Material Components Web(OpenUI 词表;Tab Indicator/Tab Scroller 部件)"}],
+   "definition": {"zh": "移动端底栏/顶栏承载全局目的地切换的条形导航;桌面端顶层条形由 nav menu 承担。", "en": "Bar navigation on mobile bottom/top edges switching global destinations; desktop top bars are covered by nav menu."},
+   "broader": ["navigation"], "related": ["nav-menu", "tabs", "toolbar"], "relatedMatch": ["OpenUI:navigation-bar"], "externalAuthority": [], "disputed": [],
+   "provenance": ["matrix/navigation.json#N1全局×N2条形"], "notes": ["Material nav rail 冻结语料(MCW 54 元素+md-comp tokens 49 个)无机器面→pending;menubar 属窗口家族工具构(25a 双挂注记)"]},
+
+  {"id": "nav-menu", "kind": "term", "prefLabel": {"zh": "导航菜单", "en": "nav menu / side nav"}, "altLabel": [
+   {"en": "Menu", "vendor": "antd/Arco/TDesign(components 字面在册)"},
+   {"en": "Nav", "vendor": "Semi(NavItem)/UI Fabric/Chromium/Firefox/WebKit/Web Platform/KoliBri(机器面)/Auth0=Navs(机器面)"},
+   {"en": "navigation-menu", "vendor": "shadcn-ui(registry navigation-menu/sidebar;sidebar dedupe 归 side-panel)"},
+   {"en": "NavigationMenuRoot", "vendor": "Base UI(NavigationMenuItem 部件族)"},
+   {"en": "NavigationTree", "vendor": "react-spectrum(树形全局导航;tree-view 格亦引,dedupe 归本概念)"},
+   {"en": "Side Navigation", "vendor": "USWDS(OpenUI 词表)"},
+   {"en": "Side navigation", "vendor": "Spectrum(OpenUI 词表)"},
+   {"en": "Vertical Navigation", "vendor": "Lightning(OpenUI 词表)"},
+   {"en": "Navigation", "vendor": "Atlaskit(OpenUI 词表)"},
+   {"en": "sidebar", "vendor": "Apple HIG(Sidebars 章原句:appears on the leading side…navigate between areas of your app;dedupe 词形归 side-panel,此处记依据)"},
+   {"en": "Sidebar", "vendor": "Semantic UI/Oat(OpenUI 词表;dedupe 归 side-panel)"}],
+   "definition": {"zh": "以列表/树呈现的全局目的地集(顶栏横排或侧栏纵排);同词覆盖分区×列表格(stats 2 格)。", "en": "A list/tree presentation of global destinations (horizontal top bar or vertical sidebar); same word covers the section-by-list cell (2 cells)."},
+   "broader": ["navigation"], "related": ["side-panel", "tree-view", "skip-link", "tab-bar"], "relatedMatch": ["HTML:nav(Section with navigational links)"], "externalAuthority": [], "disputed": [],
+   "provenance": ["matrix/navigation.json#N1全局×N2列表 + N1分区×N2列表(同词合并行)"], "notes": ["sitemap 为惯例词只记注不入方言;Base UI MenuSubmenu* 子菜单属浮层菜单不入本格"]},
+
+  {"id": "skip-link", "kind": "term", "prefLabel": {"zh": "跳转链接", "en": "skip link"}, "altLabel": [
+   {"en": "SkipNavLink", "vendor": "Chakra UI(SkipNavContent 配对)"},
+   {"en": "SkipNav", "vendor": "KoliBri(OpenUI 词表机器面)"}],
+   "definition": {"zh": "键盘用户跳过重复导航直达主内容的无障碍全局导航链接(聚焦前视觉隐藏)。", "en": "An accessibility link letting keyboard users skip repeated navigation to main content (visually hidden until focused)."},
+   "broader": ["navigation"], "related": ["nav-menu"], "relatedMatch": [], "externalAuthority": [], "disputed": [],
+   "provenance": ["matrix/navigation.json#N1全局×N2列表(skip link 词)"], "notes": ["形态介于条形/列表之间,按「全局目的地跳转」归本格(矩阵注记)"]},
+
+  {"id": "minimap", "kind": "term", "prefLabel": {"zh": "缩略导航图", "en": "minimap"}, "altLabel": [
+   {"en": "Minimap", "vendor": "VS Code(官方解剖逐词核实:源码高层缩略导航)"}],
+   "definition": {"zh": "以整体缩略视图呈现全局结构、支持点击/拖动跳位的空间导航件。", "en": "A spatial navigation aid presenting the whole structure as a thumbnail with click/drag jumping."},
+   "broader": ["navigation"], "related": ["canvas"], "relatedMatch": [], "externalAuthority": [], "disputed": [],
+   "provenance": ["matrix/navigation.json#N1全局×N2空间缩略(由「有据不适用」改判收录,依据=VS Code 官方词证据升级)"], "notes": ["12 组件库与 OpenUI 目录均无库方言(如实);Figma 画布缩略/地图类同族待 P2 语料"]},
+
+  {"id": "tabs", "kind": "term", "prefLabel": {"zh": "页签", "en": "tabs"}, "altLabel": [
+   {"en": "Tabs", "vendor": "antd/Arco/Semi(TabPane 面板词归 tab-panel)/TDesign/MUI(Tab/TabScrollButton 部件)/Chakra/Bootstrap(JS 部件 Tab)/shadcn-ui(registry)/react-spectrum(Tab/TabList/TabPanel/TabPanels 部件族)/Base UI(TabsRoot/TabsTab/TabsList/TabsIndicator 部件族)/Material Web(MdTabs/MdPrimaryTab/MdSecondaryTab 主次页签两级)/OpenUI(mapping Boosted=Navs & tabs)"},
+   {"en": "editor tabs", "vendor": "VS Code(editor tabs 出现在 title area,tabbed headings;Preview mode=斜体预览页签特例)"},
+   {"en": "Scoped Tabs", "vendor": "Lightning(OpenUI 词表拓扑变体)"},
+   {"en": "Vertical Tabs", "vendor": "Lightning(条形纵排变体)"},
+   {"en": "Showcase Tabs", "vendor": "Auth0 Styleguide(OpenUI 词表机器面;Lightning 词表无此词)"},
+   {"en": "Tab Bar / Tab Indicator / Tab Scroller", "vendor": "Material Components Web(OpenUI 词表;Tab Bar 词形亦见 tab-bar 概念)"}],
+   "definition": {"zh": "在页内/分区内切换平行视图的条形导航;激活切换本身非浮层,其溢出下拉菜单才是浮层;页签合拢拓扑双挂:broader 双亲=导航+窗口面板。", "en": "Bar navigation switching parallel views within a page/section; activation switching is not an overlay while its overflow dropdown menu is; the tabbed topology double-hangs with dual broader: navigation + window/panel."},
+   "broader": ["navigation", "window-panel"], "related": ["tab-panel", "dropdown-menu", "tab-bar"], "relatedMatch": ["APG:tabs", "OpenUI:tabs(research/markup/parts 概念页)"], "externalAuthority": [], "disputed": [],
+   "provenance": ["matrix/navigation.json#N1分区×N2条形", "matrix/window-panel.json#④×①( editor tabs,双挂导航家族)", "25a 全局注记 4 双挂词清单(tabs)"], "notes": ["Radix 冻结 6 包无 tabs(如实);④×② 页签行内联动作词待提取(pending);分页×步骤的 wizard 读法见 steps"]},
+
+  {"id": "tab-panel", "kind": "term", "prefLabel": {"zh": "页签板", "en": "tab panel / tabbed pane"}, "altLabel": [
+   {"en": "TabPanel", "vendor": "react-spectrum(TabPanels 同族,props 面在册)"},
+   {"en": "TabsPanel", "vendor": "Base UI(TabsRoot/TabsList/TabsTab/TabsIndicator 部件族)"},
+   {"en": "TabPane", "vendor": "Semi(components 字面在册)"},
+   {"en": "tabbed pane", "vendor": "桌面惯例(Swing JTabbedPane 谱系;冻结语料外,按纪律如实标注)"},
+   {"en": "Editor groups", "vendor": "VS Code(页签承载组;dedupe 主归 split-pane,此处记互见)"}],
+   "definition": {"zh": "页签合拢拓扑的内容面板:页签切换多内容面,面板为当前签承载内容(prefLabel 取部件级有据词 tab panel)。", "en": "The content panel of the tabbed topology hosting the active face (prefLabel takes the part-level attested 'tab panel')."},
+   "broader": ["window-panel"], "related": ["tabs", "split-pane"], "relatedMatch": ["APG:tabs"], "externalAuthority": [], "disputed": [],
+   "provenance": ["matrix/window-panel.json#④×④"], "notes": ["tab panel 与 tabs 归并裁决(④×④ 注记)→pending;Lightning Vertical/Scoped Tabs 变体词形已挂 tabs 概念"]},
+
+  {"id": "steps", "kind": "term", "prefLabel": {"zh": "步骤条", "en": "steps / stepper"}, "altLabel": [
+   {"en": "Steps", "vendor": "antd/Arco/Semi(Step)/TDesign/Chakra(components 字面在册)/Lion(OpenUI 词表)"},
+   {"en": "Stepper", "vendor": "MUI(Step/StepButton/StepConnector/StepContent/StepIcon/StepLabel 部件族)"},
+   {"en": "Step", "vendor": "Semantic UI(OpenUI 词表)"},
+   {"en": "Wizard", "vendor": "react-spectrum(Wizard/WizardPanels/WizardStep 命名方言发现:步骤=分页流程语义耦合)"},
+   {"en": "Stepped process", "vendor": "Boosted(OpenUI 词表)"},
+   {"en": "Step Indicator", "vendor": "USWDS(OpenUI 词表)"},
+   {"en": "Progress tracker", "vendor": "Atlaskit(OpenUI 词表;步骤×进度混合命名)"}],
+   "definition": {"zh": "以有序步骤呈现流程分区与推进位置的导航件(导航×表单流混合格;分页语义读法=wizard)。", "en": "Ordered steps presenting flow sections and progress position (navigation-by-form-flow mixed cell; the pagination reading is the wizard)."},
+   "broader": ["navigation"], "related": ["pagination", "progress", "onboarding-wizard"], "relatedMatch": [], "externalAuthority": [], "disputed": [],
+   "provenance": ["matrix/navigation.json#N1分区×N2步骤 + N1页内×N2步骤(同词合并行) + N1分页×N2步骤(cross-ref:整格让渡,SKOS steps/wizard/pagination related)"], "notes": ["shadcn/Base UI/Material Web/Radix 冻结面均无 steps(如实);全局×步骤格有据不适用(时序 vs 空间语义冲突,Ant Tour/TDesign Guide 属浮层引导件)"]},
+
+  {"id": "anchor-nav", "kind": "term", "prefLabel": {"zh": "锚点导航", "en": "anchor nav / scrollspy"}, "altLabel": [
+   {"en": "Anchor", "vendor": "antd/Arco/Semi/TDesign(components 字面在册)/FAST(OpenUI 词表)"},
+   {"en": "Scrollspy", "vendor": "Bootstrap(JS 部件)/Boosted/Bootstrap(OpenUI 词表:滚动-高亮机制组件化命名)"},
+   {"en": "In-page Navigation", "vendor": "USWDS(OpenUI 词表)"}],
+   "definition": {"zh": "以页内小节锚点构成的条形/纵向导航,滚动时高亮当前小节。", "en": "Bar/vertical navigation from in-page section anchors highlighting the current section on scroll."},
+   "broader": ["navigation"], "related": ["toc"], "relatedMatch": ["HTML:nav"], "externalAuthority": [], "disputed": [],
+   "provenance": ["matrix/navigation.json#N1页内×N2条形"], "notes": ["MUI/Base UI/Radix 冻结面无 anchor(如实);TDesign=Guide 为引导域词勿混"]},
+
+  {"id": "toc", "kind": "term", "prefLabel": {"zh": "目录", "en": "table of contents / TOC"}, "altLabel": [
+   {"en": "TOC", "vendor": "文档域惯例(无库方言,如实标注)"}],
+   "definition": {"zh": "页内小节标题的纵向列表导航(锚链列表;弱据收录,待 P2 文档语料复核)。", "en": "A vertical list navigation of in-page section headings (weak-evidence collection, pending P2 documentation corpora)."},
+   "broader": ["navigation"], "related": ["anchor-nav"], "relatedMatch": [], "externalAuthority": ["文档域惯例(25a 弱据收录先例)"], "disputed": [],
+   "provenance": ["matrix/navigation.json#N1页内×N2列表"], "notes": ["Anchor 组件纵排呈现即此形态的组件化实现(同词注记)"]},
+
+  {"id": "breadcrumb", "kind": "term", "prefLabel": {"zh": "面包屑", "en": "breadcrumb"}, "altLabel": [
+   {"en": "Breadcrumb", "vendor": "antd/Arco/Semi/TDesign/Chakra/shadcn-ui(registry)/VS Code(编辑器顶部路径导航条)/Bootstrap/Carbon/USWDS/KoliBri/Semantic UI/Oat/Auth0(OpenUI 词表机器面;Lion 33 词无 Breadcrumb,已复核剔除)"},
+   {"en": "Breadcrumbs", "zh": "复数命名", "vendor": "MUI(复数)/react-spectrum(两名并存)/Atlaskit/Lightning/Spectrum(OpenUI 正规映射 Breadcrumb←Breadcrumbs)"},
+   {"en": "Breadcrumb(s)", "vendor": "WAI-ARIA APG 模式"},
+   {"en": "PageHeader", "zh": "页头", "vendor": "Arco=PageHeader(带返回键的页头,回溯另一种条形形态;antd 6 冻结清单无,仅 OpenUI 归档词表 2019 快照有——版本出入→pending)"}],
+   "definition": {"zh": "以层级路径呈现当前位置并支持逐级回跳的条形导航。", "en": "Bar navigation presenting the current location as a hierarchical path with per-level jumps."},
+   "broader": ["navigation"], "related": ["pagination"], "relatedMatch": ["APG:breadcrumb", "OpenUI:breadcrumb"], "externalAuthority": [], "disputed": [],
+   "provenance": ["matrix/navigation.json#N1路径回溯×N2条形"], "notes": ["Base UI/Material Web/Radix 冻结面无 breadcrumb(如实);路径×列表格待提取(浏览器历史列表方向);路径×步骤/空间缩略两格有据不适用"]},
+
+  {"id": "pagination", "kind": "term", "prefLabel": {"zh": "分页器", "en": "pagination"}, "altLabel": [
+   {"en": "Pagination", "vendor": "antd/Arco/Semi/TDesign/Chakra(机器面)/shadcn-ui(registry)/Atlaskit/Boosted/Bootstrap/Carbon/KoliBri/Lion/Oat/USWDS/OpenUI antd 词表(机器面)"},
+   {"en": "PaginationItem", "vendor": "MUI(Pagination 部件)"},
+   {"en": "TablePagination", "zh": "表格宿主分页", "vendor": "MUI(宿主方言)"},
+   {"en": "pagination", "vendor": "antd List(props:pagination/loadMore 列表宿主证据)"}],
+   "definition": {"zh": "以页码/前后翻页控件切分数据集的导航件;load-more/infinite scroll 是数据加载机制而非分页导航(划界写入定义)。", "en": "Navigation splitting a dataset into pages via numbered/prev-next controls; load-more/infinite scroll is data loading, not pagination navigation (boundary in definition)."},
+   "broader": ["navigation"], "related": ["steps", "carousel-indicators"], "relatedMatch": [], "externalAuthority": [], "disputed": [],
+   "provenance": ["matrix/navigation.json#N1分页×N2条形 + N1分页×N2列表(同词合并行)"], "notes": ["12 库中 7 家独立 Pagination 组件(机械证据);Base UI/Radix/Material Web/RAC 无独立组件(如实;RAC 以 *LoadMoreItem 承载加载更多,佐证划界);OpenUI 54 目录无 pagination 概念(如实)"]},
+
+  {"id": "carousel-indicators", "kind": "term", "prefLabel": {"zh": "轮播指示点", "en": "carousel indicators / pager dots"}, "altLabel": [
+   {"en": "Carousel", "vendor": "Bootstrap(JS 部件 indicators)/antd(组件清单词形互见;指示件面未展开如实)/shadcn-ui(registry)"},
+   {"en": "carousel", "vendor": "OpenUI(概念页;无厂商映射条目如实)"}],
+   "definition": {"zh": "以位置点(或缩略)呈现序列当前位置、可点击跳页的分页指示件;轮播本体属显示/轮播域,本格只收指示件。", "en": "Pagination indicators presenting sequence position as dots (or thumbnails) with click-to-jump; the carousel body belongs to the display/carousel domain."},
+   "broader": ["navigation"], "related": ["pagination"], "relatedMatch": ["OpenUI:carousel"], "externalAuthority": [], "disputed": [],
+   "provenance": ["matrix/navigation.json#N1分页×N2空间缩略"], "notes": ["Material Web/MUI 无 carousel(如实);缩略图栏(filmstrip)待提取格另记"]},
+
+  {"id": "window-panel", "kind": "family-head", "prefLabel": {"zh": "窗口面板", "en": "window / panel"}, "altLabel": [], "definition": {"zh": "按停靠拓扑与窗构角色两轴(W1/W2)组织的窗口家族;25 格全填。", "en": "The window family on two axes (docking topology, window-frame role), fully filled across 25 cells."}, "broader": [], "related": ["side-panel", "toolbar"], "relatedMatch": [], "externalAuthority": [], "disputed": [], "provenance": ["25a-vocab-axes.md 家族七", "matrix/window-panel.json"], "notes": ["家族头概念;窗口态词汇(main/key/inactive window、vibrancy、Mica)与 visionOS 风格词(volume/ornaments/plain)不属五构,不入格(矩阵注记)"]},
+
+  {"id": "toolbar", "kind": "term", "prefLabel": {"zh": "工具栏", "en": "toolbar"}, "altLabel": [
+   {"en": "Activity Bar", "zh": "活动栏", "vendor": "VS Code(最左条,切换视图/上下文指示;兼导航=双挂依据)"},
+   {"en": "navigation bar", "zh": "导航条", "vendor": "Figma(2026 改版最左竖条,含 Files/Agents/Assets/Tools 标签;与 VS Code Activity Bar 同构,related tab-bar)"},
+   {"en": "Toolbar", "vendor": "APG 模式/KoliBri/Stardust(OpenUI 词表机器面)/WAI-ARIA(OpenUI w3 词表)"},
+   {"en": "toolbar", "vendor": "OpenUI(explainer 概念页)/Apple HIG(frame 可含工具栏)"},
+   {"en": "CommandBar", "vendor": "UI Fabric(OpenUI 词表,命令工具条近件)"}],
+   "definition": {"zh": "停靠于应用框架边缘、承载工具或视图切换的条/列(①×② 停靠工具构主格;APG toolbar 浮/停两可,②×② 浮窗工具栏同挂不拆词);视图切换竖条兼导航=broader 双亲(窗口面板+导航)。", "en": "A bar/column docked at an app-frame edge carrying tools or view switching (docked tooling primary cell; the APG toolbar floats or docks, same word not split); view-switching bars double-hang with dual broader: window/panel + navigation."},
+   "broader": ["window-panel", "navigation"], "related": ["menubar", "tab-bar", "floating-panel"], "relatedMatch": ["APG:toolbar", "OpenUI:toolbar"], "externalAuthority": [], "disputed": [],
+   "provenance": ["matrix/window-panel.json#①×②(主格) + ②×②(同词互引,SKOS 用 relatedMatch 而非拆词)", "矩阵 crossRef:Activity Bar 兼视图切换=导航,SKOS 双挂 broader"], "notes": ["Figma 2026 改版把 Assets/Files 从 left sidebar 移入 navigation bar(版本方言挂时间戳注记)"]},
+
+  {"id": "status-bar", "kind": "term", "prefLabel": {"zh": "状态栏", "en": "status bar"}, "altLabel": [
+   {"en": "Status Bar", "zh": "状态栏", "vendor": "VS Code(workbench 六区之一:Information about the opened project and the files you edit)"},
+   {"en": "bottom bar", "vendor": "Apple HIG(frame 中出现在 body 之下的下缘条,标注 rare,弱近义)"}],
+   "definition": {"zh": "停靠于窗口底缘、显示打开项目与正在编辑文件信息的条;浮窗/分割区/页签拓扑/悬浮小窗均无独立状态构(②×③/③×③/④×③/⑤×③ 有据不适用)。", "en": "A bar docked at the window's bottom edge showing opened-project and edited-file info; floating/split/tabbed/stacked topologies carry no independent status structure (justified N/A cells)."},
+   "broader": ["window-panel"], "related": ["side-panel", "title-bar"], "relatedMatch": [], "externalAuthority": [], "disputed": [],
+   "provenance": ["matrix/window-panel.json#①×③"], "notes": ["OS 外壳 taskbar 不入格(系统 shell 件,不在冻结语料)"]},
+
+  {"id": "side-panel", "kind": "term", "prefLabel": {"zh": "侧栏面板", "en": "side panel"}, "altLabel": [
+   {"en": "Primary Side Bar", "zh": "主侧栏", "vendor": "VS Code(现行口径,Contains different views like the Explorer)"},
+   {"en": "Secondary Side Bar", "zh": "副侧栏", "vendor": "VS Code(现行口径,默认 Chat view)"},
+   {"en": "Side Bar", "vendor": "VS Code 旧词(冻结清单 D6 原词,版本方言,挂时间戳)"},
+   {"en": "Panel", "zh": "底部停靠面板", "vendor": "VS Code(底部 dock:Problems/Output/Debug Console/Terminal;dedupe:HIG 浮动 panel 归 floating-panel)"},
+   {"en": "sidebar", "zh": "边栏", "vendor": "Apple HIG(leading side)+shadcn(registry)/Semi/Semantic UI/Oat(OpenUI 词表)"},
+   {"en": "left sidebar / right sidebar", "vendor": "Figma(left=Pages/layers/Find 动态内容;right=Properties panel)"},
+   {"en": "Layout.Sider", "vendor": "Ant Design(collapsible/collapsedWidth/breakpoint/zeroWidthTriggerStyle 机器面)"},
+   {"en": "Layout", "vendor": "Arco(hasSider/resizeDirections/resizeBoxProps)"},
+   {"en": "Right side panel", "vendor": "Atlaskit(OpenUI 词表)"},
+   {"en": "Panels / Docked Composer / Docked Utility Bar", "vendor": "Lightning(OpenUI 词表)"}],
+   "definition": {"zh": "停靠于应用框架左/右/底缘、承载视图或属性内容的面板;与 ③-③-③ drawer 带遮罩半模态的边界=是否具备窗口构。", "en": "A panel docked to the app frame's left/right/bottom edge carrying views or properties; bounded against masked semi-modal drawers by the window-frame test."},
+   "broader": ["window-panel"], "related": ["nav-menu", "drawer-side-sheet", "window-splitter", "split-pane", "status-bar"], "relatedMatch": [], "externalAuthority": [], "disputed": [],
+   "provenance": ["matrix/window-panel.json#①×④(W1=docked×W2=内容构主格)", "矩阵 crossRef:家族六导航(sidebar 兼导航承载)"], "notes": ["①×⑤ 停靠板宽度把手与分割分隔件同机制→window-splitter;①×① 停靠标题构(view title/pane header)待提取;Explorer 内分区视图(Open Editors/Outline/Timeline)为下位词"]},
+
+  {"id": "window-splitter", "kind": "term", "prefLabel": {"zh": "窗口分割把手", "en": "window splitter"}, "altLabel": [
+   {"en": "Window Splitter", "vendor": "APG 模式/WAI-ARIA(OpenUI w3 词表机器面)"},
+   {"en": "ResizeBox", "vendor": "Arco(resizeTriggers/resizeIcons/directions 机器面)"},
+   {"en": "ResizeGroup", "vendor": "UI Fabric(OpenUI 词表)"},
+   {"en": "Resizable", "vendor": "Semi(handleNode/handleStyle/boundsByDirection/snap 机器面;shadcn resizable dedupe 归 split-pane)"},
+   {"en": "dragger / handle / trigger", "vendor": "库方言命名面(Ant Splitter draggerIcon/collapsibleIcon/lazy 在册)"}],
+   "definition": {"zh": "两窗格之间可拖动以调整尺寸分配的分隔件(③×⑤ 主格;①×⑤ 停靠板边把手同机制,APG 语义不分停靠/分割);Ant lazy prop=实时预览 vs 松手提交拖拽语义机器面。", "en": "The draggable separator adjusting size allocation between panes (primary cell; the docked-panel edge handle shares the mechanism, APG semantics do not distinguish docked from split); Ant's lazy prop attests live-drag vs on-release semantics."},
+   "broader": ["window-panel"], "related": ["split-pane", "side-panel"], "relatedMatch": ["APG:windowsplitter"], "externalAuthority": [], "disputed": [],
+   "provenance": ["matrix/window-panel.json#③×⑤(主格) + ①×⑤(crossRef 同机制)"], "notes": ["25a 注记「APG windowsplitter 待 P1 专抓」已在本 pass 核毕(升为已核证据);②×⑤ 浮窗尺寸构待提取(visionOS resize controls/Windows drag region 方向词有、词条无)"]},
+
+  {"id": "split-pane", "kind": "term", "prefLabel": {"zh": "分割窗格", "en": "split pane / split view"}, "altLabel": [
+   {"en": "Split Editor", "zh": "拆分编辑器", "vendor": "VS Code(命令;split in group/Centered editor layout 变体)"},
+   {"en": "Editor groups", "zh": "编辑器组", "vendor": "VS Code(拆分产生的编辑器区域组;Grid editor layout)"},
+   {"en": "Splitter", "vendor": "Ant Design(layout/orientation/collapsible/draggerIcon/onResize* 机器面)/Chakra(d.ts 在册)"},
+   {"en": "resizable", "vendor": "shadcn-ui(registry ui/resizable.tsx;部件面待核对,走 base/radix 方言链)"},
+   {"en": "Split View", "vendor": "Lightning(OpenUI 词表)"}],
+   "definition": {"zh": "把内容区横向/纵向(及任意网格)分割为多组、各组独立承载内容的拓扑。", "en": "A topology splitting the content area horizontally/vertically (and into grids) into independently hosted groups."},
+   "broader": ["window-panel"], "related": ["window-splitter", "tab-panel", "side-panel"], "relatedMatch": [], "externalAuthority": [], "disputed": [],
+   "provenance": ["matrix/window-panel.json#③×④", "25a 家族七轴示例(W1=split × W2=内容构 → split pane)"], "notes": ["③×①(分割区标题区=页签行)crossRef→editor tabs;③×②/③×③ 有据不适用(editor groups 无 per-group 工具条/状态条,Status Bar 全局唯一)"]},
+
+  {"id": "floating-panel", "kind": "term", "prefLabel": {"zh": "浮动面板", "en": "panel (floating)"}, "altLabel": [
+   {"en": "panel", "zh": "面板", "vendor": "Apple HIG(原句:In a macOS app, a panel typically floats above other open windows…,Colors/Fonts 为例)"},
+   {"en": "auxiliary window", "zh": "辅助窗口", "vendor": "Apple HIG(第二类窗口分类词,窗口级上位词)"},
+   {"en": "FloatingPanel", "vendor": "Chakra(d.ts props:children/axes——可拖拽浮板机器面)"},
+   {"en": "Panel", "vendor": "UI Fabric(OpenUI 词表机器面)"},
+   {"en": "Floating windows", "vendor": "VS Code(编辑器/视图移入独立窗口,多显示器)"}],
+   "definition": {"zh": "悬于其他已开窗口之上、为活动窗口或当前选区提供补充控件/选项/信息的浮窗;接住浮层家族 ②-②-②/②-④ cross-ref。", "en": "A window floating above others providing supplementary controls/options/information for the active window or selection; catches the overlay family's free-floating cross-refs."},
+   "broader": ["window-panel"], "related": ["toolbar", "title-bar", "side-panel"], "relatedMatch": [], "externalAuthority": [], "disputed": [],
+   "provenance": ["matrix/window-panel.json#②×④(W1=floating 主格)", "25a 浮层 ②-②-②/②-④-①②③(cross-ref 判给窗口家族)"], "notes": ["VS Code Modal editors 判浮层 O1① 不入本格;ARINC 661 Window/Layer 航空域 cross-ref(freeze D3);visionOS volume/plain window style 风格变体注记词"]},
+
+  {"id": "title-bar", "kind": "term", "prefLabel": {"zh": "标题栏", "en": "title bar"}, "altLabel": [
+   {"en": "title bar", "zh": "标题栏", "vendor": "Microsoft learn(title-bar 页,updated 2026-10-14:title bar rectangle/title text/system icon/system menu/caption controls/drag region 子件;client/non-client area 区分)"},
+   {"en": "frame", "zh": "窗框", "vendor": "Apple HIG(appears above the body area,可含 window controls 与 toolbar)"},
+   {"en": "Title Bar", "vendor": "VS Code(app 级,不在六区,Customize Layout 语境)"},
+   {"en": "window bar", "zh": "窗口把手条", "vendor": "visionOS/Apple HIG(移动把手条,移动≠缩放;标题构 visionOS 变体)"}],
+   "definition": {"zh": "浮窗顶部承载标题、窗口控制件与拖拽区的横条;子件词(caption controls/system menu/drag region/title text/system icon/window controls)随定义承载,narrower 升格待 P2。", "en": "The top strip of a floating window carrying title, window controls and drag region; child-part words are carried in this definition, narrower promotion deferred to P2."},
+   "broader": ["window-panel"], "related": ["floating-panel", "status-bar"], "relatedMatch": [], "externalAuthority": ["Microsoft learn title-bar 官方件(白名单内,updated 2026-10-14);Apple HIG Windows 章(闭源纪律摘录)"], "disputed": [],
+   "provenance": ["matrix/window-panel.json#②×①"], "notes": ["Windows 为每个窗口提供默认 title bar;visionOS window bar 亦可视为移动把手(非缩放)"]},
+
+  {"id": "picture-in-picture", "kind": "term", "prefLabel": {"zh": "画中画", "en": "picture-in-picture / compact overlay"}, "altLabel": [
+   {"en": "CompactOverlay presenter", "zh": "紧凑覆盖呈现器", "vendor": "Microsoft learn(窗口三呈现器 Overlapped/FullScreen/CompactOverlay 之一,机器面,W1=stacked 主格词)"},
+   {"en": "picture-in-picture", "zh": "画中画", "vendor": "媒体域惯例(25a 浮层注记原词:媒体画中画,可拖动持久)"}],
+   "definition": {"zh": "缩为悬浮小窗、叠于宿主内容之上的媒体/面板形态;本版按窗口家族口径落位 W1=stacked(争议见 DP-05)。", "en": "A media/panel form shrunk to a mini window stacked over host content; filed under W1=stacked per the window-family wording (disputed, DP-05)."},
+   "broader": ["window-panel"], "related": ["floating-panel"], "relatedMatch": [], "externalAuthority": ["Microsoft learn title-bar/CompactOverlay presenter 官方件"], "disputed": [
+    "DP-05:PiP 的 W1 归属——25a 浮层注记(②-②-③)判 floating vs 25a 窗口注记判 stacked;窗口矩阵按任务书口径暂落 stacked(CompactOverlay presenter 语义支持:小窗叠于宿主之上),分歧如实记录待 SKOS 终裁"],
+   "provenance": ["matrix/window-panel.json#⑤×④(争议格,本家族唯一)", "25a 浮层 ②-②-③(cross-ref 原判 floating)"], "notes": ["⑤×①(标题/控制件构)/⑤×②(播放控制件)/⑤×⑤(尺寸构)三格待提取(hover-revealed controls 惯例,无语料词面);⑤×③ 有据不适用(CompactOverlay 以最小 chrome 为定义)"]}
+ ],
+ "stats": {
+  "concepts": 126,
+  "altLabels": 385,
+  "broaderEdges": 127,
+  "relatedEdges": 272,
+  "relatedMatchEdges": 83,
+  "externalAuthorityEdges": 14,
+  "disputed": 11,
+  "pending": 26,
+  "familyHeads": 7,
+  "provenanceNotes": "计数由机器校验回填(validate_skos.py 2026-12-10:引用完整性 OK,stats 与实际一致);disputed=含争议注记的概念数;pending=pending 列表条数;externalAuthorityEdges/familyHeads 为扩展计数"
+ },
+ "disputes": [
+  {"id": "DP-01", "conceptId": "toast", "question": "OpenUI 正规映射「Toast ← Ant Design=Notification」(机器面 251 条 openUIName 聚合)与 25a 章程方言「轻提示 Ant=message / 需清除通知 Ant=Notification」的归类冲突如何裁决?", "options": [
+   "a) 按 OpenUI 机器面:Ant=Notification 归 toast 概念,notification 概念不收该 altLabel",
+   "b) 按 25a 章程:Ant=Notification 归 notification 概念,Toast←Ant=Notification 记为 OpenUI 单方映射出入",
+   "c) message/notification/toast/snackbar 四词全部单立概念并以 related 互挂,映射出入挂 relatedMatch"],
+   "evidence": [
+    "extract/openui.json alias_face_openUIName.mapping.Toast ← Ant Design=Notification、Lightning=Notification·Toast、Bootstrap/Boosted=Toasts、Carbon=Toast、Primer=Toast(正规字段)",
+    "25a-vocab-axes.md 浮层方言速查总表:轻量自动消失消息条 Ant/TDesign/Arco=Message;需清除通知 Ant/Arco/Semi=Notification",
+    "extract-report-B.md §4 关键发现:OpenUI 正规映射与章程方言归类出入,建议 SKOS 按语料如实分层",
+    "extract/components-antd.json(props 面)无 Message/Notification 字面——antd 静态 API 组件,词形机器面仅 OpenUI antd.json(2019-08-22 快照)"]},
+  {"id": "DP-02", "conceptId": "alert", "question": "OpenUI 正规映射「Alert ← Ant Design=Message」「Alert ← MCW Snackbar」把轻提示词归入 alert 概念,与本词表 alert(内联提示条)/snackbar(轻量自动消失消息条)两个概念的分层冲突如何裁决?", "options": [
+   "a) 按 OpenUI 机器面合并:Ant=Message、MCW=Snackbar 挂 alert 概念",
+   "b) 按 25a/矩阵分层:Ant=Message、MCW=Snackbar 挂 snackbar 概念,alert 收内联提示条方言(本版落位)",
+   "c) 按「是否 overlay + 是否自动消失」双判据拆分,OpenUI 映射出入记 disputed 互见"],
+   "evidence": [
+    "extract/openui.json alias_face_openUIName.mapping.Alert ← Ant Design=Message、MCW=Snackbar、Evergreen=Toaster、Boosted=Alerts、Lightning=Alert",
+    "25a 浮层方言速查总表 snackbar 行:Ant/TDesign/Arco=Message、Material/MUI=Snackbar(components-mui/tdesign/arco 字面在册)",
+    "matrix/feedback.json:inline success/error message 格=alert 页面流内非浮层提示条,与浮层 banner 划界=is-overlay(extract-report-B 关键发现引用格)",
+    "extract-report-B.md §4:该映射为 OpenUI 官方数据归类出入,如实记录待裁决"]},
+  {"id": "DP-03", "conceptId": "command-palette", "question": "command palette 的模态性口径(25a 注记 5 争议格):定义按「视觉遮罩」还是「输入捕获」?矩阵轴值是否需细化?", "options": [
+   "a) 模态性=视觉遮罩(VS Code Quick Pick 无视觉遮罩为反例,格位存疑)",
+   "b) 模态性=输入捕获(definition 改写;矩阵 O1 轴值 P1 细化)",
+   "c) 两口径并存,definition 并注(本版落位:definition 已写「输入捕获(争议格)」)"],
+   "evidence": [
+    "25a-vocab-axes.md 浮层注记 5 原文:归 O1①(拦截键盘)有反例(VS Code Quick Pick 无视觉遮罩但捕获输入)",
+    "extract/domains-window-anatomy.json#vscode_workbench:Quick Pick/Command Palette 词条在册",
+    "matrix/navigation.json#N1全局×N2列表(command palette 格 crossRef:争议格:输入捕获式模态,见 25a 注记 5)"]},
+  {"id": "DP-04", "conceptId": "command-palette", "question": "VS Code 同族两词:Quick Pick(25a 草案用词)与 Quick Open(现行官方页)孰为规范名,或分立两概念?", "options": [
+   "a) Quick Pick 为规范名(泛化命令面板框架词,草案口径)",
+   "b) Quick Open 为规范名(现行官方页口径)",
+   "c) 分立两概念(Quick Open=文件快速打开特型,Quick Pick=泛命令面板框架)"],
+   "evidence": [
+    "extract-report-C.md 关键发现 2:Quick Pick(草案用词)与 Quick Open(现行页)同族两词,SKOS 需裁决",
+    "extract/domains-window-anatomy.json:Quick Pick 与 Quick Open 两词形均在册",
+    "matrix/navigation.json command palette 格注记:VS Code 语料同族两词,extract-report-C 记版本方言,SKOS 裁决",
+    "本版处理:两词形均如实收录为 altLabel 并标注口径来源,prefLabel 沿用 25a 家族词 command palette,未做静默择一"]},
+  {"id": "DP-05", "conceptId": "picture-in-picture", "question": "PiP 的 W1 停靠拓扑归属:25a 浮层注记判 floating(②-②-③ cross-ref)vs 25a 窗口注记判 stacked,SKOS 终裁?", "options": [
+   "a) W1=stacked(Windows CompactOverlay presenter 机器面支持:小窗叠于宿主之上;窗口矩阵暂落位,本版沿用)",
+   "b) W1=floating(25a 浮层注记原判:媒体画中画,可拖动持久)",
+   "c) stacked 为主格,floating 记跨家族 related 指针(不双格收录)"],
+   "evidence": [
+    "matrix/window-panel.json#⑤×④ 争议格原文与两注记冲突原文(浮层 ②-②-③「picture-in-picture…→ W1=floating」vs 窗口注记「PiP 判给 W1=stacked」)",
+    "extract/domains-window-anatomy.json#fluent2_desktop:Overlapped/FullScreen/CompactOverlay presenter 三呈现器(matrix_anchor=W1=stacked 主格词)",
+    "extract-report-C.md 关键发现 4:compact overlay presenter 是 W1=stacked(画中画)格的官方词"]},
+  {"id": "DP-06", "conceptId": "node-graph", "question": "node graph 是否入显示家族 S1(跨域格):节点链路图本质是数据关系可视化,与表盘(图表)家族边界不清(25a 明示拍板项)?", "options": [
+   "a) 入显示家族 S1(本版落位:broader=display,沿用矩阵落位)",
+   "b) 判表盘家族(G1 读数意图轴)",
+   "c) 跨域双挂(broader 双亲=display+dial-gauge)"],
+   "evidence": [
+    "matrix/display.json#S1=graph 三争议格与 matrix-report-D1 §3 争议格清单",
+    "extract/domains-grafana-panels.json:nodeGraph(Node Graph,Misc,GA)+ flamegraph/traces 在册",
+    "25a-vocab-axes.md 家族三注记:「graph 是否入家族参考 Grafana nodeGraph ✓,属跨域格,拍板项」",
+    "extract/openui.json:54 概念目录无 graph 目录页(概念缺口佐证)"]},
+  {"id": "DP-07", "conceptId": "skeleton", "question": "skeleton 的 F1 格位归属:进行中(它就是加载反馈)还是占位骨架(F1 枚举为其单立的值)?", "options": [
+   "a) 归占位骨架格(矩阵按枚举落位,进行中格不重收避免双计;SKOS 与 progress/spinner 建 related;本版落位)",
+   "b) 归进行中格(加载反馈语义优先)",
+   "c) 双格收录(格数双计)"],
+   "evidence": [
+    "matrix/feedback.json#F1占位骨架×F2非阻断 争议格原文(格位争议如实标注)",
+    "matrix-report-D2.md §3:skeleton 格位之争,progress/spinner/skeleton 三词分格辨析已写入三格定义",
+    "extract/openui.json:OpenUI Skeleton←Boosted=Placeholders/UI Fabric=Shimmer/Semantic=Placeholder(机器面 altLabel 直供)"]},
+  {"id": "DP-08", "conceptId": "dual-axis-chart", "question": "双轴图把「双针」类比到双序列,是否成立为 G1③③双针 收录词(易误读)?", "options": [
+   "a) 成立收录,SKOS 用 related 而非 broader + 使用警示(25a 表盘注记 3 判词;本版照判词执行)",
+   "b) 不收录(类比不成立)",
+   "c) 收录但降格为 relatedMatch 级注记(不占概念)"],
+   "evidence": [
+    "25a-vocab-axes.md 表盘 300 格 G1=③①线性③双针:收录(争议格)×3",
+    "25a 表盘注记 3 原文:类比映射是争议格…SKOS 用 related 而非 broader;dual-axis 因易误读另挂使用警示"]},
+  {"id": "DP-09", "conceptId": "multi-series-chart", "question": "多序列线图把「多件/多针」类比到多序列,是否成立收录(争议格)?", "options": [
+   "a) 成立收录,SKOS 用 related 而非 broader(25a 表盘注记 3 判词;本版照判词执行)",
+   "b) 不收录(类比不成立)",
+   "c) 收录但降格为 relatedMatch 级注记"],
+   "evidence": [
+    "25a-vocab-axes.md 表盘 300 格 G1=③①线性④多件:收录(争议格)×3",
+    "25a 表盘注记 3 原文:dual-axis、multi-series、radar 把「针/件」类比到序列,SKOS 用 related 而非 broader"]},
+  {"id": "DP-10", "conceptId": "switch", "question": "OpenUI 正规映射「Switch ← Atlaskit/Carbon/UI Fabric=Toggle、Lightning=Checkbox Toggle、Stardust=Checkbox」把 vendor 词 Toggle 归入开关概念,与本词表 toggle(按压态按钮,base-ui/chakra/shadcn 机器面)撞名分层冲突如何裁决?", "options": [
+   "a) 按本词表分层:Toggle(按压态按钮)与 Switch(滑块开关)分立概念,OpenUI 映射记 disputed(本版落位)",
+   "b) 按 OpenUI 机器面:vendor Toggle 词形并入 switch altLabel",
+   "c) 合并 switch/toggle 为一概念(不建议:操纵模态与表达语义不同,input 矩阵同格 split 判词)"],
+   "evidence": [
+    "extract/openui.json alias_face_openUIName.mapping.Switch ← Atlaskit=Toggle、Carbon=Toggle、UI Fabric=Toggle、Lightning=Checkbox Toggle、MCW=Switches、Stardust=Checkbox",
+    "matrix/input.json toggle 格:Base UI Toggle pressed/defaultPressed/onPressedChange 机器面(按压态按钮,独立于滑块开关)",
+    "extract/openui.json sample_stem_match.switch:Carbon=Content switcher(词干匹配仅 altLabel 候选线索,未采)"]},
+  {"id": "DP-11", "conceptId": "tooltip", "question": "OpenUI 正规映射「Tooltip ← Atlaskit=Inline dialog」「Tooltip ← Bootstrap=Popover」把两 vendor 词归入 tooltip 概念,与本词表 dialog/popover 分层冲突如何裁决?", "options": [
+   "a) 按本词表分层:Bootstrap=Popover 挂 popover 概念、Atlaskit=Inline dialog 挂 dialog 系,OpenUI 映射出入记 disputed(本版落位)",
+   "b) 按 OpenUI 机器面:两词形并入 tooltip altLabel",
+   "c) 维持现状:altLabel 不收,仅记 disputed 注记"],
+   "evidence": [
+    "extract/openui.json alias_face_openUIName.mapping.Tooltip ← Atlaskit=Inline dialog、Boosted=Tooltips、Bootstrap=Popover",
+    "extract/components-bootstrap.json:Popover 为 bootstrap JS 部件在册(本词表 popover 概念方言)",
+    "25a-vocab-axes.md 浮层 ②-①-① popover 格方言面(Radix/Bootstrap/Arco/Semi/Chakra/Fluent=Popover)"]}
+ ],
+ "pending": [
+  {"id": "P-01", "conceptId": "command-palette", "item": "cmdk", "vendor": "社区", "reason": "25a 记录的社区词,本批冻结语料无机器面(navigation 矩阵明示「不重申为方言」)", "source": "matrix/navigation.json command palette 格注记"},
+  {"id": "P-02", "conceptId": "toast", "item": "Radix=Toast", "vendor": "Radix", "reason": "25a 散文方言被冻结语料反证:radix 冻结 6 包(dialog/alert-dialog/dropdown-menu/popover/tooltip/select)无 toast 包", "source": "matrix/feedback.json success toast 格注记 + extract/components-radix.json"},
+  {"id": "P-03", "conceptId": "context-menu", "item": "Radix=ContextMenu", "vendor": "Radix", "reason": "25a 散文方言;radix 冻结 6 包无 context-menu", "source": "25a 浮层 ②-②-① + extract/components-radix.json"},
+  {"id": "P-04", "conceptId": "hover-card", "item": "Radix=HoverCard", "vendor": "Radix", "reason": "25a 散文方言;radix 冻结 6 包无 hover-card(UI Fabric=HoverCard 机器面在册已收)", "source": "25a 浮层 ②-①-① + extract/components-radix.json + extract/openui.json fabric 词表"},
+  {"id": "P-05", "conceptId": "tab-bar", "item": "Material nav rail", "vendor": "Material", "reason": "navigation 矩阵明示待核对:冻结语料(MCW 54 元素 + md-comp tokens 实测 49 个)无机器面,不硬造方言", "source": "matrix/navigation.json N1全局×N2条形 注记"},
+  {"id": "P-06", "conceptId": "tree-view", "item": "MUI=TreeView", "vendor": "MUI", "reason": "不在 @mui/material 9.6.0 冻结清单(128 组件无 Tree,X 系包未冻结)", "source": "matrix/display.json tree 格注记"},
+  {"id": "P-07", "conceptId": "tree-view", "item": "Fluent=react-tree", "vendor": "Fluent v9", "reason": "axes 草案词,未见于本批 fluent v9 控件包词表(domains-window-anatomy 仅 react-table/react-card 等)", "source": "matrix/display.json tree 格注记"},
+  {"id": "P-08", "conceptId": "dialog", "item": "Bootstrap=Dialog", "vendor": "Bootstrap", "reason": "25a 散文与机器面出入:OpenUI 正规映射 Dialog←Bootstrap=Modal,bootstrap JS 部件为 Modal;本版按机器面收 Modal,Dialog 词形记待核对", "source": "25a 浮层速查总表 + extract/openui.json mapping.Dialog + extract/components-bootstrap.json"},
+  {"id": "P-09", "conceptId": "alert-dialog", "item": "Ant/Arco/Semi=Modal.confirm", "vendor": "Ant Design/Arco/Semi", "reason": "静态方法不在冻结 props 面(与 feedback 矩阵 Modal.success 同口径:可核性不足标待核对)", "source": "25a 浮层 ①-③-② + matrix/feedback.json success dialog 行注记"},
+  {"id": "P-10", "conceptId": "action-sheet", "item": "ant-design-mobile=ActionSheet", "vendor": "ant-design-mobile", "reason": "ant-design-mobile 不在冻结语料白名单(12 库+模式索引+tokens+专业域),无法机器核验", "source": "25a 浮层 ③-③-②"},
+  {"id": "P-11", "conceptId": "bottom-sheet", "item": "ant-design-mobile=Popup", "vendor": "ant-design-mobile", "reason": "同 P-10,白名单外", "source": "25a 浮层 ③-③-①"},
+  {"id": "P-12", "conceptId": "drawer-side-sheet", "item": "Arco=Sideslider(旧名)", "vendor": "Arco", "reason": "25a 散文旧名;components-arco 冻结面无此字面(提取面核验)", "source": "25a 浮层 ③-③-② + extract/components-arco.json"},
+  {"id": "P-13", "conceptId": "alert", "item": "Semi=Banner(条幅变体)", "vendor": "Semi", "reason": "词形与浮层 banner 概念撞名;altLabel 已加 vendor 限定收录,是否独立 sense 待 E2 检索实验复核", "source": "matrix/feedback.json inline message 格 dialects"},
+  {"id": "P-14", "conceptId": "spinner", "item": "Spectrum=Progress ring 的归属", "vendor": "Spectrum", "reason": "feedback 矩阵明示:Progress ring 是可确定量的环形,界=是否承载量,不入 spinner altLabel,SKOS 裁决(归 spinner 或 progress)", "source": "matrix/feedback.json spinner 格注记"},
+  {"id": "P-15", "conceptId": "tab-panel", "item": "tab panel 与 tabs 归并裁决", "vendor": "-", "reason": "window-panel 矩阵 ④×④ 注记:prefLabel 取 tab panel(部件级有据),SKOS 阶段与 tabs 裁决归并", "source": "matrix/window-panel.json#④×④"},
+  {"id": "P-16", "conceptId": "sticky-announcement-bar", "item": "sticky announcement bar 弱据复核", "vendor": "-", "reason": "25a 收录时自标弱据(需 P1 社区语料复核)", "source": "25a 浮层 ②-③-③"},
+  {"id": "P-17", "conceptId": "editable", "item": "Editable commit 语义字段", "vendor": "Chakra", "reason": "Chakra v3 为 Ark UI 包装,组件 .d.ts props 面空;shadcn registry 无 editable 条目(如实不编造)", "source": "matrix/input.json editable 格注记 + extract-report-A"},
+  {"id": "P-18", "conceptId": "breadcrumb", "item": "PageHeader(带返回键页头)", "vendor": "Arco/antd", "reason": "antd 6 冻结清单无 PageHeader(仅 OpenUI 归档词表 antd.json 2019 快照有),版本出入如实记录", "source": "matrix/navigation.json breadcrumb 格注记"},
+  {"id": "P-19", "conceptId": "canvas", "item": "canvas 三源分层是否拆分概念", "vendor": "-", "reason": "display 矩阵注记「三个 canvas 分层(Grafana 面板/Figma 设计画布/HTML 位图原语),SKOS 阶段分概念」;本版单概念+relatedMatch HTML:canvas,拆分裁决待决", "source": "matrix/display.json canvas 格注记"},
+  {"id": "P-20", "conceptId": "select", "item": "OpenUI select/selectlist/selectmenu 三概念页层次裁决", "vendor": "OpenUI", "reason": "input 矩阵注记:三概念页并存,SKOS 需裁决层次(本概念 relatedMatch 已挂三页名)", "source": "matrix/input.json select 格注记 + extract/openui.json component_catalog"},
+  {"id": "P-21", "conceptId": "dial-gauge", "item": "表盘 300 格非速查表收录词批量扩表", "vendor": "-", "reason": "本版收词范围=速查表+注记 3/4 点名词;其余格词(speedometer、tachometer、thermostat dial、thermometer、tank level indicator、power reserve indicator、process controller gauge、dB meter、dynamic range meter、stereo VU/dual-needle、band chart、confidence band、high-low chart、log-scale time series、alarm threshold band、error bar chart、grouped/stacked bar、box plot、violin plot、quantile chart、scatter plot、waterfall/spectrogram、signal strength indicator、battery bars、clip indicator、status lamp/indicator light、health dot、heartbeat indicator、treemap、live treemap、fader)P2 扩表;ISA-101 indicator light(discrete state indication)为 status lamp 格依据词(E2),随扩表入词", "source": "25a 表盘 300 格 + matrix/gauge-backfill.md §4-E2"},
+  {"id": "P-22", "conceptId": "threshold-band-gauge", "item": "tolerance band gauge(机械域词)", "vendor": "机械加工域", "reason": "gauge-backfill:白名单外,SKOS 可作 externalAuthority 候选,不并入本词", "source": "matrix/gauge-backfill.md §3.1"},
+  {"id": "P-23", "conceptId": "tabs", "item": "页签行内联动作词(逐签关闭/拆分按钮)", "vendor": "-", "reason": "window-panel 矩阵 ④×② 待提取:六区词汇面与 APG tabs 模式面均无专词;react-spectrum Tab props 面可能有 action 相关节(未核,不臆断)", "source": "matrix/window-panel.json#④×②"},
+  {"id": "P-24", "conceptId": "text-field", "item": "bootstrap CSS 面(FormControl/Tables/List group)", "vendor": "Bootstrap", "reason": "bootstrap 冻结面=12 个 JS 部件,无表单/表格/列表 CSS 面;相关词形仅机器面(OpenUI 映射)在册者已收,CSS 面待核对", "source": "matrix-report-D1 §2.12 + matrix/display.json + matrix/input.json 注记"},
+  {"id": "P-25", "conceptId": "image-list", "item": "MUI ImageList variant=masonry 字面值", "vendor": "MUI", "reason": "display 矩阵注记:variant=masonry 与 antd Masonry 同义互映,variant 字面值待核对", "source": "matrix/display.json image list 格注记"},
+  {"id": "P-26", "conceptId": "command-palette", "item": "modal editors(Settings 居中模态)词形", "vendor": "VS Code", "reason": "window-panel 矩阵注记:按 anatomy matrix_anchor 判浮层家族 O1①,不入浮动面板格;词形待浮层家族 P2 回填时核", "source": "matrix/window-panel.json#②×④ 注记"}
+ ]
+}

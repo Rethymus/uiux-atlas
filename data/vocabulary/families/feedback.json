@@ -1,0 +1,362 @@
+{
+  "family": "家族五:反馈(Feedback)",
+  "agent": "D2(家族五:反馈 / 家族六:导航)",
+  "date": "2026-12-10",
+  "axes": [
+    {
+      "id": "F1",
+      "name": { "zh": "阶段", "en": "stage" },
+      "values": ["进行中", "完成", "失败", "空态", "占位骨架"]
+    },
+    {
+      "id": "F2",
+      "name": { "zh": "阻断性", "en": "blocking" },
+      "values": ["阻断", "非阻断"]
+    }
+  ],
+  "cells": [
+    {
+      "id": "F1进行中×F2阻断",
+      "state": "收录",
+      "term": "blocking loading(阻断式加载 / busy overlay)",
+      "definition": {
+        "zh": "以全屏遮罩、页面级覆盖或滚动锁的方式暂停交互、直至操作完成的进行中反馈;阻断性判据=是否阻止用户继续输入(语料机械证据:TDesign Loading 的 preventScrollThrough / showOverlay 属性、Ant Spin 的 fullscreen 属性)。与浮层家族划界:不带标题构/动作构的纯等待覆盖归本格;带确认动作的等待模态归浮层家族 ①-③-②。",
+        "en": "In-progress feedback that suspends interaction (fullscreen cover or scroll lock) until an operation finishes; blocking means the user cannot continue input. Carriers with explicit actions belong to the overlay family's dialog cell."
+      },
+      "dialects": [
+        { "vendor": "Ant Design", "name": "Spin(props: fullscreen)" },
+        { "vendor": "TDesign", "name": "Loading(props: fullscreen / preventScrollThrough / showOverlay)" },
+        { "vendor": "Chakra UI", "name": "LoaderOverlay" }
+      ],
+      "evidence": [
+        { "source": "antd 组件 API 面", "artifact": "components-antd.json" },
+        { "source": "TDesign 组件 API 面", "artifact": "components-tdesign.json" },
+        { "source": "Chakra 组件 API 面", "artifact": "components-chakra.json" }
+      ],
+      "crossRef": null,
+      "note": "阻断性以 props 机械证据定界,不凭直觉。Semi Spin 冻结 props 面无 fullscreen(9 个自声明属性逐一核对),如实记录不作方言;Arco Spin 冻结面亦无 fullscreen(block 属性为块级包裹,非阻断覆盖)。"
+    },
+    {
+      "id": "F1进行中×F2非阻断",
+      "state": "收录",
+      "term": "progress(进度条)",
+      "definition": {
+        "zh": "以条/环几何呈现任务推进量的非阻断进行中反馈,分确定(determinate)与不确定(indeterminate)两型;HTML 原生元素 <progress>(义为 Progress bar,DOM 接口 HTMLProgressElement)。三词辨析:progress 强调推进量几何;spinner 只表「忙」不表量;skeleton 以真实结构布局占位(归占位骨架格)。APG 30 模式清单无 progress 模式、OpenUI 54 组件目录无 progress 概念条目,均如实标注。",
+        "en": "Non-blocking in-progress feedback showing task advancement as a bar or ring geometry, determinate or indeterminate; native element <progress> (HTMLProgressElement). APG has no progress pattern and OpenUI has no progress concept entry, recorded as-is."
+      },
+      "dialects": [
+        { "vendor": "Web Platform", "name": "progress 元素(HTMLProgressElement)" },
+        { "vendor": "Ant Design", "name": "Progress" },
+        { "vendor": "Arco Design", "name": "Progress" },
+        { "vendor": "Semi Design", "name": "Progress" },
+        { "vendor": "TDesign", "name": "Progress" },
+        { "vendor": "MUI", "name": "LinearProgress / CircularProgress" },
+        { "vendor": "Material Web", "name": "MdLinearProgress / MdCircularProgress" },
+        { "vendor": "Chakra UI", "name": "Progress / ProgressCircle" },
+        { "vendor": "Base UI", "name": "ProgressRoot / ProgressTrack / ProgressIndicator / ProgressLabel(部件族)" },
+        { "vendor": "React Aria Components", "name": "ProgressBar / ProgressList(分步进度变体)" },
+        { "vendor": "shadcn/ui", "name": "progress" },
+        { "vendor": "Material Components Web(OpenUI 词表)", "name": "Linear Progress" },
+        { "vendor": "Carbon(OpenUI 词表)", "name": "Progress indicator" },
+        { "vendor": "Lightning(OpenUI 词表)", "name": "Progress Bar / Progress Indicator" },
+        { "vendor": "Spectrum(OpenUI 词表)", "name": "Progress bar / Progress circle" },
+        { "vendor": "Semantic UI(OpenUI 词表)", "name": "Progress" },
+        { "vendor": "Bootstrap(OpenUI 词表)", "name": "Progress" },
+        { "vendor": "Boosted(OpenUI 词表)", "name": "Progress" },
+        { "vendor": "KoliBri(OpenUI 词表)", "name": "Progress" },
+        { "vendor": "Oat(OpenUI 词表)", "name": "Progress" },
+        { "vendor": "FAST(OpenUI 词表)", "name": "Progress" },
+        { "vendor": "Chromium / Firefox / WebKit / Web Platform(OpenUI 词表)", "name": "Progress" }
+      ],
+      "evidence": [
+        { "source": "WHATWG HTML 元素索引", "artifact": "html-elements.json" },
+        { "source": "WAI-ARIA APG 模式清单(反证:无 progress 模式)", "artifact": "apg.json" },
+        { "source": "OpenUI 目录(反证:54 目录无 progress 概念)", "artifact": "openui.json" },
+        { "source": "material tokens 组件层", "artifact": "tokens.json" },
+        { "source": "antd / arco / semi / tdesign / mui / chakra / base-ui / react-spectrum / shadcn-ui / material-web 组件 API 面", "artifact": "components-*.json" }
+      ],
+      "crossRef": null,
+      "note": "Ant Progress 有 type 与 steps 属性名(线/环/仪表盘与分段变体的接口线索;枚举值未在冻结 props 面展开,如实标注)。Material 组件 token 有 md-comp-linear-progress / md-comp-circular-progress(tokens.json 实测)。Radix 冻结 6 包无 progress(如实);RAC ProgressList 为分步进度,与导航家族步骤格互见。"
+    },
+    {
+      "id": "F1进行中×F2非阻断",
+      "state": "收录",
+      "term": "spinner(加载指示器)",
+      "definition": {
+        "zh": "仅表达「忙」的旋转指示件,不承载推进量——与 progress 的划界写在此句;SKOS 建议以「不承载量的忙指示」为 genus 归并 Spin/Loading/Loader/Spinner 四词。APG 无 spinner 模式、OpenUI 54 目录无 spinner 概念条目,均如实标注;spinning 词形在 OpenUI 27 厂商词表中由 9 家独立承载。",
+        "en": "A spinning busy indicator carrying no quantity — the boundary against progress is this sentence. APG has no spinner pattern and the OpenUI catalog has no spinner concept entry, recorded as-is; nine OpenUI vendor vocabularies carry the word family independently."
+      },
+      "dialects": [
+        { "vendor": "Ant Design", "name": "Spin" },
+        { "vendor": "Arco Design", "name": "Spin" },
+        { "vendor": "Semi Design", "name": "Spin" },
+        { "vendor": "TDesign", "name": "Loading" },
+        { "vendor": "Chakra UI", "name": "Spinner / Loader(双入口)" },
+        { "vendor": "shadcn/ui", "name": "spinner" },
+        { "vendor": "Fluent v9(代码面)", "name": "react-spinner" },
+        { "vendor": "Carbon(OpenUI 词表)", "name": "Loading / Inline loading(内联变体)" },
+        { "vendor": "Atlaskit(OpenUI 词表)", "name": "Spinner" },
+        { "vendor": "Bootstrap(OpenUI 词表)", "name": "Spinners" },
+        { "vendor": "Boosted(OpenUI 词表)", "name": "Spinners" },
+        { "vendor": "Lightning(OpenUI 词表)", "name": "Spinners" },
+        { "vendor": "Evergreen(OpenUI 词表)", "name": "Spinner" },
+        { "vendor": "Semantic UI(OpenUI 词表)", "name": "Loader" },
+        { "vendor": "Stardust UI(OpenUI 词表)", "name": "Loader" },
+        { "vendor": "Oat(OpenUI 词表)", "name": "Spinner" },
+        { "vendor": "Auth0 Styleguide(OpenUI 词表)", "name": "Spinner" }
+      ],
+      "evidence": [
+        { "source": "antd / arco / semi / tdesign / chakra / shadcn-ui 组件 API 面", "artifact": "components-*.json" },
+        { "source": "Fluent 2 桌面(代码面,P0 工件摘录)", "artifact": "domains-window-anatomy.json" },
+        { "source": "WAI-ARIA APG 模式清单(反证:无 spinner 模式)", "artifact": "apg.json" },
+        { "source": "OpenUI 目录与 27 厂商词表", "artifact": "openui.json" }
+      ],
+      "crossRef": null,
+      "note": "命名碰撞方言:Ant/Arco/Semi=Spin、TDesign=Loading、Chakra 同时存在 Spinner 与 Loader 两个组件条目、Fluent v9=react-spinner。Spectrum(OpenUI)=Progress ring 是可确定量的环形,界=是否承载量,不入本词的 altLabel,SKOS 裁决。"
+    },
+    {
+      "id": "F1完成×F2阻断",
+      "state": "收录",
+      "term": "result page(结果页)",
+      "definition": {
+        "zh": "整页替换的流程终点呈现(成功/失败/无权限),阻断性来自页面级替换——替换后不存在并行可交互面;Ant Result 带 status 属性(机械证据)。同词覆盖 F1=失败×F2阻断 格,stats 按展开 2 格计。",
+        "en": "A full-page end-of-flow presentation (success / failure / no-permission); blocking arises from whole-page replacement leaving no parallel interactive surface. The same word covers the failure×blocking cell, stats count 2 expanded cells."
+      },
+      "dialects": [
+        { "vendor": "Ant Design", "name": "Result(props: status / title / extra)" },
+        { "vendor": "Arco Design", "name": "Result" }
+      ],
+      "evidence": [
+        { "source": "antd 组件 API 面", "artifact": "components-antd.json" },
+        { "source": "arco 组件 API 面", "artifact": "components-arco.json" }
+      ],
+      "crossRef": null,
+      "note": "OpenUI 54 目录与 27 厂商词表均无 result 概念条目(如实);错误码页(404/500)为其惯例子型,status 枚举值未在冻结 props 面展开,如实标注。"
+    },
+    {
+      "id": "F1完成×F2阻断",
+      "state": "cross-ref",
+      "term": "success dialog(完成确认模态)",
+      "definition": {
+        "zh": "完成反馈的阻断模态载体:词(dialog/modal)归浮层家族,反馈家族只判「完成」阶段语义,整格以指针让渡。",
+        "en": "The blocking-modal carrier of completion feedback: the word (dialog/modal) belongs to the overlay family; this family only judges completion semantics and yields the cell by pointer."
+      },
+      "dialects": [],
+      "evidence": [
+        { "source": "antd 组件清单(Modal 在列)", "artifact": "components-antd.json" }
+      ],
+      "crossRef": "浮层家族 ①-③-②(dialog 格,25a)",
+      "note": "antd Modal.success 等静态方法不在冻结 props 面,可核性不足,标待核对、不作方言。stats:本格主判定行=收录(result page);此行为格内第二行,不计入 crossRef 格数。"
+    },
+    {
+      "id": "F1完成×F2非阻断",
+      "state": "收录",
+      "term": "success toast(成功轻提示)",
+      "definition": {
+        "zh": "完成阶段的非阻断轻提示:toast/snackbar/message 载体词按 25a 单格归属浮层家族 ②-③-①,本格双挂收录并挂 cross-ref 指针(SKOS broader 双亲:本格+浮层 ②-③-①)。OpenUI 正规映射 Toast←Ant Design Notification,而章程示例方言为 Ant=message——OpenUI 官方数据与章程方言存在归类出入,如实记录,SKOS 阶段裁决。",
+        "en": "Non-blocking completion feedback; the carrier words (toast/snackbar/message) are owned by overlay family cell ②-③-① per 25a, with this cell double-hanging them and holding the cross-ref pointer. OpenUI's official mapping Toast←Ant Design Notification conflicts with the charter's example dialect Ant=message; recorded for SKOS adjudication."
+      },
+      "dialects": [
+        { "vendor": "shadcn/ui", "name": "toast / sonner(两条目)" },
+        { "vendor": "Bootstrap", "name": "Toast" },
+        { "vendor": "Semi Design", "name": "Toast" },
+        { "vendor": "Chakra UI", "name": "Toast" },
+        { "vendor": "Base UI", "name": "ToastRoot / ToastProvider / ToastViewport 等部件族" },
+        { "vendor": "OpenUI(Toast 概念映射)", "name": "Ant Design=Notification / Lightning=Notification·Toast / Primer=Toast / Carbon=Toast / Bootstrap=Toasts / Boosted=Toasts" }
+      ],
+      "evidence": [
+        { "source": "OpenUI 目录 alias 面(Toast←7 厂商名)", "artifact": "openui.json" },
+        { "source": "bootstrap / semi / chakra / base-ui / shadcn-ui 组件 API 面", "artifact": "components-*.json" }
+      ],
+      "crossRef": "浮层家族 ②-③-①(snackbar/toast 格,25a)",
+      "note": "Radix 冻结 6 包无 toast 包(如实);Ant/Arco/TDesign 的 Message 与 toast 的同格互映按 25a 口径在浮层家族侧收词,本格不重复展开。"
+    },
+    {
+      "id": "F1完成×F2非阻断",
+      "state": "收录",
+      "term": "inline success message(内联成功消息;alert 的 success 语义变体)",
+      "definition": {
+        "zh": "页面流内(非浮层)的成功提示条:alert 组件的 success 语义变体;与浮层 banner 的划界=是否 overlay(章程 §2 矩阵定位)。同词 alert 以状态变体覆盖 F1=失败×F2非阻断 格。",
+        "en": "An in-flow (non-overlay) success notice bar: the success semantic variant of the alert component, bounded against overlay banners by the is-overlay test. The same word covers the failure×non-blocking cell via its status variants."
+      },
+      "dialects": [
+        { "vendor": "Ant Design", "name": "Alert" },
+        { "vendor": "Arco Design", "name": "Alert" },
+        { "vendor": "Semi Design", "name": "Banner(条幅变体;Alert 一词在 Semi 冻结组件面查无,待核对)" },
+        { "vendor": "TDesign", "name": "Alert" },
+        { "vendor": "MUI", "name": "Alert / AlertTitle" },
+        { "vendor": "Bootstrap", "name": "Alert" },
+        { "vendor": "Chakra UI", "name": "Alert" },
+        { "vendor": "shadcn/ui", "name": "alert" },
+        { "vendor": "Fluent v9(代码面)", "name": "react-message-bar(MessageBar)" },
+        { "vendor": "USWDS(OpenUI 词表)", "name": "Alert / Site Alert" },
+        { "vendor": "Spectrum(OpenUI 词表)", "name": "In-line alert / Alert banner" },
+        { "vendor": "Boosted(OpenUI 词表)", "name": "Alerts" },
+        { "vendor": "Auth0 Styleguide(OpenUI 词表)", "name": "Alerts" },
+        { "vendor": "KoliBri(OpenUI 词表)", "name": "Alert" },
+        { "vendor": "Oat(OpenUI 词表)", "name": "Alert" }
+      ],
+      "evidence": [
+        { "source": "antd / arco / semi / tdesign / mui / bootstrap / chakra / shadcn-ui 组件 API 面", "artifact": "components-*.json" },
+        { "source": "Fluent 2 桌面(代码面)", "artifact": "domains-window-anatomy.json" },
+        { "source": "OpenUI 27 厂商词表", "artifact": "openui.json" }
+      ],
+      "crossRef": null,
+      "note": "OpenUI Alert 映射含 Ant Design=Message、Material Components Web=Snackbar(与「轻提示=toast/message」的直觉冲突)——OpenUI 官方数据的归类出入,如实记录,SKOS 阶段裁决(extract-report-B 关键发现)。"
+    },
+    {
+      "id": "F1失败×F2阻断",
+      "state": "收录",
+      "term": "result page · error state(结果页错误态;同词合并行,主行在 F1完成×F2阻断)",
+      "definition": {
+        "zh": "整页替换的错误呈现:流程失败/无权限(403/404/500 惯例子型)的结果页;同词 result page 合并覆盖本格,状态枚举值未在冻结 props 面展开,如实标注。带确认动作的错误模态归浮层家族 ①-③-②,不入本格。",
+        "en": "A whole-page error presentation (failure / no-permission; 403/404/500 conventional subtypes): the same word result page covers this cell as a merged row. Blocking error dialogs with actions belong to the overlay family's dialog cell."
+      },
+      "dialects": [
+        { "vendor": "Ant Design", "name": "Result(同词合并行)" },
+        { "vendor": "Arco Design", "name": "Result(同词合并行)" }
+      ],
+      "evidence": [
+        { "source": "antd 组件 API 面", "artifact": "components-antd.json" },
+        { "source": "arco 组件 API 面", "artifact": "components-arco.json" }
+      ],
+      "crossRef": null,
+      "note": "stats 按展开 2 格计(完成×阻断 + 失败×阻断);error page / crash screen 等域词无冻结语料据,不入方言。"
+    },
+    {
+      "id": "F1失败×F2非阻断",
+      "state": "收录",
+      "term": "validation message(内联校验消息)",
+      "definition": {
+        "zh": "字段级/表单级校验失败的内联文本,渲染于页面流内、紧邻触发字段,非浮层;与浮层 banner/弹窗的划界=是否 overlay(章程 §2 矩阵定位,划界标准写入定义)。HTML 无专用校验消息元素——<output> 义为「Calculated output value」(计算输出值),不作校验消息据,如实标注;APG 30 模式无 validation 模式,如实标注。",
+        "en": "Field- or form-level inline validation failure text rendered in the page flow next to the triggering field, non-overlay; the boundary against overlay banners/dialogs is the is-overlay test, written into the definition. HTML has no dedicated validation element (<output> means calculated output); APG has no validation pattern, both recorded as-is."
+      },
+      "dialects": [
+        { "vendor": "Ant Design", "name": "Form(props: validateStatus / help / hasFeedback)" },
+        { "vendor": "MUI", "name": "TextField(props: error / helperText)" },
+        { "vendor": "React Aria Components", "name": "FieldError" },
+        { "vendor": "Base UI", "name": "FieldError(FieldRoot / FieldControl / FieldDescription 部件族)" },
+        { "vendor": "shadcn/ui", "name": "field(registry 条目,经 base/aria/radix 方言链回溯 Base UI FieldError)" }
+      ],
+      "evidence": [
+        { "source": "antd 组件 API 面", "artifact": "components-antd.json" },
+        { "source": "mui 组件 API 面", "artifact": "components-mui.json" },
+        { "source": "react-spectrum 组件 API 面", "artifact": "components-react-spectrum.json" },
+        { "source": "base-ui 组件 API 面", "artifact": "components-base-ui.json" },
+        { "source": "shadcn registry", "artifact": "components-shadcn-ui.json" },
+        { "source": "WHATWG HTML 元素索引(反证)", "artifact": "html-elements.json" },
+        { "source": "WAI-ARIA APG 模式清单(反证)", "artifact": "apg.json" }
+      ],
+      "crossRef": null,
+      "note": "校验时机(提交时/即时)属输入家族 I3 轴,双挂注记不另立格;shadcn registry 无 props 面(设计使然),field 条目的可核方言走 base-ui FieldError。"
+    },
+    {
+      "id": "F1失败×F2非阻断",
+      "state": "收录",
+      "term": "inline error message(内联错误消息;alert 的 error 语义变体;同词合并行,主行在 F1完成×F2非阻断)",
+      "definition": {
+        "zh": "页面流内的错误提示条(alert 的 error 变体)与块级错误提示;同词 alert 合并覆盖本格与完成格,stats 各按展开格计。",
+        "en": "An in-flow error notice bar (the alert error variant); the same word covers this cell and the completion cell as merged rows."
+      },
+      "dialects": [
+        { "vendor": "(同 F1完成×F2非阻断 alert 方言集)", "name": "Ant/Arco/Semi/TDesign/MUI/Bootstrap/Chakra/shadcn=Alert;Fluent v9=react-message-bar;USWDS/Spectrum/Boosted/KoliBri/Oat/Auth0 见主行" }
+      ],
+      "evidence": [
+        { "source": "同主行", "artifact": "components-*.json / openui.json / domains-window-anatomy.json" }
+      ],
+      "crossRef": null,
+      "note": "同词合并行,不重复展开方言;stats:alert 词在完成格与失败格各计 1 格。"
+    },
+    {
+      "id": "F1空态×F2非阻断",
+      "state": "收录",
+      "term": "empty state(空态)",
+      "definition": {
+        "zh": "数据缺省时的占位呈现(说明文案+可选动作),内联非阻断;章程 25a 示例词 shadcn registry=empty 与 Ant=Empty 均已核。OpenUI 54 目录无 empty 概念条目(如实);Base UI 在部件级有 ComboboxEmpty(组合框空结果态)。",
+        "en": "The placeholder presentation when data is absent (explanatory copy plus optional actions), inline and non-blocking. OpenUI has no empty concept entry, recorded as-is; Base UI carries a part-level ComboboxEmpty."
+      },
+      "dialects": [
+        { "vendor": "Ant Design", "name": "Empty" },
+        { "vendor": "Arco Design", "name": "Empty" },
+        { "vendor": "Semi Design", "name": "Empty" },
+        { "vendor": "TDesign", "name": "Empty" },
+        { "vendor": "Chakra UI", "name": "EmptyState" },
+        { "vendor": "shadcn/ui", "name": "empty" },
+        { "vendor": "Base UI", "name": "ComboboxEmpty(部件级)" },
+        { "vendor": "Atlaskit(OpenUI 词表)", "name": "Empty state" }
+      ],
+      "evidence": [
+        { "source": "antd / arco / semi / tdesign / chakra / shadcn-ui / base-ui 组件 API 面", "artifact": "components-*.json" },
+        { "source": "OpenUI 目录与 27 厂商词表", "artifact": "openui.json" }
+      ],
+      "crossRef": null,
+      "note": "Material Web 54 元素无 empty(如实);Radix 冻结 6 包无(如实);25a 示例的「Ant=Empty、shadcn empty」格位归属=F1 空态值,经语料核实成立。"
+    },
+    {
+      "id": "F1空态×F2阻断",
+      "state": "有据不适用",
+      "term": null,
+      "definition": {
+        "zh": "空态的定义即「无内容可交互」,不存在阻断对象;带阻断语义的缺省呈现(登录墙/付费墙/403 无权限屏)是权限门控,判 F1=失败×阻断 格或域惯例,不入空态格。12 库的 Empty/EmptyState/empty 条目均为内联呈现组件,冻结面无 overlay/阻断变体(如实)。",
+        "en": "An empty state by definition has nothing to interact with, hence nothing to block; blocking default presentations (login walls, paywalls, 403 screens) are permission gates, judged under the failure×blocking cell or domain convention."
+      },
+      "dialects": [],
+      "evidence": [
+        { "source": "antd / arco / semi / tdesign / chakra / shadcn-ui / base-ui 组件 API 面(反证:Empty 族无阻断变体)", "artifact": "components-*.json" }
+      ],
+      "crossRef": null,
+      "note": "判据=几何逻辑(无内容即无阻断对象)+语料反证(Empty 族组件均为内联)。"
+    },
+    {
+      "id": "F1占位骨架×F2非阻断",
+      "state": "争议",
+      "term": "skeleton(骨架屏)",
+      "definition": {
+        "zh": "内容加载期以灰块/微光动画占位真实结构的非阻断反馈。格位争议如实标注:skeleton 同时被广泛当作「进行中」的形态之一(它就是加载反馈),但 F1 枚举为其单立「占位骨架」值——本矩阵按枚举归属此格、进行中格不重收(避免双计);与 progress/spinner 的划界=是否以真实结构布局占位。SKOS 阶段与 progress/spinner 建 related,争议记入 definition。与 HTML input 的 placeholder 属性(占位提示文本)严格区分。",
+        "en": "Non-blocking feedback that occupies the real structure with grey blocks/shimmer while content loads. Dispute recorded as-is: skeleton is also widely read as an in-progress form, but the F1 enumeration gives it a dedicated placeholder-skeleton value — this matrix assigns it here and does not re-collect it in the in-progress cell; SKOS builds related links to progress/spinner."
+      },
+      "dialects": [
+        { "vendor": "Ant Design", "name": "Skeleton" },
+        { "vendor": "Arco Design", "name": "Skeleton" },
+        { "vendor": "Semi Design", "name": "Skeleton" },
+        { "vendor": "TDesign", "name": "Skeleton" },
+        { "vendor": "MUI", "name": "Skeleton" },
+        { "vendor": "Chakra UI", "name": "Skeleton" },
+        { "vendor": "shadcn/ui", "name": "skeleton" },
+        { "vendor": "OpenUI(Skeleton 概念映射)", "name": "Boosted=Placeholders / UI Fabric=Shimmer / Semantic UI=Placeholder" },
+        { "vendor": "FAST(OpenUI 词表)", "name": "Skeleton" },
+        { "vendor": "Oat(OpenUI 词表)", "name": "Skeleton" }
+      ],
+      "evidence": [
+        { "source": "antd / arco / semi / tdesign / mui / chakra / shadcn-ui 组件 API 面", "artifact": "components-*.json" },
+        { "source": "OpenUI 目录 alias 面(Skeleton←3 厂商名)+27 厂商词表", "artifact": "openui.json" }
+      ],
+      "crossRef": null,
+      "note": "争议格(格位归属,非词真伪):进行中×占位骨架双值重叠。Material Web 54 元素无骨架(如实);Radix/Bootstrap 冻结面无(如实);OpenUI 概念名 Skeleton 的厂商映射(Placeholders/Shimmer/Placeholder)为 SKOS altLabel 直供。"
+    },
+    {
+      "id": "F1占位骨架×F2阻断",
+      "state": "有据不适用",
+      "term": null,
+      "definition": {
+        "zh": "骨架的定义即非阻断——它呈现等待中的结构、不拦截输入;阻断式等待判 F1=进行中×F2阻断 格。",
+        "en": "Skeleton is non-blocking by definition — it presents the waiting structure without intercepting input; blocking waits belong to the in-progress×blocking cell."
+      },
+      "dialects": [],
+      "evidence": [
+        { "source": "antd / arco / semi / tdesign / mui / chakra / shadcn-ui 组件 API 面(Skeleton 族无阻断变体,如实反证)", "artifact": "components-*.json" }
+      ],
+      "crossRef": null,
+      "note": "判据=几何逻辑+语料反证。"
+    }
+  ],
+  "stats": {
+    "total": 10,
+    "收录": 7,
+    "有据不适用": 2,
+    "待提取": 0,
+    "crossRef": 0,
+    "争议": 1
+  },
+  "stats_note": "按「格」计(每格取主判定行状态):收录 7 格=阻断加载/进行中非阻断(progress+spinner 双词)/结果页完成/完成非阻断(toast 双挂+内联成功消息)/结果页失败/校验消息+内联错误/空态;有据不适用 2 格=空态×阻断、占位骨架×阻断;争议 1 格=骨架屏格位之争。格内第二行(success dialog→浮层①-③-②)为 cross-ref 指针行,不计 crossRef 格数;crossRef 字段在 2 行上落指针(浮层①-③-②、浮层②-③-①),SKOS 阶段建 broader 双亲。同词合并行(alert、result page)stats 按展开格数计。"
+}
