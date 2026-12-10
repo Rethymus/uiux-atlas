@@ -17,7 +17,7 @@ import { fileURLToPath } from "node:url";
 const scriptDir = dirname(fileURLToPath(import.meta.url));
 const root = resolve(scriptDir, "..");
 const vocabDir = join(root, "data", "vocabulary");
-const FAMILIES = ["display", "input", "feedback", "navigation", "window-panel", "overlay"];
+const FAMILIES = ["display", "input", "feedback", "navigation", "window-panel", "overlay", "dial"];
 const STATE_ENUM = new Set(["收录", "有据不适用", "待提取", "cross-ref", "争议"]);
 
 let checks = 0;
