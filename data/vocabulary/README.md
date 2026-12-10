@@ -11,12 +11,13 @@ V19「设计词汇与细节全补全」轨 P1 阶段的已复核产物。宪章�
 
 | 文件 | 内容 |
 |---|---|
-| `concepts.json` | SKOS core 简表首版:126 概念 / 385 altLabel(方言)/ broader·related·relatedMatch 边 / 11 条争议注记(不静默裁决)/ 26 条待核对方言(零入表) |
+| `concepts.json` | SKOS core 简表首版:126 概念 / 385 altLabel(方言)/ broader·related·relatedMatch 边 / 11 条争议注记(**已按裁决台账 OD-3 全部落格**,resolution 字段可机器审计)/ 26 条待核对方言(零入表) |
 | `families/display.json` | 家族三:显示——54 格(S1 内容拓扑 × S2 密度 × S3 媒体形态) |
 | `families/input.json` | 家族四:输入——30 格(I1 值域 × I2 操纵模态 × I3 校验时机) |
 | `families/feedback.json` | 家族五:反馈——10 格(F1 阶段 × F2 阻断性) |
 | `families/navigation.json` | 家族六:导航——20 格(N1 层级范围 × N2 形态) |
-| `families/window-panel.json` | 家族七:窗口面板——25 格(W1 停靠拓扑 × W2 窗构角色) |
+| `families/window-panel.json` | 家族七:窗口面板——25 格(W1 停靠拓扑 × W2 窗构角色;PiP 格已按裁决台账 OD-3/DP-05 落 stacked 收录) |
+| `families/overlay.json` | 家族一:浮层——36 格(O1 模态性 × O2 锚定 × O3 持久性;25a 散文示范的机器化,88 条方言断言独立复核 0 FAIL) |
 
 ## 格(states)语义
 
