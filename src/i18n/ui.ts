@@ -16,7 +16,7 @@ export const ui = {
       entriesCount: "条",
       stats: { entries: "条目", categories: "分类", tunable: "全参数化" },
       openEntry: "进入条目 →",
-      heroLabCta: "体验 Precision Slider Lab →",
+
       heroBrowseCta: "浏览设计分类 →",
       heroSearchCta: "搜索图集",
       labAppendixTitle: "实验室附录",
@@ -61,7 +61,7 @@ export const ui = {
           relationSame: "目标与响应一致",
           relationDifferent: "目标 {target},响应 {response}",
         },
-        expressions: { pick: "pick", tune: "tune", pour: "pour" },
+
       },
       /* vd-03(视觉评审·桌面深浅):跨行 bento 格(styles 2×2、materials/motion
          1×2 tall)中部的分类 tagline,术语与分类名对齐(spec §2.1 十分类命名) */
@@ -105,9 +105,9 @@ export const ui = {
       close: "关闭",
       navigate: "选择",
       open: "打开",
-      reducedNotice: "减少动态效果已开启:预览保持终态。",
+
       noPins: "先固定至少一个标本。",
-      valueLabel: "参数值",
+
       groups: { recipes: "配方", paths: "学习路径", destinations: "目的地", actions: "操作" },
       previewValue: "数值",
       trigger: "触发",
@@ -232,7 +232,7 @@ export const ui = {
       origin: "起源",
       aliases: "别名",
       officialDefault: "官方默认",
-      paramEffectHint: "改动即时生效",
+
       /** 闲置自动导览 RM 降级说明(调研 22§7 R2-2;RM 全停时的一行静态说明,显隐纯 CSS) */
       tourNoteRm: "自动导览已在减少动态效果下停用",
       /** 同分类「上一条 / 下一条」分页器(spec §4.3 底部导航;核对清单 entry-prev-next-pager) */
@@ -248,8 +248,6 @@ export const ui = {
       nextTypeRecipe: "配方",
       nextTypeEntry: "条目",
       nextAll: "查看知识图谱 →",
-      categories: { styles: "风格流派", materials: "材质与光影", motion: "动效与微交互", color: "色彩与主题", type: "排版", layout: "布局与响应式", components: "前端部件", icons: "图标体系", dataviz: "数据可视化", principles: "交互法则" },
-      subgroups: { basic: "基础", form: "表单", feedback: "反馈", data: "数据", navigation: "导航", other: "其他", ai: "AI 界面" },
     },
     footer: {
       /* dd-10:原 note(「demo 代码 MIT · 正文 CC BY-NC 4.0 · 数值均注明一手来源」)
@@ -377,7 +375,7 @@ export const ui = {
       legendTitle: "图例",
       legendRecipe: "配方组合",
       legendPath: "路径步骤",
-      legendCurated: "精选关系",
+
       legendRequires: "先修",
       legendExtends: "延伸",
       legendPairsWith: "搭配",
@@ -401,8 +399,8 @@ export const ui = {
       listHint: "按关系类型分组;每行均可点击进入对应页面。",
       groupRecipe: "配方组合",
       groupPath: "路径步骤",
-      groupCurated: "精选关系",
-      curLabel: "组合",
+
+
       stepLabel: "第",
       stepSuffix: "步",
       homeEntry: "知识图谱 →",
@@ -430,7 +428,7 @@ export const ui = {
       entriesCount: "entries",
       stats: { entries: "Entries", categories: "Categories", tunable: "Fully tunable" },
       openEntry: "Open entry →",
-      heroLabCta: "Try Precision Slider Lab →",
+
       selectionLab: {
         kicker: "PRECISION SLIDER LAB · SPECIMEN 01",
         title: "Precision Slider Lab · Three Precisions",
@@ -518,9 +516,9 @@ export const ui = {
       close: "Close",
       navigate: "navigate",
       open: "open",
-      reducedNotice: "Reduced motion is on: previews stay in their terminal state.",
+
       noPins: "Pin at least one specimen first.",
-      valueLabel: "Parameter value",
+
       groups: { recipes: "Recipes", paths: "Learning paths", destinations: "Destinations", actions: "Actions" },
       previewValue: "Value",
       trigger: "Trigger",
@@ -646,7 +644,7 @@ export const ui = {
       origin: "Origin",
       aliases: "Aliases",
       officialDefault: "official default",
-      paramEffectHint: "changes apply instantly",
+
       /** Idle auto-tour RM degradation note (research 22 §7 R2-2; one static line shown under reduced motion, toggle is pure CSS) */
       tourNoteRm: "Auto-tour is disabled under reduced motion",
       /** Same-category prev/next pager (spec §4.3 bottom nav; checklist entry-prev-next-pager) */
@@ -662,8 +660,6 @@ export const ui = {
       nextTypeRecipe: "Recipe",
       nextTypeEntry: "Entry",
       nextAll: "Open the knowledge graph →",
-      categories: { styles: "Styles", materials: "Materials", motion: "Motion", color: "Color", type: "Typography", layout: "Layout", components: "Components", icons: "Icons", dataviz: "Data Viz", principles: "Principles" },
-      subgroups: { basic: "Basic", form: "Form", feedback: "Feedback", data: "Data", navigation: "Navigation", other: "Other", ai: "AI Interfaces" },
     },
     footer: {
       /* dd-10: previous note ("Demo code MIT · Text CC BY-NC 4.0 · …") duplicated the
@@ -784,7 +780,7 @@ export const ui = {
       legendTitle: "Legend",
       legendRecipe: "Recipe combines",
       legendPath: "Path steps",
-      legendCurated: "Curated relations",
+
       legendRequires: "Requires",
       legendExtends: "Extends",
       legendPairsWith: "Pairs with",
@@ -810,8 +806,8 @@ export const ui = {
       listHint: "Grouped by relation type; every row links to its page.",
       groupRecipe: "Recipe combines",
       groupPath: "Path steps",
-      groupCurated: "Curated relations",
-      curLabel: "combines",
+
+
       stepLabel: "step",
       stepSuffix: "",
       homeEntry: "Knowledge graph →",

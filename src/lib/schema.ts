@@ -177,5 +177,4 @@ export const entrySchemaZod = z.object({
   }),
 });
 
-export type EntrySchemaZod = typeof entrySchemaZod;
 export type { EntrySchema, Param };

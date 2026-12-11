@@ -8,8 +8,8 @@
  */
 export * from "./types";
 export { createLiquidReveal } from "./reveal";
-export { createLiquidSound, LIQUID_SOUND_STORAGE_KEY } from "./sound";
-export { useLiquidTheme, isLiquidPhase } from "./useLiquidTheme";
+export { createLiquidSound } from "./sound";
+export { useLiquidTheme } from "./useLiquidTheme";
 export type {
   UseLiquidThemeOptions,
   UseLiquidThemeResult,

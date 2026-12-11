@@ -61,7 +61,6 @@ import { PNG } from "pngjs";
 export const SETTLE_MS = 800; // document.fonts.ready 之后的固定兜底等待(确定性配方 ④)
 export const NAV_TIMEOUT_MS = 60_000;
 export const DESKTOP_VIEWPORT = { width: 1440, height: 900, deviceScaleFactor: 1 };
-export const MOBILE_VIEWPORT = { width: 360, height: 740, deviceScaleFactor: 1 };
 export const COMPACT_VIEWPORTS = [
   { width: 320, height: 740, deviceScaleFactor: 1 },
   { width: 390, height: 844, deviceScaleFactor: 1 },
@@ -226,6 +225,25 @@ export async function launchEdge(edgePath) {
   throw new Error("等待 Edge DevTools 端点超时(30s)— DevToolsActivePort 未生成");
 }
 
+/**
+ * Windows 实测:Edge 子进程释放 profile 里的缓存句柄(Cache/No_Vary_Search/journal.baj
+ * 等)晚于调试端点不可达,立即 rmSync 会 EBUSY。最多重试 6 次(共 ~3.6s),仍锁则
+ * 告警并把临时目录留给系统清理——清理失败不是门禁判据,绝不因此 FAIL。
+ * (源自 check-demo-kit 的同款实现,归并为全仓唯一版本。)
+ */
+export async function rmRfResilient(dir) {
+  for (let attempt = 0; attempt < 6; attempt += 1) {
+    try {
+      rmSync(dir, { recursive: true, force: true });
+      return true;
+    } catch (err) {
+      if (attempt < 5) await new Promise((r) => setTimeout(r, 600));
+      else console.error(`shot:WARN — 临时 profile 清理失败(留待系统清理):${err?.code ?? err}`);
+    }
+  }
+  return false;
+}
+
 // 关闭:CDP Browser.close 后复核调试端点已关(启动器交接导致拿不到子进程 PID,
 // 不用 taskkill 以免误杀用户正在使用的 Edge;端点未关则如实告警)
 export async function closeEdge(browser, profileDir, endpointPort) {
@@ -241,11 +259,7 @@ export async function closeEdge(browser, profileDir, endpointPort) {
       await res.body?.cancel?.();
       await new Promise((r) => setTimeout(r, 200));
     } catch {
-      try {
-        rmSync(profileDir, { recursive: true, force: true });
-      } catch (error) {
-        console.error(`shot:WARN — Edge profile 清理失败(可能仍被进程占用): ${profileDir} · ${error instanceof Error ? error.message : String(error)}`);
-      }
+      await rmRfResilient(profileDir);
       return;
     }
   }

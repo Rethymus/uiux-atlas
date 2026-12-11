@@ -88,7 +88,6 @@ export const SPECIMENS: SpecimenDefinition[] = [
   },
 ];
 
-export const SPECIMEN_IDS = SPECIMENS.map((specimen) => specimen.entryId);
 
 export function getSpecimen(entryId: string): SpecimenDefinition | undefined {
   return SPECIMENS.find((specimen) => specimen.entryId === entryId);

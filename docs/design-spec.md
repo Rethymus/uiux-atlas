@@ -66,7 +66,7 @@
 
 **v2.1 → v2.2 变更摘要(控件去原生感重绘)**
 
-1. §3 新增**滑杆(Slider)解剖**小节:8px 圆角轨道 + `--fill-percent` 双色断点填充(accent → fill-2)、18px 白芯 accent 环拇指(hover ×1.10 + 光晕 / active ×0.95 / focus-visible 双层焦点环)、44px 整元素命中区 + 32px 同组对齐数值输入框(`appearance:none` 去原生箭头);`global.css` `input[type="range"]` 体系按本节重绘,`--fill-percent` 由 ParamPanel / HeroGlassDemo 内联注入。
+1. §3 新增**滑杆(Slider)解剖**小节:8px 圆角轨道 + `--fill-percent` 双色断点填充(accent → fill-2)、18px 白芯 accent 环拇指(hover ×1.10 + 光晕 / active ×0.95 / focus-visible 双层焦点环)、44px 整元素命中区 + 32px 同组对齐数值输入框(`appearance:none` 去原生箭头);`global.css` `input[type="range"]` 体系按本节重绘,`--fill-percent` 由 ParamPanel 内联注入(原 HeroGlassDemo 亦注入,已于 V17 退役删除)。
 2. §3 其余控件现代化补齐:Segmented/enum/Tabs 按压态(`scale(0.97/0.98)` + `--dur-1` 状态过渡)、可点 Chip hover 增 `--border-strong`、sticky 过滤栏激活阴影按 §2.5 点名改 `--shadow-2`、全站细滚动条(标准 `scrollbar-width/color` + webkit 伪元素)、滑杆拇指与按钮缩放在 RM 下 `transform:none` 直达终态。
 3. 实现与规范的冲突修正:§7 触控段的「input 28px 命中区」旧值与 §3 参数面板段「轨道 4px + 16px thumb」旧值随本节一并更新为 44px 命中区 / 8px 轨道 + 18px 拇指。
 
@@ -443,7 +443,7 @@
 
 **Slider(滑杆解剖,v2.2 新增;实现 = `global.css` `input[type="range"]` 体系)**
 
-- 结构:原生 `<input type="range">` 全自绘(`appearance:none`,轨道/拇指伪元素两层);已填充断点由组件按 `(值−min)/(max−min)` 计算为 `--fill-percent` **内联注入**(ParamPanel 普通滑杆 / oklch 四轴 / shadow 层编辑器 + HeroGlassDemo hero 滑杆;React 渲染与 store 同步,Reset 等程序化改值不断链;未注入的调用方回退 `0%`),零运行时 JS 依赖。
+- 结构:原生 `<input type="range">` 全自绘(`appearance:none`,轨道/拇指伪元素两层);已填充断点由组件按 `(值−min)/(max−min)` 计算为 `--fill-percent` **内联注入**(ParamPanel 普通滑杆 / oklch 四轴 / shadow 层编辑器;React 渲染与 store 同步,Reset 等程序化改值不断链;未注入的调用方回退 `0%`),零运行时 JS 依赖。
 - **轨道**:高 **8px**、全圆角(`--radius-pill`);已填充段 = `linear-gradient(90deg, var(--accent) var(--fill-percent), var(--fill-2) var(--fill-percent))` 双色硬断点,未填充段 `--fill-2`(Arco 暗色 fill 8% pressed/选中底语义,03 §1.4;浅色同 token 自动换值)。min/max 端点微标为**可选项,本期不做**(如实记录)。
 - **拇指**:**18px** 圆形 = 5px `--accent` 边环 + 8px 白芯(白芯 `#fff` 为 TDesign/Arco 暗色滑杆惯例的两主题恒定值,类比 `--stage-glint` 的白色常量;其余全走语义 token);WebKit `margin-top:-5px` 居中。状态:rest → hover `scale(1.10)` + 4px `--accent-dim` 光晕 + 环提亮 `--accent-strong` → active `scale(0.95)`;focus-visible = 拇指双层焦点环(`box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent)`,§8 双层 ring 处方)+ 元素级 outline(全局 `:focus-visible` 不覆盖不移除);过渡只动 transform/box-shadow/border-color,时长 `--dur-1`/`--ease-standard`(02 §5.1/§5.2:状态微反馈取短档 + standard 曲线)。
 - **热区**:input 为替换元素、伪元素不渲染——热区实现为「元素高 **44px** + `margin-block:-6px`」:命中区 = 真实 44px 元素盒(整盒可点/可拖),布局占位 32px(§7「增加元素高度至 44」处方对输入框的等效实现,替代 chip 系的 `::after inset:-6px`)。
@@ -547,7 +547,7 @@
 
 1. **演示台光标聚光**——`.demo-stage` 上叠加 pointer-tracked 径向光 `radial-gradient(240px at var(--mx) var(--my), accent 9%, transparent 70%)`(现值 `global.css:1185-1204`);升级路径:按 05 §1.1 react-bits SpotlightCard 的工程化细节实现 JS 侧——rAF 指数平滑 `follow = 1 − exp(−dt/(0.015 + smoothing×0.22))`、位移 <0.1px 即**停掉 rAF**(settle 即停)、IntersectionObserver 门控;可选叠聚光渐变作 mask 的颗粒层(05 §1.1 内置 data-URI 噪点)。04 §4.4 面积纪律:聚光只给 demo 舞台(工作台数据密集面板禁用)。落点:条目页 demo 舞台;dogfood:概念呼应 `materials/backdrop-filter` 与 `materials/blend-modes`(光源语义);RM:**已实现**静态均匀光降级(`global.css:1205-1214` 不追踪);JS 版沿用 react-bits 内建降级(follow=1 即指即现)。
 2. **磁吸复制按钮**——btn-primary 在指针进入 padding 半径时向指针位移 ≤6px(05 §1.2 react-bits Magnet:吸力是**距离场** `pull = 1 − smoothstep(padding×0.5, padding, outside)`,半程全吸、边缘归零;弹簧 stiffness 170 / damping 16 / mass 1,04 §4.3 Motion 官方默认 bounce 0.25/damping 10 等价;`pointerType==='touch'` 自动跳过;多实例互斥仲裁;输出只有一条 transform,纯合成器路径)。只给每页一个最高频操作(复制 Prompt)。落点:条目页 Prompt 导出;dogfood:概念呼应 `motion/inertia-gesture`(手势基建);RM:禁用位移,保留 hover 变色(Magnet 内建降级:measure 恒零)。
-3. **Hero 的 live 迷你演示**——首页 hero 内嵌一颗可调的玻璃微卡(真实 store + 真实 Demo 组件 `HeroGlassDemo.tsx`,一个 blur 滑杆),「图集自己活在首页」——即 03 §9-10 Semi「文档站即产品 demo / 主题变装橱窗」的单条目版;滚过即 inert(§4.1-4)。落点:首页;dogfood:`styles/glassmorphism`(**直接复用**其 demo 模块与 schema,`HomeView.astro:24-26`);RM:演示本身静态可看(滑杆仍可用——它是功能不是动效,不降级;只去掉入场动画)。
+3. **Hero 的 live 迷你演示**——**已于 V17 退役**:原首页 hero 内嵌一颗可调的玻璃微卡(真实 store + 真实 Demo 组件 `HeroGlassDemo.tsx`,一个 blur 滑杆),V17 裁决不让第二个 gadget 竞争首屏,hero 只承担定位与搜索,组件及引用已删除(裁决存档见 `out/plan-v17.md`)。
 4. **滚动驱动入场(全站签名)**——区块进入视口时 `opacity 0→1 + translateY(24px)`,组内逐项 `--stagger` 60ms;优先 CSS `animation-timeline: view()` + `animation-range: entry 0% entry 100%`(05 §4.1 Chrome 官方 reveal 配方的区间修订,v2.6.1:卡片完全进入视口即到终态——原 `entry 25% cover 50%` 要卡片爬到视口垂直中线才完成,静止时下半屏同级卡停在半透明读作「禁用态」;04 §4.1「2026 滚动是导航不是叙事」的定位),不支持时 IntersectionObserver 回退(`Base.astro:70-99` + `global.css:214-246` 已实现能力二选一)。落点:首页 bento/精选、列表卡片、条目页 Tabs 区;dogfood:`motion/scroll-driven-animations` + `motion/stagger-orchestration`;RM:直出终态(opacity 1,无位移)——已落进 `global.css:1688-1693` 全局规则。
 5. **Hover 物理回弹**——可点击卡片 hover `translateY(-2px)` + active 压回 `scale(0.99)`,缓动 `--ease-spring`(y>1 轻过冲;同族曲线:Arco overshoot `(0.3,1.3,0.3,1)`、Semi toast `(.22,.57,.02,1.2)`,03 §1.5/§3);落点:首页/列表 EntryCard、分类格(现值 `global.css:860-872`);dogfood:`motion/m3-spring-tokens` 与 `motion/swiftui-spring`(弹簧语义)、`styles/claymorphism`(按压位移而非阴影动画);RM:去掉 transform,保留 border/底色变化(`global.css:1680-1687` 已实现)。
 6. **Tabs 指示条滑动 + 键盘微交互**——激活指示条 `translateX` 过渡(`--dur-2`,TDesign tabs 同手法 02 §6.3),方向键切换时指示条先行、面板 `--ease-decel` 300ms 淡入;roving tabindex + Home/End(§3 Tabs)。落点:条目页四节 Tabs;dogfood:`motion/cubic-bezier`(曲线选型即条目内容);RM:切换瞬时完成(保留 aria 状态更新)。

@@ -3,13 +3,13 @@
 import { readFileSync, existsSync, readdirSync } from "node:fs";
 import { join, dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { readConfigBase } from "./lib/shot.mjs";
 
 const scriptDir = dirname(fileURLToPath(import.meta.url));
 const root = resolve(scriptDir, "..");
 const dist = join(root, "dist");
 // 部署子路径(站点作为项目页发布在 <base>/ 下):标记里的站内链接与下方的全量地址检查都以它为前缀
-const CONFIG_BASE =
-  (readFileSync(join(root, "astro.config.mjs"), "utf8").match(/\bbase:\s*["']([^"']+)["']/) ?? [])[1] ?? "/";
+const CONFIG_BASE = readConfigBase(root);
 const BASE_SLASH = CONFIG_BASE.endsWith("/") ? CONFIG_BASE : `${CONFIG_BASE}/`;
 
 const EXPECTED = {

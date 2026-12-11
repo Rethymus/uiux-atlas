@@ -249,10 +249,8 @@ export const TECHNIQUES = [
 ] as const satisfies readonly Technique[];
 
 /** 词表机器 id 的封闭联合类型 */
-export type TechniqueId = (typeof TECHNIQUES)[number]["id"];
 
 /** 词表规模(同源直算,禁手写常量) */
-export const TECHNIQUE_COUNT = TECHNIQUES.length;
 
 /** id → 词条映射(O(n) 构建一次,消费方 O(1) 查名) */
 const TECHNIQUE_MAP: ReadonlyMap<string, Technique> = new Map(

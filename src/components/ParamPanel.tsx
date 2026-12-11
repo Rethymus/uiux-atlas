@@ -21,14 +21,14 @@ import type {
   ShadowParam,
 } from "@/lib/types";
 import { t } from "@/i18n/ui";
-import { oklchToSrgb, parseColorInput, rgb01ToHex, srgbToOklch } from "@/lib/color";
+import { oklchToSrgb, parseColorInput, rgb01ToHex, srgbLuminance, srgbToOklch } from "@/lib/color";
 
 const clamp = (n: number, min: number, max: number): number => Math.min(max, Math.max(min, n));
 const clamp01 = (n: number): number => clamp(n, 0, 1);
 
 /**
  * step 吸附(min 对齐)+ 范围截断(清单 slider-numberbox-linkage / number-input-silent-contract):
- * 三条改值路径的 step 契约统一——滑杆原生 snap、ScrubName 手动 snap(镜像本式)、
+ * 三条改值路径的 step 契约统一——滑杆原生 snap、ScrubName 手动 snap(复用本式)、
  * NumberBox 键入此前只 clamp 不 snap,现同样吸附,range 输入不再持有违反 step 的值。
  */
 const snapToStep = (raw: number, min: number, max: number, step: number): number =>
@@ -82,14 +82,6 @@ const NON_ACCENT_COLOR_NAMES = new Set([
   "contextGray",
 ]);
 
-const srgbChannelToLinear = (c: number): number =>
-  c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-
-const relativeLuminance = (rgb01: [number, number, number]): number =>
-  0.2126 * srgbChannelToLinear(rgb01[0]) +
-  0.7152 * srgbChannelToLinear(rgb01[1]) +
-  0.0722 * srgbChannelToLinear(rgb01[2]);
-
 function resolveEntryAccent(
   schema: EntrySchema,
   store: ParamStore,
@@ -106,7 +98,7 @@ function resolveEntryAccent(
   if (!parsed.ok || parsed.alpha < 0.7) return null;
   const { l, c } = srgbToOklch(parsed.rgb01[0], parsed.rgb01[1], parsed.rgb01[2]);
   if (c < 0.04 || l < 0.25 || l > 0.88) return null;
-  const lum = relativeLuminance(parsed.rgb01);
+  const lum = srgbLuminance(parsed.rgb01);
   return {
     accent: rgb01ToHex(parsed.rgb01),
     onAccent: lum > 0.19 ? "#0b0e13" : "#ffffff",
@@ -742,51 +734,28 @@ function DualParamFilter({
             })}
           </div>
         )}
-        <input
-          type="range"
-          className="pp-dual-input pp-dual-min"
-          min={1}
-          max={total}
-          step={1}
-          value={minIdx}
-          aria-valuemin={1}
-          aria-valuemax={maxIdx}
-          aria-valuenow={minIdx}
-          aria-label={locale === "zh" ? "起始参数序号" : "Start parameter index"}
-          aria-valuetext={
-            locale === "zh"
-              ? `第 ${minIdx} 项 ${minParamName}（共 ${total} 项）`
-              : `Item ${minIdx} ${minParamName} of ${total}`
-          }
-          data-overlap={overlap ? "true" : undefined}
-          data-top={overlap && minIdx === total ? "true" : undefined}
-          onChange={(e) => {
-            const nextMin = Math.min(Number(e.target.value), maxIdx);
-            onChange([clamp(nextMin, 1, total), maxIdx]);
-          }}
-        />
-        <input
-          type="range"
-          className="pp-dual-input pp-dual-max"
-          min={1}
-          max={total}
-          step={1}
-          value={maxIdx}
-          aria-valuemin={minIdx}
-          aria-valuemax={total}
-          aria-valuenow={maxIdx}
-          aria-label={locale === "zh" ? "结束参数序号" : "End parameter index"}
-          aria-valuetext={
-            locale === "zh"
-              ? `第 ${maxIdx} 项 ${maxParamName}（共 ${total} 项）`
-              : `Item ${maxIdx} ${maxParamName} of ${total}`
-          }
-          data-overlap={overlap ? "true" : undefined}
-          onChange={(e) => {
-            const nextMax = Math.max(Number(e.target.value), minIdx);
-            onChange([minIdx, clamp(nextMax, 1, total)]);
-          }}
-        />
+        {/* 两柄同构,仅 方向/值域/文案/top 标记 有差;map 渲染,DOM/Tab 序恒定 min 先 max 后 */}
+        {([
+          { cls: "pp-dual-min", val: minIdx, vMin: 1, vMax: maxIdx, start: true,
+            label: locale === "zh" ? "起始参数序号" : "Start parameter index", name: minParamName },
+          { cls: "pp-dual-max", val: maxIdx, vMin: minIdx, vMax: total, start: false,
+            label: locale === "zh" ? "结束参数序号" : "End parameter index", name: maxParamName },
+        ]).map((h) => (
+          <input
+            key={h.cls} type="range" min={1} max={total} step={1} value={h.val}
+            className={`pp-dual-input ${h.cls}`}
+            aria-valuemin={h.vMin} aria-valuemax={h.vMax} aria-valuenow={h.val} aria-label={h.label}
+            aria-valuetext={locale === "zh" ? `第 ${h.val} 项 ${h.name}（共 ${total} 项）` : `Item ${h.val} ${h.name} of ${total}`}
+            data-overlap={overlap ? "true" : undefined}
+            data-top={h.start && overlap && h.val === total ? "true" : undefined}
+            onChange={(e) => {
+              const next = Number(e.target.value);
+              onChange(h.start
+                ? [clamp(Math.min(next, h.vMax), 1, total), maxIdx]
+                : [minIdx, clamp(Math.max(next, h.vMin), 1, total)]);
+            }}
+          />
+        ))}
       </div>
     </div>
   );
@@ -834,10 +803,8 @@ function ScrubName({ param, store }: { param: DimensionParam | NumberParam; stor
         if (!d.moved && Math.abs(dx) < 2) return; // 死区:点击不误改值
         d.moved = true;
         const fine = e.shiftKey ? 0.1 : 1; // Shift = 细步进(spec §6-7)
-        const range = param.max - param.min;
-        const raw = d.startVal + (dx / 200) * range * fine; // 200px ≈ 刮完全程
-        const snapped = param.min + Math.round((raw - param.min) / param.step) * param.step;
-        store.set(param.name, clamp(Number(snapped.toFixed(4)), param.min, param.max));
+        const raw = d.startVal + (dx / 200) * (param.max - param.min) * fine; // 200px ≈ 刮完全程
+        store.set(param.name, snapToStep(raw, param.min, param.max, param.step));
       }}
       onPointerUp={(e) => endDrag(e.currentTarget, e.pointerId)}
       onPointerCancel={(e) => endDrag(e.currentTarget, e.pointerId)}
@@ -898,13 +865,10 @@ function RangeControl({
   const zoomTimerRef = useRef<number | undefined>(undefined);
   const snapTimerRef = useRef<number | undefined>(undefined);
 
-  useEffect(
-    () => () => {
-      window.clearTimeout(zoomTimerRef.current);
-      window.clearTimeout(snapTimerRef.current);
-    },
-    [],
-  );
+  useEffect(() => () => {
+    window.clearTimeout(zoomTimerRef.current);
+    window.clearTimeout(snapTimerRef.current);
+  }, []);
 
   const scheduleZoomReset = () => {
     window.clearTimeout(zoomTimerRef.current);
@@ -1037,6 +1001,16 @@ function RangeControl({
   );
 }
 
+/* NumberBox/HexControl 共享:草稿文本 + committedRef——仅 store 值被外部改变(拖滑杆/复位/取色器)时回填文本,键入中的草稿不被回显打断 */
+function useCommittedText(value: string) {
+  const [text, setText] = useState(value);
+  const committedRef = useRef(value);
+  useEffect(() => {
+    if (value !== committedRef.current) { committedRef.current = value; setText(value); }
+  }, [value]);
+  return [text, setText, committedRef] as const;
+}
+
 /**
  * 数值输入框(清单 number-input-silent-contract 定死的契约):
  * ① 提交值与显示文本立即一致——键入可解析值经 snapToStep(吸附+截断)提交后,
@@ -1063,18 +1037,10 @@ function NumberBox({
   label: string;
   onCommit: (raw: number) => void;
 }) {
-  const [text, setText] = useState(String(value));
+  const [text, setText, committedRef] = useCommittedText(String(value));
   const [invalid, setInvalid] = useState(false);
   const [flash, setFlash] = useState(false);
-  const committedRef = useRef(value);
   const flashTimer = useRef<number | undefined>(undefined);
-
-  useEffect(() => {
-    if (value !== committedRef.current) {
-      committedRef.current = value;
-      setText(String(value));
-    }
-  }, [value]);
 
   useEffect(() => () => window.clearTimeout(flashTimer.current), []);
 
@@ -1099,7 +1065,7 @@ function NumberBox({
       pulseFlash(); // 越界/违反 step:截断为合法值 + 短暂高亮(非静默修正)
       setText(String(committed));
     }
-    committedRef.current = committed;
+    committedRef.current = String(committed);
     onCommit(committed);
   };
 
@@ -1253,9 +1219,10 @@ function OklchControl({ param, store, locale }: { param: ColorParam; store: Para
   const parts = parseOklch(value);
   if (!parts) return null; // 非法默认值:仅显示原始字符串,不做滑杆编辑
 
+  const liveParts = () => parseOklch(store.get(param.name) as string) ?? parts;
+
   const setPart = (key: keyof OklchParts, v: number) => {
-    const cur = parseOklch(store.get(param.name) as string) ?? parts;
-    store.set(param.name, formatOklch({ ...cur, [key]: v }));
+    store.set(param.name, formatOklch({ ...liveParts(), [key]: v }));
   };
 
   /* 清单 oklch-no-preview-picker:原生取色器桥接——取色器 hex 经
@@ -1264,11 +1231,10 @@ function OklchControl({ param, store, locale }: { param: ColorParam; store: Para
   const pickFromSwatch = (hex6: string) => {
     const parsed = parseColorInput(hex6);
     if (!parsed.ok) return;
-    const cur = parseOklch(store.get(param.name) as string) ?? parts;
     const { l, c, h } = srgbToOklch(parsed.rgb01[0], parsed.rgb01[1], parsed.rgb01[2]);
     store.set(
       param.name,
-      formatOklch({ ...cur, l: clamp(l * 100, 0, 100), c: clamp(c, 0, 0.5), h }),
+      formatOklch({ ...liveParts(), l: clamp(l * 100, 0, 100), c: clamp(c, 0, 0.5), h }),
     );
   };
 
@@ -1385,15 +1351,7 @@ function splitHex(v: string): { rgb: string; alpha: string | null } | null {
  */
 function HexControl({ param, store }: { param: ColorParam; store: ParamStore }) {
   const value = store.get(param.name) as string;
-  const [text, setText] = useState(value);
-  const committedRef = useRef(value);
-
-  useEffect(() => {
-    if (value !== committedRef.current) {
-      committedRef.current = value;
-      setText(value);
-    }
-  }, [value]);
+  const [text, setText, committedRef] = useCommittedText(value);
 
   const invalid = splitHex(text) === null;
 
@@ -1651,27 +1609,18 @@ const SHADOW_AXIS_NAMES: Record<ShadowNumKey, { zh: string; en: string }> = {
 function ShadowControl({ param, store, locale }: { param: ShadowParam; store: ParamStore; locale: Locale }) {
   const layers = store.get(param.name) as ShadowLayer[];
 
+  const getLayers = () => store.get(param.name) as ShadowLayer[];
+
   const setNumeric = (i: number, key: ShadowNumKey, v: number) => {
-    const cur = store.get(param.name) as ShadowLayer[];
-    const next = cur.map((l, idx) => {
-      if (idx !== i) return l;
-      const updated: ShadowLayer = { ...l };
-      if (key === "x") updated.x = v;
-      else if (key === "y") updated.y = v;
-      else if (key === "blur") updated.blur = v;
-      else updated.spread = v;
-      return updated;
-    });
-    store.set(param.name, next);
+    store.set(param.name, getLayers().map((l, idx) => (idx === i ? { ...l, [key]: v } : l)));
   };
 
   const setColor = (i: number, color: string) => {
-    const cur = store.get(param.name) as ShadowLayer[];
-    store.set(param.name, cur.map((l, idx) => (idx === i ? { ...l, color } : l)));
+    store.set(param.name, getLayers().map((l, idx) => (idx === i ? { ...l, color } : l)));
   };
 
   const removeLayer = (i: number) => {
-    const cur = store.get(param.name) as ShadowLayer[];
+    const cur = getLayers();
     if (cur.length <= 1) return; // 至少保留一层
     store.set(param.name, cur.filter((_, idx) => idx !== i));
   };

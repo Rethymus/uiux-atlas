@@ -233,6 +233,3 @@ function originOf(el: Element | null): LiquidOrigin | undefined {
   return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
 }
 
-/** 阶段名守卫(调试镜像用) */
-export const isLiquidPhase = (v: string): v is LiquidPhase =>
-  v === "pour" || v === "splash" || v === "rise" || v === "finish";

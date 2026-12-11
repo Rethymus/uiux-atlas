@@ -6,6 +6,7 @@ import { readFileSync } from "node:fs";
 import { createInterface } from "node:readline";
 import { join, resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
+import { readConfigBase } from "./lib/shot.mjs";
 
 const scriptDir = dirname(fileURLToPath(import.meta.url));
 const root = resolve(scriptDir, "..");
@@ -174,7 +175,7 @@ async function main() {
   );
   // 条目 URL 必须带部署子路径:站点是 <base>/ 下的项目页,根路径地址会 404。
   // 期望值直接取 astro.config.mjs 的 base,server 与站点配置若漂移会在这里报错。
-  const configBase = readFileSync(join(root, "astro.config.mjs"), "utf8").match(/\bbase:\s*["']([^"']+)["']/)?.[1] ?? "/";
+  const configBase = readConfigBase(root);
   const expectedEntryUrl = `${configBase.replace(/\/+$/, "")}/styles/glassmorphism/`;
   assert(
     `断言 3b get_entry 条目 URL 带部署子路径(${expectedEntryUrl})`,

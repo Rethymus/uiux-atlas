@@ -29,21 +29,26 @@
 //
 // 确定性辅助:prefers-reduced-motion:reduce —— 高亮/淡出过渡时长被压到 0.01ms
 // (global.css §9 + 图谱段显式 transition:none),断言不需要等动画落定。
-import { spawn } from "node:child_process";
-import { createServer } from "node:http";
-import { existsSync, mkdtempSync, readFileSync, rmSync, statSync } from "node:fs";
-import { dirname, extname, join, resolve } from "node:path";
-import { tmpdir } from "node:os";
+import { existsSync, readFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import puppeteer from "puppeteer-core";
+// Edge 探测/启动/关闭/静态伺服基建:lib/shot.mjs 单一实现(原内联于本文件,
+// 与 check-visual 同实现;closeEdge 内部用 rmRfResilient 做 Windows EBUSY 重试清理)。
+import {
+  NO_BROWSER_GUIDANCE,
+  closeEdge,
+  findEdgeExecutable,
+  launchEdge,
+  readConfigBase,
+  startStaticServer,
+} from "./lib/shot.mjs";
 
 const scriptDir = dirname(fileURLToPath(import.meta.url));
 const root = resolve(scriptDir, "..");
 const dist = join(root, "dist");
 
 // base 同 check-visual 口径:从 astro.config.mjs 文本读(单一事实来源,不复制常量)
-const CONFIG_BASE =
-  (readFileSync(join(root, "astro.config.mjs"), "utf8").match(/\bbase:\s*["']([^"']+)["']/) ?? [])[1] ?? "/";
+const CONFIG_BASE = readConfigBase(root);
 const BASE = CONFIG_BASE.endsWith("/") ? CONFIG_BASE : `${CONFIG_BASE}/`;
 
 /* 探针节点:styles/glassmorphism(度数 12、zh 名「毛玻璃」——由 graph.json 实取,
@@ -53,174 +58,6 @@ const PROBE_KEYWORD_UNIQUE = "styles/glassmorphism"; // id 全等串:预期恰�
 const PROBE_KEYWORD_BROAD = "glass"; // 宽词:期望值按页面 data-search 实算(> 1)
 const SETTLE_MS = 120; // 事件派发后的处理器落定兜底(RM 下过渡已 0.01ms)
 const NAV_TIMEOUT_MS = 60_000;
-
-// ── Edge 探测(与 check-visual.mjs 同实现)──
-function findEdgeExecutable() {
-  const candidates =
-    process.platform === "win32"
-      ? [
-          process.env["ATLAS_EDGE_PATH"],
-          join(process.env["ProgramFiles(x86)"] ?? "C:\\Program Files (x86)", "Microsoft\\Edge\\Application\\msedge.exe"),
-          join(process.env["ProgramFiles"] ?? "C:\\Program Files", "Microsoft\\Edge\\Application\\msedge.exe"),
-          join(process.env["LOCALAPPDATA"] ?? join(process.env.USERPROFILE ?? "", "AppData", "Local"), "Microsoft\\Edge\\Application\\msedge.exe"),
-        ]
-      : process.platform === "darwin"
-        ? [process.env["ATLAS_EDGE_PATH"], "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge"]
-        : [
-            process.env["ATLAS_EDGE_PATH"],
-            "/usr/bin/microsoft-edge",
-            "/usr/bin/microsoft-edge-stable",
-            "/usr/bin/microsoft-edge-beta",
-            "/snap/bin/microsoft-edge",
-          ];
-  for (const p of candidates) {
-    if (!p) continue;
-    try {
-      if (statSync(p).isFile()) return p;
-    } catch {
-      /* 不存在,试下一个 */
-    }
-  }
-  return null;
-}
-
-const NO_BROWSER_GUIDANCE = [
-  "check-graph 需要系统安装 Microsoft Edge(不自动下载浏览器)。",
-  "  · Windows:安装 https://www.microsoft.com/edge (默认路径即可被自动探测);",
-  "  · macOS:brew install --cask microsoft-edge;",
-  "  · Linux:见 https://www.microsoft.com/edge/download (apt/rpm 源);",
-  "  · 非默认安装路径:设环境变量 ATLAS_EDGE_PATH 指向可执行文件;",
-  "  · 无浏览器的 CI/沙盒环境:设 ATLAS_ALLOW_NO_BROWSER=1 → 本门禁 SKIP(exit 0),其余门禁不受影响。",
-].join("\n");
-
-// ── 内置静态服务器(node:http;按 base 伺服 dist,防目录穿越;与 check-visual 同实现)──
-const MIME = {
-  ".html": "text/html; charset=utf-8",
-  ".css": "text/css; charset=utf-8",
-  ".js": "text/javascript; charset=utf-8",
-  ".json": "application/json; charset=utf-8",
-  ".svg": "image/svg+xml",
-  ".png": "image/png",
-  ".ico": "image/x-icon",
-  ".woff": "font/woff",
-  ".woff2": "font/woff2",
-  ".ttf": "font/ttf",
-  ".txt": "text/plain; charset=utf-8",
-};
-
-function startStaticServer(distDir, base) {
-  const server = createServer((req, res) => {
-    try {
-      let pathname = decodeURIComponent((req.url ?? "/").split("?")[0].split("#")[0]);
-      pathname = pathname.replace(/^\/{2,}/, "/");
-      if (pathname === "/") pathname = base;
-      if (pathname.startsWith(base)) pathname = pathname.slice(base.length);
-      else if (pathname.startsWith("/")) pathname = pathname.slice(1);
-      else throw new Error("bad path");
-      const filePath = resolve(distDir, pathname);
-      if (!filePath.startsWith(resolve(distDir))) throw new Error("traversal");
-      let target = existsSync(filePath) && statSync(filePath).isFile() ? filePath : null;
-      if (!target) {
-        const asIndex = join(filePath, "index.html");
-        if (existsSync(asIndex)) target = asIndex;
-      }
-      if (!target) {
-        res.writeHead(404, { "content-type": "text/plain; charset=utf-8" });
-        res.end("not found");
-        return;
-      }
-      const body = readFileSync(target);
-      res.writeHead(200, { "content-type": MIME[extname(target).toLowerCase()] ?? "application/octet-stream" });
-      res.end(body);
-    } catch {
-      res.writeHead(400, { "content-type": "text/plain; charset=utf-8" });
-      res.end("bad request");
-    }
-  });
-  return new Promise((ok) => {
-    server.listen(0, "127.0.0.1", () => ok({ server, port: server.address().port }));
-  });
-}
-
-// ── Edge 启动(spawn + DevToolsActivePort + connect;结论溯源见 check-visual.mjs 头注)──
-async function launchEdge(edgePath) {
-  const profileDir = mkdtempSync(join(tmpdir(), "uiux-atlas-graph-"));
-  const args = [
-    "--headless=new",
-    "--remote-debugging-port=0",
-    `--user-data-dir=${profileDir}`,
-    "--disable-gpu",
-    "--hide-scrollbars",
-    "--force-device-scale-factor=1",
-    "--no-first-run",
-    "--no-default-browser-check",
-    "--disable-background-networking",
-    "--disable-component-update",
-  ];
-  const child = spawn(edgePath, args, { stdio: "ignore", windowsHide: true });
-  child.unref();
-  const wsDeadline = Date.now() + 30_000;
-  while (Date.now() < wsDeadline) {
-    try {
-      const content = readFileSync(join(profileDir, "DevToolsActivePort"), "utf8");
-      const [portLine, browserPath] = content.split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
-      if (portLine && browserPath) {
-        const browserWSEndpoint = `ws://127.0.0.1:${portLine}${browserPath}`;
-        try {
-          const browser = await puppeteer.connect({ browserWSEndpoint, defaultViewport: null });
-          return { browser, profileDir, browserWSEndpoint };
-        } catch {
-          /* 端点就绪但握手未通,继续轮询直至超时 */
-        }
-      }
-    } catch {
-      /* DevToolsActivePort 未生成,继续轮询 */
-    }
-    await new Promise((r) => setTimeout(r, 150));
-  }
-  rmProfileDir(profileDir);
-  throw new Error("等待 Edge DevTools 端点超时(30s)— DevToolsActivePort 未生成");
-}
-
-/**
- * 临时 profile 清理(尽力而为):Windows 下 Edge 进程退出后可能短暂仍持有
- * 缓存文件(EBUSY/EPERM),rmSync 的 force 只忽略 ENOENT——这里对可重试错误
- * 有界重试(共 ~5s),仍失败则放弃清理;残留的临时目录不是断言失败,
- * 不得让清理把已 PASS 的门禁裁决改成崩溃(exit 1)。
- */
-function rmProfileDir(profileDir) {
-  const deadline = Date.now() + 5_000;
-  for (;;) {
-    try {
-      rmSync(profileDir, { recursive: true, force: true });
-      return;
-    } catch (err) {
-      const retryable = err?.code === "EBUSY" || err?.code === "EPERM";
-      if (!retryable || Date.now() >= deadline) return;
-      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 250);
-    }
-  }
-}
-
-async function closeEdge(browser, profileDir, endpointPort) {
-  try {
-    await browser.close();
-  } catch {
-    /* 已退出 */
-  }
-  const checkDeadline = Date.now() + 5_000;
-  while (Date.now() < checkDeadline) {
-    try {
-      const res = await fetch(`http://127.0.0.1:${endpointPort}/json/version`);
-      await res.body?.cancel?.();
-      await new Promise((r) => setTimeout(r, 200));
-    } catch {
-      rmProfileDir(profileDir);
-      return;
-    }
-  }
-  console.error(`check-graph:WARN — Edge 调试端口 ${endpointPort} 关闭后仍可达,headless 进程可能残留`);
-}
 
 // ── 断言器(失败即 throw,由主流程统一收尾)──
 let passed = 0;

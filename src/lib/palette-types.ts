@@ -26,11 +26,6 @@ export interface PaletteIndexV1 {
   actions: PaletteItem[];
 }
 
-export interface RankedPaletteItem extends PaletteItem {
-  kind: PaletteKind;
-  score: number;
-}
-
 export type PaletteMatchMode = "subsequence" | "prefix";
 
 export function paletteItemHref(item: PaletteItem, locale: Locale, withBase: (path: string) => string): string {

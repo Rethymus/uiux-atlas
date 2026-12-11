@@ -40,6 +40,7 @@ import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { createInterface } from "node:readline";
 import { isDeepStrictEqual } from "node:util";
 import { isSignedV2Contract, maskUnsignedContract, stripUnsignedIslandSchema } from "../src/lib/prompt-v2.mjs";
+import { readConfigBase } from "./lib/shot.mjs";
 
 const LEGACY_PROMPT_REF = "f9f7338";
 const LEGACY_MCP_REF = "1390c3f";
@@ -56,7 +57,7 @@ const root = resolve(scriptDir, "..");
 const entriesRoot = join(root, "src", "content", "entries");
 const reportPath = join(root, "out", "prompt-test", "v2-report.json");
 const serverPath = join(root, "mcp", "server.mjs");
-const base = (readFileSync(join(root, "astro.config.mjs"), "utf8").match(/\bbase:\s*["']([^"']+)["']/)?.[1] ?? "/").replace(/\/+$/, "");
+const base = readConfigBase(root).replace(/\/+$/, ""); // 原口径为原始值(无尾斜杠);单源化保持该语义
 
 /* ── 条目清单与签审分类(判定与站点 / MCP 共用 prompt-v2.mjs 的 isSignedV2Contract)── */
 const schemas = new Map();

@@ -131,7 +131,6 @@ export const RECIPE_IDS = [
 ] as const;
 
 /** 配方总数(页头 mono 计数用;含撰写中占位) */
-export const RECIPE_COUNT = 9;
 
 /** 注册顺序 = 16 号调研 §7 配方 a–h 顺序 */
 export const RECIPES: Recipe[] = [

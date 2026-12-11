@@ -141,7 +141,6 @@ export const PATH_IDS = [
 ] as const;
 
 /** 路径总数(页头 mono 计数用;含撰写中占位) */
-export const PATH_COUNT = 6;
 
 /** 注册顺序 = PATH_IDS 顺序(样板在首) */
 export const PATHS: LearningPathEntry[] = [

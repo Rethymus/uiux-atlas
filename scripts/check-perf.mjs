@@ -40,6 +40,7 @@ import { statSync, readFileSync, existsSync } from "node:fs";
 import { gzipSync } from "node:zlib";
 import { join, dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { readConfigBase } from "./lib/shot.mjs";
 
 const scriptDir = dirname(fileURLToPath(import.meta.url));
 const root = resolve(scriptDir, "..");
@@ -59,7 +60,7 @@ const BUDGET_FACTOR = 1.1; // ask 规定:实测值 ×1.1 上浮
 // 部署子路径:站点作为项目页发布在 <base>/ 下(astro.config.mjs 的 base),产物里的
 // 资源地址形如 "/uiux-atlas/_astro/x.css",而 dist/ 磁盘上并没有 uiux-atlas/ 这一层——
 // 把网址映射回磁盘路径时必须先剥掉 base。base 直接从配置文件文本读取(零依赖,不 import astro)。
-const CONFIG_BASE = (readFileSync(join(root, "astro.config.mjs"), "utf8").match(/\bbase:\s*["']([^"']+)["']/) ?? [])[1] ?? "/";
+const CONFIG_BASE = readConfigBase(root);
 const BASE_SLASH = CONFIG_BASE.endsWith("/") ? CONFIG_BASE : `${CONFIG_BASE}/`;
 /** 站内网址 → dist 内磁盘路径;非站内(不以 base 开头)返回 null */
 const toDistPath = (href) => (href.startsWith(BASE_SLASH) ? join(dist, href.slice(BASE_SLASH.length)) : null);

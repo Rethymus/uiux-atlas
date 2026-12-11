@@ -1832,7 +1832,6 @@ export type RecommendationType = "path" | "recipe" | "entry";
  */
 export type NextSource = "curated" | "path-next" | "reverse" | "path" | "recipe";
 
-export const NEXT_SOURCES: readonly NextSource[] = ["curated", "path-next", "reverse", "path", "recipe"];
 
 export interface Recommendation {
   type: RecommendationType;

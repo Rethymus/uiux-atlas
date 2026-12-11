@@ -54,14 +54,20 @@
 //   · 加断言组 → 在「断言组」分段里追加函数,并在 runPageCheck 里挂上;
 //   · diffPngRegion / runNoPreferencePhase / runReducePhase / runFxPhaseSequence 均 export,
 //     供复用与单元级调试。
-import { spawn } from "node:child_process";
-import { createServer } from "node:http";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
-import { dirname, extname, join, resolve } from "node:path";
-import { tmpdir } from "node:os";
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import puppeteer from "puppeteer-core";
 import { PNG } from "pngjs";
+// Edge 探测/启动/关闭/静态伺服基建:lib/shot.mjs 单一实现(原内联于本文件,
+// 与 check-visual 同配方;closeEdge 内部用 rmRfResilient 做 Windows EBUSY 重试清理)。
+import {
+  NO_BROWSER_GUIDANCE,
+  closeEdge,
+  findEdgeExecutable,
+  launchEdge,
+  readConfigBase,
+  startStaticServer,
+} from "./lib/shot.mjs";
 
 const scriptDir = dirname(fileURLToPath(import.meta.url));
 const root = resolve(scriptDir, "..");
@@ -69,8 +75,7 @@ const dist = join(root, "dist");
 export const PROOF_DIR = join(root, "out", "theme-fx-proof");
 
 // base 同 check-visual 口径:从 astro.config.mjs 文本读(单一事实来源)
-const CONFIG_BASE =
-  (readFileSync(join(root, "astro.config.mjs"), "utf8").match(/\bbase:\s*["']([^"']+)["']/) ?? [])[1] ?? "/";
+const CONFIG_BASE = readConfigBase(root);
 export const BASE = CONFIG_BASE.endsWith("/") ? CONFIG_BASE : `${CONFIG_BASE}/`;
 
 // ── 条目页清单(dist 相对路径;zh 默认语言。加页在此追加)──
@@ -117,168 +122,6 @@ export function parseArgs(argv) {
     }
   }
   return args;
-}
-
-// ── Edge 探测(同 check-visual:ATLAS_EDGE_PATH 优先,再按平台惯例路径)──
-export function findEdgeExecutable() {
-  const candidates =
-    process.platform === "win32"
-      ? [
-          process.env["ATLAS_EDGE_PATH"],
-          join(process.env["ProgramFiles(x86)"] ?? "C:\\Program Files (x86)", "Microsoft\\Edge\\Application\\msedge.exe"),
-          join(process.env["ProgramFiles"] ?? "C:\\Program Files", "Microsoft\\Edge\\Application\\msedge.exe"),
-          join(process.env["LOCALAPPDATA"] ?? join(process.env.USERPROFILE ?? "", "AppData", "Local"), "Microsoft\\Edge\\Application\\msedge.exe"),
-        ]
-      : process.platform === "darwin"
-        ? [
-            process.env["ATLAS_EDGE_PATH"],
-            "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge",
-          ]
-        : [
-            process.env["ATLAS_EDGE_PATH"],
-            "/usr/bin/microsoft-edge",
-            "/usr/bin/microsoft-edge-stable",
-            "/usr/bin/microsoft-edge-beta",
-            "/snap/bin/microsoft-edge",
-          ];
-  for (const p of candidates) {
-    if (!p) continue;
-    try {
-      if (statSync(p).isFile()) return p;
-    } catch {
-      /* 不存在,试下一个 */
-    }
-  }
-  return null;
-}
-
-export const NO_BROWSER_GUIDANCE = [
-  "check-theme-fx 需要系统安装 Microsoft Edge(不自动下载浏览器)。",
-  "  · Windows:安装 https://www.microsoft.com/edge (默认路径即可被自动探测);",
-  "  · macOS:brew install --cask microsoft-edge;",
-  "  · Linux:见 https://www.microsoft.com/edge/download (apt/rpm 源);",
-  "  · 非默认安装路径:设环境变量 ATLAS_EDGE_PATH 指向可执行文件;",
-  "  · 无浏览器的 CI/沙盒环境:设 ATLAS_ALLOW_NO_BROWSER=1 → 本门禁 SKIP(exit 0),其余门禁不受影响。",
-].join("\n");
-
-// ── 内置静态服务器(承 check-visual:node:http 按 base 伺服 dist,防目录穿越)──
-const MIME = {
-  ".html": "text/html; charset=utf-8",
-  ".css": "text/css; charset=utf-8",
-  ".js": "text/javascript; charset=utf-8",
-  ".mjs": "text/javascript; charset=utf-8",
-  ".json": "application/json; charset=utf-8",
-  ".svg": "image/svg+xml",
-  ".png": "image/png",
-  ".jpg": "image/jpeg",
-  ".jpeg": "image/jpeg",
-  ".webp": "image/webp",
-  ".avif": "image/avif",
-  ".ico": "image/x-icon",
-  ".woff": "font/woff",
-  ".woff2": "font/woff2",
-  ".ttf": "font/ttf",
-  ".txt": "text/plain; charset=utf-8",
-  ".xml": "application/xml; charset=utf-8",
-  ".md": "text/markdown; charset=utf-8",
-  ".map": "application/json; charset=utf-8",
-};
-
-export function startStaticServer(distDir, base) {
-  const server = createServer((req, res) => {
-    try {
-      let pathname = decodeURIComponent((req.url ?? "/").split("?")[0].split("#")[0]);
-      pathname = pathname.replace(/^\/{2,}/, "/");
-      if (pathname === "/") pathname = base;
-      if (pathname.startsWith(base)) pathname = pathname.slice(base.length);
-      else if (pathname.startsWith("/")) pathname = pathname.slice(1);
-      else throw new Error("bad path");
-      const filePath = resolve(distDir, pathname);
-      if (!filePath.startsWith(resolve(distDir))) throw new Error("traversal");
-      let target = existsSync(filePath) && statSync(filePath).isFile() ? filePath : null;
-      if (!target) {
-        const asIndex = join(filePath, "index.html");
-        if (existsSync(asIndex)) target = asIndex;
-      }
-      if (!target) {
-        res.writeHead(404, { "content-type": "text/plain; charset=utf-8" });
-        res.end("not found");
-        return;
-      }
-      const body = readFileSync(target);
-      res.writeHead(200, { "content-type": MIME[extname(target).toLowerCase()] ?? "application/octet-stream" });
-      res.end(body);
-    } catch {
-      res.writeHead(400, { "content-type": "text/plain; charset=utf-8" });
-      res.end("bad request");
-    }
-  });
-  return new Promise((ok) => {
-    server.listen(0, "127.0.0.1", () => ok({ server, port: server.address().port }));
-  });
-}
-
-// ── Edge 启动/关闭(spawn + DevToolsActivePort + connect;承 check-visual 配方)──
-export async function launchEdge(edgePath) {
-  const profileDir = mkdtempSync(join(tmpdir(), "uiux-atlas-themefx-"));
-  const args = [
-    "--headless=new",
-    "--remote-debugging-port=0",
-    `--user-data-dir=${profileDir}`,
-    "--disable-gpu",
-    "--hide-scrollbars",
-    "--force-device-scale-factor=1",
-    "--no-first-run",
-    "--no-default-browser-check",
-    "--disable-background-networking",
-    "--disable-component-update",
-    "--disable-partial-raster",
-    "--force-color-profile=srgb",
-    "--disable-features=CalculateNativeWinOcclusion",
-  ];
-  const child = spawn(edgePath, args, { stdio: "ignore", windowsHide: true });
-  child.unref();
-  const wsDeadline = Date.now() + 30_000;
-  while (Date.now() < wsDeadline) {
-    try {
-      const content = readFileSync(join(profileDir, "DevToolsActivePort"), "utf8");
-      const [portLine, browserPath] = content.split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
-      if (portLine && browserPath) {
-        const browserWSEndpoint = `ws://127.0.0.1:${portLine}${browserPath}`;
-        try {
-          const browser = await puppeteer.connect({ browserWSEndpoint, defaultViewport: null });
-          return { browser, profileDir, browserWSEndpoint };
-        } catch {
-          /* 端点就绪但握手未通,继续轮询直至超时 */
-        }
-      }
-    } catch {
-      /* DevToolsActivePort 未生成,继续轮询 */
-    }
-    await new Promise((r) => setTimeout(r, 150));
-  }
-  rmSync(profileDir, { recursive: true, force: true });
-  throw new Error("等待 Edge DevTools 端点超时(30s)— DevToolsActivePort 未生成");
-}
-
-export async function closeEdge(browser, profileDir, endpointPort) {
-  try {
-    await browser.close();
-  } catch {
-    /* 已退出 */
-  }
-  const checkDeadline = Date.now() + 5_000;
-  while (Date.now() < checkDeadline) {
-    try {
-      const res = await fetch(`http://127.0.0.1:${endpointPort}/json/version`);
-      await res.body?.cancel?.();
-      await new Promise((r) => setTimeout(r, 200));
-    } catch {
-      rmSync(profileDir, { recursive: true, force: true });
-      return;
-    }
-  }
-  console.error(`check-theme-fx:WARN — Edge 调试端口 ${endpointPort} 关闭后仍可达,headless 进程可能残留`);
 }
 
 // ── 页面装配:模拟媒体特性 + 主题预置 + 导航 + 水合等待 + 滚入视口 ──
@@ -1420,21 +1263,6 @@ async function waitSiteSettled(page, timeoutMs = 15000) {
   const deadline = Date.now() + timeoutMs;
   let s = await readSiteState(page);
   while (Date.now() < deadline && (s.fxStyleAlive || s.active === true)) {
-    await new Promise((r) => setTimeout(r, 100));
-    s = await readSiteState(page);
-  }
-  return s;
-}
-
-/**
- * 真实鼠标点击后等「目标主题落定且临时层已拆」:点击派发到渲染进程可滞后
- * (headless 实测最高 ~2.6s),waitSiteSettled 会在 run 尚未开始时立即返回、
- * 主题断言因此假败——必须等到目标主题落定(模块组 M3 同款时序教训)。
- */
-async function waitSiteTheme(page, expected, timeoutMs = 15000) {
-  const deadline = Date.now() + timeoutMs;
-  let s = await readSiteState(page);
-  while (Date.now() < deadline && !(s.theme === expected && s.fxStyleAlive === false && s.active === false)) {
     await new Promise((r) => setTimeout(r, 100));
     s = await readSiteState(page);
   }

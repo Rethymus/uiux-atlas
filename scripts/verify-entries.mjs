@@ -326,7 +326,7 @@ for (const [cat, slugs] of Object.entries(checkList)) {
     }
 
     if (typeof schema.name !== "string" || !schema.name) problems.push(`${id}: schema.name missing`);
-    // nameZh:97 条必须全有(scripts/add-name-zh.mjs 映射保证);存在时必须是非空字符串
+    // nameZh:必须全有(每条 nameZh 随条目直接编写);存在时必须是非空字符串
     if (typeof schema.nameZh !== "string" || !schema.nameZh.trim()) {
       problems.push(`${id}: schema.nameZh missing/empty`);
     }

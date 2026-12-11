@@ -30,21 +30,26 @@
 //
 // 用法:node scripts/check-demo-tour.mjs          # 需先 astro build 出 dist
 //       node scripts/check-demo-tour.mjs --out X  # 证据帧另存 X(默认 out/demo-tour-proof)
-import { spawn } from "node:child_process";
-import { createServer } from "node:http";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
-import { dirname, extname, join, resolve } from "node:path";
-import { tmpdir } from "node:os";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import puppeteer from "puppeteer-core";
+// Edge 探测/启动/关闭/静态伺服基建:lib/shot.mjs 单一实现(原内联于本文件,
+// 与 check-demo-kit 同源;closeEdge 内部用 rmRfResilient 做 Windows EBUSY 重试清理)。
+import {
+  NO_BROWSER_GUIDANCE,
+  closeEdge,
+  findEdgeExecutable,
+  launchEdge,
+  readConfigBase,
+  startStaticServer,
+} from "./lib/shot.mjs";
 
 const scriptDir = dirname(fileURLToPath(import.meta.url));
 const root = resolve(scriptDir, "..");
 const dist = join(root, "dist");
 
 // base 单一事实来源:从 astro.config.mjs 文本读(与 check-demo-kit/verify-dist 同口径)
-const CONFIG_BASE =
-  (readFileSync(join(root, "astro.config.mjs"), "utf8").match(/\bbase:\s*["']([^"']+)["']/) ?? [])[1] ?? "/";
+const CONFIG_BASE = readConfigBase(root);
 const BASE = CONFIG_BASE.endsWith("/") ? CONFIG_BASE : `${CONFIG_BASE}/`;
 
 const PAGE_REL = join("motion", "demo-clock", "index.html");
@@ -63,174 +68,6 @@ const NO_RESTART_OBSERVE_MS = 5000; // 击杀后静置观察窗(> 闲置阈值 4
 const REDUCE_OBSERVE_MS = 8500; // reduce 下观察窗(> 2× 闲置阈值)
 const NOTE_ZH = "自动导览已在减少动态效果下停用";
 const NOTE_EN = "Auto-tour is disabled under reduced motion";
-
-// ── Edge 探测/启动/关闭:与 check-demo-kit.mjs 同源 ──
-function findEdgeExecutable() {
-  const candidates =
-    process.platform === "win32"
-      ? [
-          process.env["ATLAS_EDGE_PATH"],
-          join(process.env["ProgramFiles(x86)"] ?? "C:\\Program Files (x86)", "Microsoft\\Edge\\Application\\msedge.exe"),
-          join(process.env["ProgramFiles"] ?? "C:\\Program Files", "Microsoft\\Edge\\Application\\msedge.exe"),
-          join(process.env["LOCALAPPDATA"] ?? join(process.env.USERPROFILE ?? "", "AppData", "Local"), "Microsoft\\Edge\\Application\\msedge.exe"),
-        ]
-      : process.platform === "darwin"
-        ? [process.env["ATLAS_EDGE_PATH"], "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge"]
-        : [
-            process.env["ATLAS_EDGE_PATH"],
-            "/usr/bin/microsoft-edge",
-            "/usr/bin/microsoft-edge-stable",
-            "/usr/bin/microsoft-edge-beta",
-            "/snap/bin/microsoft-edge",
-          ];
-  for (const p of candidates) {
-    if (!p) continue;
-    try {
-      if (statSync(p).isFile()) return p;
-    } catch {
-      /* 不存在,试下一个 */
-    }
-  }
-  return null;
-}
-
-const NO_BROWSER_GUIDANCE = [
-  "check-demo-tour 需要系统安装 Microsoft Edge(不自动下载浏览器)。",
-  "  · Windows:安装 https://www.microsoft.com/edge (默认路径即可被自动探测);",
-  "  · macOS:brew install --cask microsoft-edge;",
-  "  · Linux:见 https://www.microsoft.com/edge/download;",
-  "  · 非默认安装路径:设环境变量 ATLAS_EDGE_PATH 指向可执行文件;",
-  "  · 无浏览器的 CI/沙盒环境:设 ATLAS_ALLOW_NO_BROWSER=1 → 本门禁 SKIP(exit 0)。",
-].join("\n");
-
-const MIME = {
-  ".html": "text/html; charset=utf-8",
-  ".css": "text/css; charset=utf-8",
-  ".js": "text/javascript; charset=utf-8",
-  ".mjs": "text/javascript; charset=utf-8",
-  ".json": "application/json; charset=utf-8",
-  ".svg": "image/svg+xml",
-  ".png": "image/png",
-  ".jpg": "image/jpeg",
-  ".webp": "image/webp",
-  ".ico": "image/x-icon",
-  ".woff": "font/woff",
-  ".woff2": "font/woff2",
-  ".ttf": "font/ttf",
-  ".txt": "text/plain; charset=utf-8",
-  ".xml": "application/xml",
-  ".map": "application/json",
-};
-
-function startStaticServer(distDir, base) {
-  const server = createServer((req, res) => {
-    try {
-      let pathname = decodeURIComponent((req.url ?? "/").split("?")[0].split("#")[0]);
-      pathname = pathname.replace(/^\/{2,}/, "/");
-      if (pathname === "/") pathname = base;
-      if (pathname.startsWith(base)) pathname = pathname.slice(base.length);
-      else if (pathname.startsWith("/")) pathname = pathname.slice(1);
-      else throw new Error("bad path");
-      const filePath = resolve(distDir, pathname);
-      if (!filePath.startsWith(resolve(distDir))) throw new Error("traversal");
-      let target = existsSync(filePath) && statSync(filePath).isFile() ? filePath : null;
-      if (!target) {
-        const asIndex = join(filePath, "index.html");
-        if (existsSync(asIndex)) target = asIndex;
-      }
-      if (!target) {
-        res.writeHead(404, { "content-type": "text/plain; charset=utf-8" });
-        res.end("not found");
-        return;
-      }
-      const body = readFileSync(target);
-      res.writeHead(200, { "content-type": MIME[extname(target).toLowerCase()] ?? "application/octet-stream" });
-      res.end(body);
-    } catch {
-      res.writeHead(400, { "content-type": "text/plain; charset=utf-8" });
-      res.end("bad request");
-    }
-  });
-  return new Promise((ok) => {
-    server.listen(0, "127.0.0.1", () => ok({ server, port: server.address().port }));
-  });
-}
-
-async function launchEdge(edgePath) {
-  const profileDir = mkdtempSync(join(tmpdir(), "uiux-atlas-demotour-"));
-  const args = [
-    "--headless=new",
-    "--remote-debugging-port=0",
-    `--user-data-dir=${profileDir}`,
-    "--disable-gpu",
-    "--hide-scrollbars",
-    "--force-device-scale-factor=1",
-    "--no-first-run",
-    "--no-default-browser-check",
-    "--disable-background-networking",
-    "--disable-component-update",
-    "--disable-partial-raster",
-    "--force-color-profile=srgb",
-    "--disable-features=CalculateNativeWinOcclusion",
-  ];
-  const child = spawn(edgePath, args, { stdio: "ignore", windowsHide: true });
-  child.unref();
-  const wsDeadline = Date.now() + 30_000;
-  while (Date.now() < wsDeadline) {
-    try {
-      const content = readFileSync(join(profileDir, "DevToolsActivePort"), "utf8");
-      const [portLine, browserPath] = content.split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
-      if (portLine && browserPath) {
-        const browserWSEndpoint = `ws://127.0.0.1:${portLine}${browserPath}`;
-        try {
-          const browser = await puppeteer.connect({ browserWSEndpoint, defaultViewport: null });
-          return { browser, profileDir, browserWSEndpoint };
-        } catch {
-          /* 端点就绪但握手未通,继续轮询 */
-        }
-      }
-    } catch {
-      /* DevToolsActivePort 未生成,继续轮询 */
-    }
-    await new Promise((r) => setTimeout(r, 150));
-  }
-  await rmRfResilient(profileDir);
-  throw new Error("等待 Edge DevTools 端点超时(30s)— DevToolsActivePort 未生成");
-}
-
-async function rmRfResilient(dir) {
-  for (let attempt = 0; attempt < 6; attempt += 1) {
-    try {
-      rmSync(dir, { recursive: true, force: true });
-      return true;
-    } catch (err) {
-      if (attempt < 5) await new Promise((r) => setTimeout(r, 600));
-      else console.error(`check-demo-tour:WARN — 临时 profile 清理失败(留待系统清理):${err?.code ?? err}`);
-    }
-  }
-  return false;
-}
-
-async function closeEdge(browser, profileDir, endpointPort) {
-  try {
-    await browser.close();
-  } catch {
-    /* 已退出 */
-  }
-  const checkDeadline = Date.now() + 5_000;
-  while (Date.now() < checkDeadline) {
-    try {
-      const res = await fetch(`http://127.0.0.1:${endpointPort}/json/version`);
-      await res.body?.cancel?.();
-      await new Promise((r) => setTimeout(r, 200));
-    } catch {
-      await rmRfResilient(profileDir);
-      return;
-    }
-  }
-  console.error(`check-demo-tour:WARN — Edge 调试端口 ${endpointPort} 关闭后仍可达,headless 进程可能残留`);
-  await rmRfResilient(profileDir);
-}
 
 // ── 页面内观测(全部读真实 DOM 可观测标记,无后门)──
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

@@ -29,7 +29,6 @@ const MARKER_EN = "Copy replication prompt"; // en 条目页逐字文案
 const UA = "uiux-atlas-check-live/1.0 (+https://rethymus.github.io/uiux-atlas)";
 
 const scriptDir = dirname(fileURLToPath(import.meta.url));
-const repoRoot = resolve(scriptDir, "..");
 
 // ── 参数解析 ──
 function parseArgs(argv) {
