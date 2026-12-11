@@ -1,0 +1,80 @@
+import { entryUrl } from "@/lib/urls";
+
+## 结构与 DOM
+
+通知卡是「视口锚的非模态栈式浮层」:一个贴视口边缘(fixed/absolute)的 flex 列容器 + 一叠卡片。它没有遮罩——下层永远可读可操作(O1② 非模态);它的「栈」不是装饰,是格定义:②-③-② 格的 notification 收的就是「需手动清除的**栈式**通知卡」。DOM 上只有容器与卡片两级:
+
+```html
+<div class="stack" aria-label="通知栈">
+  <section class="card" role="status" data-kind="info">
+    <header>
+      <span class="dot" aria-hidden="true"></span>
+      <h3>构建完成</h3>
+      <button aria-label="清除这条通知:构建完成">×</button>
+    </header>
+    <p>main 分支 #482 构建通过</p>
+    <span class="bar" aria-hidden="true"></span>  <!-- auto 档时限条,纯装饰副本 -->
+  </section>
+  <section class="card" role="alert" data-kind="error">…</section>
+</div>
+```
+
+关键点:
+
+- **卡片本体承载语义,不靠焦点管理**:info/success 卡 `role="status"`(polite 播报),error 卡 `role="alert"`(assertive)——与 <a href={entryUrl("zh", "components/toast")}>全局提示</a> 的 APG Alert 语义同源;**非模态纪律:不遮罩、不抢焦点、Tab 自然流转**(与 <a href={entryUrl("zh", "components/popover")}>气泡卡</a> 的 aria-modal=false 同一血统);
+- **清除钮是 O3② 的键盘可达通道**:每卡一枚 ≥44px 真实 button(manual 档的唯一出口);卡片不设 Esc 通道——通知不拦截输入,这是与 <a href={entryUrl("zh", "components/modal")}>模态窗</a> 的根本分界(O1① 全模态 vs O1② 非模态);
+- **「最新卡贴视口边」由 DOM 顺序表达**:top 锚把最新卡渲染在列首、bottom 锚渲染在列尾——切锚整栈搬运,卡片不重建(demo 的结构断言);
+- 时限条 `aria-hidden`(纯装饰):剩余时长由读数文本与 `role=status` 日志承载,位移/宽度不是信息的唯一载体。
+
+## 样式与参数
+
+六个参数:三个枚举(栈锚边 / 持久模式 / 入场通道)+ 两个数值(堆叠上限 / 计时时长)+ 一个 CSS 变量型(卡宽):
+
+```css
+.stack { position: fixed; top: 14px; right: 14px;
+  width: var(--ntf-width, 320px);          /* store 注入 .demo-stage,此处只消费 */
+  display: flex; flex-direction: column; gap: 10px; }
+.card { background: var(--bg-elev); border-radius: 12px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16);
+  animation: ntf-in 0.26s cubic-bezier(0.2, 0, 0, 1); }
+.card[data-kind="info"]    { --ntf-accent: #1677ff; }  /* 与站内 toast 条目共用的演示强调色 */
+.card[data-kind="success"] { --ntf-accent: #52c41a; }
+.card[data-kind="error"]   { --ntf-accent: #d64545; }
+.bar { height: 3px; background: var(--ntf-accent); }      /* 宽度 = remainingMs / durationMs */
+@keyframes ntf-in { from { opacity: 0; transform: translateY(-14px); } }
+@media (prefers-reduced-motion: reduce) { .card { animation: none; } .bar-fill { transition: none; } }
+```
+
+数值出处:
+
+- **autoDismissMs 默认 5000ms、maxStack 默认 3、width 默认 320px、入场 0.26s 均为演示值**(官方默认值本轮未复核,如实不标);antd Notification 的 props 面(placement / duration / maxCount / closable 一类)是库方言的机器可查面,具体默认值以文档页为准——指针见 sources,本条不复制未复核数值;
+- 强调色 #1677ff / #52c41a / #d64545 为**站内演示惯例色**(toast / popover 条目同源),非语义规范;
+- **时限条是演示件**:剩余比例的可见化,生产里常见但非规范要求——且永远配一份文本读数(RM 纪律:位移不是信息的唯一载体);
+- 出场整块移除(「出场不排队」),与站内 toast 条目同一纪律;退场动画不是本条的参数面,demo 不做假退场。
+
+## 动效与交互
+
+- **栈真实工作**:推入追加新卡;第 maxStack+1 张推入时最旧卡被挤出并经 `role=status` 播报;收紧 maxStack 在台超额卡当场被裁——读数条实时给「在台 n / 上限 m」;
+- **计时真实**:auto 档每卡独立计时(100ms 步进递减,不用 Date.now),读数条给最新计时卡的剩余秒数、卡内时限条同步收缩、到点整块移除并播报;拨动 autoDismissMs 对在台计时卡立即重新计时(现场可观察);
+- **persistMode = 持久性轴格差开关(教学核心)**:manual 档计时停用、唯一出口 = 清除钮,读数条改判「O3② 需手动清除(本格)」;auto 档读数条改判「O3① 暂驻,现场拼出 ②-③-① toast 格语义」——与 <a href={entryUrl("zh", "components/sheet")}>页单</a> 条目 dismissMode 的格差改判同一手法;
+- **入场双通道**:slide 自锚定边方向滑入(方向随 stackPosition)、scale 原位缩放;prefers-reduced-motion 下 `animation: none` 直达终态——入场事实由 opacity 终态与 `role=status` 播报表达,绝不停在首帧,与 <a href={entryUrl("zh", "motion/overlay-entrance")}>浮层入场</a> 的减动效纪律同一规矩;
+- **非模态交互面**:推卡不移焦点、无困焦、无 Esc;下层仪表/表单全程可读可操作;与 <a href={entryUrl("zh", "components/alert")}>警示条</a> 的划界是「是否 overlay」——inline alert 在内容流内说话,通知卡是视口锚浮层,不该替内容流说话。
+
+## 词汇血缘
+
+**矩阵定位:overlay ②-③-②(V19 词表)/ SKOS: notification(prefLabel zh=通知卡;related = toast / transient-banner / banner)——altLabel 方言照抄:Arco/Semi/TDesign = Notification(components 字面在册,机器面 ✓)、Ant Design = Notification(OpenUI antd.json 2019 快照,静态 API 面)、Notifications = Auth0 Styleguide(机器面)、Flag = Atlaskit(机器面 toast 系近件,映射粒度待裁)。**
+
+同格三行的分工:②-③-② 收 notification(需手动清除的栈式通知卡,本条目)、banner(应用内常驻横幅,直至处理或关闭;Material Android = Banner 待核对,Banner 词形在 Atlaskit/USWDS 词表落列,通用词 announcement bar)与 cookie banner(同意征求横幅,合规特例——SKOS externalAuthority=GDPR ePrivacy,不挂库)。**与 ②-③-① 的划界在持久性轴**:toast(轻量通知条,右上/底部栈)/ snackbar(底部轻量自动消失消息条)/ transient banner(iOS notification banner,短暂)三行同格,O3① 合并「超时自动消失」与「light dismiss」两机制(25a 注记 1 的已知压缩点);本条 `persistMode` 就是这条格差的旋钮——manual=O3② 本格,auto=现场拼出 ②-③-①。**DP-01 归类出入如实记录**:OpenUI 官方映射「Toast←Ant Design=Notification」(机器面)与 25a 章程「需清除通知 Ant=Notification」曾属归类冲突,已裁决 OD-3/DP-01(2026-12-10,机器面优先):Ant=Notification 收为 toast 概念 altLabel;notification 概念侧的 Ant altLabel 挂 OpenUI 2019 快照静态 API 面——同一词形两处归属,引用时以裁决台账为准,词表纪律下 ②-③-② 行的 Ant 方言仍标「待核对」(antd 为函数式 API,72 组件 d.ts 抽取面未落列)。**与 iOS notification center 的域差如实标注**:iOS HIG 的 notification(通知中心,持久)是 OS 级收件箱语义,词表标「待核对」(HIG 提取面 26 词条无 banner/notification 词条,HIG Notifications 章在冻结指针外);Web 平台的 Notifications API(MDN)同样是系统级通道(经 OS 投递、页面外呈现)——本条目是**应用内浮层**的组件库方言,两域不混写;相关一手指针见 sources。
+
+## 参数敏感度
+
+| 参数 | 调大会… | 调小会… |
+| --- | --- | --- |
+| `stackPosition` | bottom:拇指可达区(移动端常见档),但与底部操作条争地 | top:桌面惯例档,远离主操作区;词表未冻结角落,两档都是演示选择 |
+| `maxStack` | 栈更长,消息风暴更耐看,但小屏会顶到读数区 | 更快挤出最旧卡;1 时栈退化为「单卡位」,后来者直接顶掉前者 |
+| `persistMode` | manual:需处理的卡片留得住(O3② 本格),代价是无人清理时栈会涨满 | auto:栈自清洁(O3① 暂驻),代价是必须处理的决策会被计时带走 |
+| `autoDismissMs` | 读卡时间更充裕,但滞留的旧消息稀释注意力 | 赶客;低于约 3s 时正文来不及读完(演示下限 1s 是教学极端) |
+| `entryMotion` | scale 在密集栈里更克制,不动其他卡的几何 | slide 的方向性随锚边,「从哪来」的线索更强 |
+| `width` | 标题正文舒展,但窄视口挤压读数区(420px 档可现场观察争地) | 挤碎标题与正文;低于约 280px 的通知卡不可读 |
+
+经验:**需处理的卡留 manual,一句话的走 toast**——错误/审批/失败类卡片进 auto 档等于把决策交给计时器;maxStack 是消息风暴的保险丝,别设成不设限;时限条永远配一份文本读数(RM 纪律),上线前先问一句:**这张卡消失了,用户要处理的事还有别的载体吗?**

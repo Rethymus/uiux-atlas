@@ -1,0 +1,458 @@
+=== check-theme-contrast ===
+CONTRAST_EXIT:0
+=== check-demo-kit ===
+check-demo-kit:Edge = C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe
+check-demo-kit:dist 伺服 http://127.0.0.1:59775/uiux-atlas/motion/demo-clock/(证据目录 F:\ZCodeData\UIUX\uiux-atlas\out\demo-kit-proof)
+check-demo-kit:会话 1 — 交互实证 + seed 2026 三帧 + seed-b + 录制实测
+  [PASS] C1 RM 初始暂停(aria-pressed=false) — aria-pressed=false
+  [PASS] C2 点播放 step 前进 — step 0 → 42(700ms 窗口)
+  [PASS] C3 暂停后 step 冻结 — 043/240 / 043/240
+  [scroll] scrollY=213 rect.y=200 headerBottom=61
+  [PASS] C4 scrub 24 落点读数 — 读数 024/240 期望 024/240
+  [shot] step-24 (72458B, 435750f4)
+  [PASS] C4 scrub 96 落点读数 — 读数 096/240 期望 096/240
+  [shot] step-96 (72197B, 5c6c1386)
+  [PASS] C4 scrub 168 落点读数 — 读数 168/240 期望 168/240
+  [shot] step-168 (73771B, ee14f7ea)
+  [shot] seed-b-96 (71119B, a1b564c8)
+  [PASS] D1 支持录制时 REC 按钮在场 — captureStream+MediaRecorder 可用
+  [rec] demo-clock-seed2026.webm — 2390835 bytes
+  [PASS] D2 REC → webm blob 实测 — 2390835 bytes(demo-clock-seed2026.webm)
+check-demo-kit:会话 2 — 交互实证 + seed 2026 三帧(全新 profile,进程重启)
+  [PASS] C1 RM 初始暂停(aria-pressed=false) — aria-pressed=false
+  [PASS] C2 点播放 step 前进 — step 0 → 46(700ms 窗口)
+  [PASS] C3 暂停后 step 冻结 — 049/240 / 049/240
+  [scroll] scrollY=213 rect.y=200 headerBottom=61
+  [PASS] C4 scrub 24 落点读数 — 读数 024/240 期望 024/240
+  [shot] step-24 (72458B, 435750f4)
+  [PASS] C4 scrub 96 落点读数 — 读数 096/240 期望 096/240
+  [shot] step-96 (72197B, 5c6c1386)
+  [PASS] C4 scrub 168 落点读数 — 读数 168/240 期望 168/240
+  [shot] step-168 (73771B, ee14f7ea)
+check-demo-kit:A · 两次会话逐帧比对(阈值 exact=0,无放宽)
+  [PASS] step-24 · diff 0/282240px (exact=0)
+  [PASS] step-96 · diff 0/282240px (exact=0)
+  [PASS] step-168 · diff 0/282240px (exact=0)
+  [PASS] seed 4321 vs 2026 @ step-96 · diff 12539/282240px(期望 > 0)
+check-demo-kit:PASS — 两次会话逐帧 diff=0;不同 seed 画面不同;证据帧与 proof-summary.json 见 F:\ZCodeData\UIUX\uiux-atlas\out\demo-kit-proof
+DEMOKIT_EXIT:0
+=== check-demo-tour ===
+[PASS] S4 SSR 直出 RM 说明行(data-tour-note 在 zh/en 产物 HTML)
+[PASS] S4 SSR 直出逐字文案(zh 页「自动导览已在减少动态效果下停用」)
+[PASS] S4 SSR 直出逐字文案(en 页「Auto-tour is disabled under reduced motion」)
+check-demo-tour:Edge = C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe
+check-demo-tour:dist 伺服 http://127.0.0.1:56642/uiux-atlas/motion/demo-clock/(证据目录 F:\ZCodeData\UIUX\uiux-atlas\out\demo-tour-proof)
+check-demo-tour:场景 1 — normal:闲置自播 → 参数巡游 → pointerdown 击杀
+[PASS] T1 等待 6 秒断言导览态(data-tour-active="true";闲置阈值 4000ms) — 实测 onset=2487ms,state=active
+[PASS] T2 巡游在动参数(store 通道逐帧写值) — 10 次采样出现 12 个互异滑杆值
+  [shot] tour-active-panel.png(60952B)/ tour-active-viewport.png(430154B)
+[PASS] T3 pointerdown 立即停止(data-tour-active 消失 ≤300ms) — 实测停止延迟 6ms,state=killed
+[PASS] T3 pointerdown 滑杆瞬时回位到巡游前基线 — 巡游前 [2026, 48, 4, 2] → 停后 [2026, 48, 4, 2]
+[PASS] T3 击杀后静置 5s 不再自启(本页永久,直到刷新) — state=killed
+check-demo-tour:场景 2 — keydown 击杀(Shift,真实键盘输入)
+[PASS] T4 keydown 场景先就位:导览态出现 — 实测 onset=2552ms
+[PASS] T4 keydown 立即停止(data-tour-active 消失 ≤300ms) — 实测停止延迟 6ms,state=killed
+[PASS] T4 keydown 滑杆瞬时回位到巡游前基线 — 巡游前 [2026, 48, 4, 2] → 停后 [2026, 48, 4, 2]
+check-demo-tour:场景 3 — prefers-reduced-motion:reduce 全停
+[PASS] T5 reduce 下观察 8.5s 永不启动 — 出现过的 state=[reduced]
+[PASS] T6 reduce 下 RM 说明行可见且逐字(zh) — display=block,text="自动导览已在减少动态效果下停用"
+  [shot] reduce-note-panel.png(59274B)
+check-demo-tour:PASS — 6s 断言导览态(onset 实测见 proof-summary.json);pointerdown/keydown 立即停且回位;reduce 永不启动;证据帧见 F:\ZCodeData\UIUX\uiux-atlas\out\demo-tour-proof
+DEMOTOUR_EXIT:0
+=== check-specimen-bench ===
+  [PASS] B-01-native-modal — {"open":true,"modal":true,"focused":true,"overflow":"hidden","name":"_r1R_0_-title"}
+  [PASS] B-07-loading-count — 30 / 276 · live=true
+  [PASS] B-05-keyboard-active — cmdk-_r1R_0_-opt-0 → cmdk-_r1R_0_-opt-1
+  [PASS] B-06-ime-guard — cmdk-_r1R_0_-opt-1 → cmdk-_r1R_0_-opt-1
+  [PASS] B-04-option-semantics — nested controls=0
+  [PASS] visual-palette-results-dark-1440 — 0.075061% changed
+  [PASS] B-11-preview-focus
+  [PASS] B-11-preview-value — 30px
+  [PASS] visual-preview-backdrop-dark-1440 — 0.000000% changed
+  [PASS] B-12-first-pin
+  [PASS] B-13-three-cards
+  [PASS] B-13-shared-control
+  [PASS] B-13-shared-values — ["30px","300ms","300ms"]
+  [PASS] visual-compare-dark-1440 — 0.000000% changed
+  [PASS] B-14-copy-fallback — 500 chars
+  [PASS] B-12-fourth-pin-rejected — 标本台最多固定 3 个标本
+  [PASS] B-12-cap-held
+  [PASS] B-12-remove-frees-slot
+  [PASS] B-12-clear
+  [PASS] B-03-subview-escape
+  [PASS] B-03-focus-return
+  [PASS] B-02-shortcut-open
+  [PASS] B-02-shortcut-close
+  [PASS] B-10-destination-enter — /uiux-atlas/graph/
+  [PASS] B-15-no-js-directory — {"bento":10,"dialogOpen":false,"search":true}
+  [PASS] B-07-delayed-loading — 正在载入图集索引…
+  [PASS] B-08-error-state — 图集索引载入失败重试
+  [PASS] B-08-retry-keeps-query
+  [PASS] locale-en-preview
+  [PASS] visual-preview-backdrop-light-1440 — 0.000000% changed
+  [PASS] visual-compare-light-1440 — 0.000000% changed
+  [PASS] visual-compare-light-360 — 0.000000% changed
+  [PASS] A-03-mobile-targets — {"scrollWidth":360,"innerWidth":360,"minTarget":44,"smallest":{"tag":"BUTTON","cls":"sp-back","text":"← 返回结果","width":63.203125,"height":44,"min":44},"cards":"302px"}
+  [PASS] A-04-mobile-reflow — {"scrollWidth":360,"innerWidth":360,"minTarget":44,"smallest":{"tag":"BUTTON","cls":"sp-back","text":"← 返回结果","width":63.203125,"height":44,"min":44},"cards":"302px"}
+  [PASS] visual-compare-dark-360 — 0.000000% changed
+  [PASS] A-04-320px-reflow — {"scrollWidth":320,"innerWidth":320}
+  [PASS] A-05-reduced-motion — {"name":"none","duration":"0s"}
+  [PASS] A-06-forced-colors — {"border":"solid","width":"1px","display":"block"}
+  [PASS] V-03-recorder-loop — [{"durationSteps":120,"seed":17},{"durationSteps":120,"seed":17}]
+  [PASS] V-03-recorder-trace — [{"72":{"trace":{"step":72,"view":"compare","query":"glass","activeId":"materials/backdrop-filter","pinnedIds":["materials/backdrop-filter","motion/overlay-entrance","motion/press-feedback"],"values":{"materials/backdrop-filter":24,"motion/overlay-entrance":240,"motion/press-feedback":180},"sharedControl":true,"status":"compare-ready","promptHash":"50a4c529"},"image":"8c766431754483a17417073af612c8e8c038b9aa7c0a556fe0ee91002a271f34"},"100":{"trace":{"step":100,"view":"compare","query":"glass","activeId":"materials/backdrop-filter","pinnedIds":["motion/overlay-entrance","motion/press-feedback","components/slider-fill"],"values":{"motion/overlay-entrance":300,"motion/press-feedback":300,"components/slider-fill":24},"sharedControl":true,"status":"compare-ready","promptHash":"cb3a993e"},"image":"58041a89ef63dba8f524ae4508267fdba597b664a455022fd0939d4f7a84fbbe"}},{"72":{"trace":{"step":72,"view":"compare","query":"glass","activeId":"materials/backdrop-filter","pinnedIds":["materials/backdrop-filter","motion/overlay-entrance","motion/press-feedback"],"values":{"materials/backdrop-filter":24,"motion/overlay-entrance":240,"motion/press-feedback":180},"sharedControl":true,"status":"compare-ready","promptHash":"50a4c529"},"image":"8c766431754483a17417073af612c8e8c038b9aa7c0a556fe0ee91002a271f34"},"100":{"trace":{"step":100,"view":"compare","query":"glass","activeId":"materials/backdrop-filter","pinnedIds":["motion/overlay-entrance","motion/press-feedback","components/slider-fill"],"values":{"motion/overlay-entrance":300,"motion/press-feedback":300,"components/slider-fill":24},"sharedControl":true,"status":"compare-ready","promptHash":"cb3a993e"},"image":"58041a89ef63dba8f524ae4508267fdba597b664a455022fd0939d4f7a84fbbe"}}]
+  [PASS] B-15-recorder-parameter-isolation — {"paletteAutoOpened":false,"fallback":false,"status":"对比 Prompt 已复制","chars":298}
+  [PASS] V-05-runtime-errors
+
+check-specimen-bench: 42/42 checks passed
+SPECIMEN_EXIT:0
+=== check-selection-lab ===
+  [PASS] loop-arithmetic — {"durationMs":12000,"fps":60,"steps":720,"maxStep":719,"stepMs":16.666666666666668}
+  [PASS] render-parity
+  [PASS] frame-clamp — step=719
+  [PASS] trace-cap — trace=720
+  [PASS] default-paused — {"step":216,"mode":"direct","force":56,"raw":56,"value":56,"visual":56,"activeDetent":null,"phase":"idle","seed":17,"playing":false,"visible":false,"reduced":false,"trace":1}
+  [PASS] tabs-keyboard — {"mode":"detent","selected":"true","panel":true}
+  [PASS] range-keyboard — {"value":11,"force":11}
+  [PASS] number-commit — {"value":91,"force":91}
+  [PASS] detent-hysteresis — {"locked":{"step":719,"mode":"detent","force":20,"raw":19,"value":20,"visual":20,"activeDetent":20,"phase":"interacting","seed":17,"playing":false,"visible":true,"reduced":false,"trace":720},"lockedEvidence":{"stop":"true","bandHidden":false,"bandWidth":"6.78074%","target":"19","response":"20"},"released":{"step":719,"mode":"detent","force":25,"raw":25,"value":25,"visual":25,"activeDetent":null,"phase":"interacting","seed":17,"playing":false,"visible":true,"reduced":false,"trace":720},"snapped":{"step":719,"mode":"detent","force":20,"raw":20,"value":20,"visual":20,"activeDetent":null,"phase":"idle","seed":17,"playing":false,"visible":true,"reduced":false,"trace":720}}
+  [PASS] detent-release-snap — {"step":719,"mode":"detent","force":20,"raw":20,"value":20,"visual":20,"activeDetent":null,"phase":"idle","seed":17,"playing":false,"visible":true,"reduced":false,"trace":720}
+  [PASS] detent-markers — {"target":"20%","response":"20%","activeStop":"false"}
+  [PASS] spring-canonical-immediate — {"step":719,"mode":"spring","force":90,"raw":90,"value":90,"visual":20,"activeDetent":null,"phase":"settling","seed":17,"playing":false,"visible":true,"reduced":false,"trace":720,"target":"90%","response":"20%"}
+  [PASS] spring-visual-only — {"step":719,"mode":"spring","force":90,"raw":90,"value":90,"visual":89.979975,"activeDetent":null,"phase":"idle","seed":17,"playing":false,"visible":true,"reduced":false,"trace":720,"target":"90%","response":"89.98%"}
+  [PASS] touch-targets — [{"tag":"BUTTON","w":144.984375,"h":44},{"tag":"BUTTON","w":144.984375,"h":44},{"tag":"BUTTON","w":144.984375,"h":44},{"tag":"INPUT","w":318.953125,"h":44},{"tag":"INPUT","w":88,"h":44},{"tag":"BUTTON","w":119.34375,"h":44},{"tag":"BUTTON","w":112,"h":44},{"tag":"BUTTON","w":125,"h":44}]
+  [PASS] focus-visible — {"visible":true,"width":2,"style":"solid","color":"rgb(109, 178, 255)"}
+  [PASS] semantic-hierarchy — {"h1":1,"labHeading":"H2","stageHidden":"true","description":"落位: 目标与响应一致","describedby":"selection-force-description","anchorOffset":76,"headerHeight":60}
+  [PASS] stage-text-equivalent — {"h1":1,"labHeading":"H2","stageHidden":"true","description":"落位: 目标与响应一致","describedby":"selection-force-description","anchorOffset":76,"headerHeight":60}
+  [PASS] anchor-offset — {"h1":1,"labHeading":"H2","stageHidden":"true","description":"落位: 目标与响应一致","describedby":"selection-force-description","anchorOffset":76,"headerHeight":60}
+  [PASS] non-text-contrast — {"rail":6.142081614726647,"numberBorder":8.897598193012845}
+  [PASS] play-pause
+  [PASS] overflow-320 — 0px
+  [PASS] overflow-390 — 0px
+  [PASS] overflow-768 — 0px
+  [PASS] overflow-1440 — 0px
+  [PASS] reduced-motion — {"diag":{"step":216,"mode":"spring","force":77,"raw":77,"value":77,"visual":77,"activeDetent":null,"phase":"idle","seed":17,"playing":false,"visible":true,"reduced":true,"trace":3},"disabled":true,"guide":{"enabled":false,"visible":false,"frozen":false,"rafActive":false,"expressionCount":0,"passive":true}}
+  [PASS] reduced-note-contrast — {"fg":"rgb(153, 90, 0)","bg":"rgb(243, 245, 248)","ratio":5.037393787556214}
+  [PASS] forced-colors — {"railBorder":"1px","targetBorder":"1px","responseBorder":"1px","responseBg":"rgb(26, 235, 255)"}
+  [PASS] no-js-fallback — {"panels":3,"disabled":true,"note":32}
+  [PASS] english-mobile — {"lang":"en","title":" Precision Slider Lab · Three Precisions ","overflow":0,"small":0,"description":"Direct: Target and response match"}
+  [PASS] pure-render-scan
+  [PASS] runtime-errors
+  [PASS] determinism-72 — 6f99f4280a13 / 6f99f4280a13 / 6f99f4280a13
+  [PASS] determinism-216 — 2460aa460094 / 2460aa460094 / 2460aa460094
+  [PASS] determinism-360 — dfbb3e8ae4f4 / dfbb3e8ae4f4 / dfbb3e8ae4f4
+  [PASS] determinism-520 — 8f87c380fd2d / 8f87c380fd2d / 8f87c380fd2d
+  [PASS] determinism-600 — ecbfee6f0d5b / ecbfee6f0d5b / ecbfee6f0d5b
+  [PASS] determinism-719 — 87e7eecebfcf / 87e7eecebfcf / 87e7eecebfcf
+
+check-selection-lab: 37 checks, 0 failures
+SELECTION_EXIT:0
+=== check-theme-fx ===
+check-theme-fx:Edge = C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe
+check-theme-fx:dist 静态伺服 http://127.0.0.1:50387/uiux-atlas/;证据目录 F:\ZCodeData\UIUX\uiux-atlas\out\theme-fx-proof
+[theme-wave-flood] motion/theme-wave-flood/index.html
+  [INFO] theme-wave-flood · D=500ms 起始data-fx-theme=dark 点击后=light toggle=1个 screencast采样=17帧(可解码内容时刻 17)
+  [INFO] theme-wave-flood · 采样帧内容时刻(相对点击,ms):35%帧≈182(距目标 7ms) 70%帧≈382(距目标 32ms) 结束帧[2565→2690]
+  [DIFF] A1 中间帧(35%) vs 起始帧 · 差 347166/469560 = 73.934%(区域 840×559)
+  [DIFF] A2 中间帧(70%) vs 起始帧 · 差 464803/469560 = 98.987%(区域 840×559)
+  [DIFF] A3 中间帧(35%) vs 结束帧 · 差 162124/469560 = 34.527%(区域 840×559)
+  [DIFF] A4 中间帧(70%) vs 结束帧 · 差 47675/469560 = 10.153%(区域 840×559)
+  [DIFF] A5 结束帧 vs 起始帧 · 差 468121/469560 = 99.694%(区域 840×559)
+  [INFO] theme-wave-flood · 相位B reduce:data-fx-duration="0" 点击后=light 80ms帧[1328→1401] 结束帧[2134→2219]
+  [SAME] B1 reduce 80ms帧 vs 结束帧(应全等) · 差 0/469560 = 0.000%(区域 840×559)
+  [INFO] theme-wave-flood · 诊断(非门禁)no-preference 结束帧 vs reduce 结束帧:差 1.458%
+  [PASS] theme-wave-flood · A1 中间帧(35%)与起始帧不同
+  [PASS] theme-wave-flood · A2 中间帧(70%)与起始帧不同
+  [PASS] theme-wave-flood · A3 中间帧(35%)与结束帧不同
+  [PASS] theme-wave-flood · A4 中间帧(70%)与结束帧不同
+  [PASS] theme-wave-flood · A5 结束帧与起始帧不同(主题翻了)
+  [PASS] theme-wave-flood · B1 reduce 下 80ms 帧已等于结束帧(瞬时完成)
+[theme-turbulence-edge] motion/theme-turbulence-edge/index.html
+  [INFO] theme-turbulence-edge · D=500ms 起始data-fx-theme=dark 点击后=light toggle=1个 screencast采样=16帧(可解码内容时刻 16)
+  [INFO] theme-turbulence-edge · 采样帧内容时刻(相对点击,ms):35%帧≈127(距目标 48ms) 70%帧≈322(距目标 28ms) 结束帧[2467→2657]
+  [DIFF] A1 中间帧(35%) vs 起始帧 · 差 220311/469560 = 46.919%(区域 840×559)
+  [DIFF] A2 中间帧(70%) vs 起始帧 · 差 468091/469560 = 99.687%(区域 840×559)
+  [DIFF] A3 中间帧(35%) vs 结束帧 · 差 415802/469560 = 88.551%(区域 840×559)
+  [DIFF] A4 中间帧(70%) vs 结束帧 · 差 182795/469560 = 38.929%(区域 840×559)
+  [DIFF] A5 结束帧 vs 起始帧 · 差 468108/469560 = 99.691%(区域 840×559)
+  [INFO] theme-turbulence-edge · 相位B reduce:data-fx-duration="0" 点击后=light 80ms帧[1310→1387] 结束帧[2108→2190]
+  [SAME] B1 reduce 80ms帧 vs 结束帧(应全等) · 差 0/469560 = 0.000%(区域 840×559)
+  [INFO] theme-turbulence-edge · 诊断(非门禁)no-preference 结束帧 vs reduce 结束帧:差 2.361%
+  [PASS] theme-turbulence-edge · A1 中间帧(35%)与起始帧不同
+  [PASS] theme-turbulence-edge · A2 中间帧(70%)与起始帧不同
+  [PASS] theme-turbulence-edge · A3 中间帧(35%)与结束帧不同
+  [PASS] theme-turbulence-edge · A4 中间帧(70%)与结束帧不同
+  [PASS] theme-turbulence-edge · A5 结束帧与起始帧不同(主题翻了)
+  [PASS] theme-turbulence-edge · B1 reduce 下 80ms 帧已等于结束帧(瞬时完成)
+[theme-reveal-wipes] motion/theme-reveal-wipes/index.html
+  [INFO] theme-reveal-wipes · D=500ms 起始data-fx-theme=light 点击后=dark toggle=1个 screencast采样=19帧(可解码内容时刻 19)
+  [INFO] theme-reveal-wipes · 采样帧内容时刻(相对点击,ms):35%帧≈201(距目标 26ms) 70%帧≈325(距目标 26ms) 结束帧[2475→2612]
+  [DIFF] A1 中间帧(35%) vs 起始帧 · 差 296775/469560 = 63.203%(区域 840×559)
+  [DIFF] A2 中间帧(70%) vs 起始帧 · 差 457758/469560 = 97.487%(区域 840×559)
+  [DIFF] A3 中间帧(35%) vs 结束帧 · 差 251343/469560 = 53.527%(区域 840×559)
+  [DIFF] A4 中间帧(70%) vs 结束帧 · 差 15012/469560 = 3.197%(区域 840×559)
+  [DIFF] A5 结束帧 vs 起始帧 · 差 468069/469560 = 99.682%(区域 840×559)
+  [INFO] theme-reveal-wipes · 相位B reduce:data-fx-duration="0" 点击后=dark 80ms帧[1300→1394] 结束帧[2098→2195]
+  [SAME] B1 reduce 80ms帧 vs 结束帧(应全等) · 差 0/469560 = 0.000%(区域 840×559)
+  [INFO] theme-reveal-wipes · 诊断(非门禁)no-preference 结束帧 vs reduce 结束帧:差 0.008%
+  [PASS] theme-reveal-wipes · A1 中间帧(35%)与起始帧不同
+  [PASS] theme-reveal-wipes · A2 中间帧(70%)与起始帧不同
+  [PASS] theme-reveal-wipes · A3 中间帧(35%)与结束帧不同
+  [PASS] theme-reveal-wipes · A4 中间帧(70%)与结束帧不同
+  [PASS] theme-reveal-wipes · A5 结束帧与起始帧不同(主题翻了)
+  [PASS] theme-reveal-wipes · B1 reduce 下 80ms 帧已等于结束帧(瞬时完成)
+[theme-flip-stagger] motion/theme-flip-stagger/index.html
+  [INFO] theme-flip-stagger · D=800ms 起始data-fx-theme=light 点击后=dark toggle=1个 screencast采样=21帧(可解码内容时刻 21)
+  [INFO] theme-flip-stagger · 采样帧内容时刻(相对点击,ms):35%帧≈246(距目标 34ms) 70%帧≈581(距目标 21ms) 结束帧[2631→2752]
+  [DIFF] A1 中间帧(35%) vs 起始帧 · 差 398602/469560 = 84.888%(区域 840×559)
+  [DIFF] A2 中间帧(70%) vs 起始帧 · 差 467955/469560 = 99.658%(区域 840×559)
+  [DIFF] A3 中间帧(35%) vs 结束帧 · 差 123385/469560 = 26.277%(区域 840×559)
+  [DIFF] A4 中间帧(70%) vs 结束帧 · 差 80269/469560 = 17.095%(区域 840×559)
+  [DIFF] A5 结束帧 vs 起始帧 · 差 468061/469560 = 99.681%(区域 840×559)
+  [INFO] theme-flip-stagger · 相位B reduce:data-fx-duration="0" 点击后=dark 80ms帧[1309→1390] 结束帧[2108→2187]
+  [SAME] B1 reduce 80ms帧 vs 结束帧(应全等) · 差 0/469560 = 0.000%(区域 840×559)
+  [INFO] theme-flip-stagger · 诊断(非门禁)no-preference 结束帧 vs reduce 结束帧:差 1.082%
+  [PASS] theme-flip-stagger · A1 中间帧(35%)与起始帧不同
+  [PASS] theme-flip-stagger · A2 中间帧(70%)与起始帧不同
+  [PASS] theme-flip-stagger · A3 中间帧(35%)与结束帧不同
+  [PASS] theme-flip-stagger · A4 中间帧(70%)与结束帧不同
+  [PASS] theme-flip-stagger · A5 结束帧与起始帧不同(主题翻了)
+  [PASS] theme-flip-stagger · B1 reduce 下 80ms 帧已等于结束帧(瞬时完成)
+[theme-toggle-morph] motion/theme-toggle-morph/index.html
+  [INFO] theme-toggle-morph · D=300ms 起始data-fx-theme=light 点击后=dark toggle=1个 screencast采样=17帧(可解码内容时刻 17)
+  [INFO] theme-toggle-morph · 采样帧内容时刻(相对点击,ms):35%帧≈87(距目标 18ms) 70%帧≈211(距目标 1ms) 结束帧[2325→2410]
+  [DIFF] A1 中间帧(35%) vs 起始帧 · 差 468091/469560 = 99.687%(区域 840×559)
+  [DIFF] A2 中间帧(70%) vs 起始帧 · 差 468091/469560 = 99.687%(区域 840×559)
+  [DIFF] A3 中间帧(35%) vs 结束帧 · 差 468091/469560 = 99.687%(区域 840×559)
+  [DIFF] A4 中间帧(70%) vs 结束帧 · 差 467983/469560 = 99.664%(区域 840×559)
+  [DIFF] A5 结束帧 vs 起始帧 · 差 468091/469560 = 99.687%(区域 840×559)
+  [INFO] theme-toggle-morph · 相位B reduce:data-fx-duration="0" 点击后=dark 80ms帧[1310→1394] 结束帧[2097→2187]
+  [SAME] B1 reduce 80ms帧 vs 结束帧(应全等) · 差 0/469560 = 0.000%(区域 840×559)
+  [INFO] theme-toggle-morph · 诊断(非门禁)no-preference 结束帧 vs reduce 结束帧:差 1.338%
+  [PASS] theme-toggle-morph · A1 中间帧(35%)与起始帧不同
+  [PASS] theme-toggle-morph · A2 中间帧(70%)与起始帧不同
+  [PASS] theme-toggle-morph · A3 中间帧(35%)与结束帧不同
+  [PASS] theme-toggle-morph · A4 中间帧(70%)与结束帧不同
+  [PASS] theme-toggle-morph · A5 结束帧与起始帧不同(主题翻了)
+  [PASS] theme-toggle-morph · B1 reduce 下 80ms 帧已等于结束帧(瞬时完成)
+[theme-metaball-bridge] motion/theme-metaball-bridge/index.html
+  [INFO] theme-metaball-bridge · D=700ms 起始data-fx-theme=dark 点击后=light toggle=1个 screencast采样=19帧(可解码内容时刻 19)
+  [INFO] theme-metaball-bridge · 采样帧内容时刻(相对点击,ms):35%帧≈257(距目标 12ms) 70%帧≈516(距目标 26ms) 结束帧[2609→2727]
+  [DIFF] A1 中间帧(35%) vs 起始帧 · 差 9676/469560 = 2.061%(区域 840×559)
+  [DIFF] A2 中间帧(70%) vs 起始帧 · 差 3805/469560 = 0.810%(区域 840×559)
+  [DIFF] A3 中间帧(35%) vs 结束帧 · 差 468001/469560 = 99.668%(区域 840×559)
+  [DIFF] A4 中间帧(70%) vs 结束帧 · 差 468001/469560 = 99.668%(区域 840×559)
+  [DIFF] A5 结束帧 vs 起始帧 · 差 468001/469560 = 99.668%(区域 840×559)
+  [INFO] theme-metaball-bridge · 相位B reduce:data-fx-duration="0" 点击后=light 80ms帧[1327→1393] 结束帧[2116→2200]
+  [SAME] B1 reduce 80ms帧 vs 结束帧(应全等) · 差 0/469560 = 0.000%(区域 840×559)
+  [INFO] theme-metaball-bridge · 诊断(非门禁)no-preference 结束帧 vs reduce 结束帧:差 0.008%
+  [PASS] theme-metaball-bridge · A1 中间帧(35%)与起始帧不同
+  [PASS] theme-metaball-bridge · A2 中间帧(70%)与起始帧不同
+  [PASS] theme-metaball-bridge · A3 中间帧(35%)与结束帧不同
+  [PASS] theme-metaball-bridge · A4 中间帧(70%)与结束帧不同
+  [PASS] theme-metaball-bridge · A5 结束帧与起始帧不同(主题翻了)
+  [PASS] theme-metaball-bridge · B1 reduce 下 80ms 帧已等于结束帧(瞬时完成)
+[theme-goo-filter] motion/theme-goo-filter/index.html
+  [INFO] theme-goo-filter · D=300ms 起始data-fx-theme=dark 点击后=light toggle=1个 screencast采样=14帧(可解码内容时刻 14)
+  [INFO] theme-goo-filter · 采样帧内容时刻(相对点击,ms):35%帧≈82(距目标 24ms) 70%帧≈219(距目标 9ms) 结束帧[2404→2528]
+  [DIFF] A1 中间帧(35%) vs 起始帧 · 差 8189/469560 = 1.744%(区域 840×559)
+  [DIFF] A2 中间帧(70%) vs 起始帧 · 差 6599/469560 = 1.405%(区域 840×559)
+  [DIFF] A3 中间帧(35%) vs 结束帧 · 差 468061/469560 = 99.681%(区域 840×559)
+  [DIFF] A4 中间帧(70%) vs 结束帧 · 差 468061/469560 = 99.681%(区域 840×559)
+  [DIFF] A5 结束帧 vs 起始帧 · 差 468060/469560 = 99.681%(区域 840×559)
+  [INFO] theme-goo-filter · 相位B reduce:data-fx-duration="0" 点击后=light 80ms帧[1312→1394] 结束帧[2116→2204]
+  [SAME] B1 reduce 80ms帧 vs 结束帧(应全等) · 差 0/469560 = 0.000%(区域 840×559)
+  [INFO] theme-goo-filter · 诊断(非门禁)no-preference 结束帧 vs reduce 结束帧:差 1.513%
+  [PASS] theme-goo-filter · A1 中间帧(35%)与起始帧不同
+  [PASS] theme-goo-filter · A2 中间帧(70%)与起始帧不同
+  [PASS] theme-goo-filter · A3 中间帧(35%)与结束帧不同
+  [PASS] theme-goo-filter · A4 中间帧(70%)与结束帧不同
+  [PASS] theme-goo-filter · A5 结束帧与起始帧不同(主题翻了)
+  [PASS] theme-goo-filter · B1 reduce 下 80ms 帧已等于结束帧(瞬时完成)
+[theme-css-blobbing] motion/theme-css-blobbing/index.html
+  [INFO] theme-css-blobbing · D=500ms 起始data-fx-theme=dark 点击后=light toggle=1个 screencast采样=16帧(可解码内容时刻 16)
+  [INFO] theme-css-blobbing · 采样帧内容时刻(相对点击,ms):35%帧≈162(距目标 13ms) 70%帧≈363(距目标 13ms) 结束帧[2568→2701]
+  [DIFF] A1 中间帧(35%) vs 起始帧 · 差 18518/469560 = 3.944%(区域 840×559)
+  [DIFF] A2 中间帧(70%) vs 起始帧 · 差 19245/469560 = 4.099%(区域 840×559)
+  [DIFF] A3 中间帧(35%) vs 结束帧 · 差 461006/469560 = 98.178%(区域 840×559)
+  [DIFF] A4 中间帧(70%) vs 结束帧 · 差 458682/469560 = 97.683%(区域 840×559)
+  [DIFF] A5 结束帧 vs 起始帧 · 差 466967/469560 = 99.448%(区域 840×559)
+  [INFO] theme-css-blobbing · 相位B reduce:data-fx-duration="0" 点击后=light 80ms帧[1299→1369] 结束帧[2104→2185]
+  [SAME] B1 reduce 80ms帧 vs 结束帧(应全等) · 差 0/469560 = 0.000%(区域 840×559)
+  [INFO] theme-css-blobbing · 诊断(非门禁)no-preference 结束帧 vs reduce 结束帧:差 2.166%
+  [PASS] theme-css-blobbing · A1 中间帧(35%)与起始帧不同
+  [PASS] theme-css-blobbing · A2 中间帧(70%)与起始帧不同
+  [PASS] theme-css-blobbing · A3 中间帧(35%)与结束帧不同
+  [PASS] theme-css-blobbing · A4 中间帧(70%)与结束帧不同
+  [PASS] theme-css-blobbing · A5 结束帧与起始帧不同(主题翻了)
+  [PASS] theme-css-blobbing · B1 reduce 下 80ms 帧已等于结束帧(瞬时完成)
+[theme-water-fill] motion/theme-water-fill/index.html
+  [INFO] theme-water-fill · D=500ms 起始data-fx-theme=dark 点击后=light toggle=1个 screencast采样=19帧(可解码内容时刻 19)
+  [INFO] theme-water-fill · 采样帧内容时刻(相对点击,ms):35%帧≈174(距目标 1ms) 70%帧≈373(距目标 23ms) 结束帧[2587→2775]
+  [DIFF] A1 中间帧(35%) vs 起始帧 · 差 16301/469560 = 3.472%(区域 840×559)
+  [DIFF] A2 中间帧(70%) vs 起始帧 · 差 22326/469560 = 4.755%(区域 840×559)
+  [DIFF] A3 中间帧(35%) vs 结束帧 · 差 468110/469560 = 99.691%(区域 840×559)
+  [DIFF] A4 中间帧(70%) vs 结束帧 · 差 468110/469560 = 99.691%(区域 840×559)
+  [DIFF] A5 结束帧 vs 起始帧 · 差 468110/469560 = 99.691%(区域 840×559)
+  [INFO] theme-water-fill · 相位B reduce:data-fx-duration="0" 点击后=light 80ms帧[1307→1395] 结束帧[2108→2182]
+  [SAME] B1 reduce 80ms帧 vs 结束帧(应全等) · 差 0/469560 = 0.000%(区域 840×559)
+  [INFO] theme-water-fill · 诊断(非门禁)no-preference 结束帧 vs reduce 结束帧:差 1.725%
+  [PASS] theme-water-fill · A1 中间帧(35%)与起始帧不同
+  [PASS] theme-water-fill · A2 中间帧(70%)与起始帧不同
+  [PASS] theme-water-fill · A3 中间帧(35%)与结束帧不同
+  [PASS] theme-water-fill · A4 中间帧(70%)与结束帧不同
+  [PASS] theme-water-fill · A5 结束帧与起始帧不同(主题翻了)
+  [PASS] theme-water-fill · B1 reduce 下 80ms 帧已等于结束帧(瞬时完成)
+[theme-liquid-reveal] motion/theme-liquid-reveal/index.html
+  [INFO] theme-liquid-reveal · D=1600ms 起始data-fx-theme=dark 点击后=light toggle=1个 screencast采样=40帧(可解码内容时刻 40)
+  [INFO] theme-liquid-reveal · 采样帧内容时刻(相对点击,ms):35%帧≈-5(距目标 11ms) 70%帧≈-5(距目标 15ms) 结束帧[4087→4182]
+  [DIFF] A1 中间帧(35%) vs 起始帧 · 差 106993/469560 = 22.786%(区域 840×559)
+  [DIFF] A2 中间帧(70%) vs 起始帧 · 差 431537/469560 = 91.902%(区域 840×559)
+  [DIFF] A3 中间帧(35%) vs 结束帧 · 差 362448/469560 = 77.189%(区域 840×559)
+  [DIFF] A4 中间帧(70%) vs 结束帧 · 差 37254/469560 = 7.934%(区域 840×559)
+  [DIFF] A5 结束帧 vs 起始帧 · 差 467839/469560 = 99.633%(区域 840×559)
+  [INFO] theme-liquid-reveal · 相位B reduce:data-fx-duration="0" 点击后=light 80ms帧[1307→1390] 结束帧[2110→2202]
+  [SAME] B1 reduce 80ms帧 vs 结束帧(应全等) · 差 0/469560 = 0.000%(区域 840×559)
+  [INFO] theme-liquid-reveal · 诊断(非门禁)no-preference 结束帧 vs reduce 结束帧:差 1.579%
+  [PASS] theme-liquid-reveal · A1 中间帧(35%)与起始帧不同
+  [PASS] theme-liquid-reveal · A2 中间帧(70%)与起始帧不同
+  [PASS] theme-liquid-reveal · A3 中间帧(35%)与结束帧不同
+  [PASS] theme-liquid-reveal · A4 中间帧(70%)与结束帧不同
+  [PASS] theme-liquid-reveal · A5 结束帧与起始帧不同(主题翻了)
+  [PASS] theme-liquid-reveal · B1 reduce 下 80ms 帧已等于结束帧(瞬时完成)
+[theme-liquid-reveal] 模块级断言组(音效钩子 / 阶段事件 / 中断清理)
+  [INFO] theme-liquid-reveal · M1 音效关点击:AudioContext 计数=0(引擎记录 0) end=[{"reason":"completed","runId":1,"target":"light"}] 主题→light 进度帧=47
+  [PASS] theme-liquid-reveal · M1 音效关闭时点击不创建 AudioContext,运行完整收尾
+  [INFO] theme-liquid-reveal · M2 音效开关 aria-pressed=true
+  [INFO] theme-liquid-reveal · M2 本次 run 阶段序=["pour","splash","rise","finish"] 音效 phasePlays={"pour":1,"splash":1,"rise":1,"finish":1} flow=1/1 断连=6 收尾=1 AudioContext=1
+  [PASS] theme-liquid-reveal · M2 开启后四阶段事件按序各触发一次且音效逐段播放
+  [INFO] theme-liquid-reveal · M3 试次1(中断点 pour+45%D) run#3 阶段=["pour","splash","rise"] end=interrupted 收尾声 1→1 flow=2/2 断连=12 主题 dark→light
+  [PASS] theme-liquid-reveal · M3 中断不触发收尾且流水停止(节点断开)(第 1 试次)
+  [PASS] theme-liquid-reveal · M1 音效关闭时点击不创建 AudioContext,运行完整收尾
+  [PASS] theme-liquid-reveal · M2 开启后四阶段事件按序各触发一次且音效逐段播放
+  [PASS] theme-liquid-reveal · M3 动画中途中断不触发收尾且流水停止(节点断开)
+[site] 站点液体切换断言组(页头切换钮 × liquid-theme,规格六逐项)
+  [INFO] 站点 · S11 音效关点击:AudioContext 计数=0(引擎 0) end=[{"reason":"completed","runId":1,"target":"light"}] 主题→light
+  [PASS] 站点 · S11 音效关闭时页头点击不创建 AudioContext,切换完整收尾
+  [PASS] 站点 · S14 reduce 下页头点击瞬时完成(不建过渡层、只有 finish 直切)
+        events=["finish"] end=[{"reason":"reduced-motion","runId":1,"target":"light"}]
+  [PASS] 站点 · S15 AudioContext 不可用时主题仍正常切换(音频静默降级)
+  [INFO] 站点 · S7 第三击后 hit={"tag":"BUTTON","cls":"theme-toggle","isBtn":true,"btnRect":{"x":1300,"y":12,"w":36,"h":36}} eventsTail=["rise","finish","pour","splash","rise","finish"] endTail=[{"reason":"interrupted","runId":1,"target":"light"},{"reason":"completed","runId":2,"target":"dark"},{"reason":"completed","runId":3,"target":"light"}]
+  [PASS] 站点 · S7 100ms 内连点两次主题回到原值,第三次点击照常翻转(未锁定)
+        连点后 theme=dark ends=["interrupted","completed"] 第三次后 theme=light
+  [INFO] 站点 · S8 真实点击未见新 run(超时)→ 页面钟 DOM click 兜底(M3/S8 同方法论)
+  [PASS] 站点 · S8 过渡中途 skip 后终态正确(主题已提交)且可再次切换
+        skip 后 theme=light end=[{"reason":"interrupted","runId":1,"target":"light"}] 再切后 theme=dark
+  [PASS] 站点 · S9 过渡中途改视口即时收尾不卡死,终态正确且可再次切换
+        resize 后 theme=light end=[{"reason":"external-skip","runId":1,"target":"light"}] 再切后 theme=dark
+  [INFO] 站点 · S10 阶段序=["pour","splash","rise","finish"] phasePlays={"pour":1,"splash":1,"rise":1,"finish":1} flow=1/1 断连=6 收尾=1 AudioContext=1
+  [PASS] 站点 · S10 音效开启:四阶段事件按序各一次,音效逐段播放,AudioContext 恰 1 次
+  [INFO] 站点 · S12 真实点击未见新 run(超时)→ 页面钟 DOM click 兜底(M3/S8 同方法论)
+  [PASS] 站点 · S12 中断不播收尾、流水停止且节点断开
+        run 阶段=["pour","splash","rise"] finishPlays=0 flowStops=1 断连=6
+  [INFO] 站点 · S13 真实点击未见新 run(超时)→ 页面钟 DOM click 兜底(M3/S8 同方法论)
+  [PASS] 站点 · S13 页面进入后台即时收尾并停声(hidden/interrupted),不播收尾
+        end=[{"reason":"interrupted","runId":1,"target":"light"}] lastStopReason=interrupted finishPlays=0
+  [INFO] 站点 · S1 判定位 far={"x":80,"y":380,"w":48,"h":48,"flatRatio":0.9865451388888888,"respRatio":1} top={"x":80,"y":150,"w":48,"h":48,"flatRatio":1,"respRatio":1} bottom={"x":80,"y":700,"w":48,"h":48,"flatRatio":1,"respRatio":1} strip={"x":1308,"y":64,"w":20,"h":100}
+  [INFO] 站点 · S1 方向=light 帧数=64 覆盖 早期=3.8% 后期=55.4% | 匹配率 条带 新=45.0% 旧=45.0% | 远处 旧=100.0% 新=0.1% | 后期顶 旧=100.0% 新=0.0% | 后期底 新=100.0% 旧=0.0%
+  [PASS] 站点 · S1 早期帧钮下条带已是新主题(条带仍见旧主题);远处仍旧;后期帧底新顶旧
+  [SAME] 站点 · S2 结束帧 vs 直切参考帧(方向 light)· exact 差 0/1296000 = 0.0000%;tol2/8 匹配 100.0000%
+  [PASS] 站点 · S2 1440×900 过渡结束帧与直切后截图逐像素一致(两层对齐;exact=0 或 tol2≥99.9%)
+  [DIFF] 站点 · S3 结束帧 vs 直切参考帧(360×740,方向 light)· exact 差 987/266400 = 0.3705%;tol2 匹配 99.9989%
+  [PASS] 站点 · S3 360×740 过渡结束帧与直切后截图逐像素一致(两层对齐;exact=0 或 tol2≥99.9%)
+  [INFO] 站点 · S4 方向=light 覆盖=1.7% 旧=98.2%(干净帧)列带新像素=893 左上新像素=0 整体旧保持=98.2%;结束帧 exact 差 0/1296000 tol8 匹配 100.000%
+  [PASS] 站点 · S4 滚动后切换:sticky 页头下液体自钮处出现(列带新像素、远处旧主题),结束帧与直切一致(tol8 ≥99.7%)
+  [PASS] 站点 · S5 切换前在演示里设的表单值,页头切换后仍在
+        before="站点接入保留值" after="站点接入保留值" theme=light
+  [PASS] 站点 · S6 刷新后主题与音效设置恢复,首屏 data-theme 与存储一致
+        首屏 theme=light 音效钮=true 音量=0.45 存储={"enabled":true,"volume":0.45}
+────────────────────────────────────────────────────────────────────────
+PASS  theme-wave-flood  证据:theme-wave-flood-start.png, theme-wave-flood-mid35.png, theme-wave-flood-mid70.png, theme-wave-flood-end.png, theme-wave-flood-rm-80ms.png, theme-wave-flood-rm-end.png
+PASS  theme-turbulence-edge  证据:theme-turbulence-edge-start.png, theme-turbulence-edge-mid35.png, theme-turbulence-edge-mid70.png, theme-turbulence-edge-end.png, theme-turbulence-edge-rm-80ms.png, theme-turbulence-edge-rm-end.png
+PASS  theme-reveal-wipes  证据:theme-reveal-wipes-start.png, theme-reveal-wipes-mid35.png, theme-reveal-wipes-mid70.png, theme-reveal-wipes-end.png, theme-reveal-wipes-rm-80ms.png, theme-reveal-wipes-rm-end.png
+PASS  theme-flip-stagger  证据:theme-flip-stagger-start.png, theme-flip-stagger-mid35.png, theme-flip-stagger-mid70.png, theme-flip-stagger-end.png, theme-flip-stagger-rm-80ms.png, theme-flip-stagger-rm-end.png
+PASS  theme-toggle-morph  证据:theme-toggle-morph-start.png, theme-toggle-morph-mid35.png, theme-toggle-morph-mid70.png, theme-toggle-morph-end.png, theme-toggle-morph-rm-80ms.png, theme-toggle-morph-rm-end.png
+PASS  theme-metaball-bridge  证据:theme-metaball-bridge-start.png, theme-metaball-bridge-mid35.png, theme-metaball-bridge-mid70.png, theme-metaball-bridge-end.png, theme-metaball-bridge-rm-80ms.png, theme-metaball-bridge-rm-end.png
+PASS  theme-goo-filter  证据:theme-goo-filter-start.png, theme-goo-filter-mid35.png, theme-goo-filter-mid70.png, theme-goo-filter-end.png, theme-goo-filter-rm-80ms.png, theme-goo-filter-rm-end.png
+PASS  theme-css-blobbing  证据:theme-css-blobbing-start.png, theme-css-blobbing-mid35.png, theme-css-blobbing-mid70.png, theme-css-blobbing-end.png, theme-css-blobbing-rm-80ms.png, theme-css-blobbing-rm-end.png
+PASS  theme-water-fill  证据:theme-water-fill-start.png, theme-water-fill-mid35.png, theme-water-fill-mid70.png, theme-water-fill-end.png, theme-water-fill-rm-80ms.png, theme-water-fill-rm-end.png
+PASS  theme-liquid-reveal  证据:theme-liquid-reveal-start.png, theme-liquid-reveal-mid35.png, theme-liquid-reveal-mid70.png, theme-liquid-reveal-end.png, theme-liquid-reveal-rm-80ms.png, theme-liquid-reveal-rm-end.png
+PASS  theme-liquid-reveal (module)  证据:(无)
+PASS  site-liquid-toggle  证据:theme-liquid-reveal-site-ref-dark.png, theme-liquid-reveal-site-ref-light.png, theme-liquid-reveal-site-mid-early.png, theme-liquid-reveal-site-mid-late.png, theme-liquid-reveal-site-end-1440.png, theme-liquid-reveal-site-end-360.png, theme-liquid-reveal-site-scrolled-end-1440.png, theme-liquid-reveal-site-scrolled-ref-light.png
+check-theme-fx:PASS — 10 页全部通过(效果在画 + 主题翻转 + RM 瞬时完成 + 液体模块级断言 + 站点液体切换断言;证据:F:\ZCodeData\UIUX\uiux-atlas\out\theme-fx-proof)
+THEMEFX_EXIT:0
+=== check-demos --all ===
+check-demos:Edge = C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe
+check-demos:dist 静态伺服 http://127.0.0.1:54298/uiux-atlas/(模式:全量 255 条;dark;prefers-reduced-motion:reduce;证据目录 F:\ZCodeData\UIUX\uiux-atlas\out\demo-gate-proof)
+  [  1/255] PASS color/brand-color-system · 水合 1ms · 舞台 842×561 · 面板控件 11 · 滑杆「色相 hue」250→0 · 静置 4025ms/相邻帧差 0 · 舞台 +54828px · 首变 @23ms(帧时间戳) · Tab×20→button.param-reset is-dirty · 焦点环 diff 613px(帧)
+  [  2/255] PASS color/color-functions · 水合 1ms · 舞台 842×561 · 面板控件 22 · 滑杆「brand l」62→0 · 静置 3532ms/相邻帧差 0 · 舞台 +1715px · 首变 @30ms(帧时间戳) · Tab×24→button.param-reset is-dirty · 焦点环 diff 613px(帧)
+  [  3/255] PASS color/color-psychology-ui · 水合 2ms · 舞台 842×561 · 面板控件 11 · 滑杆「色相 hue」20→360 · 静置 3547ms/相邻帧差 0 · 舞台 +327532px · 首变 @22ms(帧时间戳) · Tab×21→button.param-reset is-dirty · 焦点环 diff 613px(帧)
+  [  4/255] PASS color/dark-mode-patterns · 水合 2ms · 舞台 842×561 · 面板控件 19 · option-button「浅色参照」 false→true · 静置 3551ms/相邻帧差 0 · 舞台 +261782px · 首变 @25ms(帧时间戳) · Tab×27→button.param-reset is-dirty · 焦点环 diff 613px(帧)
+  [  5/255] PASS color/gradient-interpolation · 水合 1ms · 舞台 842×561 · 面板控件 21 · option-button「sRGB(兼容旧内容)」 false→true · 静置 3565ms/相邻帧差 0 · 舞台 +74210px · 首变 @20ms(帧时间戳) · Tab×20→button.param-reset is-dirty · 焦点环 diff 613px(帧)
+  [  6/255] PASS color/hct-tonal-palette · 水合 1ms · 舞台 842×561 · 面板控件 20 · 滑杆「色相 hue」299→0 · 静置 3754ms/相邻帧差 0 · 舞台 +157585px · 首变 @29ms(帧时间戳) · Tab×20→button.param-reset is-dirty · 焦点环 diff 613px(帧)
+  [  7/255] PASS color/light-dark · 水合 1ms · 舞台 842×561 · 面板控件 18 · color-input #d0bcff→#2f4300 · 静置 3533ms/相邻帧差 0 · 舞台 +55683px · 首变 @17ms(帧时间戳) · Tab×26→button.param-reset is-dirty · 焦点环 diff 613px(帧)
+  [  8/255] PASS color/m3-dynamic-color · 水合 2ms · 舞台 842×561 · 面板控件 11 · 滑杆「源色相 sourceHue」299→0 · 静置 3549ms/相邻帧差 0 · 舞台 +199884px · 首变 @26ms(帧时间戳) · Tab×21→button.param-reset is-dirty · 焦点环 diff 613px(帧)
+  [  9/255] PASS color/m3-tone-surfaces · 水合 1ms · 舞台 842×561 · 面板控件 14 · 滑杆「色相 hue」320→0 · 静置 3535ms/相邻帧差 0 · 舞台 +349544px · 首变 @15ms(帧时间戳) · Tab×20→button.param-reset is-dirty · 焦点环 diff 613px(帧)
+  [ 10/255] PASS color/multi-theme-tokens · 水合 2ms · 舞台 842×561 · 面板控件 12 · 滑杆「柔和底色 softBg」12→40 · 静置 3535ms/相邻帧差 0 · 舞台 +7529px · 首变 @25ms(帧时间戳) · Tab×24→button.param-reset is-dirty · 焦点环 diff 613px(帧)
+  [ 11/255] PASS color/oklch-conversion · 水合 1ms · 舞台 842×561 · 面板控件 9 · option-button「#ffffff」 false→true · 静置 3541ms/相邻帧差 0 · 舞台 +6436px · 首变 @29ms(帧时间戳) · Tab×23→button.param-reset is-dirty · 焦点环 diff 602px(帧)
+  [ 12/255] PASS color/oklch-space · 水合 2ms · 舞台 842×561 · 面板控件 10 · 滑杆「明度 L」70→0 · 静置 3538ms/相邻帧差 0 · 舞台 +212078px · 首变 @32ms(帧时间戳) · Tab×20→button.param-reset is-dirty · 焦点环 diff 613px(帧)
+  [ 13/255] PASS color/oklch-workflow · 水合 2ms · 舞台 842×561 · 面板控件 8 · 滑杆「明度 L」80→0 · 静置 3547ms/相邻帧差 0 · 舞台 +291367px · 首变 @28ms(帧时间戳) · Tab×21→button.param-reset is-dirty · 焦点环 diff 603px(帧)
+  [ 14/255] PASS color/p3-wide-gamut · 水合 3ms · 舞台 842×561 · 面板控件 9 · 滑杆「色相 hue」145→360 · 静置 3538ms/相邻帧差 0 · 舞台 +2072px · 首变 @30ms(帧时间戳) · Tab×20→button.param-reset is-dirty · 焦点环 diff 613px(帧)
+  [ 15/255] PASS color/radix-color-scale · 水合 5ms · 舞台 842×561 · 面板控件 13 · 滑杆「步长 step」9→1 · 静置 3543ms/相邻帧差 0 · 舞台 +2702px · 首变 @24ms(帧时间戳) · Tab×21→button.param-reset is-dirty · 焦点环 diff 603px(帧)
+  [ 16/255] PASS color/rule-60-30-10 · 水合 2ms · 舞台 842×561 · 面板控件 8 · 滑杆「主导色占比 dominant」60→0 · 静置 3544ms/相邻帧差 0 · 舞台 +130324px · 首变 @31ms(帧时间戳) · Tab×20→button.param-reset is-dirty · 焦点环 diff 603px(帧)
+  [ 17/255] PASS color/semantic-token-layers · 水合 2ms · 舞台 842×561 · 面板控件 17 · option-button「dark」 false→true · 静置 3546ms/相邻帧差 0 · 舞台 +118156px · 首变 @31ms(帧时间戳) · Tab×21→button.param-reset is-dirty · 焦点环 diff 613px(帧)
+  [ 18/255] PASS color/status-color-system · 水合 2ms · 舞台 842×561 · 面板控件 12 · 滑杆「成功色相 hueSuccess」140→360 · 静置 3530ms/相邻帧差 0 · 舞台 +35256px · 首变 @27ms(帧时间戳) · Tab×25→button.param-reset is-dirty · 焦点环 diff 613px(帧)
+  [ 19/255] PASS color/theme-transition · 水合 1ms · 舞台 842×561 · 面板控件 18 · 滑杆「时长 duration」500→0 · 静置 3536ms/相邻帧差 0 · 舞台 +2828px · 首变 @33ms(帧时间戳) · Tab×21→button.param-reset is-dirty · 焦点环 diff 613px(帧)
+  [ 20/255] PASS color/wcag-contrast · 水合 1ms · 舞台 842×561 · 面板控件 12 · option-button「#020101」 false→true · 静置 3540ms/相邻帧差 0 · 舞台 +781px · 首变 @16ms(帧时间戳) · Tab×23→button.param-reset is-dirty · 焦点环 diff 603px(帧)
+  [ 21/255] PASS components/ai-answer-states · 水合 2ms · 舞台 842×561 · 面板控件 18 · option-button「角标 + 悬停卡」 false→true · 静置 3535ms/相邻帧差 0 · 舞台 +44382px · 首变 @24ms(帧时间戳) · Tab×25→button.param-reset is-dirty · 焦点环 diff 609px(帧)
+  [ 22/255] PASS components/ai-generative-ui · 水合 2ms · 舞台 842×561 · 面板控件 15 · option-button「JSON spec 树」 false→true · 静置 3534ms/相邻帧差 0 · 舞台 +534px · 首变 @22ms(帧时间戳) · Tab×25→button.param-reset is-dirty · 焦点环 diff 609px(帧)
+  [ 23/255] PASS components/ai-streaming-response · 水合 2ms · 面板控件 19 · recipe 150→300 · normal-motion/phase-aware 验证通过 · Tab×2→button.param-reset is-dirty · 焦点环 diff 609px(截图·Tab 重放触发了滚动)
+  [ 24/255] PASS components/ai-streaming-table · 水合 2ms · 面板控件 16 · recipe「skeleton-row-count」 3→8 · normal-motion/phase-aware 验证通过 · Tab×2→button.param-reset is-dirty · 焦点环 diff 609px(截图·Tab 重放触发了滚动)
+  [ 25/255] PASS components/ai-suggestion-chips · 水合 3ms · 舞台 842×561 · 面板控件 17 · 滑杆「maxChips」3→8 · 静置 7153ms/相邻帧差 0 · 舞台 +64443px · 首变 @23ms(帧时间戳) · Tab×26→button.param-reset is-dirty · 焦点环 diff 609px(帧)
+  [ 26/255] PASS components/ai-thinking-indicator · 水合 2ms · 面板控件 21 · recipe 2000→6000 · normal-motion/phase-aware 验证通过 · Tab×3→button.param-reset is-dirty · 焦点环 diff 609px(截图·Tab 重放触发了滚动)
+  [ 27/255] PASS components/alert · 水合 3ms · 舞台 842×561 · 面板控件 12 · option-button「成功」 false→true · 静置 3546ms/相邻帧差 0 · 舞台 +4577px · 首变 @39ms(帧时间戳) · Tab×20→button.param-reset is-dirty · 焦点环 diff 613px(帧)
+  [ 28/255] PASS components/arc-dial · 水合 2ms · 舞台 842×561 · 面板控件 14 · 滑杆「圆角 radius」88→64 · 静置 3549ms/相邻帧差 0 · 舞台 +11769px · 首变 @32ms(帧时间戳) · Tab×21→button.param-reset is-dirty · 焦点环 diff 613px(帧)
+  [ 29/255] PASS components/avatar · 水合 2ms · 舞台 842×561 · 面板控件 9 · 滑杆「尺寸 size」32→64 · 静置 3541ms/相邻帧差 0 · 舞台 +26028px · 首变 @89ms(帧时间戳) · Tab×20→button.param-reset is-dirty · 焦点环 diff 613px(帧)
+  [ 30/255] PASS components/badge · 水合 2ms · 舞台 842×561 · 面板控件 11 · 滑杆「数量 count」8→99 · 静置 3552ms/相邻帧差 0 · 舞台 +1208px · 首变 @15ms(帧时间戳) · Tab×23→button.param-reset is-dirty · 焦点环 diff 613px(帧)
+  [ 31/255] PASS components/breadcrumb · 水合 2ms · 舞台 842×561 · 面板控件 8 · 滑杆「最大项数 maxItems」3→5 · 静置 3531ms/相邻帧差 0 · 舞台 +8966px · 首变 @36ms(帧时间戳) · Tab×24→button.param-reset is-dirty · 焦点环 diff 603px(帧)
+  [ 32/255] PASS components/button · 水合 2ms · 舞台 842×561 · 面板控件 15 · option-button「主操作」 false→true · 静置 3556ms/相邻帧差 0 · 舞台 +6606px · 首变 @18ms(帧时间戳) · Tab×26→button.param-reset is-dirty · 焦点环 diff 613px(帧)
+  [ 33/255] PASS components/card · 水合 1ms · 舞台 842×561 · 面板控件 8 · option-button「紧凑 small」 false→true · 静置 3620ms/相邻帧差 0 · 舞台 +1508px · 首变 @79ms(帧时间戳) · Tab×24→button.param-reset is-dirty · 焦点环 diff 603px(帧)
+  [ 34/255] PASS components/cascader · 水合 2ms · 舞台 842×561 · 面板控件 8 · recipe「hover-drill」 1→2 · 静置 3608ms/相邻帧差 0 · 舞台 +64886px · 首变 @43ms(帧时间戳) · Tab×1→button.param-reset is-dirty · 焦点环 diff 603px(截图·Tab 重放触发了滚动)
+  [ 35/255] PASS components/checkbox · 水合 1ms · 舞台 842×561 · 面板控件 6 · option-button「全选」 false→true · 静置 3654ms/相邻帧差 0 · 舞台 +17869px · 首变 @18ms(帧时间戳) · Tab×24→button.param-reset is-dirty · 焦点环 diff 603px(帧)
+  [ 36/255] PASS components/collapse-panel · 水合 1ms · 舞台 842×561 · 面板控件 9 · recipe「accordion-switch」 multi→single · 静置 3581ms/相邻帧差 0 · 舞台 +19581px · 首变 @31ms(帧时间戳) · Tab×2→button.param-reset is-dirty · 焦点环 diff 603px(截图·Tab 重放触发了滚动)
+  [ 37/255] PASS components/command-palette · 水合 2ms · 舞台 842×561 · 面板控件 9 · 滑杆「最大结果数 maxResults」8→20 · 静置 3536ms/相邻帧差 0 · 舞台 +96908px · 首变 @31ms(帧时间戳) · Tab×22→button.param-reset is-dirty · 焦点环 diff 613px(帧)
+  [ 38/255] PASS components/context-menu · 水合 1ms · 舞台 842×561 · 面板控件 13 · 滑杆「submenuDelay」300→1000 · 静置 3534ms/相邻帧差 0 · 舞台 +1209px · 首变 @21ms(帧时间戳) · Tab×28→button.param-reset is-dirty · 焦点环 diff 613px(帧)
+  [ 39/255] PASS components/date-picker · 水合 1ms · 舞台 842×561 · 面板控件 9 · option-button「周日始 sun」 false→true · 静置 3533ms/相邻帧差 0 · 舞台 +2520px · 首变 @29ms(帧时间戳) · Tab×26→button.param-reset is-dirty · 焦点环 diff 603px(帧)
+  [ 40/255] PASS components/dock-magnify · 水合 1ms · 舞台 842×561 · 面板控件 17 · 滑杆「sigma」80→200 · 静置 3528ms/相邻帧差 0 · 舞台 +5960px · 首变 @12ms(帧时间戳) · Tab×26→button.param-reset is-dirty · 焦点环 diff 609px(帧)
+  [ 41/255] PASS components/drawer · 水合 1ms · 舞台 842×561 · 面板控件 11 · 滑杆「厚度 thickness」378→560 · 静置 3542ms/相邻帧差 0 · 舞台 +1866px · 首变 @31ms(帧时间戳) · Tab×21→button.param-reset is-dirty · 焦点环 diff 603px(帧)
+  [ 42/255] PASS components/dropdown · 水合 2ms · 舞台 842×561 · 面板控件 10 · recipe「placement-open」 bottomLeft→bottomRight · 静置 3544ms/相邻帧差 0 · 舞台 +24875px · 首变 @21ms(帧时间戳) · Tab×1→button.param-reset is-dirty · 焦点环 diff 603px(截图·Tab 重放触发了滚动)
+  [ 43/255] PASS components/empty · 水合 1ms · 舞台 842×561 · 面板控件 6 · option-button「简洁插画(55×35)」 false→true · 静置 3540ms/相邻帧差 0 · 舞台 +89271px · 首变 @16ms(帧时间戳) · Tab×23→button.param-reset is-dirty · 焦点环 diff 603px(帧)
+  [ 44/255] PASS components/gooey-tabs · 水合 1ms · 舞台 842×561 · 面板控件 22 · 滑杆「stdDeviation」10→20 · 静置 3549ms/相邻帧差 0 · 舞台 +41px · 首变 @21ms(帧时间戳) · Tab×22→button.param-reset is-dirty · 焦点环 diff 613px(帧)
+  [ 45/255] PASS components/haptic-click-slider · 水合 1ms · 舞台 842×561 · 面板控件 11 · 滑杆「步数 steps」10→4 · 静置 3541ms/相邻帧差 0 · 舞台 +1493px · 首变 @24ms(帧时间戳) · Tab×21→button.param-reset is-dirty · 焦点环 diff 613px(帧)
+  [ 46/255] PASS components/icon · 水合 1ms · 舞台 842×561 · 面板控件 10 · 滑杆「尺寸 size」14→48 · 静置 3611ms/相邻帧差 0 · 舞台 +99px · 首变 @54ms(帧时间戳) · Tab×20→button.param-reset is-dirty · 焦点环 diff 613px(帧)
+  [ 47/255] PASS components/input · 水合 2ms · 舞台 842×561 · 面板控件 13 · 滑杆「最大长度 maxLength」0→40 · 静置 3538ms/相邻帧差 0 · 舞台 +180px · 首变 @14ms(帧时间戳) · Tab×21→button.param-reset is-dirty · 焦点环 diff 613px(帧)
+  [ 48/255] PASS components/jelly-thumb · 水合 1ms · 舞台 842×561 · 面板控件 11 · 滑杆「maxStretch」0.15→0.25 · 静置 3554ms/相邻帧差 0 · 舞台 +84px · 首变 @25ms(帧时间戳) · Tab×22→button.param-reset is-dirty · 焦点环 diff 613px(帧)
+  [ 49/255] PASS components/lightbox · 水合 1ms · 舞台 842×561 · 面板控件 16 · 滑杆「backdropDim」0.8→0 · 静置 3562ms/相邻帧差 0 · 舞台 +74px · 首变 @21ms(帧时间戳) · Tab×27→button.param-reset is-dirty · 焦点环 diff 609px(帧)
+  [ 50/255] PASS components/login-form-mascot · 水合 1ms · 舞台 842×561 · 面板控件 15 · 滑杆「强度 intensity」60→0 · 静置 3569ms/相邻帧差 0 · 舞台 +1009px · 首变 @24ms(帧时间戳) · Tab×23→button.param-reset is-dirty · 焦点环 diff 613px(帧)
+  [ 51/255] PASS components/m3-navigation-pill · 水合 2ms · 舞台 842×561 · 面板控件 16 · 滑杆「indicatorWidth」64→32 · 静置 3557ms/相邻帧差 0 · 舞台 +8274px · 首变 @24ms(帧时间戳) · Tab×22→button.param-reset is-dirty · 焦点环 diff 609px(帧)
+  [ 52/255] PASS components/m3-slider-spec · 水合 1ms · 舞台 842×561 · 面板控件 15 · option-button「Ant Design 6.7.2」 false→true · 静置 3562ms/相邻帧差 0 · 舞台 +8021px · 首变 @28ms(帧时间戳) · Tab×21→button.param-reset is-dirty · 焦点环 diff 613px(帧)
+  [ 53/255] PASS components/magic-line · 水合 2ms · 舞台 842×561 · 面板控件 35 · 滑杆「厚度 thickness」2→6 · 静置 3563ms/相邻帧差 0 · 舞台 +208px · 首变 @25ms(帧时间戳) · Tab×22→button.param-reset is-dirty · 焦点环 diff 609px(帧)
+  [ 54/255] PASS components/modal · 水合 1ms · 舞台 842×561 · 面板控件 9 · recipe「width-open」 480→720 · 静置 3564ms/相邻帧差 0 · 舞台 +79848px · 首变 @63ms(帧时间戳) · Tab×1→button.param-reset is-dirty · 焦点环 diff 603px(截图·Tab 重放触发了滚动)
+  [ 55/255] PASS components/multi-thumb-range · 水合 2ms · 舞台 842×561 · 面板控件 13 · 滑杆「trackHeight」4→12 · 静置 3610ms/相邻帧差 0 · 舞台 +2744px · 首变 @137ms(帧时间戳) · Tab×22→button.param-reset is-dirty · 焦点环 diff 613px(帧)
+  [ 56/255] PASS components/nav-menu · 水合 1ms · 舞台 842×561 · 面板控件 8 · option-button「纵向(侧边导航)」 false→true · 静置 3606ms/相邻帧差 0 · 舞台 +18179px · 首变 @30ms(帧时间戳) · Tab×25→button.param-reset is-dirty · 焦点环 diff 613px(帧)
+  [ 57/255] PASS components/notification · 水合 2ms · 舞台 842×561 · 面板控件 16 · 滑杆「maxStack」3→8 · 静置 9207ms/相邻帧差 0 · 舞台 +27px · 首变 @21ms(帧时间戳) · Tab×26→button.param-reset is-dirty · 焦点环 diff 5400px(帧)
+  [ 58/255] PASS components/picture-in-picture · 水合 2ms · 舞台 842×561 · 面板控件 24 · 滑杆「宽度 width」400→560 · 静置 3566ms/相邻帧差 0 · 舞台 +141888px · 首变 @31ms(帧时间戳) · Tab×26→button.param-reset is-dirty · 焦点环 diff 609px(帧)
+  [ 59/255] PASS components/pill-morph-tabs · 水合 1ms · 舞台 842×561 · 面板控件 24 · 滑杆「时长 duration」300→500 · 静置 3560ms/相邻帧差 0 · 舞台 +58px · 首变 @38ms(帧时间戳) · Tab×22→button.param-reset is-dirty · 焦点环 diff 613px(帧)
+  [ 60/255] PASS components/popover · 水合 1ms · 舞台 842×561 · 面板控件 28 · 滑杆「偏移 offset」8→28 · 静置 3560ms/相邻帧差 0 · 舞台 +351px · 首变 @23ms(帧时间戳) · Tab×35→button.param-reset is-dirty · 焦点环 diff 609px(帧)
+  [ 61/255] PASS components/rate-score · 水合 1ms · 舞台 842×561 · 面板控件 15 · 滑杆「数量 count」5→10 · 静置 3550ms/相邻帧差 0 · 舞台 +2930px · 首变 @17ms(帧时间戳) · Tab×21→button.param-reset is-dirty · 焦点环 diff 613px(帧)
+  [ 62/255] PASS components/scrub-zoom · 水合 2ms · 舞台 842×561 · 面板控件 11 · 滑杆「gain」0.25→0.8 · 静置 3558ms/相邻帧差 0 · 舞台 +507px · 首变 @27ms(帧时间戳) · Tab×21→button.param-reset is-dirty · 焦点环 diff 613px(帧)
+  [ 63/255] PASS components/select · 水合 1ms · 舞台 842×561 · 面板控件 10 · option-button「小 sm」 false→true · 静置 3559ms/相邻帧差 0 · 舞台 +4101px · 首变 @28ms(帧时间戳) · Tab×21→button.param-reset is-dirty · 焦点环 diff 603px(帧)
+  [ 64/255] PASS components/sheet · 水合 1ms · 舞台 842×561 · 面板控件 19 · 滑杆「cornerRadius」16→0 · 静置 3612ms/相邻帧差 0 · 舞台 +4447px · 首变 @21ms(帧时间戳) · Tab×27→button.param-reset is-dirty · 焦点环 diff 609px(帧)
+  [ 65/255] PASS components/slider-fill · 水合 2ms · 舞台 842×561 · 面板控件 20 · 滑杆「trackHeight」4→16 · 静置 3671ms/相邻帧差 0 · 舞台 +4576px · 首变 @31ms(帧时间戳) · Tab×21→button.param-reset is-dirty · 焦点环 diff 613px(帧)
+  [ 66/255] PASS components/stepper · 水合 2ms · 舞台 842×561 · 面板控件 12 · 滑杆「当前步 current」1→3 · 静置 3612ms/相邻帧差 0 · 舞台 +5127px · 首变 @37ms(帧时间戳) · Tab×24→button.param-reset is-dirty · 焦点环 diff 613px(帧)
+  [ 67/255] PASS components/switch · 水合 1ms · 舞台 842×561 · 面板控件 10 · option-button「小 sm」 false→true · 静置 3664ms/相邻帧差 0 · 舞台 +427px · 首变 @118ms(帧时间戳) · Tab×21→button.param-reset is-dirty · 焦点环 diff 613px(帧)
+  [ 68/255] PASS components/table · 水合 1ms · 舞台 842×561 · 面板控件 12 · 滑杆「行数 rowCount」5→0 · 静置 3563ms/相邻帧差 0 · 舞台 +190868px · 首变 @31ms(帧时间戳) · Tab×21→button.param-reset is-dirty · 焦点环 diff 613px(帧)
+  [ 69/255] PASS components/tabs · 水合 2ms · 舞台 842×561 · 面板控件 8 · option-button「左侧(left)」 false→true · 静置 3543ms/相邻帧差 0 · 舞台 +77017px · 首变 @28ms(帧时间戳) · Tab×22→button.param-reset is-dirty · 焦点环 diff 613px(帧)
+  [ 70/255] PASS components/tag · 水合 1ms · 舞台 842×561 · 面板控件 11 · option-button「红」 false→true · 静置 3569ms/相邻帧差 0 · 舞台 +9556px · 首变 @15ms(帧时间戳) · Tab×20→button.param-reset is-dirty · 焦点环 diff 613px(帧)
+  [ 71/255] PASS components/thumb-value-bubble · 水合 1ms · 舞台 842×561 · 面板控件 20 · 滑杆「bubbleHeight」28→36 · 静置 3565ms/相邻帧差 0 · 舞台 +1448px · 首变 @26ms(帧时间戳) · Tab×21→button.param-reset is-dirty · 焦点环 diff 613px(帧)
+  [ 72/255] PASS components/tick-snap-slider · 水合 1ms · 舞台 842×561 · 面板控件 14 · 滑杆「步数 steps」6→20 · 静置 3545ms/相邻帧差 0 · 舞台 +34941px · 首变 @33ms(帧时间戳) · Tab×21→button.param-reset is-dirty · 焦点环 diff 613px(帧)
+  [ 73/255] PASS components/timeline · 水合 1ms · 舞台 842×561 · 面板控件 13 · option-button「#0045ca」 false→true · 静置 3555ms/相邻帧差 0 · 舞台 +316px · 首变 @66ms(帧时间戳) · Tab×20→button.param-reset is-dirty · 焦点环 diff 613px(帧)

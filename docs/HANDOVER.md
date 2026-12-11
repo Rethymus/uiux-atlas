@@ -148,7 +148,7 @@ pnpm run deploy && node scripts/check-live.mjs
 - Git Bash 下 `cmd /c "pnpm …"` 的 `/c` 会被路径转换吃掉，命令根本不执行——直接 `pnpm …`。
 - 当前目录不是仓库时，git 一律 `git -C F:/ZCodeData/UIUX/uiux-atlas …`。
 - 同一时间只跑一个 Edge 无头作业；视觉基线对并发负载敏感，判定抖动的办法是连续双跑比对 SHA-256。
-- `deploy` 会拒绝脏工作区；`verify:vNN-archive` 是历史入口，任何后续改动都会让旧归档过期，不必追平。
+- `deploy` 会拒绝脏工作区；V14–V17 冻结证据归档于 `out/`（SHA-256 manifest 见各 `vNN-evidence-manifest.json`），对应 `verify:vNN-archive` 校验脚本已退役（git 历史可取回后 `--write` 重建对拍），任何后续改动都会让旧归档过期，不必追平。
 
 ## 9. 工作流纪律（踩过的坑）
 

@@ -1,0 +1,80 @@
+import { entryUrl } from "@/lib/urls";
+
+## Structure & DOM
+
+A notification card is "a viewport-anchored, non-modal stacked overlay": a flex column container pinned to a viewport edge (fixed/absolute) plus a pile of cards. There is no scrim — the layer below stays readable and operable forever (O1② non-modal); and the "stack" is not decoration, it is the cell definition: cell ②-③-② collects notification as a **stacked**, manually-cleared card. The DOM has only two levels, container and cards:
+
+```html
+<div class="stack" aria-label="Notification stack">
+  <section class="card" role="status" data-kind="info">
+    <header>
+      <span class="dot" aria-hidden="true"></span>
+      <h3>Build finished</h3>
+      <button aria-label="Clear this notification: Build finished">×</button>
+    </header>
+    <p>build #482 passed on main</p>
+    <span class="bar" aria-hidden="true"></span>  <!-- auto-tier time bar, a decorative copy -->
+  </section>
+  <section class="card" role="alert" data-kind="error">…</section>
+</div>
+```
+
+Key points:
+
+- **The card body carries the semantics, not focus management**: info/success cards use `role="status"` (polite), error cards `role="alert"` (assertive) — the same APG Alert lineage as <a href={entryUrl("en", "components/toast")}>toast</a>; **non-modal discipline: no scrim, no focus theft, Tab flows naturally** (the same lineage as the popover's aria-modal=false in <a href={entryUrl("en", "components/popover")}>Popover</a>);
+- **The clear button is the keyboard-reachable channel for O3②**: one real ≥44px button per card (the manual tier's only exit); cards get no Esc channel — notifications never intercept input, which is the fundamental boundary against <a href={entryUrl("en", "components/modal")}>Modal</a> (O1① full modal vs O1② non-modal);
+- **"Newest card hugs the viewport edge" is expressed by DOM order**: the top anchor renders the newest card first in the column, the bottom anchor last — re-anchoring moves the whole stack and rebuilds no card (the demo's structural assertion);
+- The time bar is `aria-hidden` (pure decoration): remaining time lives in the readout text and the `role=status` log — displacement/width is never the sole carrier of information.
+
+## Styling & Parameters
+
+Six params: three enums (stack edge / persistence mode / entry channel) + two numbers (stack cap / timer duration) + one CSS-var param (card width):
+
+```css
+.stack { position: fixed; top: 14px; right: 14px;
+  width: var(--ntf-width, 320px);          /* injected on .demo-stage by the store; consume only */
+  display: flex; flex-direction: column; gap: 10px; }
+.card { background: var(--bg-elev); border-radius: 12px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16);
+  animation: ntf-in 0.26s cubic-bezier(0.2, 0, 0, 1); }
+.card[data-kind="info"]    { --ntf-accent: #1677ff; }  /* the demo accent shared with the site's toast entry */
+.card[data-kind="success"] { --ntf-accent: #52c41a; }
+.card[data-kind="error"]   { --ntf-accent: #d64545; }
+.bar { height: 3px; background: var(--ntf-accent); }      /* width = remainingMs / durationMs */
+@keyframes ntf-in { from { opacity: 0; transform: translateY(-14px); } }
+@media (prefers-reduced-motion: reduce) { .card { animation: none; } .bar-fill { transition: none; } }
+```
+
+Where the numbers come from:
+
+- **The defaults — autoDismissMs 5000ms, maxStack 3, width 320px, entry 0.26s — are all demo values** (official defaults not re-verified this round, stated honestly as such); antd Notification's props face (placement / duration / maxCount / closable and kin) is the library dialect's machine-checkable face, and its specific defaults belong to the docs page — pointers in sources, no unverified numbers copied here;
+- The accents #1677ff / #52c41a / #d64545 are the **site's demo conventions** (shared with the toast / popover entries), not a semantic spec;
+- **The time bar is a demo device**: a visualization of the remaining ratio, common in production but not a spec requirement — and it always ships with a text readout (the reduced-motion discipline: displacement is never the sole carrier of information);
+- Exit removes the card whole ("no exit queue"), the same discipline as the site's toast entry; an exit animation is not part of this entry's param face, and the demo fakes none.
+
+## Motion & Interaction
+
+- **The stack genuinely works**: pushes append; the maxStack+1-th push evicts the oldest card with a `role=status` announcement; tightening maxStack trims on-stage excess on the spot — the readout reports "on stage n / cap m" live;
+- **The timer is real**: in the auto tier each card runs its own countdown (100ms ticks, no Date.now), the readout counts the newest timed card's remaining seconds, the in-card bar shrinks in sync, and expiry removes the card whole with an announcement; moving autoDismissMs re-times on-stage cards immediately (watchable live);
+- **persistMode = the persistence-axis cell switch (the teaching core)**: the manual tier stops timers and leaves the clear button as the only exit, with the readout re-judging "O3② manual clear (home cell)"; the auto tier re-judges "O3① transient — the ②-③-① toast-cell semantics assembled on the spot" — the same re-judging move as the <a href={entryUrl("en", "components/sheet")}>sheet</a> entry's dismissMode;
+- **Two entry channels**: slide comes in along the anchoring edge's direction (following stackPosition), scale scales in place; under prefers-reduced-motion `animation: none` lands on the final state instantly — the entry fact is carried by the terminal opacity state and the `role=status` announcement, never frozen at the first frame, the same discipline as <a href={entryUrl("en", "motion/overlay-entrance")}>overlay entrances</a> under reduce;
+- **The non-modal interaction surface**: pushing a card never moves focus, no focus trap, no Esc; the instruments and forms below stay readable and operable throughout; the boundary with <a href={entryUrl("en", "components/alert")}>Alert</a> is "is it an overlay" — an inline alert speaks inside the content flow, a notification card is a viewport-anchored overlay and must not speak for the flow.
+
+## Vocabulary Lineage
+
+**Matrix position: overlay ②-③-② (V19 vocabulary) / SKOS: notification (prefLabel zh=通知卡; related = toast / transient-banner / banner) — altLabel dialects transcribed verbatim: Arco/Semi/TDesign = Notification (literal in their component registries, machine face ✓), Ant Design = Notification (OpenUI antd.json 2019 snapshot, static API face), Notifications = Auth0 Styleguide (machine face), Flag = Atlaskit (a machine-face toast-family near-item, mapping granularity pending).**
+
+How the three same-cell rows divide the work: ②-③-② collects notification (a stacked, manually-cleared card, this entry), banner (an in-app persistent banner, staying until handled or closed; Material Android = Banner to-verify, the Banner word form listed in the Atlaskit/USWDS vocabularies, with announcement bar as the generic term) and cookie banner (a consent banner, the compliance special case — SKOS externalAuthority=GDPR ePrivacy, no library). **The boundary with ②-③-① lives on the persistence axis**: toast (a lightweight notification bar, top-right / bottom stack) / snackbar (a bottom auto-dismissing message bar) / transient banner (the iOS notification banner, short-lived) share that cell, where O3① merges auto-dismiss-timeout and light dismiss (25a note 1's known compression point); this entry's `persistMode` is exactly that cell-difference knob — manual = the O3② home cell, auto = the ②-③-① shape assembled on the spot. **The DP-01 classification conflict, recorded honestly**: the OpenUI official mapping "Toast←Ant Design=Notification" (machine face) and the 25a charter's "manually-cleared notification = Ant Notification" were once a classification conflict, resolved as OD-3/DP-01 (2026-12-10, machine face wins): Ant=Notification is collected as a toast-concept altLabel; the notification concept's own Ant altLabel hangs on the OpenUI 2019 snapshot's static API face — one word form, two homes; cite via the resolution ledger, and the vocabulary's discipline still marks the Ant dialect on the ②-③-② row as "to-verify" (antd ships a function-style API, absent from the 72-component d.ts extraction face). **The domain difference with the iOS notification center, stated honestly**: the iOS HIG notification (notification center, persistent) is an OS-level inbox semantic and is marked "to-verify" (the HIG extraction face's 26 terms contain no banner/notification entry; the HIG Notifications chapter sits outside the frozen pointers); the Web platform's Notifications API (MDN) is likewise a system-level channel (delivered through the OS, rendered outside the page) — this entry is the component-library dialect of an **in-app overlay**, and the two domains are not mixed; first-hand pointers in sources.
+
+## Parameter Sensitivity
+
+| Parameter | Turning it up… | Turning it down… |
+| --- | --- | --- |
+| `stackPosition` | bottom: the thumb-reachable zone (a common mobile tier), but it competes with bottom action bars | top: the desktop-convention tier, away from primary actions; the vocabulary freezes no corner — both tiers are demo choices |
+| `maxStack` | a longer stack that weathers message storms, but on small screens it pushes into the readout area | evicts the oldest sooner; at 1 the stack degrades to a single slot where later cards displace earlier ones outright |
+| `persistMode` | manual: must-handle cards survive (the O3② home cell), at the cost of a stack that swells when nobody clears | auto: the stack cleans itself (O3① transient), at the cost of must-handle decisions being carried off by a timer |
+| `autoDismissMs` | more time to read, but stale messages dilute attention | rushes the reader; under ~3s the body text cannot be finished (the 1s demo floor is a teaching extreme) |
+| `entryMotion` | scale is more restrained in a dense stack and disturbs no neighbor's geometry | slide's directionality follows the anchor edge — a stronger "where did it come from" cue |
+| `width` | titles and bodies breathe, but narrow viewports squeeze the readout area (watch the fight at 420px) | crushes titles and body text; notification cards under ~280px are unreadable |
+
+Working rule: **must-handle cards stay manual, one-liners go to toast** — putting error / approval / failure cards in the auto tier hands the decision to a timer; maxStack is the message-storm fuse, never "unlimited"; the time bar always ships with a text readout (the reduced-motion discipline); before shipping, ask one question: **when this card disappears, does the thing the user must handle have another carrier?**

@@ -35,9 +35,12 @@ import {
   NO_BROWSER_GUIDANCE,
   closeEdge,
   comparePng,
+  doubleRaf,
   findEdgeExecutable,
+  gotoAndSettle,
   launchEdge,
   readConfigBase,
+  setNativeValue as setNativeValueInPage,
   sha256,
   startStaticServer,
 } from "./lib/shot.mjs";
@@ -55,8 +58,6 @@ const PROOF_DIR = (() => {
   const i = process.argv.indexOf("--out");
   return i >= 0 && process.argv[i + 1] ? resolve(process.argv[i + 1]) : join(root, "out", "demo-kit-proof");
 })();
-const NAV_TIMEOUT_MS = 60_000;
-const SETTLE_MS = 800;
 const VIEWPORT = { width: 1440, height: 900, deviceScaleFactor: 1 };
 
 // ── 证明常量(seed 与 scrub 落点写死:夹具确定性,见条目「参数敏感度」节)──
@@ -77,40 +78,17 @@ async function preparePage(browser, origin) {
     localStorage.setItem("atlas-theme", t);
   }, "dark");
   const url = `${origin}${BASE}motion/demo-clock/`;
-  const res = await page.goto(url, { waitUntil: "networkidle0", timeout: NAV_TIMEOUT_MS });
-  if (!res || res.status() !== 200) {
-    throw new Error(`主文档 HTTP ${res ? res.status() : "无响应"}(期望 200):${url}`);
-  }
-  await page.evaluate(() => document.fonts.ready);
+  // 装载配方单源:shot.mjs gotoAndSettle(networkidle0 → 主文档 200 守卫 → fonts.ready → SETTLE_MS)
+  await gotoAndSettle(page, url);
   // 等水合:demo 岛屿按 entryId 动态 import,轮询画布就绪
   await page.waitForSelector(".demo-stage canvas", { timeout: 20_000 });
-  await new Promise((r) => setTimeout(r, SETTLE_MS));
   return { page, url };
 }
 
-/** React 受控输入的置值:原型 setter + input 事件(标准做法,直通 onChange) */
-async function setNativeValue(page, selector, value) {
-  await page.evaluate(
-    (sel, val) => {
-      const el = document.querySelector(sel);
-      if (!el) throw new Error(`setNativeValue: ${sel} 不存在`);
-      const desc = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value");
-      desc.set.call(el, String(val));
-      el.dispatchEvent(new Event("input", { bubbles: true }));
-      el.dispatchEvent(new Event("change", { bubbles: true }));
-    },
-    selector,
-    value,
-  );
-}
+/** React 受控输入的置值:原型 setter + input/change 事件(标准做法,直通 onChange)。
+ *  实现单源:shot.mjs setNativeValue(页面侧自包含函数,经 $eval 序列化执行) */
+const setNativeValue = (page, selector, value) => page.$eval(selector, setNativeValueInPage, value);
 
-const doubleRaf = (page) =>
-  page.evaluate(
-    () =>
-      new Promise((done) => {
-        requestAnimationFrame(() => requestAnimationFrame(() => done(true)));
-      }),
-  );
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function readStepText(page) {

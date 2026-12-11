@@ -1,0 +1,327 @@
+{
+  "name": "Context Menu",
+  "nameZh": "右键菜单",
+  "aliases": [
+    "ContextMenu",
+    "上下文菜单",
+    "右键弹出菜单",
+    "长按菜单",
+    "坐标锚菜单",
+    "pointer-anchored menu"
+  ],
+  "category": "components",
+  "subgroup": "navigation",
+  "system": "component-lib",
+  "star": 3,
+  "tagline": {
+    "zh": "指针坐标锚的菜单浮层:右键/长按在指针位置弹出动作菜单——锚点是 clientX/Y 坐标而非触发器,贴边翻转防溢出,Shift+F10 / Menu 键与右键唤起同一份菜单。",
+    "en": "A menu overlay anchored to pointer coordinates: right-click / long-press pops the action menu at the pointer — the anchor is the clientX/Y position, not a trigger element; edge flipping keeps it in bounds, and Shift+F10 / the Menu key summons the same menu."
+  },
+  "origin": {
+    "zh": "词汇定位来自浮层家族矩阵 ②-②-① 收录格(O1=非模态 × O2=坐标锚 × O3=暂驻/light dismiss),格定义「右键/长按坐标菜单」;SKOS 概念 context-menu 在册(prefLabel zh=右键菜单、en=context menu,provenance「25a 浮层 ②-②-① 收录(坐标锚)」),altLabel 照录:Radix=ContextMenu(25a 散文;冻结 6 包无 context-menu 包→pending,P-03)、VS Code=右键菜单(D6 指针语料;22 词条无此词→pending),related = dropdown-menu / selection-menu;同格注记另有选区菜单 selection-menu(iOS=Edit menu、Android=selection floating toolbar,两平台词在语料外,待核对)——选区几何锚介于触发器锚与坐标锚之间,25a 草案归坐标锚(注记)。负核验如实:radix 冻结 6 包(dialog/alert-dialog/dropdown-menu/popover/select/tooltip)清单无 context-menu 包、VS Code workbench terms 22 词条无右键菜单,两条方言均按纪律降级并记入 P2 报告;base-ui 语料面有 ContextMenuRoot/ContextMenuTrigger 部件(25a 未列,记注不增方言)。W3C APG 30 模式无独立 context menu 模式——菜单行为语义由 menu 模式族承担(role=menu/menuitem/separator、roving tabindex,APG Menu and Menubar 页实抓 200),指针坐标锚的入口由 DOM 标准的 contextmenu 事件承接(MDN Element: contextmenu 事件页实抓 200)。子菜单悬停延时参照 antd Menu(subMenuOpenDelay 官方默认 0、subMenuCloseDelay 默认 0.1s,out/design-study/06-antdesign.md §4.19,antd 6.7.1 核对),demo 默认 300ms 为演示值;demo 定位采用 JS 测量 + 绝对定位 + 翻转防溢出(教学复刻),纯自实现、不依赖 Radix UI 等任何第三方库。",
+    "en": "Vocabulary placement is the overlay family matrix cell ②-②-①, a collected cell (O1=non-modal × O2=coordinate anchor × O3=transient/light dismiss), defined as 'a right-click / long-press coordinate menu'; the SKOS concept context-menu is on file (prefLabel zh=右键菜单, en=context menu, provenance '25a overlay ②-②-① collected, coordinate anchor'), with altLabels transcribed verbatim: Radix=ContextMenu (25a prose; the frozen six packs have no context-menu package → pending, P-03), VS Code=右键菜单 (D6 pointer corpus; none of the 22 terms → pending), related = dropdown-menu / selection-menu; a same-cell annotation holds the selection menu (iOS=Edit menu, Android=selection floating toolbar — both platform terms are outside the corpus, to verify) — the selection geometry sits between trigger anchoring and coordinate anchoring, and the 25a draft files it under coordinate anchoring (annotation). Negative verification stated honestly: the radix frozen six packs (dialog/alert-dialog/dropdown-menu/popover/select/tooltip) contain no context-menu package and the VS Code workbench terms (22 entries) carry no context-menu term, so both dialect rows are downgraded per discipline and logged in the P2 report; the base-ui corpus face has ContextMenuRoot/ContextMenuTrigger parts (not listed in 25a, noted without adding a dialect). The W3C APG's 30 patterns have no standalone context-menu pattern — the menu behavior semantics live in the menu pattern family (role=menu/menuitem/separator, roving tabindex, APG Menu and Menubar page fetched live, 200), and the pointer-coordinate entry point is carried by the DOM-standard contextmenu event (MDN Element: contextmenu event page fetched live, 200). The submenu hover delay follows antd Menu (subMenuOpenDelay officially defaults to 0, subMenuCloseDelay to 0.1s — out/design-study/06-antdesign.md §4.19, antd 6.7.1 audit), with the demo's 300ms as a demo value; the demo positions via JS measurement + absolute positioning + flip-overflow protection (a teaching replication), implemented from scratch and dependent on no third-party library such as Radix UI."
+  },
+  "params": [
+    {
+      "type": "enum",
+      "name": "snapToEdges",
+      "options": [
+        {
+          "value": "on",
+          "label": {
+            "zh": "贴边翻转(on)",
+            "en": "Flip on (on)"
+          }
+        },
+        {
+          "value": "off",
+          "label": {
+            "zh": "按请求角直摆(off)",
+            "en": "Raw placement (off)"
+          }
+        }
+      ],
+      "default": "on",
+      "effect": {
+        "zh": "JS 型参数(demo 订阅后重绑定位引擎):坐标锚的贴边翻转开关。on = 请求角(以指针为角向右下展开)放不下换对侧——下方空间不够向上翻、右侧不够向左翻,仍放不下钳制在场内,「请求角 → 实际朝向」连同 computed 坐标进读数条,翻转真的发生,不是口头断言;off = 按请求角直摆,越界部分被场地真实裁掉,读数判「越界 ✗」——翻转引擎的价值由关闭档现场反证。",
+        "en": "JS-type param (the demo subscribes and re-binds the positioning engine): the coordinate-anchor edge-flip switch. on = when the requested corner (opening down-right from the pointer) does not fit, switch to the opposite side — insufficient space below flips upward, insufficient space rightward flips leftward, and what still does not fit is clamped inside bounds; 'requested corner → actual facing' goes into the readout alongside computed coordinates, so the flip genuinely happens, not a verbal claim. off = raw placement at the requested corner, with the overflowing part genuinely clipped by the field and the readout verdicting 'out of bounds ✗' — the off tier is the live counter-evidence for why the flip engine exists."
+      }
+    },
+    {
+      "type": "number",
+      "name": "submenuDelay",
+      "unit": "ms",
+      "min": 0,
+      "max": 1000,
+      "step": 50,
+      "default": 300,
+      "effect": {
+        "zh": "JS 型参数(子菜单悬停延时):指针在「移动到…」项上驻留满延时后子菜单展开,读数条实时标注当前延时;0 = 驻留即开。延时是**指针通道的防误触装置**——键盘路径不受此延时,方向键/Enter 立即展开(键盘等价不打折扣)。官方未规定延时数值:antd Menu subMenuOpenDelay 官方默认 0、subMenuCloseDelay 默认 0.1s(06-antdesign.md §4.19,antd 6.7.1 核对),demo 默认 300ms 为演示值——放大到可感知,驻留→展开的因果才读得出来。",
+        "en": "JS-type param (the submenu hover delay): after the pointer dwells on the 'Move to…' item for the full delay, the submenu opens, with the current delay in the readout; 0 = opens on dwell. The delay is a pointer-channel anti-mistouch device — the keyboard path is exempt: ArrowRight/Enter opens immediately (the keyboard equivalent gets no discount). No official number exists: antd Menu's subMenuOpenDelay officially defaults to 0 and subMenuCloseDelay to 0.1s (06-antdesign.md §4.19, antd 6.7.1 audit), so the demo's 300ms is a demo value — scaled up until perceptible, so the dwell→open causality is readable."
+      }
+    },
+    {
+      "type": "number",
+      "name": "itemCount",
+      "min": 3,
+      "max": 7,
+      "step": 1,
+      "default": 6,
+      "effect": {
+        "zh": "JS 型参数(菜单项数):菜单从固定动作词表(剪切/复制/粘贴|移动到…/重命名/标★|删除)按序渲染前 N 项,确定性无随机。项数直接决定菜单高度——同一锚点下项数调大菜单更高,贴边档向下更早放不下 → 向上翻转提前发生;itemCount 因此是翻转逻辑最直观的输入。词表含一个子菜单项(移动到…),N<4 时该项缺席,子菜单读数如实标注「无子菜单项」。上限 7 = 词表全长(右键菜单宜短:七项以上就该考虑分组与子菜单收纳)。",
+        "en": "JS-type param (the item count): the menu renders the first N items of a fixed action vocabulary (Cut/Copy/Paste | Move to…/Rename/Star | Delete) in order, deterministic, no randomness. The count directly sets the menu height — at the same anchor a larger count makes the menu taller, so the edge tier runs out of downward space sooner → the upward flip fires earlier; itemCount is therefore the flip logic's most tangible input. The vocabulary holds one submenu item (Move to…); when N<4 it is absent and the submenu readout says 'no submenu item' honestly. The cap at 7 is the full vocabulary length (context menus should stay short: past about seven items, grouping and submenus should take over)."
+      }
+    },
+    {
+      "type": "enum",
+      "name": "groupMode",
+      "options": [
+        {
+          "value": "grouped",
+          "label": {
+            "zh": "分组(带分隔线)",
+            "en": "Grouped (with separators)"
+          }
+        },
+        {
+          "value": "flat",
+          "label": {
+            "zh": "单层(flat)",
+            "en": "Flat"
+          }
+        }
+      ],
+      "default": "grouped",
+      "effect": {
+        "zh": "JS 型参数:grouped = 分组渲染(role=separator 分隔线 + 组题,APG menu 纪律:分隔项不可聚焦、只划分语义组——剪切/复制/粘贴|对象操作|删除 三组,危险项用分隔线隔开是右键菜单的惯例构型);flat = 无分隔单层列表。分隔线本身有微小高度,grouped 档菜单略高于 flat 档——同为 6 项时贴边档的翻转判定因此有可观察的差,分组不只是装饰,它是定位引擎的输入。",
+        "en": "JS-type param: grouped = renders with separators (role=separator plus group captions; APG menu discipline: separators are not focusable, they only carve semantic groups — Cut/Copy/Paste | object operations | Delete, and a separator before the dangerous item is the context-menu convention); flat = one undivided list. Separators carry a little height, so the grouped menu is slightly taller than flat — at six items the edge-tier flip verdict differs observably; grouping is not decoration, it is an input to the positioning engine."
+      }
+    },
+    {
+      "type": "dimension",
+      "name": "maxHeight",
+      "unit": "px",
+      "min": 160,
+      "max": 420,
+      "step": 10,
+      "default": 280,
+      "cssVar": "--cm-max-height",
+      "effect": {
+        "zh": "CSS 变量型参数(--cm-max-height 落舞台根,菜单 max-height 直接消费):菜单最大高度,超高内部滚动。高度收得越矮,菜单越容易放下 → 贴边翻转越少发生——maxHeight 是翻转逻辑的反向输入;但收得过矮会把后面的项(往往是危险项)推进滚动区,视觉复杂度的节省以滚动成本偿还。菜单实际测量高(≤maxHeight)如实进读数条,翻转判定吃的就是这个测量值。",
+        "en": "CSS-var param (--cm-max-height lands on the stage root, consumed directly by the menu's max-height): the menu's maximum height, overflowing into an inner scroll. The shorter the cap, the easier the menu fits → the fewer edge flips fire — maxHeight is the inverse input to the flip logic; but cap it too low and the later items (often the dangerous ones) are pushed into the scroll region, trading visual simplicity for scroll cost. The menu's actually measured height (≤ maxHeight) goes into the readout honestly, and it is exactly what the flip verdict consumes."
+      }
+    }
+  ],
+  "browserSupport": {
+    "note": {
+      "zh": "demo 为 contextmenu/keydown 事件监听 + JS 测量 + 绝对定位,均为 Web 标准多年基础能力,无版本门槛。contextmenu 事件是 DOM 标准事件(MDN Element: contextmenu 事件页,实抓 200);Shift+F10 与 Menu(ContextMenu)键是桌面平台的上下文菜单键盘惯例——Mac 无 Menu 键,Shift+F10 在任意键盘可按,本 demo 的键盘等价路径因此常开、不依赖平台差异。baseline 未复核,如实不标。",
+      "en": "The demo is contextmenu/keydown event listeners + JS measurement + absolute positioning — all long-standing Web-standard capabilities, no version floor. The contextmenu event is a DOM-standard event (MDN Element: contextmenu event page, fetched live, 200); Shift+F10 and the Menu (ContextMenu) key are desktop platform conventions for context menus — Macs have no Menu key, while Shift+F10 works on any keyboard, so the demo's keyboard-equivalent path stays always-on and depends on no platform difference. Baseline not re-verified this round, stated honestly as such."
+    }
+  },
+  "fallback": {
+    "zh": "右键菜单的接管(preventDefault)本质依赖 JS:JS 失效时接管失效,浏览器原生右键菜单照常出现——页面内容无损失、没有功能被锁死(本条纪律:右键菜单里的每个动作必须在菜单之外另有入口——工具栏、快捷键——见 avoid);demo 菜单、翻转与子菜单读数在事件不可用时如实降级为「未采样」,不假装断言。",
+    "en": "Taking over the context menu (preventDefault) inherently needs JS: when JS fails the takeover fails and the browser's native context menu appears as usual — no content lost, no feature locked away (this entry's discipline: every action inside the context menu must have another entry point outside it — a toolbar button, a shortcut — see avoid); the demo's menu, flip and submenu readouts degrade honestly to 'not sampled' when events are unavailable — no fake assertions."
+  },
+  "scenarios": {
+    "use": [
+      {
+        "zh": "文档与画布对象的就地操作:文本、图形、表格单元格右键出「剪切/复制/粘贴/清除格式」,动作只作用于被点中的对象——坐标锚天然绑定「点在哪儿就操作哪儿」",
+        "en": "In-place operations on documents and canvas objects: right-clicking text, a shape or a table cell yields Cut/Copy/Paste/Clear formatting acting only on the hit object — a coordinate anchor naturally binds 'where you click is what you operate on'"
+      },
+      {
+        "zh": "文件管理器与列表行操作:行右键出「打开/重命名/移动/删除」,危险项用分隔线隔开放在末组",
+        "en": "File managers and list-row operations: right-clicking a row yields Open/Rename/Move/Delete with the dangerous item separated off in the last group"
+      },
+      {
+        "zh": "编辑器重构操作:代码符号右键出「转到定义/查找引用/重命名符号」,低频项收进子菜单",
+        "en": "Editor refactoring: right-clicking a code symbol yields Go to definition/Find references/Rename symbol, with low-frequency items folded into a submenu"
+      },
+      {
+        "zh": "长按触屏等价:触屏无右键,长按(long-press)承接同一坐标锚语义——25a 格定义即「右键/长按坐标菜单」,两条路径共享同一份菜单",
+        "en": "Long-press touch equivalence: touch has no right-click, and a long-press carries the same coordinate-anchor semantics — the 25a cell definition is 'a right-click / long-press coordinate menu', and both paths share one menu"
+      }
+    ],
+    "avoid": [
+      {
+        "zh": "把某功能只放进右键菜单:菜单闭合时零可见性,用户无从发现——每个动作必须另有工具栏按钮或键盘快捷键,右键菜单是加速器不是唯一入口",
+        "en": "Putting a feature only inside the context menu: a closed menu has zero discoverability — every action needs a toolbar button or keyboard shortcut besides; the context menu is an accelerator, not the only entrance"
+      },
+      {
+        "zh": "全页劫持 contextmenu:在非自有画布区域也 preventDefault,用户的原生菜单(链接、输入、拼写检查)被永久没收——只在确实承载对象语义的区域接管",
+        "en": "Hijacking contextmenu across the whole page: preventDefault on areas you do not own permanently confiscates the native menu (links, inputs, spellcheck) — take over only where you genuinely carry object semantics"
+      },
+      {
+        "zh": "坐标锚不翻转:右键点在视口右下角时菜单画出界外或被裁——贴边翻转(snapToEdges)必须默认在岗,右键恰恰最爱发生在屏幕边缘",
+        "en": "Coordinate anchoring without flipping: a right-click near the viewport's bottom-right corner pushes the menu off-screen or clips it — edge flipping must be on duty by default, because right-clicks love screen edges"
+      },
+      {
+        "zh": "键盘等价缺失:右键菜单只认鼠标,键盘用户无路可走——Shift+F10/Menu 键必须唤起同一份菜单(APG 可达性纪律,也是本条 demo 的默认承诺)",
+        "en": "Missing keyboard equivalence: a mouse-only context menu strands keyboard users — Shift+F10 / the Menu key must summon the same menu (APG accessibility discipline, and this demo's standing promise)"
+      }
+    ]
+  },
+  "a11y": {
+    "zh": "容器 role=menu,项 role=menuitem / menuitemcheckbox(aria-checked 如实)+ role=separator 分组(分隔项不可聚焦,只划分语义组);菜单项 tabindex=-1 不进 Tab 序列,焦点由方向键漫游(roving tabindex),Home/End 跳首尾,Tab 离开菜单即关闭(APG menu 纪律);右键与 Shift+F10/Menu 键双路径唤起同一份菜单——键盘路径常开、读数条如实标注每次唤起路径与锚点坐标;键盘打开即焦点入菜单并落在首项,Esc 关闭且焦点归还文档卡;子菜单键盘路径无延时(方向键/Enter 立即展开),指针路径按 submenuDelay 驻留展开、移出有归途宽限(~160ms);点外与选中项是指针/键盘共有的关闭通道,关闭原因经 role=status 播报;RM 下开合过渡改立即显隐(transition: none)——位置、翻转、边框与读数变化仍是可见反馈,不做 stage-no-change;全部菜单项与控件 ≥44px 可点区。",
+    "en": "The container is role=menu with items role=menuitem / menuitemcheckbox (aria-checked honest) and role=separator grouping (separators are not focusable, they only carve semantic groups); menu items carry tabindex=-1 and stay out of the Tab order, with roving tabindex arrows and Home/End, and Tab leaving the menu closes it (APG menu discipline); right-click and Shift+F10 / the Menu key summon the same menu — the keyboard path is always-on and every open's path and anchor coordinates go into the readout honestly; opening via keyboard moves focus into the menu onto the first item, Esc closes and returns focus to the document card; the submenu's keyboard path has no delay (ArrowRight/Enter opens immediately) while the pointer path opens after the submenuDelay dwell with a ~160ms leave grace; outside-click and item activation are shared close paths for pointer and keyboard, with the close reason announced via role=status; under prefers-reduced-motion the open/close transition becomes instant show/hide (transition: none) — position, flips, borders and readout changes remain visible feedback, never stage-no-change; every menu item and control keeps a ≥44px hit area."
+  },
+  "sources": [
+    "https://developer.mozilla.org/en-US/docs/Web/API/Element/contextmenu_event",
+    "https://www.w3.org/WAI/ARIA/apg/patterns/menubar/",
+    "https://www.w3.org/WAI/ARIA/apg/patterns/",
+    "https://www.radix-ui.com/primitives/docs/components/context-menu"
+  ],
+  "promptTemplate": {
+    "schemaVersion": 2,
+    "goal": {
+      "zh": "复刻右键坐标锚菜单:舞台上有一张可右键的文档卡(标题 + 正文 + 图片占位),右键(contextmenu 事件,preventDefault)与 Shift+F10/Menu 键双路径唤起同一份 role=menu 菜单;锚点是事件坐标/键盘锚点而非触发器,snapToEdges 贴边翻转真实工作(默认锚点在场地右下区,当场向上向左翻转,读数条给「请求角 → 实际朝向」),itemCount/groupMode/maxHeight/submenuDelay 全部是定位与行为引擎的活输入;RM 下开合改立即显隐,翻转与读数变化仍是可见反馈。",
+      "en": "Replicate the coordinate-anchored context menu: the stage holds a right-clickable document card (title + body + image placeholder); right-click (contextmenu event, preventDefault) and Shift+F10 / the Menu key summon the same role=menu via two paths; the anchor is the event position / a keyboard anchor, not a trigger element; snapToEdges edge flipping genuinely works (the default anchor sits in the field's bottom-right region, so the menu flips up-and-left on the spot, with a 'requested corner → actual facing' readout); itemCount/groupMode/maxHeight/submenuDelay are all live inputs to the positioning and behavior engines; under reduced motion opening/closing becomes instant show/hide while flips and readout changes remain visible feedback."
+    },
+    "scene": {
+      "zh": "右键菜单演示:左场一张文档卡,右键任意点在指针处弹菜单——剪切/复制/粘贴|移动到…(子菜单)/重命名/删除 三组,危险项红色。默认态菜单在锚点(78%,72%)打开,贴边当场左上翻转,读数判「界内 ✓」。按 Shift+F10,同菜单卡右下打开,读数标注路径=键盘。snapToEdges 拨 off 则越界真实裁切并判「越界 ✗」。点外/Esc/选中关闭并播报原因;子菜单悬停 submenuDelay(演示 300ms)展开。",
+      "en": "A context-menu demo: a document card in the field; right-click it and the menu pops at the pointer — Cut/Copy/Paste | Move to… (submenu A/B/Archive)/Rename/Delete in three groups, danger in red. By default the menu is open at the anchor (78%, 72%) and flips up-and-left, verdict in bounds. Focus the card, press Shift+F10 — same menu at the bottom-right anchor, path = keyboard. snapToEdges off: raw placement, overflow genuinely clipped, verdict out of bounds; itemCount grows the menu; maxHeight scrolls inside; dwell on Move to… for submenuDelay (300ms) to open the submenu, keyboard opens instantly; outside-click/Esc/activation close with the reason announced."
+    },
+    "acceptance": [
+      {
+        "zh": "双路径同一菜单:右键(contextmenu 事件 preventDefault)与 Shift+F10/Menu 键唤起同一份 role=menu 菜单,读数条如实标注每次唤起路径与锚点坐标(指针=事件坐标的场地局部值;键盘=文档卡右下角锚点)",
+        "en": "Two paths, one menu: right-click (contextmenu with preventDefault) and Shift+F10 / the Menu key open the same role=menu, and the readout names each open's path and anchor coordinates honestly (pointer = the event position in field-local coordinates; keyboard = the document card's bottom-right anchor)"
+      },
+      {
+        "zh": "坐标锚 + 贴边翻转真实:默认锚点(场地 78%,72%)下菜单当场向上/向左翻转;snapToEdges=on 时贴边不越界(读数判「界内 ✓」并给 computed 坐标),off 时按请求角直摆、越界部分被场地真实裁切(读数判「越界 ✗」)——翻转真的发生,不是口头断言",
+        "en": "Coordinate anchor + genuine edge flipping: at the default anchor (78%, 72% of the field) the menu flips upward/leftward on the spot; with snapToEdges=on it stays in bounds (verdict 'in bounds ✓' with computed coordinates), with off it places raw at the requested corner and the overflow is genuinely clipped (verdict 'out of bounds ✗') — the flip genuinely happens, not a verbal claim"
+      },
+      {
+        "zh": "键盘菜单行为真实:方向键漫游(roving tabindex)、Home/End 跳首尾、Tab 离开菜单即关、Esc 焦点归还文档卡;子菜单项方向键/Enter 无延时立即展开(指针路径按 submenuDelay 驻留展开),子菜单右侧放不下翻左侧;分隔项 role=separator 不可聚焦",
+        "en": "Genuine keyboard menu behavior: roving-tabindex arrows, Home/End first/last, Tab out closes, Esc returns focus to the document card; the submenu opens with zero delay via ArrowRight/Enter (the pointer path waits out submenuDelay) and flips left when the right side lacks space; role=separator items are never focusable"
+      },
+      {
+        "zh": "分组与项数是活输入:itemCount 从固定动作词表按序渲染 N 项(确定性无随机),groupMode 档增删 role=separator 分组分隔,grouped 档菜单略高于 flat 档、贴边翻转判定随之可观察地变化;maxHeight 收矮菜单内部滚动且测量高如实进读数",
+        "en": "Grouping and count are live inputs: itemCount renders the first N items of a fixed action vocabulary in order (deterministic, no randomness), groupMode adds/removes role=separator dividers, the grouped menu is slightly taller than flat and the edge-flip verdict shifts observably with it; shrinking maxHeight scrolls the menu inside and the measured height enters the readout honestly"
+      },
+      {
+        "zh": "RM 与可点区:prefers-reduced-motion 生效时开合过渡改立即显隐(transition: none),翻转、边框与读数变化仍是可见反馈,不做 stage-no-change;全部菜单项与控件 ≥44px、键盘可达、焦点环独立",
+        "en": "Reduced motion and hit areas: with prefers-reduced-motion in effect the open/close transition becomes instant show/hide (transition: none), while flips, borders and readout changes remain visible feedback — never stage-no-change; every menu item and control is ≥44px, keyboard-reachable, with independent focus rings"
+      }
+    ],
+    "interaction": {
+      "version": 1,
+      "trigger": {
+        "zh": "指针坐标锚的菜单浮层:右键/长按在指针位置弹出动作菜单——锚点是 clientX/Y 坐标而非触发器,贴边翻转防溢出,Shift+F10 / Menu 键与右键唤起同一份菜单。",
+        "en": "A menu overlay anchored to pointer coordinates: right-click / long-press pops the action menu at the pointer — the anchor is the clientX/Y position, not a trigger element; edge flipping keeps it in bounds, and Shift+F10 / the Menu key summons the same menu."
+      },
+      "states": [
+        {
+          "zh": "双路径同一菜单:右键与 Shift+F10/Menu 键唤起同一份 role=menu 菜单,读数条标注路径(指针=事件坐标;键盘=文档卡右下角锚点)",
+          "en": "Two paths, one menu: right-click and Shift+F10 / the Menu key open the same role=menu, with the path in the readout (pointer = event position; keyboard = the card's bottom-right anchor)"
+        },
+        {
+          "zh": "开合三通道:点外(左键 pointerdown 落在菜单外)、Esc、选中项各关一次;关闭原因经 role=status 播报",
+          "en": "Three close channels: outside left-pointerdown, Esc, and item activation each close it; the close reason is announced via role=status"
+        },
+        {
+          "zh": "子菜单两速:指针路径驻留 submenuDelay(演示 300ms)展开、移出 ~160ms 归途宽限后收;键盘路径方向键/Enter 立即展开、ArrowLeft/Esc 收",
+          "en": "Submenu, two speeds: the pointer path opens after a submenuDelay dwell (300ms demo) and closes after a ~160ms leave grace; the keyboard path opens instantly via ArrowRight/Enter and closes via ArrowLeft/Esc"
+        },
+        {
+          "zh": "menuitemcheckbox(标★)aria-checked 实时切换,选中任意项即关闭并播报动作",
+          "en": "The menuitemcheckbox (Star) toggles aria-checked live; activating any item closes the menu and announces the action"
+        }
+      ],
+      "interruption": {
+        "zh": "菜单打开中再次右键 = 就地重锚(菜单移到新坐标,不闪烁不重挂);Esc 在子菜单在场时先收子菜单、再按才收主菜单;Tab 离开菜单即关且焦点自然移出;窗口 resize 时打开中的菜单立即重算位置(翻转/钳制如实更新)——中断不打断读数,「请求角 → 实际朝向」始终在场。",
+        "en": "A second right-click while open re-anchors in place (the menu moves to the new coordinates, no flicker, no remount); with the submenu open, Esc closes the submenu first and only a second press closes the menu; Tab leaves and closes with focus moving naturally; a window resize recomputes the open menu's position immediately (flips/clamps update honestly) — interruptions never silence the readout; 'requested corner → actual facing' stays on duty throughout."
+      },
+      "keyboard": {
+        "zh": "文档卡 tabIndex=0,Shift+F10 或 Menu(ContextMenu)键唤起菜单(键盘锚点=卡右下角);焦点入菜单落首项,方向键漫游、Home/End 跳首尾;方向键/Enter 对子菜单项无延时展开,ArrowLeft 回收;Esc 逐层收回并把焦点归还文档卡;Tab 离开菜单即关;菜单项 tabindex=-1 不进 Tab 序列(roving tabindex 纪律);分隔项不可聚焦。",
+        "en": "The document card is tabIndex=0 and Shift+F10 or the Menu (ContextMenu) key summons the menu (keyboard anchor = the card's bottom-right corner); focus enters the menu onto the first item, arrows rove, Home/End jump to the ends; ArrowRight/Enter opens the submenu with zero delay and ArrowLeft retracts it; Esc retracts layer by layer and returns focus to the card; leaving via Tab closes the menu; menu items carry tabindex=-1 out of the Tab order (roving tabindex discipline); separators are never focusable."
+      },
+      "pointerTouch": {
+        "zh": "右键(contextmenu 事件)在指针位置开菜单并 preventDefault;左键点外收起、右键点外就地重锚(button 2 不走关闭通道,避免关-开闪烁);子菜单项悬停驻留 submenuDelay 展开、移出 ~160ms 归途宽限;触屏无右键,长按(long-press)是平台等价入口——本 demo 在 pointer 通道如实标注「右键」,长按承接语义由平台层提供。",
+        "en": "Right-click (the contextmenu event) opens the menu at the pointer with preventDefault; an outside left-click closes, an outside right-click re-anchors in place (button 2 bypasses the close channel to avoid a close-open flicker); the submenu opens after a submenuDelay dwell and closes after a ~160ms leave grace; touch has no right-click and a long-press is the platform's equivalent entry — this demo labels the pointer channel 'right-click' honestly, with long-press semantics provided by the platform layer."
+      },
+      "focus": {
+        "zh": "键盘打开即焦点入菜单落首项(指针打开同路径,方向键对两种唤起都立即可用);焦点环独立可见(2px outline + offset);Esc/Tab 关闭后焦点归还文档卡,不丢失、不跳页;子菜单收起焦点回触发项;分隔项与组题从不接收焦点。",
+        "en": "Opening moves focus into the menu onto the first item (the pointer path included, so arrows work for both invocations immediately); focus rings are independent and visible (2px outline + offset); after Esc/Tab closes, focus returns to the document card — never lost, never jumped to the page; retracting the submenu returns focus to its trigger item; separators and captions never take focus."
+      },
+      "feedback": {
+        "zh": "唤起路径与锚点坐标、「请求角 → 实际朝向」(flip 横/竖 · 钳制)、界内判定 + computed 坐标、子菜单延时与展开方向、菜单测量高、RM 状态全部进读数条;关闭原因经 role=status 播报;RM 下开合改立即显隐(transition: none),翻转/边框/读数变化仍是可见反馈,不做 stage-no-change。",
+        "en": "The readout carries the open path and anchor coordinates, 'requested corner → actual facing' (flip horizontal/vertical · clamped), the in-bounds verdict with computed coordinates, the submenu delay and opening direction, the menu's measured height, and the RM state; close reasons are announced via role=status; under reduced motion the transition becomes instant show/hide while flips, borders and readout changes remain visible feedback — never stage-no-change."
+      },
+      "motionProfile": "standard",
+      "reducedCalm": {
+        "zh": "不适用：未声明非必要动效；Calm mode 不改变视觉结果。",
+        "en": "Not applicable: no nonessential motion is declared; Calm mode leaves the visual result unchanged."
+      },
+      "fallback": {
+        "zh": "右键菜单的接管(preventDefault)本质依赖 JS:JS 失效时接管失效,浏览器原生右键菜单照常出现——页面内容无损失、没有功能被锁死(本条纪律:右键菜单里的每个动作必须在菜单之外另有入口——工具栏、快捷键——见 avoid);demo 菜单、翻转与子菜单读数在事件不可用时如实降级为「未采样」,不假装断言。",
+        "en": "Taking over the context menu (preventDefault) inherently needs JS: when JS fails the takeover fails and the browser's native context menu appears as usual — no content lost, no feature locked away (this entry's discipline: every action inside the context menu must have another entry point outside it — a toolbar button, a shortcut — see avoid); the demo's menu, flip and submenu readouts degrade honestly to 'not sampled' when events are unavailable — no fake assertions."
+      },
+      "character": {
+        "zh": "不适用：未声明角色层；不得为增加趣味而叠加角色。",
+        "en": "Not applicable: no character layer is declared; do not add a character merely for decoration."
+      },
+      "provenance": {
+        "source": "derived",
+        "review": "pending"
+      }
+    },
+    "captureManifest": {
+      "version": 1,
+      "mode": "static",
+      "fps": 60,
+      "durationSteps": 1,
+      "seed": 31,
+      "checkpoints": [
+        0
+      ],
+      "viewports": [
+        "1440×900",
+        "360×740"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "settleRules": [
+        "document.fonts.ready",
+        "two animation frames"
+      ],
+      "forbiddenInputs": [
+        "Date.now",
+        "Math.random",
+        "network after ready"
+      ],
+      "artifacts": [
+        "screenshot",
+        "trace"
+      ],
+      "provenance": {
+        "source": "derived",
+        "review": "pending"
+      }
+    },
+    "interface": {
+      "zh": "栈与依赖:demo 为 contextmenu/keydown 事件监听 + JS 测量 + 绝对定位,均为 Web 标准多年基础能力,无版本门槛;contextmenu 事件是 DOM 标准事件(MDN Element: contextmenu 事件页实抓 200);demo 定位与翻转纯自实现(教学复刻),不依赖 Radix UI 等任何第三方库(词表方言 Radix=ContextMenu 为 pending 记录,P-03)。 子菜单悬停延时参照 antd Menu(subMenuOpenDelay 官方默认 0、subMenuCloseDelay 默认 0.1s,06-antdesign.md §4.19,antd 6.7.1 核对),demo 300ms 为演示值。 右键菜单的接管本质依赖 JS,失效时原生菜单照常出现——菜单内动作必须在菜单之外另有入口(工具栏、快捷键);读数在事件不可用时如实降级「未采样」。 容器 role=menu,项 role=menuitem/menuitemcheckbox + role=separator 分组;tabindex=-1 roving tabindex,方向键漫游、Home/End、Tab 出菜单即关;右键与 Shift+F10/Menu 键双路径唤起同一菜单,键盘路径常开;Esc/点外/选中项关闭并经 role=status 播报;RM 下开合改立即显隐——翻转、边框与读数变化仍是可见反馈,不做 stage-no-change;全部菜单项与控件 ≥44px。",
+      "en": "Stack & deps: the demo is contextmenu/keydown event listeners + JS measurement + absolute positioning — all long-standing Web-standard capabilities, no version floor; the contextmenu event is a DOM-standard event (MDN Element: contextmenu event page fetched live, 200); the demo's positioning and flipping are implemented from scratch (a teaching replication) and depend on no third-party library such as Radix UI (the vocabulary dialect Radix=ContextMenu is a pending record, P-03). The submenu hover delay follows antd Menu (subMenuOpenDelay officially 0, subMenuCloseDelay 0.1s — 06-antdesign.md §4.19, antd 6.7.1 audit); the demo's 300ms is a demo value. Taking over the context menu inherently needs JS — without it the native menu appears as usual, so every action inside the menu must have another entrance outside it (toolbar, shortcut); readouts degrade honestly to 'not sampled' when events are unavailable. The container is role=menu with role=menuitem/menuitemcheckbox items and role=separator grouping; tabindex=-1 roving tabindex with arrows, Home/End and close-on-Tab-out; right-click and Shift+F10 / the Menu key summon the same menu with the keyboard path always-on; Esc/outside/item activation close and announce via role=status; under reduced motion the transition becomes instant show/hide — flips, borders and readout changes remain visible feedback, never stage-no-change; every menu item and control is ≥44px."
+    },
+    "acceptanceEvidence": [
+      {
+        "id": "ev-v18-contract",
+        "checkIds": [
+          "contract-structure",
+          "site-mcp-parity",
+          "capture-manifest"
+        ],
+        "method": "hybrid",
+        "target": "components/context-menu",
+        "threshold": {
+          "contractVersion": 1,
+          "captureMode": "static",
+          "siteMcpByteParity": true
+        },
+        "artifact": "evidence/components-contract.json",
+        "environment": "build + Chromium",
+        "required": true
+      }
+    ]
+  }
+}

@@ -2,6 +2,7 @@ import { getCollection } from "astro:content";
 import { CATEGORIES, type EntrySchema, type Locale } from "./types";
 import { RECIPES } from "../data/recipes";
 import { PATHS, isPublishedPath } from "../data/paths";
+import { DEFAULT_CAPTURE_MANIFEST } from "./interaction-contract.mjs";
 
 export interface ContractRow {
   id: string;
@@ -49,7 +50,9 @@ export async function listContractRows(locale: Locale): Promise<ContractRow[]> {
       nameZh: schema.nameZh ?? schema.name,
       promptVersion: schema.promptTemplate?.schemaVersion ?? null,
       motionProfile: schema.promptTemplate?.interaction?.motionProfile ?? "missing",
-      captureMode: schema.promptTemplate?.captureManifest?.mode ?? "missing",
+      // 读取时回退默认值(round31 C3):数据层已删逐条重复的 static 清单,
+      // 字段缺失即 DEFAULT_CAPTURE_MANIFEST(captureMode 与删除前同值)。
+      captureMode: (schema.promptTemplate?.captureManifest ?? DEFAULT_CAPTURE_MANIFEST).mode,
       provenance: schema.promptTemplate?.interaction?.provenance
         ? `${schema.promptTemplate.interaction.provenance.source}/${schema.promptTemplate.interaction.provenance.review}`
         : "missing",

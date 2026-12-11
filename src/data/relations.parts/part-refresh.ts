@@ -26,20 +26,33 @@ export const P_LAYOUT_CSS_RANDOM_2 = "motion/demo-clock\tcontrasts\tdemo-clock �
 export const P_PRINCIPLES_REDUCED_MOTION_FINAL_STATE_1 = "motion/slot-spring\tpairs-with\t卡槽弹簧已经示范了 reduce 下「直落目标槽位」的终态语义;本条把同一条纪律推广到全站:终态而非首帧 + role=status 提示 + 不改系统设置的站内播放开关。\tThe slot spring already demonstrates the reduce-time 'land directly on the target slot' final-state semantics; this entry promotes the same discipline site-wide: final state over first frame + a role=status notice + an in-site play switch that never touches the system setting.\tprefers-reduced-motion 时跳过弹簧,滑签直接落到目标槽位";
 export const P_PRINCIPLES_REDUCED_MOTION_FINAL_STATE_2 = "principles/prefers-contrast\tpairs-with\tprefers-contrast 展示了「用户偏好 → CSS 可响应状态」的媒体查询范式;本条处理同族的 prefers-reduced-motion,并补上媒体查询教不了的产品层:终态呈现、告知文案与站内覆盖。\tprefers-contrast shows the 'user preference → CSS-reactive state' media-query paradigm; this entry handles its sibling prefers-reduced-motion and adds the product layer a media query cannot teach: final-state rendering, the notice copy and the in-site override.\t查询不支持的浏览器自动落到 no-preference 形态";
 export const P_PRINCIPLES_REDUCED_MOTION_FINAL_STATE_3 = "components/ai-thinking-indicator\tpairs-with\t思考中指示器在 reduce 下保留静态标签,是「信息不消失」的同款纪律;本条进一步要求呈现终态并用 role=status 明示发生了什么——等待类 UI 是终态纪律最常失守的地方。\tThe thinking indicator keeps a static label under reduce — the same 'information never vanishes' discipline; this entry goes further: render the final state and say so via role=status — waiting UIs are where the final-state discipline fails most often.\tprefers-reduced-motion 下停扫光与脉冲,保留静态文字标签";
+export const P_COMPONENTS_NOTIFICATION_1 = "components/toast\tcontrasts\tO3 轴的两端:toast 暂驻(超时自动消失,不看也能容忍),notification 需手动清除(不打断但坚持存在)——同一堆栈容器,持久性旋钮拧到不同刻度。\tTwo ends of the O3 axis: toast is transient (auto-dismisses), a notification needs manual clearing (non-interrupting but persistent) — same stack container, persistence dial at different stops.\tToast 是「页面内容之上的浮层堆栈」";
+export const P_COMPONENTS_NOTIFICATION_2 = "components/alert\tcontrasts\t职责三分的对照:警示条驻留在文档流内(不 overlay),通知卡浮在其上;划界判据=是否 overlay,恰是 feedback 家族与本家族的分界线。\tThe duty-triad contrast: the alert stays in the document flow (not an overlay) while the notification floats above it — the overlay-or-not test is exactly the family boundary.\t警告提示是**文档流内**的驻留警示块";
+export const P_COMPONENTS_LIGHTBOX_1 = "components/picture-in-picture\tpairs-with\t全屏/小窗两种媒体接管:lightbox 全屏模态、可关回图库;PiP 悬浮小窗、宿主继续工作——同一媒体序列,接管度与宿主让位程度是选择依据。\tFullscreen vs mini-window media takeover: lightbox is fullscreen modal you close back to the gallery; PiP is a floating mini-window while the host keeps working — takeover degree is the selection criterion.\t缩为**悬浮小窗、叠在宿主内容之上**的堆叠形态";
+export const P_COMPONENTS_LIGHTBOX_2 = "components/modal\tcontrasts\t同格(①-④-②)分工:full-screen dialog 接管整屏走页面级流程,lightbox 只接管媒体序列、唯一前进语义是翻页——内容构成决定用哪个。\tDivision of labor within cell ①-④-②: a full-screen dialog takes over the screen for a page-level flow; a lightbox takes over only the media sequence whose sole forward action is paging.\t模态对话框是三层结构:页面内容 → 遮罩(mask)→ 对话框本体";
+export const P_COMPONENTS_CONTEXT_MENU_1 = "components/dropdown\tcontrasts\tO2 轴差:dropdown 挂在触发按钮下(触发器锚),本条在指针处弹出(坐标锚)——菜单内容同构,锚定几何不同;Shift+F10 是右键的键盘等价。\tThe O2 axis difference: dropdown hangs under its trigger button (trigger anchor), this menu pops at the pointer (coordinate anchor) — same menu content, different anchoring geometry; Shift+F10 is the keyboard equivalent.\t下拉菜单 = **触发按钮 + 浮层动作列表**";
+export const P_COMPONENTS_CONTEXT_MENU_2 = "components/modal\tcontrasts\t坐标锚浮层不遮罩、不抢页面滚动,与模态对话框的全模态居中 + 遮罩盖住 + inert 三件套形成对照——同为「浮起来」,是否遮罩决定它是轻量操作入口还是全屏打断。\tThe coordinate-anchored overlay doesn't mask or steal page scroll, contrasting with the modal dialog's centered + masked + inert trio — both float, but masking decides whether it's a lightweight action entry or a full interruption.\t打开时遮罩盖住页面,对话框浮在遮罩上,外部内容对交互「inert」";
+export const P_COMPONENTS_POPOVER_3 = "components/notification\tpairs-with\t同一浮层家族的持久性对照:popover 点外即走(lightDismiss),notification 卡驻留栈中直到手动清除——暂驻与坚持,读数条里的两条路径。\tA persistence contrast within the same overlay family: a popover leaves on outside click (lightDismiss), a notification card stays stacked until manually cleared — transient vs persistent, two paths in the readout.\t推卡不移焦点、无困焦、无 Esc";
+export const P_COMPONENTS_SHEET_5 = "components/lightbox\tpairs-with\t接管度三档的顶格对照:页单半模态、下层部分可见;lightbox 全屏接管、媒体序列独占——同是「浮起来看内容」,遮罩与接管度决定形态。\tThe top of the takeover ladder: a sheet is semi-modal with the page partly visible; a lightbox takes over fullscreen with the media sequence in charge — same float-to-view intent, mask and takeover decide the form.\t深底压暗下层、媒体居中适配(contain 黑边 / cover 裁切)、左右翻页、显式关闭";
+export const P_COMPONENTS_POPOVER_4 = "components/context-menu\tpairs-with\t同一坐标锚家族的对照:popover 绑定触发器几何仍算触发器锚的富内容形态,context-menu 纯坐标锚、右键/Shift+F10 唤起——锚定来源不同,翻转引擎同源。\tA contrast within the coordinate-anchor family: popover binds to trigger geometry while context-menu pops purely at pointer coordinates via right-click/Shift+F10 — different anchor source, same flip engine.\t格定义「右键/长按坐标菜单」";
 export const partRefresh: Record<string, CuratedRelation[]> = expandCurated({
-// ── 互链(反向供货):既有条目 → 新条目 ──
+// ── 互链(反向供货):既有条目 → 新条目 ──
   "motion/stagger-orchestration": [P_MOTION_STAGGER_ORCHESTRATION_1],
   "motion/demo-clock": [P_MOTION_DEMO_CLOCK_1],
   "materials/grain-gradient": [P_MATERIALS_GRAIN_GRADIENT_1],
   "motion/slot-spring": [P_MOTION_SLOT_SPRING_1],
   "components/ai-thinking-indicator": [P_COMPONENTS_AI_THINKING_INDICATOR_1],
-// ── round30 浮层试点三新条目(sheet/popover/picture-in-picture)接线 ──
-// 出向 ≤2 + 至少 1 条「非出向目标」的入向(reverse 层供货,round26 去重教训)。
-  "components/sheet": [P_COMPONENTS_SHEET_1, P_COMPONENTS_SHEET_2, P_COMPONENTS_SHEET_3, P_COMPONENTS_SHEET_4],
-  "components/popover": [P_COMPONENTS_POPOVER_1, P_COMPONENTS_POPOVER_2],
+// ── round30 浮层试点三新条目(sheet/popover/picture-in-picture)接线 ──
+// 出向 ≤2 + 至少 1 条「非出向目标」的入向(reverse 层供货,round26 去重教训)。
+  "components/sheet": [P_COMPONENTS_SHEET_1, P_COMPONENTS_SHEET_2, P_COMPONENTS_SHEET_3, P_COMPONENTS_SHEET_4, P_COMPONENTS_SHEET_5],
+  "components/popover": [P_COMPONENTS_POPOVER_1, P_COMPONENTS_POPOVER_2, P_COMPONENTS_POPOVER_3, P_COMPONENTS_POPOVER_4],
   "components/picture-in-picture": [P_COMPONENTS_PICTURE_IN_PICTURE_1, P_COMPONENTS_PICTURE_IN_PICTURE_2],
-// 反向供货(popover/sheet → 新条目;来源均非对应新条目的出向目标,防 round26 去重吞并)
+// 反向供货(popover/sheet/command-palette → 新条目;来源均非对应新条目的出向目标,防 round26 去重吞并)
   "components/command-palette": [P_COMPONENTS_COMMAND_PALETTE_1],
   "layout/css-random": [P_LAYOUT_CSS_RANDOM_1, P_LAYOUT_CSS_RANDOM_2],
   "principles/reduced-motion-final-state": [P_PRINCIPLES_REDUCED_MOTION_FINAL_STATE_1, P_PRINCIPLES_REDUCED_MOTION_FINAL_STATE_2, P_PRINCIPLES_REDUCED_MOTION_FINAL_STATE_3],
+// ── round31 第二波(notification/lightbox/context-menu)接线 ──
+  "components/notification": [P_COMPONENTS_NOTIFICATION_1, P_COMPONENTS_NOTIFICATION_2],
+  "components/lightbox": [P_COMPONENTS_LIGHTBOX_1, P_COMPONENTS_LIGHTBOX_2],
+  "components/context-menu": [P_COMPONENTS_CONTEXT_MENU_1, P_COMPONENTS_CONTEXT_MENU_2],
 });

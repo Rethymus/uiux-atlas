@@ -266,6 +266,50 @@ export async function closeEdge(browser, profileDir, endpointPort) {
   console.error(`shot:WARN — Edge 调试端口 ${endpointPort} 关闭后仍可达,headless 进程可能残留`);
 }
 
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// ── 页面装载配方(networkidle0 → 主文档 200 守卫 → fonts.ready → SETTLE_MS)──
+// check-demos / check-demo-kit / check-demo-tour / check-theme-fx 的同款导航序列
+// 单源化(与 capturePage 开头同配方,但截图路径保持自己的内联实现不动,逐字节
+// 风险为零)。主文档非 200 抛 MainDocStatusError(消息文本与各脚本原内联实现逐字
+// 相同;check-demos 据此映射为 EntryStop("load-failed|…"),其余脚本直接判败);
+// 导航/沉降超时按 puppeteer 原样抛 TimeoutError,调用方按需分流。
+export class MainDocStatusError extends Error {
+  constructor(status, url) {
+    super(`主文档 HTTP ${status ?? "无响应"}(期望 200):${url}`);
+    this.name = "MainDocStatusError";
+    this.status = status ?? null;
+  }
+}
+
+export async function gotoAndSettle(page, url) {
+  const res = await page.goto(url, { waitUntil: "networkidle0", timeout: NAV_TIMEOUT_MS });
+  if (!res || res.status() !== 200) throw new MainDocStatusError(res ? res.status() : null, url);
+  await page.evaluate(() => document.fonts.ready);
+  await sleep(SETTLE_MS);
+}
+
+// ── React 受控输入置值(页面侧自包含函数:可直接作为 page.$eval/evaluate 的回调被
+//    puppeteer 序列化执行,不得引用 Node 侧变量)。HTMLInputElement.prototype 原型
+//    setter 绕过 React 对 value 属性的拦截,再补发 input/change 事件——直通
+//    onChange → store.set,是 React 受控输入的标准置值路径。
+//    (check-demo-kit / check-specimen-bench 的同款实现单源化。)
+export function setNativeValue(el, value) {
+  const desc = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value");
+  desc.set.call(el, String(value));
+  el.dispatchEvent(new Event("input", { bubbles: true }));
+  el.dispatchEvent(new Event("change", { bubbles: true }));
+}
+
+// ── 等两帧(requestAnimationFrame ×2):让 React 提交 + 重绘落到合成帧 ──
+export const doubleRaf = (page) =>
+  page.evaluate(
+    () =>
+      new Promise((done) => {
+        requestAnimationFrame(() => requestAnimationFrame(() => done(true)));
+      }),
+  );
+
 // ── 单页确定性截图(pageDef:{ rel, theme, width?, height?, scrollY? };
 //    width/height 缺省 1440×900,即常规基线视口,行为与抽取前逐字节一致;
 //    scrollY 缺省 = 不滚动)──

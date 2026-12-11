@@ -34,6 +34,11 @@
 // --hide-scrollbars 生效),修复后重证,再 --update。
 //
 // 基线刷新记录(非回归原因,含证据):
+//   2026-12-11(round31 第二波):home-dark-390(0.114%)/home-dark-360(0.103%)/
+//   motion-dark(5.51%)/components-dark(1.41%)/graph-dark(2.36%)超阈。
+//   归因:首页计数文案 252→255;components 分类 +3 新条目;motion 分类 +round30
+//   sheet/popover/PiP 嵌入的 curated 面板变化 + round31 关系接线;graph +3 新节点;
+//   皆意向内容变更。双跑哈希一致。仅重建上述 5 张,其余 15 张保留。
 //   2026-12-10(round30 试点):home-dark-360(294px = 0.110%,险超阈值)与
 //   graph-dark(66,493px = 5.13%)超阈。归因:首页分类条目计数文案变化
 //   (components 54→57、全站 249→252,dist 源文本实测);graph 页 +3 新节点

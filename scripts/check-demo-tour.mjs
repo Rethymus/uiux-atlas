@@ -39,6 +39,7 @@ import {
   NO_BROWSER_GUIDANCE,
   closeEdge,
   findEdgeExecutable,
+  gotoAndSettle,
   launchEdge,
   readConfigBase,
   startStaticServer,
@@ -57,7 +58,6 @@ const PROOF_DIR = (() => {
   const i = process.argv.indexOf("--out");
   return i >= 0 && process.argv[i + 1] ? resolve(process.argv[i + 1]) : join(root, "out", "demo-tour-proof");
 })();
-const NAV_TIMEOUT_MS = 60_000;
 const VIEWPORT = { width: 1440, height: 900, deviceScaleFactor: 1 };
 
 // ── 机制契约常量(与 src/lib/demo-tour.ts 同源:闲置 4s → 巡游;RM 全停)──
@@ -83,10 +83,10 @@ const openEntryPage = async (browser, origin, { reduce }) => {
     localStorage.setItem("atlas-theme", t);
   }, "dark");
   const url = `${origin}${BASE}motion/demo-clock/`;
-  const res = await page.goto(url, { waitUntil: "networkidle0", timeout: NAV_TIMEOUT_MS });
-  if (!res || res.status() !== 200) {
-    throw new Error(`主文档 HTTP ${res ? res.status() : "无响应"}(期望 200):${url}`);
-  }
+  // 装载配方单源:shot.mjs gotoAndSettle(networkidle0 → 主文档 200 守卫 → fonts.ready →
+  // SETTLE_MS)。沉降窗(≈1s)远小于闲置阈值 4s:t0 起算的 onset 实测因此前移约 1s,
+  // 只写进 proof-summary,不触碰任何断言阈值(6s 硬断言 / 8.5s 观察窗均不变)。
+  await gotoAndSettle(page, url);
   return page;
 };
 

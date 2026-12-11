@@ -1,8 +1,7 @@
-import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { closeEdge, comparePng, findEdgeExecutable, launchEdge, readConfigBase, startStaticServer } from "./lib/shot.mjs";
+import { closeEdge, comparePng, findEdgeExecutable, launchEdge, readConfigBase, setNativeValue, sha256, startStaticServer } from "./lib/shot.mjs";
 
 const scriptDir = dirname(fileURLToPath(import.meta.url));
 const root = resolve(scriptDir, "..");
@@ -24,7 +23,6 @@ const check = (id, ok, detail = "") => {
   if (!ok) failures.push(`${id} ${detail}`);
 };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const hash = (buffer) => createHash("sha256").update(buffer).digest("hex");
 const text = (page, selector) => page.$eval(selector, (node) => node.textContent?.trim() ?? "");
 const clickButton = (page, selector, label) => page.evaluate(
   ({ selector, label }) => {
@@ -34,16 +32,8 @@ const clickButton = (page, selector, label) => page.evaluate(
   },
   { selector, label },
 );
-const setRange = (page, selector, value) => page.$eval(
-  selector,
-  (node, next) => {
-    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
-    setter?.call(node, String(next));
-    node.dispatchEvent(new Event("input", { bubbles: true }));
-    node.dispatchEvent(new Event("change", { bubbles: true }));
-  },
-  value,
-);
+// 置值走 shot.mjs setNativeValue(页面侧自包含:原型 setter + input/change,与 demo-kit 同源)
+const setRange = (page, selector, value) => page.$eval(selector, setNativeValue, String(value));
 const settle = async (page) => {
   await page.evaluate(async () => {
     await document.fonts.ready;
@@ -98,11 +88,7 @@ const openPalette = async (page) => {
   await page.waitForFunction(() => document.activeElement?.matches(".cmdk-input"));
 };
 const search = async (page, query) => {
-  await page.$eval(".cmdk-input", (node) => {
-    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
-    setter?.call(node, "");
-    node.dispatchEvent(new Event("input", { bubbles: true }));
-  });
+  await page.$eval(".cmdk-input", setNativeValue, "");
   await page.type(".cmdk-input", query);
   await sleep(120);
 };
@@ -412,7 +398,7 @@ try {
       await recorder.evaluate((next) => window.__ATLAS_BENCH__.__render(next), step);
       await recorder.waitForFunction((next) => window.__ATLAS_BENCH__.__TRACE.at(-1)?.step === next, {}, step);
       await settle(recorder);
-      frames[step] = { trace: await recorder.evaluate(() => window.__ATLAS_BENCH__.__TRACE.at(-1)), image: hash(await recorder.screenshot()) };
+      frames[step] = { trace: await recorder.evaluate(() => window.__ATLAS_BENCH__.__TRACE.at(-1)), image: sha256(await recorder.screenshot()) };
     }
     const clamped = await recorder.evaluate(() => window.__ATLAS_BENCH__.__render(999));
     recorderRuns.push({ loop, frames, clamped });

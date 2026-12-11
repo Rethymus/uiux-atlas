@@ -1,0 +1,75 @@
+import { entryUrl } from "@/lib/urls";
+
+## 结构与 DOM
+
+图片灯箱是把「一张媒体」临时放大为**全屏接管视图**的 web 惯例形态:深底压暗下层、媒体居中适配(contain 黑边 / cover 裁切)、左右翻页、显式关闭。词表落位 overlay ①-④-②(O1① 全屏模态 × O2④ 无锚 × O3② 显式动作关闭)——前进语义是它与同格 full-screen dialog 的划界线:灯箱只有「翻到下一张媒体」一种前进方式。demo 默认即开(全屏接管的默认态就是「开着」),关闭态露出缩略图墙与重开钮,点开路径一步。
+
+```html
+<div class="wall">…缩略图墙(关闭态的宿主内容,同一媒体的另一入口)…</div>
+<div class="lightbox" role="dialog" aria-modal="true" aria-label="图片灯箱" data-fit="contain">
+  <div class="backdrop" style="background:rgba(0,0,0,.8)"></div>
+  <div class="frame"><img class="media" src="…" alt="演示图 A:横幅 16:9"></div>
+  <button class="prev" aria-label="上一张(←)">‹</button>
+  <button class="next" aria-label="下一张(→)">›</button>
+  <button class="close" aria-label="关闭灯箱(Esc)">×</button>
+  <span class="counter" aria-hidden="true">3 / 5</span>
+  <p class="live" role="status">第 3 张,共 5 张</p>
+</div>
+```
+
+关键点:
+
+- **模态语义手搓**:role="dialog"+aria-modal=true,打开焦点进灯箱、Tab 困焦循环(与 aria-modal 的承诺一致),Esc 与关闭钮(≥44px)是仅有的两条关闭通道——**点背景不关**(点外关闭属 O3① 的 light dismiss 通道,灯箱按本格落 O3② 显式动作关闭);关闭后焦点归还重开钮。对照 <a href={entryUrl("zh", "components/modal")}>模态对话框</a>(①-③-②,居中遮罩)与 <a href={entryUrl("zh", "components/sheet")}>页单</a>(③-③-②,半模态)看同族不同格;
+- **媒体适配是机制面**:`<img>` + `object-fit: contain / cover`(MDN)——5 张演示图比例各异(16:9 / 1:1 / 2:3 / 16:7 / 3:2,演示值),切档黑边与裁切肉眼可辨;demo 媒体为 SVG data URI 自绘,自包含、零网络、确定性捕获友好;
+- **计数器不是信息唯一载体**:showCounter=off 时可见「3 / 5」chip 消失,`role="status"` 的「第 N 张,共 5 张」读数常驻——位置信息不随视觉元素消失;
+- **默认即开**:demo 挂载时灯箱直接开启(第 1 张 + 翻页 chrome 全可见),且首帧不带开场缩放(确定性捕获友好);要「边看边逛」的伴行观看,是 <a href={entryUrl("zh", "components/picture-in-picture")}>画中画</a>(窗口家族,非模态)的领地,不是灯箱。
+
+## 样式与参数
+
+demo 6 个参数分三族:**媒体族**(fitMode / maxWidth)、**接管族**(backdropDim / revealScale)、**行为族**(loop / showCounter)。几何全部落在一个 CSS 变量 + 一个数据属性 + 一个内联变量:
+
+```css
+.lightbox { position: absolute; inset: 0; z-index: 80; display: flex; align-items: center; justify-content: center; }
+.frame { width: min(var(--lb-max), 100%); aspect-ratio: 3 / 2; overflow: hidden; background: #0c0c0f; transition: transform .26s; }
+.frame[data-reveal="from"] { transform: scale(var(--lb-reveal, .72)); }
+.lightbox[data-fit="contain"] .media { object-fit: contain; }
+.lightbox[data-fit="cover"] .media { object-fit: cover; }
+@media (prefers-reduced-motion: reduce) { .frame { transition: none; } }
+```
+
+数值出处:
+
+- **object-fit 两值**(contain / cover)是 CSS Images 4 的机制面(MDN);帧的 3:2 比例与 <a href={entryUrl("zh", "layout/aspect-ratio")}>aspect-ratio</a> 是同一机制;帧背景 `#0c0c0f` 是「灯箱黑边」惯例色(演示值,非规范值);
+- **backdropDim 0-1(默认 0.8)** 为演示锚点(深底接管惯例:压暗到下层只剩轮廓);0 是教学极端——遮罩不可见时接管感崩塌,且深底配色的 chrome(白描边钮)在浅色页面对比度骤降,这一耦合如实呈现;深底机制与 <a href={entryUrl("zh", "materials/dimming-layer")}>压暗层</a> 同源、职责不同(灯箱服务于「媒体独占注意力」);
+- **revealScale 0.72→1(260ms)** 的开场缩放为演示动效(规范未规定开场动画);RM 下过渡关闭直落终态;
+- **maxWidth 320-720(默认 560)** 是帧宽上限,width=min(--lb-max, 舞台宽):720 档在宽舞台上即「帧占满舞台」,上限由接管本身给出;320 以下左右钮压到媒体边缘,chrome 与媒体的拥挤可见。
+
+## 动效与交互
+
+- **翻页**:←→ 与左右钮是同一状态两个入口,翻页=内容切换本身(RM 亦然,不加交叉淡入的过渡依赖);loop 档端点回绕、stop 档端点钮禁用且翻页被钳制——**禁用态即端点反馈**,不需要 toast;读数条用 `getComputedStyle` 实测 object-fit、`getBoundingClientRect` 实测帧宽,不写口头断言;
+- **开场缩放**:用户路径打开时帧从 revealScale 起点缩放落位(260ms,rAF 两帧后翻转数据属性);RM 下过渡关闭直接落终态(scale 1)——与 <a href={entryUrl("zh", "principles/reduced-motion-final-state")}>减动效终态</a> 同源:反馈不依赖动画存在;
+- **困焦与关闭**:Tab 在灯箱 chrome(上一张/下一张/关闭)内循环,Esc 关闭、焦点归还重开钮;缩略图墙在灯箱开启期间 aria-hidden 且按钮禁用,读屏树与 Tab 序同步退场;
+- **读屏通道**:主图 alt 带题注与比例(演示值);`role="status"` 读数与可见计数器并行,关掉计数器信息不丢;
+- **家族对照**:全模态接管(本条,①-④-②)/ 半模态遮罩留下层交互(sheet,③-③-②)/ 非模态悬浮共存(picture-in-picture,窗口家族)是浮层-窗口谱系的三档「接管程度」。
+
+## 词汇血缘
+
+lightbox 在浮层家族 ①-④-② 格内是「同格另收」的第二词,本条按 25a 原文口径定位:
+
+- **矩阵定位**:overlay **①-④-②(O1① 全屏模态 × O2④ 无锚 × O3② 显式动作关闭)**,行原文照录:「**另收 lightbox(图片灯箱:媒体接管+翻页,web 惯例,无库方言)**」;格内主行是 full-screen dialog(Material full-screen dialog,tokens md-comp-full-screen-dialog 工件 ✓;iOS fullScreen presentation / Flutter fullscreenDialog 按纪律降级待核对,照录不增);
+- **同格划界**:full-screen dialog = **页面级流程**接管整屏(表单/向导/结账,「下一步/完成」走步,关闭回到流程);lightbox = **媒体接管+翻页**(内容是媒体序列,唯一前进语义是前后翻页)——同格双词的分工线,也是「避免塞长文/表单进灯箱」的词表依据;
+- **SKOS**:concepts.json 的 lightbox 概念(prefLabel 灯箱/lightbox)altLabel 为空、broader=overlay、related=full-screen-dialog、无 externalAuthority——与 full-screen-dialog 概念「同格另收 lightbox」的注记互指;
+- **方言表如实标注**:lightbox 词形是 **web 惯例词**,冻结语料未落列任何组件库的 Lightbox 组件条目(负核验),无库方言、不硬造;demo 亦不借 HTML `<dialog>` 元素背书(自绘 chrome + aria 语义承载模态面,showModal 的内置 Esc/::backdrop 属可选优化面,与本格词形无关)。
+
+## 参数敏感度
+
+| 参数 | 调大 / 换档会… | 调小 / 换档会… |
+| --- | --- | --- |
+| `fitMode` | cover:充满帧、出界裁切——氛围图/壁纸的惯例,构图被裁是代价 | contain:完整呈现+黑边——文献图/版式敏感媒体的惯例,黑边是诚实的代价 |
+| `maxWidth` | 720 档宽舞台上帧占满舞台,上限即接管本身 | 320 以下左右钮压上媒体边缘,chrome 拥挤可见(下限即教学点) |
+| `backdropDim` | 0.9+ 下层几乎全灭,注意力完全交给媒体,上下文感最低 | 0.4 以下接管感崩塌,深底 chrome 在浅页面对比度骤降(教学极端) |
+| `revealScale` | 0.6 档开场「从远处放大」的动感最强 | 1 即无开场动画,就地呈现——捕获/测试场景最稳 |
+| `loop` | loop:末张 → 回绕第 1 张,画廊连续浏览不打断 | stop:端点钮禁用,序列有头——「第一张前无上一张」的诚实面 |
+| `showCounter` | on:chip + role=status 双通道,位置信息最冗余 | off:仅 role=status,极简 chrome(摄影作品站惯例)但视觉位置线索消失 |
+
+经验:图库/作品集默认 contain + loop + counter on + dim 0.8;氛围头图换 cover;stop 只用于「序列有叙事顺序」的场景(教程步骤图);**任何灯箱先写 Esc/关闭钮与焦点归还,再谈开场动画**。

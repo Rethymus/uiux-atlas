@@ -62,8 +62,10 @@ import { PNG } from "pngjs";
 // 与 check-visual 同配方;closeEdge 内部用 rmRfResilient 做 Windows EBUSY 重试清理)。
 import {
   NO_BROWSER_GUIDANCE,
+  SETTLE_MS,
   closeEdge,
   findEdgeExecutable,
+  gotoAndSettle,
   launchEdge,
   readConfigBase,
   startStaticServer,
@@ -98,8 +100,6 @@ export const PAGES = [
 export const LIQUID_MODULE_PAGE = "theme-liquid-reveal";
 
 export const VIEWPORT = { width: 1440, height: 900, deviceScaleFactor: 1 };
-const NAV_TIMEOUT_MS = 60_000;
-const SETTLE_MS = 800; // document.fonts.ready 后的固定兜底(承 check-visual 配方④)
 const SCROLL_SETTLE_MS = 400; // scrollIntoView 后的合成兜底
 const SPOTLIGHT_SETTLE_MS = 1200; // 指针落位后等聚光收敛并停帧(τ≈0.1s,6τ≈0.6s,取双倍)
 const END_SETTLE_MS = 800; // 结束帧 = 动画完成后再加这段(等 commit 重绘与回位过渡)
@@ -124,6 +124,17 @@ export function parseArgs(argv) {
   return args;
 }
 
+// ── 装载配方单源(shot.mjs gotoAndSettle:networkidle0 → 主文档 200 守卫 → fonts.ready
+//    → SETTLE_MS);主文档非 200 时先关闭页面再原样上抛(本门禁一次开多页,失败不留孤儿页)──
+async function gotoAndSettleClose(page, url) {
+  try {
+    await gotoAndSettle(page, url);
+  } catch (err) {
+    await page.close();
+    throw err;
+  }
+}
+
 // ── 页面装配:模拟媒体特性 + 主题预置 + 导航 + 水合等待 + 滚入视口 ──
 export async function openFxPage(browser, origin, pageDef, { reducedMotion }) {
   const page = await browser.newPage();
@@ -137,13 +148,7 @@ export async function openFxPage(browser, origin, pageDef, { reducedMotion }) {
     localStorage.setItem("atlas-theme", t);
   }, "dark");
   const url = `${origin}${BASE}${pageDef.rel.replace(/index\.html$/, "")}`;
-  const mainRes = await page.goto(url, { waitUntil: "networkidle0", timeout: NAV_TIMEOUT_MS });
-  if (!mainRes || mainRes.status() !== 200) {
-    await page.close();
-    throw new Error(`主文档 HTTP ${mainRes ? mainRes.status() : "无响应"}(期望 200):${url}`);
-  }
-  await page.evaluate(() => document.fonts.ready);
-  await new Promise((r) => setTimeout(r, SETTLE_MS));
+  await gotoAndSettleClose(page, url);
   // demo 由 client:load 岛屿动态 import 挂载——等 [data-fx-stage] 真实出现且可见
   const stage = await page.waitForSelector("[data-fx-stage]", { visible: true, timeout: SELECTOR_TIMEOUT_MS });
   if (!stage) throw new Error("水合后未出现可见的 [data-fx-stage]");
@@ -785,13 +790,7 @@ export async function openLiquidModulePage(browser, origin, pageDef) {
     }
   }, "dark");
   const url = `${origin}${BASE}${pageDef.rel.replace(/index\.html$/, "")}`;
-  const mainRes = await page.goto(url, { waitUntil: "networkidle0", timeout: NAV_TIMEOUT_MS });
-  if (!mainRes || mainRes.status() !== 200) {
-    await page.close();
-    throw new Error(`主文档 HTTP ${mainRes ? mainRes.status() : "无响应"}(期望 200):${url}`);
-  }
-  await page.evaluate(() => document.fonts.ready);
-  await new Promise((r) => setTimeout(r, SETTLE_MS));
+  await gotoAndSettleClose(page, url);
   await page.waitForSelector("[data-fx-stage]", { visible: true, timeout: SELECTOR_TIMEOUT_MS });
   await page.evaluate(() => {
     document.querySelector("[data-fx-stage]")?.scrollIntoView({ block: "center", inline: "center" });
@@ -1175,13 +1174,7 @@ async function openSitePage(browser, origin, rel, opts = {}) {
     { theme, soundOn, soundVolume, countAudio, killAudio, noVT },
   );
   const url = `${origin}${BASE}${rel.replace(/index\.html$/, "")}`;
-  const mainRes = await page.goto(url, { waitUntil: "networkidle0", timeout: NAV_TIMEOUT_MS });
-  if (!mainRes || mainRes.status() !== 200) {
-    await page.close();
-    throw new Error(`主文档 HTTP ${mainRes ? mainRes.status() : "无响应"}(期望 200):${url}`);
-  }
-  await page.evaluate(() => document.fonts.ready);
-  await new Promise((r) => setTimeout(r, SETTLE_MS));
+  await gotoAndSettleClose(page, url);
   if (waitForStage) {
     const stage = await page.waitForSelector("[data-fx-stage]", { visible: true, timeout: SELECTOR_TIMEOUT_MS });
     if (!stage) throw new Error("水合后未出现可见的 [data-fx-stage]");

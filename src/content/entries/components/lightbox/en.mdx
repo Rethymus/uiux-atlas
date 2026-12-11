@@ -1,0 +1,75 @@
+import { entryUrl } from "@/lib/urls";
+
+## Structure & DOM
+
+The image lightbox temporarily enlarges **one piece of media into a fullscreen takeover view**: a dark scrim dims the layer below, the media sits centered (contain bars / cover crop), pages left/right, and closes explicitly. The vocabulary files it at overlay ①-④-② (O1① full modal × O2④ no anchor × O3② explicit-action close) — forward semantics is the boundary line against same-cell full-screen dialog: a lightbox has exactly one way forward, "next media". The demo opens by default (a fullscreen takeover's default state IS "open"); the closed state reveals the thumbnail wall and a reopen button, one step to reopen.
+
+```html
+<div class="wall">…thumbnail wall (host content of the closed state, another entrance to the same media)…</div>
+<div class="lightbox" role="dialog" aria-modal="true" aria-label="Image lightbox" data-fit="contain">
+  <div class="backdrop" style="background:rgba(0,0,0,.8)"></div>
+  <div class="frame"><img class="media" src="…" alt="Demo image A: wide 16:9"></div>
+  <button class="prev" aria-label="Previous image (←)">‹</button>
+  <button class="next" aria-label="Next image (→)">›</button>
+  <button class="close" aria-label="Close lightbox (Esc)">×</button>
+  <span class="counter" aria-hidden="true">3 / 5</span>
+  <p class="live" role="status">Image 3 of 5</p>
+</div>
+```
+
+Key points:
+
+- **Hand-rolled modal semantics**: role="dialog"+aria-modal=true, focus enters on open, Tab wraps inside (matching the aria-modal promise), and Esc plus the close button (≥44px) are the only two close channels — **backdrop taps do not close** (click-outside is the O3① light-dismiss channel; the lightbox files under O3② explicit-action close per this cell); focus returns to the reopen button on close. Read it against the <a href={entryUrl("en", "components/modal")}>modal dialog</a> (①-③-②, centered mask) and the <a href={entryUrl("en", "components/sheet")}>sheet</a> (③-③-②, semi-modal) for same-family, different cells;
+- **Media fitting is the mechanism face**: `<img>` + `object-fit: contain / cover` (MDN) — the five demo images have distinct ratios (16:9 / 1:1 / 2:3 / 16:7 / 3:2, demo values) so bars vs crop are plainly visible per tier; the demo media are hand-drawn SVG data URIs, self-contained, zero network, deterministic-capture friendly;
+- **The counter is not the sole carrier**: at showCounter=off the visible "3 / 5" chip disappears while the `role="status"` readout ("image N of 5") keeps announcing — position information never rides on the visual element alone;
+- **Open by default**: on mount the lightbox is already open (first image plus the full paging chrome), and the first frame carries no opening zoom (deterministic-capture friendly); the watch-while-browsing sidecar is <a href={entryUrl("en", "components/picture-in-picture")}>picture-in-picture</a>'s territory (window family, non-modal), not the lightbox's.
+
+## Styling & Parameters
+
+The demo's six params split into three families: **media** (fitMode / maxWidth), **takeover** (backdropDim / revealScale), **behavior** (loop / showCounter). Geometry lands in one CSS variable + one data attribute + one inline variable:
+
+```css
+.lightbox { position: absolute; inset: 0; z-index: 80; display: flex; align-items: center; justify-content: center; }
+.frame { width: min(var(--lb-max), 100%); aspect-ratio: 3 / 2; overflow: hidden; background: #0c0c0f; transition: transform .26s; }
+.frame[data-reveal="from"] { transform: scale(var(--lb-reveal, .72)); }
+.lightbox[data-fit="contain"] .media { object-fit: contain; }
+.lightbox[data-fit="cover"] .media { object-fit: cover; }
+@media (prefers-reduced-motion: reduce) { .frame { transition: none; } }
+```
+
+Where the numbers come from:
+
+- The **object-fit values** (contain / cover) are the mechanism face from CSS Images 4 (MDN); the frame's 3:2 ratio shares one mechanism with <a href={entryUrl("en", "layout/aspect-ratio")}>aspect-ratio</a>; the frame background `#0c0c0f` is the conventional "lightbox letterbox" color (a demo value, not a spec value);
+- **backdropDim 0-1 (default 0.8)** is the demo anchor (the dark-takeover convention: dim until the lower layer is silhouette); 0 is a teaching extreme — with an invisible scrim the takeover feel collapses and the dark-styled chrome (white-outlined buttons) loses contrast on light pages, a coupling shown as-is; the scrim mechanism shares a root with the <a href={entryUrl("en", "materials/dimming-layer")}>dimming layer</a> but serves a different duty (the lightbox scrim serves "media owns attention");
+- **revealScale 0.72→1 (260ms)** is the demo opening zoom (no spec defines an opening animation); under reduced motion the transition is off and it lands on the final state;
+- **maxWidth 320-720 (default 560)** is the frame's width ceiling, width = min(--lb-max, stage width): at 720 on a wide stage the frame fills the stage — the ceiling is the takeover itself; below 320 the arrows ride onto the media edge and the chrome-media crowding becomes visible.
+
+## Motion & Interaction
+
+- **Paging**: ←→ and the arrow buttons are two entrances to one state, and paging IS the content switch itself (also under reduced motion — no cross-fade transition dependency); loop wraps at the ends, stop disables the endpoint arrow and clamps the index — **the disabled state IS the endpoint feedback**, no toast needed; the readout measures object-fit with `getComputedStyle` and frame width with `getBoundingClientRect` instead of asserting in prose;
+- **Opening zoom**: on the user-open path the frame settles from the revealScale start point (260ms, flipping the data attribute two rAFs in); under reduced motion it lands on the final state (scale 1) directly — same root as <a href={entryUrl("en", "principles/reduced-motion-final-state")}>reduced-motion final state</a>: feedback must not depend on animation existing;
+- **Focus wrap and close**: Tab wraps inside the lightbox chrome (prev / next / close), Esc closes and focus returns to the reopen button; while the lightbox is open the thumbnail wall is aria-hidden with its buttons disabled, so the accessibility tree and the Tab order step out together;
+- **Screen-reader channel**: the main image's alt carries the caption and ratio (demo values); the `role="status"` readout runs parallel to the visible counter — hide the counter and the information survives;
+- **Family contrast**: full-modal takeover (this entry, ①-④-②) / semi-modal scrim leaving the layer below interactive (sheet, ③-③-②) / non-modal floating coexistence (picture-in-picture, window family) are three rungs of "takeover degree" on the overlay-window spectrum.
+
+## Vocabulary lineage
+
+Within the overlay family's ①-④-② cell, lightbox is the "additionally collected" second row — this entry files under the 25a wording:
+
+- **Matrix placement**: overlay **①-④-② (O1① full modal × O2④ no anchor × O3② explicit-action close)**, row verbatim: "**additionally collected: lightbox (image lightbox: media takeover with paging, web convention, no library dialects)**"; the cell's primary row is full-screen dialog (Material full-screen dialog, tokens md-comp-full-screen-dialog artifact ✓; iOS fullScreen presentation / Flutter fullscreenDialog downgraded to pending per discipline, transcribed not expanded);
+- **Same-cell boundary**: full-screen dialog = a **page-level flow** taking over the screen (forms / wizards / checkout, stepping through next/done, closing back into the flow); lightbox = **media takeover with paging** (the content is a media sequence and the only forward semantics is flipping through it) — the division line between the cell's two words, and the vocabulary basis for "never stuff long text or forms into a lightbox";
+- **SKOS**: the lightbox concept in concepts.json (prefLabel 灯箱/lightbox) has an empty altLabel, broader=overlay, related=full-screen-dialog, no externalAuthority — mutually pointing with the full-screen-dialog concept's "same-cell additionally collected: lightbox" note;
+- **Dialect table, as-is**: the lightbox word form is a **web convention word**; the frozen corpus lists no component library shipping a Lightbox component (negative verification) — no library dialects, none invented; the demo likewise does not borrow the HTML `<dialog>` element for endorsement (hand-drawn chrome + aria semantics carry the modal face; showModal's built-in Esc/::backdrop is an optional optimization, unrelated to this cell's word form).
+
+## Parameter Sensitivity
+
+| Parameter | Turning it up / switching tiers… | Turning it down / switching tiers… |
+| --- | --- | --- |
+| `fitMode` | cover: fills the frame and crops overflow — the atmosphere/wallpaper convention, cropped composition is the price | contain: fully visible plus bars — the convention for diagrams / layout-sensitive media, honest bars included |
+| `maxWidth` | at 720 on a wide stage the frame fills the stage — the ceiling is the takeover itself | below 320 the arrows ride onto the media edge, chrome crowding made visible (the floor is a teaching point) |
+| `backdropDim` | 0.9+ nearly erases the lower layer — attention fully on the media, context sense at its lowest | below 0.4 the takeover feel collapses and the dark chrome loses contrast on light pages (teaching extreme) |
+| `revealScale` | 0.6 gives the strongest "zooming in from afar" opening | 1 means no opening animation, in-place presentation — steadiest for capture / testing |
+| `loop` | loop: the last image wraps to the first, unbroken gallery browsing | stop: the endpoint arrow disables — the honest face of a headed sequence, nothing before the first |
+| `showCounter` | on: chip + role=status dual channel, maximally redundant position info | off: role=status only — minimal chrome (photo-portfolio convention) but the visual position cue is gone |
+
+Working values: galleries and portfolios default to contain + loop + counter on + dim 0.8; switch to cover for atmosphere heroes; stop only when the sequence has a narrative order (tutorial step images); **any lightbox writes Esc / close button and focus return first, opening animation second**.

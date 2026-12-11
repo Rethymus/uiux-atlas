@@ -1,6 +1,7 @@
 import { z } from "astro:schema";
 import { CATEGORIES, SUBGROUPS, SYSTEMS, type EntrySchema, type Param } from "./types";
 import { isTechniqueId } from "../data/techniques";
+import { DEFAULT_CAPTURE_MANIFEST } from "./interaction-contract.mjs";
 
 export const categoryIdSchema = z.enum(CATEGORIES.map((c) => c.id) as [string, ...string[]]);
 export const systemIdSchema = z.enum(SYSTEMS.map((s) => s.id) as [string, ...string[]]);
@@ -169,7 +170,14 @@ export const entrySchemaZod = z.object({
     }).optional(),
     /** V18 交互契约与确定性捕获清单;缺失时保持既有输出兼容。 */
     interaction: interactionContractSchema.optional(),
-    captureManifest: captureManifestSchema.optional(),
+    /**
+     * 捕获清单(round31 清理 C3 defaults+override):250/252 条目为同一 static
+     * 清单,schema.json 数据层已删除逐条重复(仅 2 条 deterministic 自定义保留);
+     * 字段缺失时由 zod default 单点回填 DEFAULT_CAPTURE_MANIFEST(src/lib/
+     * interaction-contract.mjs),entry.data 对构建期消费方保持「始终在位」——
+     * 产物字节与删除前一致。
+     */
+    captureManifest: captureManifestSchema.optional().default(captureManifestSchema.parse(DEFAULT_CAPTURE_MANIFEST)),
     /** 四层结构可选字段(scene/visualChecks/interface):缺失合法,zod 须显式收编 */
     scene: localizedText.optional(),
     visualChecks: z.array(z.string().min(1)).optional(),

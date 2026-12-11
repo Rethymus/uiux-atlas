@@ -40,6 +40,7 @@ import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { createInterface } from "node:readline";
 import { isDeepStrictEqual } from "node:util";
 import { isSignedV2Contract, maskUnsignedContract, stripUnsignedIslandSchema } from "../src/lib/prompt-v2.mjs";
+import { DEFAULT_CAPTURE_MANIFEST } from "../src/lib/interaction-contract.mjs";
 import { readConfigBase } from "./lib/shot.mjs";
 
 const LEGACY_PROMPT_REF = "f9f7338";
@@ -67,7 +68,14 @@ for (const category of readdirSync(entriesRoot, { withFileTypes: true })) {
   for (const slug of readdirSync(join(entriesRoot, category.name), { withFileTypes: true })) {
     if (!slug.isDirectory() || slug.name.startsWith(".")) continue;
     const id = `${category.name}/${slug.name}`;
-    schemas.set(id, JSON.parse(readFileSync(schemaPath(id), "utf8")));
+    const schema = JSON.parse(readFileSync(schemaPath(id), "utf8"));
+    // captureManifest 读取时回退默认值(round31 C3):数据层已删逐字重复的 static
+    // 清单,字段缺失即 DEFAULT_CAPTURE_MANIFEST——isSignedV2Contract / 岛屿剥离
+    // 还原对拍等断言的输入口径与删除前一致。基准提交 schema 不回填(历史原样)。
+    if (schema.promptTemplate && schema.promptTemplate.captureManifest === undefined) {
+      schema.promptTemplate.captureManifest = DEFAULT_CAPTURE_MANIFEST;
+    }
+    schemas.set(id, schema);
     categories.add(category.name);
   }
 }

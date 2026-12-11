@@ -3,6 +3,7 @@
 import { readdirSync, readFileSync, existsSync, statSync } from "node:fs";
 import { join, dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { DEFAULT_CAPTURE_MANIFEST } from "../src/lib/interaction-contract.mjs";
 
 const scriptDir = dirname(fileURLToPath(import.meta.url));
 const root = resolve(scriptDir, "..");
@@ -39,6 +40,8 @@ const COMPONENT_SLUGS = [
   "login-form-mascot",
   // round30 浮层试点(V19 词表→条目血缘):sheet / popover / picture-in-picture
   "sheet", "popover", "picture-in-picture",
+  // round31 第二波:notification / lightbox / context-menu
+  "notification", "lightbox", "context-menu",
 ];
 
 // 第八/第九分类 icons(图标体系)与 dataviz(数据可视化)。
@@ -323,6 +326,11 @@ for (const [cat, slugs] of Object.entries(checkList)) {
     } catch (e) {
       problems.push(`${id}: schema.json not valid JSON (${e.message})`);
       continue;
+    }
+    // captureManifest 读取时回退默认值(round31 C3):数据层已删 250 条逐字重复的
+    // static 清单,字段缺失即 DEFAULT_CAPTURE_MANIFEST——校验口径与删除前一致。
+    if (schema.promptTemplate && schema.promptTemplate.captureManifest === undefined) {
+      schema.promptTemplate.captureManifest = DEFAULT_CAPTURE_MANIFEST;
     }
 
     if (typeof schema.name !== "string" || !schema.name) problems.push(`${id}: schema.name missing`);

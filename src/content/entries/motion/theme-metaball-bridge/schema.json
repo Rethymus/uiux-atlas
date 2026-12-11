@@ -220,41 +220,6 @@
         "review": "pending"
       }
     },
-    "captureManifest": {
-      "version": 1,
-      "mode": "static",
-      "fps": 60,
-      "durationSteps": 1,
-      "seed": 17,
-      "checkpoints": [
-        0
-      ],
-      "viewports": [
-        "1440×900",
-        "360×740"
-      ],
-      "themes": [
-        "light",
-        "dark"
-      ],
-      "settleRules": [
-        "document.fonts.ready",
-        "two animation frames"
-      ],
-      "forbiddenInputs": [
-        "Date.now",
-        "Math.random",
-        "network after ready"
-      ],
-      "artifacts": [
-        "screenshot",
-        "trace"
-      ],
-      "provenance": {
-        "source": "derived",
-        "review": "pending"
-      }
-    },
     "interface": {
       "zh": "栈与依赖：纯 JS 采样(rAF + SVG path d),无滤镜依赖——天然规避「VT 伪元素上引用 SVG 滤镜未证实」的问题(spike 20a S5 反证滤镜挂过渡伪元素被忽略;本条目根本不碰过渡伪元素)。rAF 与 SVG <path> 全浏览器可用;拖拽用 Pointer Events(Baseline)。膜是逐帧重算的几何 path,不需要 CSS 插值能力,也不受 clip-path url() 不可插值限制(调研 20§1.2)。 膜断裂本身就是天然降级:拉远即断、功能零损失(液滴仍是完整圆)。无 SVG/rAF 的环境隐藏连接膜,只画两颗静态圆;prefers-reduced-motion: reduce 时点击瞬时落位(时长视作 0,data-fx-duration 同步为 0),拖拽仍可用(直接操纵),松手回巢改为瞬时跳回。要点:断裂瞬间膜 path 直接置空,绝不做两段 path 之间的补间(spike 20a S7:环数不同的 path() 插值会离散跳变)。 prefers-reduced-motion: reduce 时点击瞬时落位(WCAG 2.3.3/C39:交互触发的运动动画可禁用);高频切换遵守 HIG『高频交互避免加动效』,连按时长按 700ms 档可中断不排队(动画进行中再次点击 = 旧过渡立即收尾、新过渡完整播放)。",
       "en": "Stack & deps: Pure JS sampling (rAF + SVG path d) with zero filter dependency — sidesteps the unverified 'SVG filter referenced from VT pseudo-elements' question entirely (spike 20a S5 disproved filters on transition pseudo-elements; this effect never touches them). rAF and SVG <path> work in every browser; dragging uses Pointer Events (Baseline). The membrane is a per-frame geometric path — it needs no CSS interpolation and is unaffected by the url() clip-path non-interpolability limit (research 20 §1.2). Membrane breakage is the natural degradation: pull apart and it snaps with zero functional loss (the droplet stays a full circle). Environments without SVG/rAF hide the membrane and keep two static circles; under prefers-reduced-motion: reduce a click lands instantly (duration treated as 0, data-fx-duration synced to 0), dragging still works (direct manipulation) and release snaps home without animation. Key rule: on break the membrane path is emptied immediately — never tween between the two path topologies (spike 20a S7: interpolating paths with different ring counts jumps discretely). Under prefers-reduced-motion: reduce a click lands instantly (WCAG 2.3.3/C39: interaction-triggered motion must be disableable); for rapid toggling honor HIG's 'avoid motion on frequent interactions' — re-click mid-run finishes the old run immediately and plays the new one, never queueing."

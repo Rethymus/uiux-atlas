@@ -133,10 +133,12 @@ import {
   DESKTOP_VIEWPORT,
   NAV_TIMEOUT_MS,
   NO_BROWSER_GUIDANCE,
-  SETTLE_MS,
+  MainDocStatusError,
   closeEdge,
   comparePng,
+  doubleRaf,
   findEdgeExecutable,
+  gotoAndSettle,
   launchEdge,
   readConfigBase,
   startStaticServer,
@@ -547,14 +549,14 @@ async function preparePage(page, consoleErrors, pageErrors) {
   await page.bringToFront();
 }
 
-/** 导航 + 等字体就绪 + 固定沉降(同 shot.mjs:networkidle0 → 主文档 200 守卫 → fonts.ready → SETTLE_MS) */
+/** 导航 + 等字体就绪 + 固定沉降(配方单源:shot.mjs gotoAndSettle);非 200 → EntryStop(load-failed) */
 async function navigateAndSettle(page, url) {
-  const res = await page.goto(url, { waitUntil: "networkidle0", timeout: NAV_TIMEOUT_MS });
-  if (!res || res.status() !== 200) {
-    throw new EntryStop(`load-failed|主文档 HTTP ${res ? res.status() : "无响应"}(期望 200):${url}`);
+  try {
+    await gotoAndSettle(page, url);
+  } catch (err) {
+    if (!(err instanceof MainDocStatusError)) throw err;
+    throw new EntryStop(`load-failed|${err.message}`);
   }
-  await page.evaluate(() => document.fonts.ready);
-  await sleep(SETTLE_MS);
 }
 
 /** 截图:clip 为文档坐标,只截当前视口内看得到的部分。
@@ -570,17 +572,8 @@ const shoot = (page, clip) =>
     optimizeForSpeed: true,
   });
 
-/** 等两帧(让 React 提交 + 重绘落到合成帧),封顶 SETTLE_FRAME_CAP_MS */
-const settleFrame = (page) =>
-  Promise.race([
-    page.evaluate(
-      () =>
-        new Promise((done) => {
-          requestAnimationFrame(() => requestAnimationFrame(() => done(true)));
-        }),
-    ),
-    sleep(SETTLE_FRAME_CAP_MS),
-  ]);
+/** 等两帧(让 React 提交 + 重绘落到合成帧;shot.mjs doubleRaf 单源),封顶 SETTLE_FRAME_CAP_MS */
+const settleFrame = (page) => Promise.race([doubleRaf(page), sleep(SETTLE_FRAME_CAP_MS)]);
 
 /** 舞台滚到吸顶页头之下尽量完整可见;滚动会把 loading="lazy" 资源拉进加载距离,故等网络重新空闲
  *  (同 shot.mjs 滚动分支);迟到的内容若改变舞台像素,会被 ⑤ 的静置窗看到并重新计时 */

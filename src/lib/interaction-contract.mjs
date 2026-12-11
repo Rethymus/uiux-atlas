@@ -265,6 +265,29 @@ export function compileInteractionContract(schema) {
   };
 }
 
+/**
+ * 默认捕获清单(round31 清理 C3):250/252 条目的 captureManifest 逐字节相同
+ * (static,紧凑 JSON 362B),schema.json 数据层已删除这份逐条重复——仅 2 条
+ * deterministic 自定义(components/login-form-mascot、motion/pointer-guide-expression)
+ * 保留字段。所有读取方在字段缺失时回退本常量(单点),zod 侧
+ * (src/lib/schema.ts)以 .default() 回填。键序与 schema.json 原文一致,
+ * JSON.stringify 输出与删除前逐字节相同。
+ */
+export const DEFAULT_CAPTURE_MANIFEST = Object.freeze({
+  version: 1,
+  mode: "static",
+  fps: 60,
+  durationSteps: 1,
+  seed: 17,
+  checkpoints: [0],
+  viewports: ["1440×900", "360×740"],
+  themes: ["light", "dark"],
+  settleRules: ["document.fonts.ready", "two animation frames"],
+  forbiddenInputs: ["Date.now", "Math.random", "network after ready"],
+  artifacts: ["screenshot", "trace"],
+  provenance: PROVENANCE,
+});
+
 export function compileCaptureManifest(schema) {
   const recorder = schema.promptTemplate?.recorder;
   if (recorder) {
@@ -286,20 +309,9 @@ export function compileCaptureManifest(schema) {
       provenance: PROVENANCE,
     };
   }
-  return {
-    version: 1,
-    mode: "static",
-    fps: 60,
-    durationSteps: 1,
-    seed: 17,
-    checkpoints: [0],
-    viewports: ["1440×900", "360×740"],
-    themes: ["light", "dark"],
-    settleRules: ["document.fonts.ready", "two animation frames"],
-    forbiddenInputs: ["Date.now", "Math.random", "network after ready"],
-    artifacts: ["screenshot", "trace"],
-    provenance: PROVENANCE,
-  };
+  // 无 recorder 即静态捕获:与 DEFAULT_CAPTURE_MANIFEST 同一清单(structuredClone
+  // 保持键序与逐次调用独立,输出与原字面量逐字节一致)。
+  return structuredClone(DEFAULT_CAPTURE_MANIFEST);
 }
 
 export function compileEntryContract(schema) {

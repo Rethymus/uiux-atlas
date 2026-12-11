@@ -5,6 +5,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { DEFAULT_CAPTURE_MANIFEST } from "../src/lib/interaction-contract.mjs";
 
 const scriptDir = dirname(fileURLToPath(import.meta.url));
 const root = resolve(scriptDir, "..");
@@ -80,8 +81,10 @@ const entryRows = entries.map(({ id, category, slug, schema }) => {
       hasAcceptanceEvidence: Boolean(prompt.acceptanceEvidence?.length),
       hasRecorder: Boolean(prompt.recorder),
       hasInteraction: Boolean(prompt.interaction),
-      hasCaptureManifest: Boolean(prompt.captureManifest),
-      captureMode: prompt.captureManifest?.mode ?? null,
+      // captureManifest 读取时回退默认值(round31 C3):数据层已删 250 条逐字重复
+      // 的 static 清单,字段缺失即 DEFAULT_CAPTURE_MANIFEST——账本口径不变。
+      hasCaptureManifest: Boolean(prompt.captureManifest ?? DEFAULT_CAPTURE_MANIFEST),
+      captureMode: (prompt.captureManifest ?? DEFAULT_CAPTURE_MANIFEST).mode,
     },
   };
 });

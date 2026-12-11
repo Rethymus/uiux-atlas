@@ -167,9 +167,7 @@ pnpm install                        # 安装依赖
 | `node scripts/verify-prompt-test.mjs` | Prompt 复刻夹具测试 | 四夹具(glassmorphism 7、slot-spring 5、login-form-mascot 6、pointer-guide-expression 6)全命中;产出 247 条三态报告,4 verified / 243 unverified。 |
 | `node scripts/verify-prompt-v2.mjs` | Prompt v2 结构与同源门禁 | 已签审契约(交互契约与捕获清单双双 authored + approved)走 v2:双语段落、站内/MCP 精确字符串 parity、相对修复前字节稳定;其余条目全量(245 条 × zh/en)断言站点与 MCP 输出均与旧版渲染逐字节一致——旧版基准固定为提交 f9f7338(站点渲染器与数据)与 1390c3f(MCP 内联渲染器),不随 HEAD 漂移;2026-12-09 收口实跑 3,841 项断言(2 已签审 + 245 派生)全过,退出码 0。 |
 | `node scripts/verify-agent-surface.mjs` | Agent 消费面门禁 | 247 份 DTCG 令牌形状、Skill 源/公开/构建副本同文、llms 与条目 .md 发现链接;本次 2600 项 0 失败。 |
-| `pnpm run verify:v14-archive` | V14 历史交付归档门禁 | V14 当时 59 项 0 失败;V15 已改变当前源文件与演示 summary,因此该脚本只保留为历史审计入口,不代表 V15 当前状态。 |
-| `pnpm run verify:v15-archive` | V15 历史交付归档门禁 | V15 当时 115 项 0 失败;V16 已改变当前源文件与演示 summary,因此该脚本只保留为历史审计入口,不代表 V16 当前状态。 |
-| `pnpm run verify:v16-archive` | V16 当前交付归档门禁 | 校验 V16 全量日志、Precision Slider Lab、37 项行为门禁、13 项模型门禁、247/247 演示结果、空基线、视觉评审与当前证据文件 SHA-256;先 `--write` 生成 manifest,再普通模式复核。当前 104 项 0 失败,37 个证据文件哈希全部匹配。 |
+| V14–V17 冻结证据归档(无活动门禁) | 历史交付归档说明(`verify:vNN-archive` 四脚本已随 round31 退役) | V14–V17 各轮交付证据冻结于 `out/`(证据本体在 `out/vNN-*` 各目录);SHA-256 manifest 见各 `out/vNN-evidence-manifest.json`,收口时全部 0 失败。manifest 随证据一并冻结,如需复核可从 git 历史取回退役脚本,用 `--write` 重建 manifest 与在档版本对拍。 |
 | `pnpm run generate:registry` → `pnpm run verify:registry` | shadcn registry 发布件门禁 | 54 item JSON 可解析、必填字段完整、index 一致;本次 `{"expected":54,"items":54,"problems":0}`。 |
 | `node scripts/test-mcp-server.mjs`(或 `pnpm run test:mcp`) | MCP server 冒烟测试 | 39 条断言:initialize、七工具、条目/推荐/配方/路径、未知 id 与 graph 缺失提示;本次 39/39 通过。 |
 | `pnpm run check:relations`(先 build) | 关系推荐门禁 | 247 张条目页、741 条推荐、稀疏 0;graph.json 685,209 字节。 |

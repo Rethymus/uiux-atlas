@@ -1,0 +1,351 @@
+{
+  "name": "Lightbox",
+  "nameZh": "全屏灯箱",
+  "aliases": [
+    "灯箱",
+    "图片灯箱",
+    "全屏灯箱",
+    "image lightbox",
+    "photo lightbox",
+    "media lightbox",
+    "lightbox viewer"
+  ],
+  "category": "components",
+  "subgroup": "other",
+  "system": "web-std",
+  "star": 3,
+  "tagline": {
+    "zh": "图片灯箱:媒体接管全屏并支持翻页的 web 惯例形态——深底压暗下层、媒体 contain/cover 适配、左右钮与 ←→ 翻页、Esc/关闭钮显式关闭、计数器标位;与同格的 full-screen dialog(页面级流程)靠前进语义划界:灯箱只有「媒体翻页」一种前进方式。",
+    "en": "The image lightbox: a web-convention fullscreen media takeover with paging — a dark scrim dimming the layer below, contain/cover media fitting, arrow buttons and ←→ paging, explicit close via Esc / close button, and a position counter; bounded against its same-cell sibling full-screen dialog (page-level flows) by forward semantics: a lightbox has exactly one way forward — flipping through media."
+  },
+  "origin": {
+    "zh": "浮层家族 ①-④-② 格(O1① 全屏模态 × O2④ 无锚 × O3② 显式动作关闭)的同格双词:主行 full-screen dialog(Material full-screen dialog,tokens md-comp-full-screen-dialog 工件 ✓;iOS fullScreen presentation / Flutter fullscreenDialog 按纪律待核对,照录不增),本条对象是「同格另收」行——25a 原文照录:「另收 lightbox(图片灯箱:媒体接管+翻页,web 惯例,无库方言)」。SKOS 面(concepts.json):lightbox 概念 prefLabel 灯箱/lightbox、altLabel 为空(无库方言,如实)、broader=overlay、related=full-screen-dialog、无 externalAuthority——词形是 web 惯例词,冻结语料未落列任何组件库的 Lightbox 组件条目(负核验),不硬造方言。实现面:demo 用 div + role=\"dialog\" + aria-modal 承载模态语义(自绘 chrome),不使用 HTML <dialog> 元素(showModal 的内置 Esc/::backdrop 属可选优化面,与本格词形无关);<img> + object-fit 是媒体适配的机制面(MDN)。",
+    "en": "One cell, two rows: the overlay family's ①-④-② (O1① full modal × O2④ no anchor × O3② explicit-action close) carries full-screen dialog as its primary row (Material full-screen dialog, tokens md-comp-full-screen-dialog artifact ✓; iOS fullScreen presentation / Flutter fullscreenDialog downgraded to pending per discipline, transcribed not expanded), while this entry is the 'additionally collected' row — 25a verbatim: \"additionally collected: lightbox (image lightbox: media takeover with paging, web convention, no library dialects)\". SKOS face (concepts.json): the lightbox concept (prefLabel 灯箱/lightbox) has an empty altLabel (no library dialects, as-is), broader=overlay, related=full-screen-dialog, no externalAuthority — the word form is a web convention; the frozen corpus lists no component library shipping a Lightbox component (negative verification), so no dialects are invented. Implementation face: the demo hosts modal semantics with a div + role=\"dialog\" + aria-modal (hand-drawn chrome) and does not use the HTML <dialog> element (showModal's built-in Esc/::backdrop is an optional optimization, unrelated to this cell's word form); <img> + object-fit is the mechanism face of media fitting (MDN)."
+  },
+  "params": [
+    {
+      "type": "enum",
+      "name": "fitMode",
+      "options": [
+        {
+          "value": "contain",
+          "label": {
+            "zh": "contain(完整+黑边)",
+            "en": "Contain (full + bars)"
+          }
+        },
+        {
+          "value": "cover",
+          "label": {
+            "zh": "cover(充满+裁切)",
+            "en": "Cover (filled + crop)"
+          }
+        }
+      ],
+      "default": "contain",
+      "effect": {
+        "zh": "JS 型参数(落 data-fit):媒体在灯箱帧内的适配方式。contain=完整呈现、比例不齐处露黑边(文献图/版式敏感媒体的惯例);cover=充满帧、出界部分裁切(氛围图/壁纸的惯例)。5 张演示图比例各异(16:9 / 1:1 / 2:3 / 16:7 / 3:2,演示值),切档黑边与裁切肉眼可辨;读数条用 getComputedStyle 实测 img 的 object-fit,非口头断言。",
+        "en": "JS-type param (lands as data-fit): how the media fits the lightbox frame. Contain = fully visible with letterbox bars where ratios disagree (the convention for diagrams / layout-sensitive media); cover = fills the frame, cropping overflow (the convention for atmosphere images / wallpapers). The five demo images have distinct ratios (16:9 / 1:1 / 2:3 / 16:7 / 3:2, demo values) so bars vs crop are plainly visible per tier; the readout measures the img's object-fit with getComputedStyle rather than asserting in prose."
+      }
+    },
+    {
+      "type": "number",
+      "name": "backdropDim",
+      "min": 0,
+      "max": 1,
+      "step": 0.05,
+      "default": 0.8,
+      "effect": {
+        "zh": "JS 型参数:灯箱深底的 α 值(rgba(0,0,0,α)),0-1 连续。0.8 为演示锚点(深底接管惯例:压暗到下层只剩轮廓);0 是教学极端——遮罩不可见时接管感崩塌,且深底配色的 chrome(白描边按钮)在浅色页面上对比度骤降,如实呈现这一耦合。与站内「压暗层」条目同一机制、不同职责:灯箱的深底服务于「媒体独占注意力」,不是信息遮断。",
+        "en": "JS-type param: the lightbox dark layer's alpha (rgba(0,0,0,α)), continuous 0-1. 0.8 is the demo anchor (the dark-takeover convention: dim until the lower layer is silhouette); 0 is a teaching extreme — with an invisible scrim the takeover feel collapses and the dark-styled chrome (white-outlined buttons) loses contrast on light pages, a coupling shown as-is. Same mechanism as the site's dimming-layer entry, different duty: the lightbox scrim serves 'media owns attention', not information blocking."
+      }
+    },
+    {
+      "type": "number",
+      "name": "revealScale",
+      "min": 0.6,
+      "max": 1,
+      "step": 0.02,
+      "default": 0.72,
+      "effect": {
+        "zh": "JS 型参数:开场缩放动画的起点(scale 起点→1,260ms),媒体从「略小」放大落位的开场观感;1 即无缩放、就地呈现。0.72 为演示值(规范未规定开场动画,纯观感选择);prefers-reduced-motion 下过渡关闭、直接落终态(scale 1);demo 默认开启的首帧不带缩放(确定性捕获友好)。",
+        "en": "JS-type param: the opening zoom's start point (scale start→1 over 260ms), the 'media settles larger into place' opening feel; 1 means no zoom, in-place presentation. 0.72 is a demo value (no spec defines an opening animation — pure taste); under prefers-reduced-motion the transition is off and it lands on the final state (scale 1) directly; the demo's default-open first frame carries no zoom (deterministic-capture friendly)."
+      }
+    },
+    {
+      "type": "enum",
+      "name": "loop",
+      "options": [
+        {
+          "value": "loop",
+          "label": {
+            "zh": "loop(端点回绕)",
+            "en": "Loop (wraps at ends)"
+          }
+        },
+        {
+          "value": "stop",
+          "label": {
+            "zh": "stop(端点禁用)",
+            "en": "Stop (ends disabled)"
+          }
+        }
+      ],
+      "default": "loop",
+      "effect": {
+        "zh": "JS 型参数:翻页到端点的行为。loop 档末张再 → 回绕到第 1 张(画廊惯例:连续浏览不打断);stop 档端点上对应方向钮禁用、翻页被钳制(序列有头的惯例:第一张前无上一张)。←→ 键与左右钮是同一状态两个入口,两档行为一致;禁用态即端点反馈,不需要 toast 提示。",
+        "en": "JS-type param: paging behavior at the ends. Loop: → at the last image wraps to the first (gallery convention: unbroken browsing); stop: at an endpoint the matching arrow disables and paging clamps (headed-sequence convention: nothing before the first). ←→ keys and the arrow buttons are two entrances to one state, identical in both tiers; the disabled state IS the endpoint feedback — no toast needed."
+      }
+    },
+    {
+      "type": "enum",
+      "name": "showCounter",
+      "options": [
+        {
+          "value": "on",
+          "label": {
+            "zh": "on(显示计数器)",
+            "en": "On (counter shown)"
+          }
+        },
+        {
+          "value": "off",
+          "label": {
+            "zh": "off(隐藏计数器)",
+            "en": "Off (counter hidden)"
+          }
+        }
+      ],
+      "default": "on",
+      "effect": {
+        "zh": "JS 型参数:可见计数器(「3 / 5」chip)开关。off 档仅隐藏视觉 chip——「第 N 张,共 5 张」的 role=status 读数常驻播报,位置信息不随视觉元素消失(计数器不是信息的唯一载体);on 档两者并存(视觉 chip + 读屏读数)。off 的产品动机是极简 chrome(摄影作品站的惯例),不是省略信息。",
+        "en": "JS-type param: the visible counter (the '3 / 5' chip) on/off. Off hides only the visual chip — the role=status readout ('image N of 5') keeps announcing, so position information never rides on the visual element alone (the counter is not the sole carrier); On shows both (visual chip + screen-reader readout). Off's product motive is minimal chrome (the photo-portfolio convention), never information omission."
+      }
+    },
+    {
+      "type": "dimension",
+      "name": "maxWidth",
+      "unit": "px",
+      "min": 320,
+      "max": 720,
+      "step": 16,
+      "default": 560,
+      "cssVar": "--lb-max",
+      "effect": {
+        "zh": "CSS 变量型参数(--lb-max):媒体帧的宽度上限,width=min(--lb-max, 舞台宽),即时生效。560 为演示默认(帧 3:2 时高 373px);720 档在宽舞台上即「帧占满舞台」——上限由舞台接管;320 下限以下帧过窄,左右钮(44px 网格)压到媒体边缘上,chrome 与媒体的拥挤关系肉眼可见。读数条用 getBoundingClientRect 实测帧宽。",
+        "en": "CSS-var param (--lb-max): the media frame's width ceiling, width = min(--lb-max, stage width), instant. 560 is the demo default (373px tall at the frame's 3:2); at 720 on a wide stage the frame fills the stage — the ceiling is the takeover itself; below the 320 floor the frame gets cramped and the 44px-grid arrows ride onto the media edge, the chrome-media crowding made visible. The readout measures the frame width with getBoundingClientRect."
+      }
+    }
+  ],
+  "browserSupport": {
+    "note": {
+      "zh": "实现只依赖 absolute 定位、<img> 的 object-fit(CSS Images 4,多年 Baseline,MDN)、aspect-ratio、rgba 遮罩、KeyboardEvent.key(←/→/Esc,全浏览器)、role=\"dialog\"/aria-modal(ARIA 语义,MDN dialog role 页)、role=status 与 prefers-reduced-motion——全部为多年 Baseline,无版本门槛、无平台专有 API;demo 不使用 HTML <dialog> 元素(自绘 chrome + aria 语义等价承载模态面),也不用 backdrop-filter;媒体为 SVG data URI 自绘(自包含,无网络请求,确定性捕获友好)。",
+      "en": "The implementation only needs absolute positioning, object-fit on <img> (CSS Images 4, long-standing Baseline, MDN), aspect-ratio, an rgba scrim, KeyboardEvent.key (←/→/Esc, universal), role=\"dialog\"/aria-modal (ARIA semantics, MDN dialog-role page), role=status and prefers-reduced-motion — all long-Baseline, no version floors, no platform-proprietary APIs; the demo does not use the HTML <dialog> element (hand-drawn chrome + aria semantics carry the modal face equivalently) nor backdrop-filter; the media are hand-drawn SVG data URIs (self-contained, zero network, deterministic-capture friendly)."
+    }
+  },
+  "fallback": {
+    "zh": "JS 全失效 → 灯箱层无法唤出,缩略图墙仍是可用内容(同一媒体的另一入口,「点开大图」不承载页面唯一信息);prefers-reduced-motion → 开场缩放过渡关闭、直接落终态(scale 1),翻页=内容切换本身、无过渡依赖,绝不停在首帧;showCounter=off → 位置信息由 role=status 读数承载,视觉计数器不是唯一载体;Esc 与关闭钮(≥44px)是仅有的两条关闭通道,点背景不关(①-④-② 格落 O3② 显式动作关闭);Tab 困焦在灯箱 chrome 内循环,关闭后焦点归还重开钮;读数断言(object-fit、帧宽)由 computed style / getBoundingClientRect 实测。",
+    "en": "With JS fully broken → the lightbox cannot be summoned and the thumbnail wall remains usable content (another entrance to the same media — 'open larger' never carries the page's only information); under prefers-reduced-motion → the opening zoom is off and it lands on the final state (scale 1) directly, paging is the content switch itself with no transition dependency — never frozen at the first frame; with showCounter=off → position lives in the role=status readout, the visual counter is not the sole carrier; Esc and the close button (≥44px) are the only two close channels, backdrop taps do not close (cell ①-④-② files under O3② explicit-action close); Tab wraps inside the lightbox chrome and focus returns to the reopen button on close; readout assertions (object-fit, frame width) are measured via computed style / getBoundingClientRect."
+  },
+  "scenarios": {
+    "use": [
+      {
+        "zh": "作品集/图库详情:缩略图墙点开全屏看大图,←→ 连续翻页,Esc 一键回到墙——灯箱的主战场",
+        "en": "Portfolio / gallery detail: tap a thumbnail, view fullscreen, ←→ to flip through, Esc back to the wall — the lightbox's home turf"
+      },
+      {
+        "zh": "电商商品图:contain 档保完整版式(服装平铺图不怕裁),cover 档做氛围头图;计数器标「第 2/6 张」",
+        "en": "E-commerce product images: contain keeps full layouts (flat-lay shots must not crop), cover for atmosphere heroes; the counter marks 'image 2 of 6'"
+      },
+      {
+        "zh": "文档/说明里的流程图与截图放大:媒体接管 + 键盘翻页,标注文字随题注可读",
+        "en": "Enlarging diagrams and screenshots inside docs: media takeover + keyboard paging, annotations readable via the caption"
+      },
+      {
+        "zh": "教学场景:同格 ①-④-② 里与 full-screen dialog 划界(媒体翻页 vs 页面级流程)、与画中画划界(全模态接管 vs 非模态悬浮)",
+        "en": "Teaching: within cell ①-④-②, bound against full-screen dialog (media paging vs page-level flow) and against picture-in-picture (full-modal takeover vs non-modal floating)"
+      }
+    ],
+    "avoid": [
+      {
+        "zh": "需要「下一步/上一步」走步的页面级流程(表单/向导/结账)——那是同格 full-screen dialog 的领地;灯箱的前进语义只有「翻到下一张媒体」",
+        "en": "Page-level flows that step through next/previous (forms, wizards, checkout) — that is same-cell full-screen dialog's territory; a lightbox's only forward semantics is 'next media'"
+      },
+      {
+        "zh": "必须处理才能继续的决策内容——灯箱是查看器不是确认流;强确认走 alert-dialog(禁轻关),灯箱的 Esc 一按就走",
+        "en": "Must-handle decision content — a lightbox is a viewer, not a confirmation flow; forced confirmations belong to alert-dialog (light dismiss disabled), while a lightbox leaves on one Esc"
+      },
+      {
+        "zh": "边看边逛的伴行观看——那是画中画(窗口家族,非模态悬浮置顶)的领地;灯箱是全模态接管,主区完全让位",
+        "en": "Watch-while-browsing sidecars — that is picture-in-picture's territory (window family, non-modal floating on top); a lightbox is a full-modal takeover, the main area yields entirely"
+      },
+      {
+        "zh": "往灯箱里塞长文/表单——媒体接管即「整屏只做一件事」,长内容开页面或走 sheet;塞进灯箱就是制造滚动监狱",
+        "en": "Stuffing long text or forms into the lightbox — media takeover means 'the whole screen does one thing'; long content opens a page or a sheet, stuffing it here manufactures a scroll prison"
+      }
+    ]
+  },
+  "a11y": {
+    "zh": "灯箱 role=dialog + aria-modal=true:打开焦点进灯箱(Tab 困焦循环,与 aria-modal 承诺一致),Esc 与关闭钮(≥44px)双通道显式关闭,关闭后焦点归还重开钮;←→ 与左右钮互为键盘等价;「第 N 张,共 5 张」role=status 读数常驻播报,showCounter=off 时视觉计数器消失而信息不丢(计数器不是唯一载体);prefers-reduced-motion 下开场缩放过渡关闭直接落终态,翻页=内容切换本身可见;主图 alt 带题注与比例(演示值),装饰性文档行与舞台铭牌 aria-hidden;object-fit 与帧宽由 computed style / getBoundingClientRect 实测,非口头断言。",
+    "en": "The lightbox carries role=dialog + aria-modal=true: focus enters on open (Tab wraps inside, matching the aria-modal promise), Esc and the close button (≥44px) are the two explicit close channels, and focus returns to the reopen button on close; ←→ and the arrow buttons are keyboard equivalents; the 'image N of 5' role=status readout announces persistently — with showCounter=off the visual counter disappears but the information does not (the counter is not the sole carrier); under prefers-reduced-motion the opening zoom lands on the final state directly and paging is the visible content switch itself; the main image's alt carries the caption and ratio (demo values), decorative doc lines and the stage plate are aria-hidden; object-fit and frame width are measured via computed style / getBoundingClientRect, not asserted in prose."
+  },
+  "sources": [
+    "https://developer.mozilla.org/docs/Web/CSS/object-fit",
+    "https://developer.mozilla.org/docs/Web/Accessibility/ARIA/Roles/dialog_role",
+    "https://developer.mozilla.org/docs/Web/API/KeyboardEvent/key"
+  ],
+  "promptTemplate": {
+    "goal": {
+      "zh": "复刻图片灯箱:缩略图墙点开全屏灯箱(默认即开,第 1 张 + 翻页 chrome 全可见);深底 rgba(0,0,0,backdropDim) 压暗下层;媒体帧 width=min(--lb-max, 舞台宽)、3:2、object-fit 按 fitMode(contain 黑边/cover 裁切,5 张演示图比例各异);←→ 与左右钮翻页(loop 端点回绕/stop 端点禁用),Esc 与关闭钮显式关闭(点背景不关);showCounter 控制可见计数器 chip,role=status 读数常驻;revealScale 开场缩放 260ms,RM 直落终态;Tab 困焦于灯箱 chrome,关闭焦点归还重开钮;object-fit 与帧宽实测读数。",
+      "en": "Replicate the image lightbox: a thumbnail wall opens into a fullscreen lightbox (open by default — first image plus the full paging chrome visible); a dark rgba(0,0,0,backdropDim) layer dims the content below; the media frame is width=min(--lb-max, stage width), 3:2, with object-fit per fitMode (contain bars / cover crop across five distinct-ratio demo images); ←→ and the arrow buttons page through (loop wraps at ends / stop disables them), Esc and the close button close explicitly (backdrop taps do not); showCounter gates the visible counter chip while the role=status readout persists; revealScale drives a 260ms opening zoom that lands instantly under reduced motion; Tab wraps inside the lightbox chrome and focus returns to the reopen button on close; object-fit and frame width are measured readouts."
+    },
+    "scene": {
+      "zh": "灯箱演示:左半宿主图库页(5 格缩略图墙,SVG 自绘演示图),右半读数条;默认灯箱开启——深底压暗、居中帧含第 1 张(16:9,contain 档露黑边)、左右钮贴边、计数器「1 / 5」。点缩略图开灯箱,拖或点左右钮翻页,按 → 到方幅第 2 张;切 cover 改裁切;stop 档回第 1 张后 ← 钮禁用;Esc 关闭并重开钮获焦,点缩略图按索引重开。",
+      "en": "A lightbox demo: the stage's left half is a host gallery page (decorative doc lines + a five-slot thumbnail wall of distinct-ratio SVG demo images), the right half the readout strip; the lightbox opens by default — dark scrim, centered frame showing image 1 (the 16:9 demo image, letterboxed at contain), arrows at the edges, close top-right, counter '1 / 5' at the bottom; press → to image 2 (square, wider bars), flip to cover for the crop; at stop, back to image 1 and ← disables; Esc closes — the wall re-emerges and the reopen button takes focus; tapping any thumbnail reopens at that index with the frame settling from revealScale."
+    },
+    "acceptance": [
+      {
+        "zh": "默认态即灯箱开启:深底 α=backdropDim、帧宽=min(--lb-max, 舞台宽)(getBoundingClientRect 实测)、img 的 getComputedStyle(.objectFit) 与 fitMode 一致——实测非断言",
+        "en": "The default state is the lightbox open: scrim alpha = backdropDim, frame width = min(--lb-max, stage width) (measured via getBoundingClientRect), and the img's getComputedStyle(.objectFit) matches fitMode — measured, not asserted"
+      },
+      {
+        "zh": "翻页等价与端点行为:←→ 与左右钮产生同一内容切换;loop 档末张 → 回绕第 1 张;stop 档端点钮禁用且 index 被钳制——读数与可见状态逐帧一致",
+        "en": "Paging equivalence and endpoint behavior: ←→ and the arrow buttons produce the same content switch; at loop the last image wraps to the first; at stop the endpoint arrow disables and the index clamps — readouts agree with the visible state frame by frame"
+      },
+      {
+        "zh": "关闭通道与焦点:Esc 与关闭钮关闭(点背景不关),焦点归还重开钮;重开/点缩略图按对应索引打开且焦点进灯箱;Tab 在灯箱 chrome 内循环(与 aria-modal=true 一致)",
+        "en": "Close channels and focus: Esc and the close button close (backdrop taps do not) and focus returns to the reopen button; reopening via button or thumbnail opens at that index with focus entering the lightbox; Tab wraps inside the lightbox chrome (consistent with aria-modal=true)"
+      },
+      {
+        "zh": "showCounter=off 时可见「3 / 5」chip 消失,role=status 的「第 N 张,共 5 张」读数仍在——位置信息不依赖视觉计数器单通道",
+        "en": "At showCounter=off the visible '3 / 5' chip disappears while the role=status 'image N of 5' readout remains — position information never rides on the visual counter alone"
+      },
+      {
+        "zh": "RM 纪律:开场缩放过渡关闭直落终态(scale 1);翻页=内容切换本身可见;chrome 钮 ≥44px,装饰层 aria-hidden,默认开启首帧不带缩放",
+        "en": "RM discipline: the opening zoom lands on the final state (scale 1) with transitions off; paging is the visible content switch itself; chrome buttons ≥44px; decorative layers aria-hidden; the default-open first frame carries no zoom"
+      }
+    ],
+    "schemaVersion": 2,
+    "interaction": {
+      "version": 1,
+      "trigger": {
+        "zh": "图片灯箱:媒体接管全屏并支持翻页的 web 惯例形态——深底压暗下层、媒体 contain/cover 适配、左右钮与 ←→ 翻页、Esc/关闭钮显式关闭、计数器标位;与同格的 full-screen dialog(页面级流程)靠前进语义划界。",
+        "en": "The image lightbox: a web-convention fullscreen media takeover with paging — dark scrim, contain/cover fitting, arrow buttons and ←→ paging, explicit close via Esc / close button, position counter; bounded against same-cell full-screen dialog by forward semantics."
+      },
+      "states": [
+        {
+          "zh": "默认态即灯箱开启:深底 α=backdropDim、帧宽=min(--lb-max, 舞台宽)(getBoundingClientRect 实测)、img 的 getComputedStyle(.objectFit) 与 fitMode 一致——实测非断言",
+          "en": "The default state is the lightbox open: scrim alpha = backdropDim, frame width = min(--lb-max, stage width) (measured via getBoundingClientRect), and the img's getComputedStyle(.objectFit) matches fitMode — measured, not asserted"
+        },
+        {
+          "zh": "翻页等价与端点行为:←→ 与左右钮产生同一内容切换;loop 档末张 → 回绕第 1 张;stop 档端点钮禁用且 index 被钳制——读数与可见状态逐帧一致",
+          "en": "Paging equivalence and endpoint behavior: ←→ and the arrow buttons produce the same content switch; at loop the last image wraps to the first; at stop the endpoint arrow disables and the index clamps — readouts agree with the visible state frame by frame"
+        },
+        {
+          "zh": "关闭通道与焦点:Esc 与关闭钮关闭(点背景不关),焦点归还重开钮;重开/点缩略图按对应索引打开且焦点进灯箱;Tab 在灯箱 chrome 内循环(与 aria-modal=true 一致)",
+          "en": "Close channels and focus: Esc and the close button close (backdrop taps do not) and focus returns to the reopen button; reopening via button or thumbnail opens at that index with focus entering the lightbox; Tab wraps inside the lightbox chrome (consistent with aria-modal=true)"
+        },
+        {
+          "zh": "showCounter=off 时可见「3 / 5」chip 消失,role=status 的「第 N 张,共 5 张」读数仍在——位置信息不依赖视觉计数器单通道",
+          "en": "At showCounter=off the visible '3 / 5' chip disappears while the role=status 'image N of 5' readout remains — position information never rides on the visual counter alone"
+        }
+      ],
+      "interruption": {
+        "zh": "不适用：未声明瞬态交互状态；变更直接生效并保留当前任务。",
+        "en": "Not applicable: no transient interaction state is declared; changes apply directly and preserve the current task."
+      },
+      "keyboard": {
+        "zh": "灯箱 role=dialog + aria-modal=true:打开焦点进灯箱(Tab 困焦循环,与 aria-modal 承诺一致),Esc 与关闭钮(≥44px)双通道显式关闭,关闭后焦点归还重开钮;←→ 与左右钮互为键盘等价;「第 N 张,共 5 张」role=status 读数常驻播报,showCounter=off 时视觉计数器消失而信息不丢(计数器不是唯一载体);prefers-reduced-motion 下开场缩放过渡关闭直接落终态,翻页=内容切换本身可见;主图 alt 带题注与比例(演示值),装饰性文档行与舞台铭牌 aria-hidden;object-fit 与帧宽由 computed style / getBoundingClientRect 实测,非口头断言。",
+        "en": "The lightbox carries role=dialog + aria-modal=true: focus enters on open (Tab wraps inside, matching the aria-modal promise), Esc and the close button (≥44px) are the two explicit close channels, and focus returns to the reopen button on close; ←→ and the arrow buttons are keyboard equivalents; the 'image N of 5' role=status readout announces persistently — with showCounter=off the visual counter disappears but the information does not (the counter is not the sole carrier); under prefers-reduced-motion the opening zoom lands on the final state directly and paging is the visible content switch itself; the main image's alt carries the caption and ratio (demo values), decorative doc lines and the stage plate are aria-hidden; object-fit and frame width are measured via computed style / getBoundingClientRect, not asserted in prose."
+      },
+      "pointerTouch": {
+        "zh": "灯箱 role=dialog + aria-modal=true:打开焦点进灯箱(Tab 困焦循环,与 aria-modal 承诺一致),Esc 与关闭钮(≥44px)双通道显式关闭,关闭后焦点归还重开钮;←→ 与左右钮互为键盘等价;「第 N 张,共 5 张」role=status 读数常驻播报,showCounter=off 时视觉计数器消失而信息不丢(计数器不是唯一载体);prefers-reduced-motion 下开场缩放过渡关闭直接落终态,翻页=内容切换本身可见;主图 alt 带题注与比例(演示值),装饰性文档行与舞台铭牌 aria-hidden;object-fit 与帧宽由 computed style / getBoundingClientRect 实测,非口头断言。",
+        "en": "The lightbox carries role=dialog + aria-modal=true: focus enters on open (Tab wraps inside, matching the aria-modal promise), Esc and the close button (≥44px) are the two explicit close channels, and focus returns to the reopen button on close; ←→ and the arrow buttons are keyboard equivalents; the 'image N of 5' role=status readout announces persistently — with showCounter=off the visual counter disappears but the information does not (the counter is not the sole carrier); under prefers-reduced-motion the opening zoom lands on the final state directly and paging is the visible content switch itself; the main image's alt carries the caption and ratio (demo values), decorative doc lines and the stage plate are aria-hidden; object-fit and frame width are measured via computed style / getBoundingClientRect, not asserted in prose."
+      },
+      "focus": {
+        "zh": "灯箱 role=dialog + aria-modal=true:打开焦点进灯箱(Tab 困焦循环,与 aria-modal 承诺一致),Esc 与关闭钮(≥44px)双通道显式关闭,关闭后焦点归还重开钮;←→ 与左右钮互为键盘等价;「第 N 张,共 5 张」role=status 读数常驻播报,showCounter=off 时视觉计数器消失而信息不丢(计数器不是唯一载体);prefers-reduced-motion 下开场缩放过渡关闭直接落终态,翻页=内容切换本身可见;主图 alt 带题注与比例(演示值),装饰性文档行与舞台铭牌 aria-hidden;object-fit 与帧宽由 computed style / getBoundingClientRect 实测,非口头断言。",
+        "en": "The lightbox carries role=dialog + aria-modal=true: focus enters on open (Tab wraps inside, matching the aria-modal promise), Esc and the close button (≥44px) are the two explicit close channels, and focus returns to the reopen button on close; ←→ and the arrow buttons are keyboard equivalents; the 'image N of 5' role=status readout announces persistently — with showCounter=off the visual counter disappears but the information does not (the counter is not the sole carrier); under prefers-reduced-motion the opening zoom lands on the final state directly and paging is the visible content switch itself; the main image's alt carries the caption and ratio (demo values), decorative doc lines and the stage plate are aria-hidden; object-fit and frame width are measured via computed style / getBoundingClientRect, not asserted in prose."
+      },
+      "feedback": {
+        "zh": "灯箱 role=dialog + aria-modal=true:打开焦点进灯箱(Tab 困焦循环,与 aria-modal 承诺一致),Esc 与关闭钮(≥44px)双通道显式关闭,关闭后焦点归还重开钮;←→ 与左右钮互为键盘等价;「第 N 张,共 5 张」role=status 读数常驻播报,showCounter=off 时视觉计数器消失而信息不丢(计数器不是唯一载体);prefers-reduced-motion 下开场缩放过渡关闭直接落终态,翻页=内容切换本身可见;主图 alt 带题注与比例(演示值),装饰性文档行与舞台铭牌 aria-hidden;object-fit 与帧宽由 computed style / getBoundingClientRect 实测,非口头断言。",
+        "en": "The lightbox carries role=dialog + aria-modal=true: focus enters on open (Tab wraps inside, matching the aria-modal promise), Esc and the close button (≥44px) are the two explicit close channels, and focus returns to the reopen button on close; ←→ and the arrow buttons are keyboard equivalents; the 'image N of 5' role=status readout announces persistently — with showCounter=off the visual counter disappears but the information does not (the counter is not the sole carrier); under prefers-reduced-motion the opening zoom lands on the final state directly and paging is the visible content switch itself; the main image's alt carries the caption and ratio (demo values), decorative doc lines and the stage plate are aria-hidden; object-fit and frame width are measured via computed style / getBoundingClientRect, not asserted in prose."
+      },
+      "motionProfile": "standard",
+      "reducedCalm": {
+        "zh": "RM 下开场缩放过渡关闭、直接落终态(scale 1);翻页为内容切换本身、无过渡依赖;Calm mode 不改变信息结果——反馈不依赖动画存在。",
+        "en": "Under reduced motion the opening zoom lands on the final state (scale 1) directly; paging is the content switch itself with no transition dependency; Calm mode leaves the information result unchanged — feedback never depends on animation existing."
+      },
+      "fallback": {
+        "zh": "JS 全失效 → 灯箱层无法唤出,缩略图墙仍是可用内容(同一媒体的另一入口,「点开大图」不承载页面唯一信息);prefers-reduced-motion → 开场缩放过渡关闭、直接落终态(scale 1),翻页=内容切换本身、无过渡依赖,绝不停在首帧;showCounter=off → 位置信息由 role=status 读数承载,视觉计数器不是唯一载体;Esc 与关闭钮(≥44px)是仅有的两条关闭通道,点背景不关(①-④-② 格落 O3② 显式动作关闭);Tab 困焦在灯箱 chrome 内循环,关闭后焦点归还重开钮;读数断言(object-fit、帧宽)由 computed style / getBoundingClientRect 实测。",
+        "en": "With JS fully broken → the lightbox cannot be summoned and the thumbnail wall remains usable content (another entrance to the same media — 'open larger' never carries the page's only information); under prefers-reduced-motion → the opening zoom is off and it lands on the final state (scale 1) directly, paging is the content switch itself with no transition dependency — never frozen at the first frame; with showCounter=off → position lives in the role=status readout, the visual counter is not the sole carrier; Esc and the close button (≥44px) are the only two close channels, backdrop taps do not close (cell ①-④-② files under O3② explicit-action close); Tab wraps inside the lightbox chrome and focus returns to the reopen button on close; readout assertions (object-fit, frame width) are measured via computed style / getBoundingClientRect."
+      },
+      "character": {
+        "zh": "不适用：未声明角色层；不得为增加趣味而叠加角色。",
+        "en": "Not applicable: no character layer is declared; do not add a character merely for decoration."
+      },
+      "provenance": {
+        "source": "derived",
+        "review": "pending"
+      }
+    },
+    "captureManifest": {
+      "version": 1,
+      "mode": "static",
+      "fps": 60,
+      "durationSteps": 1,
+      "seed": 17,
+      "checkpoints": [
+        0
+      ],
+      "viewports": [
+        "1440×900",
+        "360×740"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "settleRules": [
+        "document.fonts.ready",
+        "two animation frames"
+      ],
+      "forbiddenInputs": [
+        "Date.now",
+        "Math.random",
+        "network after ready"
+      ],
+      "artifacts": [
+        "screenshot",
+        "trace"
+      ],
+      "provenance": {
+        "source": "derived",
+        "review": "pending"
+      }
+    },
+    "interface": {
+      "zh": "栈与依赖:实现只依赖 absolute 定位、<img> 的 object-fit(CSS Images 4,多年 Baseline,MDN)、aspect-ratio、rgba 遮罩、KeyboardEvent.key(←/→/Esc,全浏览器)、role=\"dialog\"/aria-modal(ARIA 语义,MDN dialog role 页)、role=status 与 prefers-reduced-motion——全部为多年 Baseline,无版本门槛、无平台专有 API;demo 不使用 HTML <dialog> 元素(自绘 chrome + aria 语义等价承载模态面),也不用 backdrop-filter;媒体为 SVG data URI 自绘(自包含,无网络请求,确定性捕获友好)。 JS 全失效 → 灯箱层无法唤出,缩略图墙仍是可用内容(同一媒体的另一入口,「点开大图」不承载页面唯一信息);prefers-reduced-motion → 开场缩放过渡关闭、直接落终态(scale 1),翻页=内容切换本身、无过渡依赖,绝不停在首帧;showCounter=off → 位置信息由 role=status 读数承载,视觉计数器不是唯一载体;Esc 与关闭钮(≥44px)是仅有的两条关闭通道,点背景不关(①-④-② 格落 O3② 显式动作关闭);Tab 困焦在灯箱 chrome 内循环,关闭后焦点归还重开钮;读数断言(object-fit、帧宽)由 computed style / getBoundingClientRect 实测。 RM 下开场缩放过渡关闭、直接落终态(scale 1);翻页为内容切换本身、无过渡依赖;Calm mode 不改变信息结果——反馈不依赖动画存在。",
+      "en": "Stack & deps: The implementation only needs absolute positioning, object-fit on <img> (CSS Images 4, long-standing Baseline, MDN), aspect-ratio, an rgba scrim, KeyboardEvent.key (←/→/Esc, universal), role=\"dialog\"/aria-modal (ARIA semantics, MDN dialog-role page), role=status and prefers-reduced-motion — all long-Baseline, no version floors, no platform-proprietary APIs; the demo does not use the HTML <dialog> element (hand-drawn chrome + aria semantics carry the modal face equivalently) nor backdrop-filter; the media are hand-drawn SVG data URIs (self-contained, zero network, deterministic-capture friendly). With JS fully broken → the lightbox cannot be summoned and the thumbnail wall remains usable content (another entrance to the same media — 'open larger' never carries the page's only information); under prefers-reduced-motion → the opening zoom is off and it lands on the final state (scale 1) directly, paging is the content switch itself with no transition dependency — never frozen at the first frame; with showCounter=off → position lives in the role=status readout, the visual counter is not the sole carrier; Esc and the close button (≥44px) are the only two close channels, backdrop taps do not close (cell ①-④-② files under O3② explicit-action close); Tab wraps inside the lightbox chrome and focus returns to the reopen button on close; readout assertions (object-fit, frame width) are measured via computed style / getBoundingClientRect. Under reduced motion the opening zoom lands on the final state (scale 1) directly; paging is the content switch itself with no transition dependency; Calm mode leaves the information result unchanged — feedback never depends on animation existing."
+    },
+    "acceptanceEvidence": [
+      {
+        "id": "ev-v18-contract",
+        "checkIds": [
+          "contract-structure",
+          "site-mcp-parity",
+          "capture-manifest"
+        ],
+        "method": "hybrid",
+        "target": "components/lightbox",
+        "threshold": {
+          "contractVersion": 1,
+          "captureMode": "static",
+          "siteMcpByteParity": true
+        },
+        "artifact": "evidence/components-contract.json",
+        "environment": "build + Chromium",
+        "required": true
+      }
+    ]
+  }
+}

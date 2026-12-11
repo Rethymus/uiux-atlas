@@ -1,0 +1,67 @@
+import { entryUrl } from "@/lib/urls";
+
+## 结构与 DOM
+
+右键菜单的立身之本是「**锚点不是元素,是坐标**」:<a href={entryUrl("zh", "components/dropdown")}>下拉菜单</a> 锚在触发按钮上(placement 定浮层贴触发器哪一边),context menu 锚在 contextmenu 事件的 clientX/Y 上——没有触发器可标方位,只有「以点为角展开」。结构 = 可右键对象 + 绝对定位菜单,唤起是双路径状态机:
+
+```html
+<article class="doc" tabindex="0">          <!-- 可右键对象:右键通道持有者 -->
+  会议纪要…
+</article>
+<div class="menu" role="menu" aria-label="文档操作">   <!-- 坐标锚菜单(top/left 由 JS 写入) -->
+  <button role="menuitem" tabindex="-1">剪切 Cut</button>
+  <span role="separator"></span>            <!-- 分组:不可聚焦,只划分语义组 -->
+  <button role="menuitem" aria-haspopup="menu" aria-expanded="false">移动到… ▸</button>
+  <button role="menuitemcheckbox" aria-checked="false">标★</button>
+</div>
+```
+
+关键点:
+
+- **矩阵定位**:overlay ②-②-① 格(O1=非模态 × O2=坐标锚 × O3=暂驻/light dismiss),格定义「右键/长按坐标菜单」;与 ②-①-① 的 <a href={entryUrl("zh", "components/dropdown")}>下拉菜单</a> 的分界全在 **O2 轴**:dropdown 锚触发器、context menu 锚指针坐标——同一份 role=menu 内核,锚定几何不同(详见下方词汇血缘段);
+- **双路径唤起同一菜单**:右键(contextmenu 事件,preventDefault)与 Shift+F10/Menu 键(键盘通道,可右键对象持有)——键盘等价不是附加题,是 APG 可达性教学核心:右键不可发现、触屏无右键,键盘与长按路径必须真实在岗;
+- **APG menu 纪律**:菜单项 `tabindex="-1"` 不进 Tab 序列,焦点由方向键漫游(roving tabindex),Home/End 跳首尾,Tab 出菜单即关;分隔项 `role="separator"` 不可聚焦;`menuitemcheckbox` 用 aria-checked 如实报告状态;
+- 非模态语义:坐标锚浮层不遮罩、不抢页面滚动,与 <a href={entryUrl("zh", "components/modal")}>模态对话框</a> 的全模态居中、与 <a href={entryUrl("zh", "components/popover")}>气泡卡</a> 的触发器锚富内容各占一格——三格分界见词汇血缘段。
+
+## 样式与参数
+
+五个参数:两个枚举(snapToEdges / groupMode)+ 三个数值(submenuDelay / itemCount / maxHeight,后者走 CSS 变量):
+
+```css
+.menu { position: absolute; width: 208px;
+  max-height: var(--cm-max-height, 280px); overflow-y: auto; }
+.menu [role="menuitem"] { min-height: 44px; }   /* ≥44px 可点区是门禁不是建议 */
+```
+
+数值出处:
+
+- **subMenuOpenDelay 官方默认 0、subMenuCloseDelay 默认 0.1s**:antd Menu props 面(antd 6.7.1 核对,out/design-study/06-antdesign.md §4.19);demo 默认 submenuDelay=300ms 是**演示值**——放大到可感知,「驻留 → 展开」的因果才读得出来;键盘路径不受该延时(方向键/Enter 立即展开),延时是指针通道的防误触装置;
+- **itemCount 上限 7 = 演示词表全长**(剪切/复制/粘贴|移动到…/重命名/标★|删除):右键菜单宜短,七项以上就该分组与子菜单收纳——词表是演示值,不是规范数;
+- **翻转(flip)是坐标锚版的 autoAdjustOverflow 教学**:请求角(右下)下方放不下向上翻、右侧不够向左翻,两侧都放不下钳制在场内;「请求角 → 实际朝向」连同 computed 坐标进读数条——翻转真的发生,snapToEdges=off 档越界部分被场地真实裁切、读数判「越界 ✗」作反证;
+- maxHeight(默认 280px)与菜单宽 208px 为**演示值**(官方未规定);maxHeight 是翻转的**反向输入**——收矮更易放下、翻转更少,但后面的项被推进滚动区。
+
+## 动效与交互
+
+- **双路径同一菜单**:右键在指针处开菜单并 preventDefault;Shift+F10/Menu 键在「可右键对象右下角」这一确定性键盘锚点开同一份菜单——两条路径共享同一份菜单 DOM、同一套参数与读数,读数条如实标注每次唤起路径与锚点坐标;
+- **开合三通道**:点外(左键 pointerdown 落在菜单外)、Esc、选中项;右键点外不走关闭通道而是**就地重锚**(button 2 绕过关闭监听,避免关-开闪烁);关闭原因经 role=status 播报;
+- **子菜单两速**:指针路径驻留 submenuDelay 展开、移出 ~160ms 归途宽限;键盘路径方向键/Enter 无延时立即展开、ArrowLeft 回收——延时是防误触,不是键盘的折扣;子菜单右侧放不下翻左侧(snapToEdges 在岗);
+- **RM 下可见反馈**:prefers-reduced-motion 生效时开合过渡改立即显隐(transition: none)——翻转、锚点标记、边框与读数变化仍是可见反馈,不做 stage-no-change;
+- 菜单打开时切换 snapToEdges/itemCount/groupMode/maxHeight,位置与翻转判定立即重算且保持打开——参数是定位引擎的活输入,不是重新开一次的开关。
+
+## 词汇血缘
+
+**矩阵定位:overlay ②-②-①(V19 词表,收录格)/ SKOS: concepts.json#context-menu(prefLabel zh=右键菜单、en=context menu;related = dropdown-menu / selection-menu)——altLabel 方言照录:Radix=ContextMenu(25a 散文;冻结 6 包无 context-menu 包→pending,P-03)、VS Code=右键菜单(D6 指针语料;22 词条无此词→pending);同格注记:选区菜单 selection-menu(iOS=Edit menu、Android=selection floating toolbar,两平台词在语料外,待核对)。**
+
+②-②-① 格的负核验如实照录:radix 冻结 6 包(dialog/alert-dialog/dropdown-menu/popover/select/tooltip)清单无 context-menu 包、VS Code workbench terms 无右键菜单词条——两条方言均按纪律降级并记入 P2 报告;base-ui 语料面有 ContextMenuRoot/ContextMenuTrigger 部件(25a 未列,记注不增方言)。**与 ②-①-①(五词同格)的 O2 轴差**:那一格锚「触发器元素」——<a href={entryUrl("zh", "components/dropdown")}>下拉菜单</a> 的 placement 说的是「浮层贴触发钮哪一边」;本格锚「指针坐标」——没有元素可贴,只有以 clientX/Y 为角的展开,placement 参数在此失去意义(snapToEdges 的翻转引擎接管防溢出)。**选区菜单同格注记**:文本选区的几何锚介于触发器锚与坐标锚之间,25a 草案归坐标锚(注记),iOS=Edit menu、Android=selection floating toolbar 是它的平台方言——长按选区弹出的菜单与本条共享坐标锚纪律。**与 modal/popover 的格间分界**:<a href={entryUrl("zh", "components/modal")}>模态对话框</a> 是 O1① 全模态居中格(遮罩 + 困焦),<a href={entryUrl("zh", "components/popover")}>气泡卡</a> 是 ②-①-① 的触发器锚富内容格——本格是 ②-②-① 的坐标锚动作列表格,三格共享「非模态、轻关闭」的 O1/O3,分歧全在 O2 与内容构。W3C APG 30 模式无独立 context menu 模式:菜单行为语义拆给 menu 模式族(role=menu/menuitem/separator、roving tabindex),坐标锚入口由 DOM 标准的 contextmenu 事件承接(MDN 一手来源;页面实抓 200,事件支持面未复核、不标版本号)。
+
+## 参数敏感度
+
+| 参数 | 调大会… | 调小会… |
+| --- | --- | --- |
+| `snapToEdges` | — on/off 枚举;on 档贴边必翻,读数「请求 → 实际」是翻转可复核的证据 | off 档按请求角直摆,右下角右键把菜单画出界、被场地真实裁切(读数判「越界 ✗」) |
+| `submenuDelay` | 低频项收纳更稳,但指针等待变长;超过 ~500ms 开始像失灵 | 0 = 驻留即开,扫过子菜单项就闪出子菜单,误触率升 |
+| `itemCount` | 菜单更高,贴边档向下更早放不下 → 向上翻转提前;超过 7 项就该分组/子菜单收纳 | 信息密度降,低频动作被裁掉(词表 7 项,3 项时只剩剪贴板组) |
+| `groupMode` | — grouped/flat 枚举;grouped 档分隔线让菜单略高,翻转判定随之微移 | flat 档无语义分组,危险项与常规动作挤在一列,误触代价升高 |
+| `maxHeight` | 全词表一屏放下,翻转更少(反向输入) | 内部滚动加长,危险项被推进滚动区——视觉省的钱用滚动还 |
+
+经验:**右键菜单是加速器,不是唯一入口**——菜单闭合时零可见性,每个动作必须另有工具栏按钮或快捷键;**接管要克制**——只在自有对象语义的区域 preventDefault,全页劫持会把原生菜单(链接、拼写检查)永久没收;上线前自问两句:**键盘用户按 Shift+F10 会得到同一份菜单吗?右键点在屏幕角落,菜单还在界内吗?**两问都成立,坐标锚才算过关。

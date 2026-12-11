@@ -1,0 +1,67 @@
+import { entryUrl } from "@/lib/urls";
+
+## Structure & DOM
+
+The context menu stands on "**the anchor is not an element — it is a coordinate**": <a href={entryUrl("en", "components/dropdown")}>Dropdown</a> anchors to a trigger button (placement says which side of the trigger the overlay hugs), while a context menu anchors to the clientX/Y of the contextmenu event — there is no trigger to place against, only "open outward from this point". The structure is a right-clickable object plus an absolutely positioned menu, and invocation is a two-path state machine:
+
+```html
+<article class="doc" tabindex="0">          <!-- the right-clickable object: holds the pointer path -->
+  Meeting notes…
+</article>
+<div class="menu" role="menu" aria-label="Document actions">   <!-- coordinate-anchored menu (top/left written by JS) -->
+  <button role="menuitem" tabindex="-1">Cut</button>
+  <span role="separator"></span>            <!-- grouping: not focusable, only carves semantic groups -->
+  <button role="menuitem" aria-haspopup="menu" aria-expanded="false">Move to… ▸</button>
+  <button role="menuitemcheckbox" aria-checked="false">Star</button>
+</div>
+```
+
+Key points:
+
+- **Matrix positioning**: overlay cell ②-②-① (O1=non-modal × O2=coordinate anchor × O3=transient/light dismiss), defined as "a right-click / long-press coordinate menu"; the boundary against the ②-①-① <a href={entryUrl("en", "components/dropdown")}>Dropdown</a> lives entirely on the **O2 axis**: dropdown anchors a trigger, context menu anchors the pointer position — one shared role=menu core, different anchoring geometry (see the Vocabulary Lineage section below);
+- **Two paths summon one menu**: right-click (the contextmenu event with preventDefault) and Shift+F10 / the Menu key (the keyboard path, held by the right-clickable object) — the keyboard equivalent is not an add-on, it is the APG accessibility teaching core: right-click is undiscoverable and touch has no right-click, so the keyboard and long-press paths must genuinely work;
+- **APG menu discipline**: menu items carry `tabindex="-1"` and stay out of the Tab order, focus roves with the arrow keys, Home/End jump to the ends, and Tab leaving the menu closes it; `role="separator"` items are not focusable; `menuitemcheckbox` reports its state via aria-checked honestly;
+- Non-modal semantics: a coordinate-anchored overlay applies no scrim and never hijacks page scrolling, holding its own cell against the full-modality of <a href={entryUrl("en", "components/modal")}>Modal</a> and the trigger-anchored rich content of <a href={entryUrl("en", "components/popover")}>Popover</a> — the three-cell boundary is in the Vocabulary Lineage section.
+
+## Styling & Parameters
+
+Five params: two enums (snapToEdges / groupMode) plus three numbers (submenuDelay / itemCount / maxHeight, the last riding a CSS variable):
+
+```css
+.menu { position: absolute; width: 208px;
+  max-height: var(--cm-max-height, 280px); overflow-y: auto; }
+.menu [role="menuitem"] { min-height: 44px; }   /* the ≥44px hit area is a gate, not a suggestion */
+```
+
+Where the numbers come from:
+
+- **subMenuOpenDelay officially defaults to 0, subMenuCloseDelay to 0.1s**: the antd Menu props face (antd 6.7.1 audit, out/design-study/06-antdesign.md §4.19); the demo's submenuDelay=300ms default is a **demo value** — scaled up until perceptible, so the dwell → open causality is readable; the keyboard path is exempt from the delay (ArrowRight/Enter opens instantly) — the delay is a pointer-channel anti-mistouch device;
+- **The itemCount cap of 7 is the demo vocabulary's full length** (Cut/Copy/Paste | Move to…/Rename/Star | Delete): context menus should stay short — past about seven items, grouping and submenus should take over; the vocabulary is a demo value, not a spec number;
+- **The flip is the coordinate-anchor edition of autoAdjustOverflow as a teaching replication**: if the requested corner (down-right) lacks space below, flip upward; if space to the right runs out, flip leftward; when neither side fits, clamp inside bounds; "requested corner → actual facing" goes into the readout alongside computed coordinates — the flip genuinely happens, and the snapToEdges=off tier's genuinely clipped overflow with an "out of bounds ✗" verdict is the counter-evidence;
+- maxHeight (default 280px) and the 208px menu width are **demo values** (no official numbers exist); maxHeight is the **inverse input** to flipping — a shorter cap fits more easily and flips less, but pushes later items into the scroll region.
+
+## Motion & Interaction
+
+- **Two paths, one menu**: right-click opens at the pointer with preventDefault; Shift+F10 / the Menu key opens the same menu at the deterministic keyboard anchor (the object's bottom-right corner) — both paths share one menu DOM, one parameter set and one readout, and the readout names each invocation's path and anchor coordinates honestly;
+- **Three close channels**: outside click (a left pointerdown landing beyond the menu), Esc, and item activation; an outside right-click bypasses the close channel and **re-anchors in place** (button 2 skips the close listener, avoiding a close-open flicker); the close reason is announced via role=status;
+- **Submenu, two speeds**: the pointer path opens after a submenuDelay dwell with a ~160ms leave grace; the keyboard path opens instantly on ArrowRight/Enter and retracts on ArrowLeft — the delay is anti-mistouch, not a keyboard discount; when the right side lacks space the submenu flips left (snapToEdges on duty);
+- **Visible feedback under reduced motion**: with prefers-reduced-motion in effect the open/close transition becomes instant show/hide (transition: none) — flips, the anchor mark, borders and readout changes remain visible feedback, never stage-no-change;
+- Switching snapToEdges/itemCount/groupMode/maxHeight while the menu is open recomputes position and flip verdicts instantly and keeps the menu open — params are live inputs to the positioning engine, not switches that re-open anything.
+
+## Vocabulary Lineage
+
+**Matrix position: overlay ②-②-① (V19 vocabulary, collected cell) / SKOS: concepts.json#context-menu (prefLabel zh=右键菜单, en=context menu; related = dropdown-menu / selection-menu) — altLabel dialects transcribed verbatim: Radix=ContextMenu (25a prose; the frozen six packs have no context-menu package → pending, P-03), VS Code=右键菜单 (D6 pointer corpus; none of the 22 terms → pending); same-cell annotation: the selection menu (iOS=Edit menu, Android=selection floating toolbar — both platform terms outside the corpus, to verify).**
+
+The cell's negative verification is transcribed honestly: the radix frozen six packs (dialog/alert-dialog/dropdown-menu/popover/select/tooltip) list no context-menu package and the VS Code workbench terms carry no context-menu term — both dialect rows are downgraded per discipline and logged in the P2 report; the base-ui corpus face has ContextMenuRoot/ContextMenuTrigger parts (not listed in 25a, noted without adding a dialect). **The O2 axis difference against ②-①-① (five terms in one cell)**: that cell anchors a **trigger element** — the <a href={entryUrl("en", "components/dropdown")}>Dropdown</a> placement parameter says "which side of the trigger the overlay hugs"; this cell anchors the **pointer position** — there is no element to hug, only an opening outward from clientX/Y, where a placement parameter loses its meaning (the snapToEdges flip engine takes over overflow protection). **The selection-menu same-cell annotation**: a text selection's geometry sits between trigger and coordinate anchoring, and the 25a draft files it under coordinate anchoring (annotation); iOS=Edit menu and Android=selection floating toolbar are its platform dialects — the menu a long-press selection pops up shares this entry's coordinate-anchor discipline. **The intercell boundary against modal/popover**: <a href={entryUrl("en", "components/modal")}>Modal</a> is the O1① full-modal centered cell (scrim + focus trap), <a href={entryUrl("en", "components/popover")}>Popover</a> is ②-①-①'s trigger-anchored rich-content cell — this cell is ②-②-①'s coordinate-anchored action-list cell; all three share the "non-modal, light-dismiss" O1/O3 and diverge only on O2 and content structure. The W3C APG's 30 patterns have no standalone context-menu pattern: the menu behavior semantics are delegated to the menu pattern family (role=menu/menuitem/separator, roving tabindex), and the coordinate-entry point is carried by the DOM-standard contextmenu event (MDN first-hand source; page fetched live, 200 — event support breadth not re-verified, so no version numbers are stated).
+
+## Parameter Sensitivity
+
+| Parameter | Turning it up… | Turning it down… |
+| --- | --- | --- |
+| `snapToEdges` | — an on/off enum; the on tier always flips at edges, and the "requested → actual" readout is the flip's verifiable evidence | the off tier places raw at the requested corner — a bottom-right right-click throws the menu out of bounds, genuinely clipped (verdict "out of bounds ✗") |
+| `submenuDelay` | steadier housing for low-frequency items, but the pointer waits; past ~500ms it reads as broken | 0 = opens on dwell, so brushing the item flashes the submenu and mistouches rise |
+| `itemCount` | a taller menu runs out of downward space sooner at edges → the upward flip fires earlier; past 7 items, grouping/submenus should take over | information density drops and low-frequency actions fall off (the vocabulary holds 7; at 3 only the clipboard group remains) |
+| `groupMode` | — a grouped/flat enum; grouped separators make the menu slightly taller and the flip verdict shifts with them | the flat tier loses semantic grouping, crowding the dangerous item into the everyday column at a higher mistouch cost |
+| `maxHeight` | the whole vocabulary fits on one screen and flips less (the inverse input) | longer inner scrolling pushes the dangerous item into the scroll region — visual savings repaid in scroll cost |
+
+Working rule: **the context menu is an accelerator, not the only entrance** — a closed menu has zero discoverability, so every action needs a toolbar button or a shortcut besides; **take over with restraint** — preventDefault only where you genuinely carry object semantics, and a page-wide hijack permanently confiscates the native menu (links, spellcheck). Before any context menu ships, ask two questions: **does Shift+F10 give the keyboard user the same menu? And with the right-click at a screen corner, is the menu still in bounds?** When both hold, the coordinate anchor passes.
