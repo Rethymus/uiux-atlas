@@ -1,4 +1,4 @@
-// shadcn registry 生成器:54 条「前端部件」(components 分类:24 基础 + 二批 6
+// shadcn registry 生成器:57 条「前端部件」(components 分类:24 基础 + 二批 6 + round30 试点 sheet/popover/picture-in-picture
 // cascader/collapse-panel/rate-score/stepper/timeline/upload-states + command-palette
 // + AI 界面 6 ai-answer-states/ai-generative-ui/ai-streaming-response/
 // ai-streaming-table/ai-suggestion-chips/ai-thinking-indicator
@@ -156,8 +156,8 @@ for (const slug of slugs) {
   items.push(buildItem(schema, slug));
 }
 
-if (problems.length > 0 || items.length !== 54) {
-  problems.push(`期望 54 个部件条目,实际取到 ${items.length} 个(与 verify-entries.mjs 的 COMPONENT_SLUGS 口径应一致)`);
+if (problems.length > 0 || items.length !== 57) {
+  problems.push(`期望 57 个部件条目,实际取到 ${items.length} 个(与 verify-entries.mjs 的 COMPONENT_SLUGS 口径应一致)`);
   console.error(JSON.stringify({ problems }, null, 2));
   process.exit(1);
 }

@@ -34,6 +34,12 @@
 // --hide-scrollbars 生效),修复后重证,再 --update。
 //
 // 基线刷新记录(非回归原因,含证据):
+//   2026-12-10(round30 试点):home-dark-360(294px = 0.110%,险超阈值)与
+//   graph-dark(66,493px = 5.13%)超阈。归因:首页分类条目计数文案变化
+//   (components 54→57、全站 249→252,dist 源文本实测);graph 页 +3 新节点
+//   (sheet/popover/picture-in-picture)+ 9 条新关系力导向重排——皆意向内容变更。
+//   双跑稳定性证明:同构建连拍两次 20 张哈希逐字节一致。仅重建上述两张,
+//   其余 18 张旧基线原样保留(≤0.03% 漂移不吸收)。
 //   2026-12-09(24 号刷新批次 1):styles-glassmorphism-dark(9,109px = 0.703%)、
 //   graph-dark(6,161px = 0.475%)超 0.1% 阈值;README 侧 entry-glassmorphism-
 //   dark-1440(0.703%)/ entry-glassmorphism-light-1440(0.712%,9,230px)同因超阈。

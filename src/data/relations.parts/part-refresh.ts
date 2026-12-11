@@ -63,6 +63,98 @@ export const partRefresh: Record<string, CuratedRelation[]> = {
       evidence: "承担告知:一句话说明「呈现的是终态」",
     },
   ],
+  // ── round30 浮层试点三新条目(sheet/popover/picture-in-picture)接线 ──
+  // 出向 ≤2 + 至少 1 条「非出向目标」的入向(reverse 层供货,round26 去重教训)。
+  "components/sheet": [
+    {
+      slug: "components/drawer",
+      kind: "pairs-with",
+      why: {
+        zh: "同格(overlay ③-③-②)划界的另一半:抽屉=贴边停靠的滑入面板,本条=带遮罩的半模态页单;两者都从视口边缘锚定,分界在窗口构与关闭通道(抽屉无把手语义、页单可下滑关闭)——对照读才分得清什么时候用哪个。",
+        en: "The other half of the same-cell boundary (overlay ③-③-②): drawer = edge-docked slide-in panel, sheet = masked semi-modal page; both anchor to a viewport edge — the split is window furniture vs dismissal affordances. Read together to know which to use.",
+      },
+      evidence: "抽屉是「贴边停靠的滑入面板」",
+    },
+    {
+      slug: "components/modal",
+      kind: "contrasts",
+      why: {
+        zh: "O1 轴的对照格(①-③-② vs ③-③-②):模态对话框遮罩盖住页面、外部内容 inert,页单遮罩让下层部分可见但不可交互;从 modal 切到 sheet 是「从打断降到穿插」的降级路径。",
+        en: "The O1-axis contrast cell (①-③-② vs ③-③-②): a modal dialog masks the page and makes outside content inert, while a sheet's mask keeps it partly visible but non-interactive — modal→sheet is the interruption-to-inline downgrade path.",
+      },
+      evidence: "打开时遮罩盖住页面,对话框浮在遮罩上",
+    },
+    {
+      slug: "components/popover",
+      kind: "pairs-with",
+      why: {
+        zh: "半模态与非模态的并排课:页单带遮罩、下层部分可见但不可交互(dismissMode=modal/dismissible 是遮罩浓度旋钮);popover 无遮罩、点外即走(lightDismiss)——同一「关闭通道」设计在两格的两种答案。",
+        en: "Semi-modal vs non-modal side by side: sheet carries a mask with the page partly visible but non-interactive (dismissMode=modal/dismissible is the mask dial); popover has no mask and closes on outside click (lightDismiss) — one dismissal design, two axis answers.",
+      },
+      evidence: "role=\"dialog\" + aria-modal=\"false\"——不遮罩、不抢焦点、下层仍可浏览",
+    },
+    {
+      slug: "components/picture-in-picture",
+      kind: "pairs-with",
+      why: {
+        zh: "家族边界课的两侧:页单是浮层家族 ③-③-②(半模态、遮罩半透),PiP 经 ②-②-③ cross-ref 判给窗口面板家族 ⑤×④ stacked(无遮罩、宿主级置顶)——同一「浮在上层」诉求,遮罩有无决定它活在哪个家族。",
+        en: "Two sides of the family-boundary lesson: sheet lives in overlay ③-③-② (semi-modal, partial mask) while PiP crosses ②-②-③ into window-panel ⑤×④ stacked (no mask, host-level always-on-top) — the mask decides which family a floating layer belongs to.",
+      },
+      evidence: "⑤×④ 收录格 = picture-in-picture,W1=stacked(悬浮小窗)",
+    },
+  ],
+  "components/popover": [
+    {
+      slug: "components/tooltip",
+      kind: "pairs-with",
+      why: {
+        zh: "同格(②-①-①)分词的第一道界:tooltip=hover/focus 双触发的纯文本短说明,popover=点击触发的富内容可交互浮层;trigger 参数的 hover 档保留 ~100ms 意图延时就是从 tooltip 语义借来的。",
+        en: "The first boundary within cell ②-①-①: tooltip = pure-text hint on hover/focus, popover = click-triggered rich interactive layer; the ~100ms intent delay in this entry's hover trigger is borrowed from tooltip semantics.",
+      },
+      evidence: "只有 hover 的实现把键盘用户排除在外",
+    },
+    {
+      slug: "components/modal",
+      kind: "contrasts",
+      why: {
+        zh: "本条的非模态语义 role=\"dialog\" + aria-modal=\"false\" 与模态对话框的第一道分界:不遮罩、不抢焦点、下层仍可浏览——lightDismiss 关掉后浮层消失而页面原地不动,modal 则把世界暂停。",
+        en: "This entry's non-modal semantics (role=dialog + aria-modal=false) form the first boundary with the modal dialog: no mask, no focus grab, page still browsable — dismissing the popover leaves the page untouched; a modal pauses the world.",
+      },
+      evidence: "打开时遮罩盖住页面,对话框浮在遮罩上",
+    },
+  ],
+  "components/picture-in-picture": [
+    {
+      slug: "materials/dimming-layer",
+      kind: "pairs-with",
+      why: {
+        zh: "堆叠小窗浮在下层内容之上,「谁在最上面」的遮挡关系正是压暗层的领地:PiP 窗永不压暗下层(non-modal 自由层),与弹窗 ::backdrop 的遮罩语义相反——对照读理解两种浮层策略的层级语言。",
+        en: "A stacked mini-window floats above lower content, and who's-on-top is exactly the dimming layer's territory: a PiP window never dims what's beneath (non-modal free layer), the opposite of a dialog ::backdrop — read together for the two layering strategies.",
+      },
+      evidence: "压暗层是叠在下层内容与前景之间的独立遮罩",
+    },
+    {
+      slug: "layout/aspect-ratio",
+      kind: "pairs-with",
+      why: {
+        zh: "PiP 小窗的尺寸参数(aspectRatio 16:9/4:3/free)落在 aspect-ratio 的语法面上:媒体小窗保持内在比例、面板形态 free 才伸缩——窗口构与媒体构的尺寸语义在这里交接。",
+        en: "The PiP window's sizing parameter (aspectRatio 16:9/4:3/free) lands on aspect-ratio's syntax: media mini-windows keep intrinsic ratio, panel-form free stretches — where window furniture meets media semantics.",
+      },
+      evidence: "内容加载前用声明比例占位,加载后回退内在比例",
+    },
+  ],
+  // 反向供货(popover/sheet → 新条目;来源均非对应新条目的出向目标,防 round26 去重吞并)
+  "components/command-palette": [
+    {
+      slug: "components/sheet",
+      kind: "contrasts",
+      why: {
+        zh: "同属浮层家族的两个极端格:command palette 是 O1① 输入捕获全屏(拦截键盘),页单是 O1③ 半模态贴边(遮罩半透、下层部分可见)——从「接管全部注意力」到「搭把手不打断」的连续谱两端。",
+        en: "Two extreme cells of the overlay family: command palette is O1① input-capturing fullscreen (keyboard intercepted), sheet is O1③ semi-modal edge-anchored (partial mask, page partly visible) — the two ends of the attention continuum.",
+      },
+      evidence: "页单是「带遮罩的半模态面板」",
+    },
+  ],
 
   "layout/css-random": [
     {

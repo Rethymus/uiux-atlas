@@ -1,4 +1,4 @@
-// shadcn registry 发布件门禁:校验 public/registry/ 下的 54 个 item JSON 与 registry index。
+// shadcn registry 发布件门禁:校验 public/registry/ 下的 57 个 item JSON 与 registry index。
 // 任一 problem 即 exit 1(先 generate:registry 再跑本门禁)。
 // 用法:pnpm -C uiux-atlas run verify:registry
 import { readdirSync, readFileSync, existsSync } from "node:fs";
@@ -20,7 +20,7 @@ const regDir = join(root, "public", "registry");
 // m3-navigation-pill / magic-line / dock-magnify)
 // (清单 mcp-registry-stale:三口径同步后与 verify-entries.mjs 的 COMPONENT_SLUGS 对齐;
 // 若部件清单增删,与 generate-registry.mjs、verify-entries.mjs 三处同步修订)
-const EXPECTED_COUNT = 54;
+const EXPECTED_COUNT = 57;
 
 const problems = [];
 const items = {}; // slug -> item(供 index 对账)

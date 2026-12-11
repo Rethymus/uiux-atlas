@@ -37,6 +37,8 @@ const COMPONENT_SLUGS = [
   "scrub-zoom", "haptic-click-slider", "m3-slider-spec",
   "gooey-tabs", "pill-morph-tabs", "m3-navigation-pill", "magic-line", "dock-magnify",
   "login-form-mascot",
+  // round30 浮层试点(V19 词表→条目血缘):sheet / popover / picture-in-picture
+  "sheet", "popover", "picture-in-picture",
 ];
 
 // 第八/第九分类 icons(图标体系)与 dataviz(数据可视化)。

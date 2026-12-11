@@ -1,0 +1,73 @@
+import { entryUrl } from "@/lib/urls";
+
+## Structure & DOM
+
+Picture-in-picture (PiP) shrinks **playing media / a working panel into a mini window stacked over host content**: the main area yields, the window docks to a corner, stays on top and returns on demand. The web platform has two implementations: video-element PiP (`HTMLVideoElement.requestPictureInPicture()`, video frames only) and **Document PiP** (`documentPictureInPicture.requestWindow()`, a real OS always-on-top window hosting arbitrary DOM) — this demo uses the latter as the real path, degrading to an in-stage simulated window when unsupported, with a persistent badge naming the active path.
+
+```html
+<button id="pip-trigger">Float</button>
+<section class="player">…main player (collapses to a one-line status strip once floating)…</section>
+<aside class="pip-mini" role="dialog" aria-label="Picture-in-picture window" data-corner="bottomRight" data-aspect="16:9">
+  <header class="pip-head">drag handle + return button</header>
+  <div class="pip-media">…media face / panel face…</div>
+</aside>
+```
+
+Key points:
+
+- **Non-modal**: no mask, no focus trap, coexists with the host indefinitely — the opposite pole of the overlay family from the <a href={entryUrl("en", "components/modal")}>modal dialog</a> (mask + focus trap + must-handle); when floating starts the main area says so in one `role="status"` line — no silent information loss;
+- **Corner docking**: the position semantics are "corner + inset" (`data-corner` + `--pip-gap`), not free xy — on drag release the window snaps to the nearest corner by its center; the corner picker, dragging and arrow keys are three entrances to one state;
+- **Capability detection**: the real path runs only when `"documentPictureInPicture" in window` is true; Firefox lacked this before 151 (current MDN BCD: supported since 151), Safari still lacks it, so a fallback is mandatory — calling `requestWindow` bare on an unsupported browser throws outright;
+- **A Document PiP window is a separate Window**: bring your own styles (the demo ships self-contained CSS rather than copying site stylesheets), listen for `pagehide` to detect closure (the user clicks the PiP window's own system close button), and return focus to the opener button.
+
+## Styling & Parameters
+
+The demo's eight params split into a **geometry family** (size tiers / width / aspectRatio / position / cornerGap) and a **behavior family** (pipPath / alwaysOnTop / returnBehavior). The simulated window's geometry lands entirely in two CSS variables plus one data attribute:
+
+```css
+.pip-mini { position: absolute; width: var(--pip-width); z-index: 40;
+  transition: left .26s, top .26s, right .26s, bottom .26s, width .2s; }
+.pip-mini[data-ontop="force"] { z-index: 80; }        /* force tier: above the host's elevated card */
+.pip-elev { z-index: 60; }                            /* elevated host card: can cover the window at auto — the counter-example */
+.pip-mini[data-corner="bottomRight"] { right: var(--pip-gap); bottom: var(--pip-gap); }
+.pip-mini[data-aspect="16:9"] .pip-media { aspect-ratio: 16 / 9; }
+@media (prefers-reduced-motion: reduce) { .pip-mini { transition: none; } }
+```
+
+Where the numbers come from:
+
+- **Document PiP API: available since Chrome / Edge 116 (2023-08, desktop); Firefox 151+ (2026, current MDN BCD), Safari not yet; Baseline: Limited** (MDN); `requestWindow` takes width / height arguments (height derived from width via aspectRatio) plus the optional `disallowReturnToOpener`;
+- The sibling **video-element PiP** (`requestPictureInPicture()`) has broader support but carries video frames only and is unused in this demo;
+- **Windows' three presenters** Overlapped / FullScreen / CompactOverlay (learn.microsoft title-bar page, frozen in-repo corpus) — CompactOverlay is the picture-in-picture-style compact overlay, the vocabulary's machine-face verdict;
+- The 320 / 400 / 480 tiers, the 280 floor, the 37% progress and the 16px inset are all **demo values** (no spec-defined PiP tiers or default size); the 280 floor keeps the window's controls on the 44px grid, the 560 ceiling keeps it from swallowing the main area.
+
+## Motion & Interaction
+
+- **Corner dragging**: the header captures the pointer on `pointerdown` (`setPointerCapture`), tracks moves live (`transition: none` while dragging), and on up / pointercancel snaps to the nearest corner by window center, syncing the position param via `store.set` — the snap IS the feedback; touch follows the same path (the header sets `touch-action: none` against scroll hijacking);
+- **Keyboard equivalence**: the header is focusable and ←→↑↓ switch corners directionally — the non-drag alternative to dragging; Return / Play / Pause controls are all at least 44px with independent focus rings;
+- **Measured occlusion**: at force the window sits at z=80 above the host's elevated card (z=60); at auto it falls back to z=40 and the card covers it — the counter-example face showing why picture-in-picture must be on top. The readout samples the overlap with `elementFromPoint` (whoever is hit is on top) instead of asserting in prose; on the real path the OS guarantees on-top (compact overlay is on-top by definition) — the page cannot and should not change that;
+- **Return semantics**: auto-return retracts in one click; ask first shows a Return / Cancel chip — a product choice against mis-taps when returning is mildly destructive (lost progress, leaving a live stream). On the real path returning calls `win.close()`, `pagehide` settles the state, and focus returns to the opener button;
+- **RM discipline**: under `prefers-reduced-motion: reduce` the corner / width transitions are off, but **position and size changes are themselves visible feedback** — same root as <a href={entryUrl("en", "principles/reduced-motion-final-state")}>reduced-motion final state</a>: feedback must not depend on animation existing; read it against the <a href={entryUrl("en", "materials/dimming-layer")}>dimming layer</a> (a masked non-modal) for the no-mask stacking boundary; the 16:9 / 4:3 locks share one mechanism with <a href={entryUrl("en", "layout/aspect-ratio")}>aspect-ratio</a>.
+
+## Vocabulary lineage
+
+Picture-in-picture left a trail in two families — overlay and window-panel — and this entry files under the ruled placement:
+
+- **Matrix placement**: the overlay family cell ②-②-③ (O1 non-modal free layer) originally judged picture-in-picture → W1=floating and is kept as a cross-ref; the window-panel family's **⑤×④ included cell = picture-in-picture, W1=stacked** — the placement dispute was settled by the **OD-3/DP-05 ruling (2026-12-10) as stacked: the CompactOverlay presenter, one of Windows' three window presenters, is the sole explicit machine-face verdict; the original floating reading is demoted to related (SKOS related → floating-panel), not a second cell**;
+- **SKOS**: the picture-in-picture concept (prefLabel 画中画 / picture-in-picture / compact overlay) carries broader=window-panel, related=floating-panel and two altLabels: **CompactOverlay presenter** (machine face, the ⑤×④ primary term) and picture-in-picture (media-domain convention); the macOS system PiP has no machine-face term in the frozen corpus, so no altLabel was collected per discipline (the ruling note keeps the record, pending P2);
+- **Dialect table**: Windows = CompactOverlay presenter (AppWindow presenter triad); Web = Document PiP API + video-element PiP (this demo uses the former); media-domain convention = picture-in-picture; a host-behavior near-synonym = always-on-top. "Compact" is attested-not-applicable at ⑤×③ (minimal chrome is part of the CompactOverlay definition) — which is why this entry's param face has no status-slot family, only size / docking / on-top / return.
+
+## Parameter Sensitivity
+
+| Parameter | Turning it up / switching tiers… | Turning it down / switching tiers… |
+| --- | --- | --- |
+| `size` | large (480) reads better as media but yields more main area | small (320) fits the controls but barely reads as media — fine for teaching / sidecar |
+| `width` | past ~50% of the stage the "mini window" degenerates into a half-page | below 280 the controls leave the 44px grid (clamped by the floor) |
+| `aspectRatio` | 4:3 grows taller and claims more corner; free follows content — the panel form | 16:9 is the flattest and least obtrusive — the video-site default |
+| `position` | not a size — it swaps spatial semantics: default bottom-right keeps the reading flow clear | bottom-left overlaps the elevated host card — exactly where to measure occlusion |
+| `cornerGap` | a larger inset reads floatier; 48 is nearly "not docked" | at 8 it hugs the corner and blends into the host edge |
+| `alwaysOnTop` | force: on-top holds, the verdict always reads "window on top" | auto: stacking order returns to the host and the card can cover it — the counter-example face |
+| `returnBehavior` | ask: one extra confirmation step against mis-taps | auto-return: one click back, zero progress/context loss |
+| `pipPath` | simulated: forced simulation — corner-drag and occlusion experiments reproducible in any browser | auto: opens the real OS on-top window when supported, placement owned by the OS |
+
+Working values: teach and capture with simulated (reproducible, assertable); ship products with bottom-right + 16:9 + auto-return by default, upgrade to ask only when returning is destructive; **any home-grown "pseudo-PiP" writes its z-order and fallback badge first, position memory second**.

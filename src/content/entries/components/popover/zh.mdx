@@ -1,0 +1,59 @@
+import { entryUrl } from "@/lib/urls";
+
+## 结构与 DOM
+
+popover 的立身之本是「同一触发器两层各司其职」:悬停出**短说明**(tooltip,纯文本一句、aria-describedby 关联),点击出**富内容**(popover,标题 + 正文 + 真实可交互控件)。结构上只有「锚定触发器 + 绝对定位浮层」,开关是纯状态机:
+
+```html
+<span class="anchor">
+  <button class="trigger" aria-haspopup="dialog" aria-expanded="false" aria-describedby="tip">
+    个人资料
+  </button>
+  <span class="tip" id="tip">快捷键 P · 打开资料面板</span>
+</span>
+<div class="pop" role="dialog" aria-modal="false" aria-labelledby="pop-title">…</div>
+```
+
+关键点:
+
+- **矩阵定位**:浮层家族 ②-①-① 是同格多词行(O1=非模态 × O2=触发器锚 × O3=暂驻/light dismiss),tooltip / popover / dropdown menu / listbox / combobox 五词同格,分词判据全在「**触发器 × 内容构**」——tooltip = hover/focus 触发的短说明浮层,纯文本、移出即消;popover = 点击触发的富内容浮层,点外即关;dropdown menu = click 触发的动作列表构,选中即关(见 <a href={entryUrl("zh", "components/dropdown")}>下拉菜单</a>);SKOS:popover(prefLabel zh=气泡卡)related = tooltip / hover-card / teaching-popover / popconfirm / sheet,其中 **hover card 是 popover 的 hover 触发子型**——hover 加富内容不是 popover 本格,是它的子型;
+- **②-①-② 的格间边界**:popconfirm(需点确认/取消)与 teaching popover(需手动关闭)是「关掉轻关闭」的持久档——本条 lightDismiss 参数就是这条格间边界的教学旋钮,拨到禁用档即现场拼出 ②-①-② 形态;
+- **非模态语义**:role="dialog" + aria-modal="false"——不遮罩、不抢焦点、下层仍可浏览,这是与 <a href={entryUrl("zh", "components/modal")}>模态对话框</a> 的第一道分界;与 <a href={entryUrl("zh", "components/tooltip")}>文字提示</a> 的分界是内容构:短说明纯文本 vs 富内容可交互;
+- APG 30 模式没有独立的 popover 模式:富内容浮层的语义按内容构拆给既有模式(菜单构→menu-button、详情构→dialog non-modal);标准化组件面由 WHATWG HTML 的 `<popover>` 属性 / Popover API 承接(MDN 一手来源,light dismiss 内建),demo 为教学目的自实现定位与翻转,不依赖该 API。
+
+## 样式与参数
+
+六个参数:四个枚举(trigger / placement / showArrow / lightDismiss)+ 两个 dimension(offset 进 JS 定位计算,width 走 CSS 变量 --pop-width):
+
+```css
+.pop { position: absolute; width: var(--pop-width, 260px); }
+.pop .arrow { position: absolute; width: 10px; height: 10px; transform: rotate(45deg); }
+```
+
+数值出处:
+
+- **placement 12 向、arrow 默认 true、autoAdjustOverflow 默认 true、trigger 默认 hover**:antd Tooltip/Popover/Popconfirm 共享 props 面(antd 6.7.1 核对,out/design-study/06-antdesign.md §4.14);demo 默认档取 **click + top-start**——词汇格定义是「点击触发」,antd 的 hover 默认是库方言而非矩阵定义;
+- **翻转(flip)是 autoAdjustOverflow 的教学复刻**:主轴放不下换对侧 → 侧轴越界换对齐 → 全放不下钳制在场内;「请求方位 → 实际方位」连同 computed 坐标进读数条,翻转真的发生,不是口头断言;
+- offset(默认 8px)与 width(默认 260px)为**演示值**(官方未规定);width 是翻转最直观的输入——同一触发器位置,加大 width 会更早越界、更频繁触发侧轴对齐翻转;
+- 小箭头随方位换边、随对齐档(start/center/end)滑动,被钳制时在浮层边缘内滑动——如实呈现,不假装贴住触发器。
+
+## 动效与交互
+
+- **trigger 三档共享同一浮层本体**:hover 档悬停开、移出关(~100ms 意图延时对齐 antd mouseEnterDelay 0.1s;归途宽限 ~160ms,指针可以走进浮层而不被关掉),click/键盘等价路径常开(触屏无 hover 时自然退化为点击);click 档点击切换;manual 档只认 open()/close() 命令按钮(antd 受控 open 与原生 showPopover()/hidePopover() 的等价形态)——**触发方式变了,定位、轻关闭、读数一律照旧**;
+- **light dismiss 真实生效**:点外(pointerdown 落在浮层与触发器之外)与 Esc 各自挂监听,关闭原因经 role=status 播报;「仅点外」/「仅 Esc」档下另一机制失效、读数标明「已禁用」——popconfirm / teaching popover 的禁轻关闭形态由此拼出,显式关闭钮成为唯一出口;
+- **与 tooltip 的划界是现场演示**:悬停触发器出短说明、点击出富内容;popover 打开时 tooltip 退场(短说明纯 CSS 驱动,JS 失效仍在),对照面板逐行给出两层的触发、内容构与关闭机制差异;
+- **RM 下可见反馈**:prefers-reduced-motion 生效时开合过渡改立即显隐(transition: none)——浮层出现、方位翻转、边框与读数变化仍是可见反馈,不做 stage-no-change;
+- 浮层打开时切换 trigger/placement/width/offset,位置立即重排且保持打开——参数是定位引擎的活输入,不是重新开一次的开关。
+
+## 参数敏感度
+
+| 参数 | 调大会… | 调小会… |
+| --- | --- | --- |
+| `trigger` | hover 档富内容随指针闪现,触屏无 hover——hover + 富内容是 hover-card 子型的领地,慎用 | click 意图明确;manual 把开关交给外部状态,适合与外层逻辑同步 |
+| `placement` | — 12 向枚举无大小义;贴边触发器下非法方位立即触发翻转读数 | 同左;「请求 → 实际」读数是翻转逻辑可复核的证据 |
+| `offset` | 浮层远离触发器,贴边方位更早溢出 → 翻转提前发生 | 0 = 贴合,箭头与触发点几乎无缝 |
+| `width` | 富内容舒展,但侧轴越界更早 → 对齐翻转更频繁 | 正文挤压、换行破碎;低于约 200px 的富内容不可读 |
+| `showArrow` | — on/off 枚举 | 箭头关掉后浮层读作独立卡片,从属感消失 |
+| `lightDismiss` | — 三档枚举:全开 / 仅点外 / 仅 Esc | 禁掉轻关闭即走向 ②-①-②:必须有显式关闭动作,否则浮层成陷阱 |
+
+经验:**短说明给 tooltip,富内容给 popover**——同一触发器两层并存没问题(生产组件库都这么干),别让 tooltip 扛富内容、别让 popover 用 hover。任何 popover 上线前先问两句:**点外会不会把它关掉?关掉之后,用户要读的信息还有别的载体吗?**富内容浮层一旦承载必读信息,这两问就得有肯定答案。

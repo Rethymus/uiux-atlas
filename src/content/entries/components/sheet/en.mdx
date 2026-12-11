@@ -1,0 +1,74 @@
+import { entryUrl } from "@/lib/urls";
+
+## Structure & DOM
+
+A sheet is "a masked semi-modal panel": a panel anchored to a viewport edge (bottom/side) plus a scrim. The scrim makes the layer below **partially visible but non-interactive** (the definition of semi-modality) while the panel hosts a scoped task closely related to the current context. Its difference from a dialog is not DOM structure — the `role="dialog"` recipe is the same — but **anchoring geometry, scrim strength and close channels**:
+
+```html
+<button id="trigger">Open sheet</button>
+<div class="scrim" aria-hidden="true"></div>
+<section class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title" tabindex="-1">
+  <button class="handle" aria-label="Dismiss by swipe (drag, or Enter/Space to simulate)"></button>
+  <header><h2 id="sheet-title">Title</h2><button aria-label="Close">×</button></header>
+  <div class="body">…</div>
+</section>
+```
+
+Key points:
+
+- The panel is still `role="dialog"` + `aria-modal="true"`: **semi-modality changes no ARIA semantics — only geometry and behavior** (a mask means modal semantics, Tab is trapped);
+- **The handle is the visible affordance for swipe-to-dismiss and a real button (≥44px) at once**: drag = pointer channel, Enter/Space = keyboard channel — the swipe gesture always keeps a non-drag alternative;
+- The scrim and decorative page content are `aria-hidden` (pure decoration); the causality of every close lives in a `role=status` log;
+- **One content DOM is reused across the center/bottom/left/right anchors** — a form switch only changes geometry and scrim, never rebuilds content (the foundation of the demo contrast);
+- center (the dialog contrast form) has no handle: swipe-close is an edge-anchored capability, a centered full modal dialog has only button/Esc — exactly one of the axis differences the three-form contrast exposes.
+
+## Styling & Parameters
+
+Six params: three enums (anchor edge / detent tier / dismiss mode) + two CSS-var params (radius / backdrop blur) + one number (scrim alpha):
+
+```css
+.sheet { position: absolute; z-index: 31; background: var(--bg-elev);
+  border-radius: var(--sheet-radius, 16px) var(--sheet-radius, 16px) 0 0;  /* bottom anchors round the top two corners */
+  transition: transform 0.3s cubic-bezier(0.2, 0, 0, 1); }
+.sheet[data-side="bottom"] { left: 0; right: 0; bottom: 0; height: var(--sht-size); transform: translateY(103%); }
+.sheet.is-open { transform: translate(0, 0); }
+.scrim { position: absolute; inset: 0; z-index: 30; background: rgba(0, 0, 0, var(--sht-mask-alpha, 0.45)); }
+@supports (backdrop-filter: blur(1px)) {
+  .scrim { backdrop-filter: blur(var(--sheet-backdrop-blur, 8px)); }  /* degrade to plain dimming when unsupported */
+}
+@media (prefers-reduced-motion: reduce) { .sheet, .scrim { transition: none; } }
+```
+
+Where the numbers come from:
+
+- **Scrim α=0.45 is a demo anchor** (the scrim demo value shared with the site's drawer entry); the dismissible tier fades it by ×0.4 — the concentration difference itself expresses light-dismiss;
+- Detent tiers: bottom heights 32/56/86%, side widths 30/42/54% — **all demo ratios**; the platform has shipped medium/large detents since iOS 15 (UISheetPresentationController), semantically half-screen / near-full-screen, with collapsed as a demo-only extension;
+- Radius 16px / blur 8px are demo values (iOS sheets read as large-radius material; the platform publishes no number); **where the radius sits is the anchoring cue**: bottom anchors round the top two corners, side anchors the two inner corners, center rounds all four;
+- `dismissMode` introduces no new property: modal = full scrim + taps ignored; dismissible = α×0.4 + tap to close — real web libraries ship these as independent switches of the `maskClosable` kind, and the demo binds them into one semantic tier.
+
+## Motion & Interaction
+
+- **Three-form contrast**: center = the dialog contrast form (centered anchor, full modal, no swipe channel); bottom = the sheet cell (horizontal handle swipe); left/right = the same-cell drawer / side sheet dialects (inner vertical handle) — one content block, the axis differences (scrim / anchoring / swipe-close) made visible; switching only changes `data-side`, transform transitions re-anchor, the DOM stays put;
+- **dismissMode really changes the scrim**: in the modal tier a scrim tap is ignored (`role=status` announces "scrim tap → ignored"), in the dismissible tier the scrim fades (α×0.4) and a tap closes (light dismiss, the ③-③-① cell semantics) — the tier switch is visible at once in both scrim strength and tap behavior;
+- **Swipe-to-dismiss**: dragging the handle follows the finger; ≥72px closes, otherwise it springs back (a demo threshold); **Esc and handle Enter/Space are the swipe gesture's keyboard equivalents, on in both tiers**; focus returns to the trigger on close, and a mask means Tab is trapped;
+- **Reduced-motion lands on the final state**: transitions `none`, the panel appears/disappears in place; drag does not follow the finger — the distance is announced in the `role=status` readout ("swipe 96px ≥ threshold → closed") and the release lands directly on the final state — distance is expressed as terminal state plus text, never frozen at the first frame, the same discipline as <a href={entryUrl("en", "motion/slot-spring")}>slot springs</a> landing directly on their slot under reduce;
+- The boundary with <a href={entryUrl("en", "components/modal")}>the modal dialog</a>: dialog is the O1① full-modal centered cell, the sheet is the O1③ semi-modal edge cell — tune the scrim strength and close channels side by side; the same-cell boundary with <a href={entryUrl("en", "components/drawer")}>the drawer</a> is in the vocabulary lineage below; <a href={entryUrl("en", "components/command-palette")}>the command palette</a> is modal's disputed third word (①-③-②), not part of the semi-modal family.
+
+## Vocabulary Lineage
+
+**Matrix position: overlay ③-③-② (V19 vocabulary) / SKOS: sheet — altLabel dialects transcribed verbatim: iOS HIG = Sheet (pageSheet/formSheet, the presentation index official term), shadcn = Sheet (registry ✓), Evergreen = Side Sheet (machine face); the same cell also holds action sheet (iOS HIG = Action Sheet; ant-design-mobile = ActionSheet, pending) and drawer / side sheet (Ant = Drawer, Semi = SideSheet, MUI = Drawer (temporary), Bootstrap = Offcanvas, Material = modal side sheet, Fluent v9 = react-drawer, artifact ✓).**
+
+How the three same-cell rows divide the work: ③-③-② collects sheet (semi-modal, dismissed by swipe-down or a button), action sheet (a bottom action list: a choice or cancel is mandatory) and drawer / side sheet (a side-sliding masked panel) — this entry's `side` param is the geometric form of those dialect rows: bottom lands on the sheet row, left/right on the drawer / side sheet row, and action sheet is the bottom row's "must choose" special case (not listed separately in the demo; when dismissible the readout re-judges ③-③-①). **The boundary with drawer, the same-cell (③-③-②) neighbor**: both are semi-modal + viewport-anchored, and the vocabulary splits them by anchor edge (bottom = sheet, side = drawer); the boundary that actually hands territory to the **window family** is the window-frame test (25a overlay note 3: a docked side panel carries window framing and belongs to the window family; a masked side sheet carries none and stays in the overlay family) — so a persistent navigation rail is not this entry's scenario; that is the ②-③-③ navigation drawer. **The boundary with ③-③-① lives on the persistence axis**: bottom sheet (dismissible) closes on a scrim tap (O3① transient), the sheet cell demands explicit dismissal (O3②) — the demo's `dismissMode` is exactly that cell difference, toggled. The dialect gap is recorded honestly: Fluent has no first-class semi-modal term (its Dialog can be non-modal, 25a note 2), so none is invented.
+
+## Parameter Sensitivity
+
+| Parameter | Turning it up… | Turning it down… |
+| --- | --- | --- |
+| `dismissMode` | modal: full scrim, taps ignored, explicit dismiss — for subtasks that must be finished (mid-form) | dismissible: faded scrim, tap to close — for glance-and-go panels, but a stray tap on the scrim drops progress |
+| `side` | bottom: generous vertical space, thumb-reachable (the mobile default); center falls back to the dialog contrast form | left/right: sits beside the main content (list-detail pairing), saving vertical space for the primary task |
+| `detent` | full: near-full-screen, the sheet feel starts degrading into a half-page | collapsed: only handle + title, progressive disclosure; half balances disclosure against context |
+| `cornerRadius` | larger radius reads more card-like and softer against the page | toward 0 the corners square up and the anchoring cue weakens |
+| `overlayDim` | heavier dimming, stronger blocking — reads closer to a full-modal dialog | lighter keeps the layer below legible; 0 is the teaching extreme — an invisible scrim whose tap-to-dismiss surface remains |
+| `backdropBlur` | stronger material, the layer below dissolves into color blocks and attention goes fully to the panel | approaches a plain dimming scrim; 0 turns the blur off (pure rgba semantics) |
+
+Working values: iOS / mobile defaults to bottom + half + modal; desktop detail pairings use right + half; filters may go dismissible, but **form content must stay modal** — losing typed progress to a stray scrim tap costs more than one explicit close; treat backdropBlur as an enhancer, never a requirement (browsers outside @supports must not receive worse information).

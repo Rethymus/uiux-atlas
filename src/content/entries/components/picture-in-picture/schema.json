@@ -1,0 +1,444 @@
+{
+  "name": "Picture-in-Picture",
+  "nameZh": "画中画堆叠小窗",
+  "aliases": [
+    "PiP",
+    "画中画",
+    "Document PiP",
+    "Compact Overlay",
+    "CompactOverlay presenter",
+    "悬浮小窗",
+    "堆叠小窗",
+    "always-on-top 小窗"
+  ],
+  "category": "components",
+  "subgroup": "other",
+  "system": "web-std",
+  "star": 3,
+  "tagline": {
+    "zh": "把正在播放的媒体或工作面板缩为悬浮小窗、叠在宿主内容之上:主区让位、四角停靠、始终置顶、随时返回——Web 的 Document PiP API 与 OS 的 compact overlay 是同一形态;demo 真实/模拟双路径都能教。",
+    "en": "Shrink the playing media or working panel into a mini window stacked over host content: the main area yields, the window docks to a corner, stays on top and returns on demand — the Web's Document PiP API and the OS compact overlay are one form; the demo teaches both the real and simulated paths."
+  },
+  "origin": {
+    "zh": "窗口面板家族 ⑤×④ 收录格与浮层家族 ②-②-③ cross-ref 格的共同对象:媒体/面板缩为悬浮小窗、叠于宿主之上。归属之争(浮层注记原判 floating vs 窗口注记判 stacked)经 OD-3/DP-05 裁决(2026-12-10)落 W1=stacked——Windows 窗口三呈现器 Overlapped/FullScreen/CompactOverlay 中的 CompactOverlay(画中画式 compact overlay,learn.microsoft title-bar 件,仓库冻结语料)是唯一明确机器面判词;floating 原判降为 related 口径,不双格收录。Web 实现面:Document PiP API(window.documentPictureInPicture.requestWindow)于 Chrome / Edge 116(2023-08,桌面版)发布,Firefox / Safari 未支持(MDN);更早的亲缘 video 元素 PiP(HTMLVideoElement.requestPictureInPicture)只承载视频帧、支持面更宽,本条 demo 不使用。macOS 系统 PiP 属媒体域惯例,仓库冻结语料无机器面词条(DP-05 注记如实留痕,待 P2 补抓)。",
+    "en": "The shared object of the window-panel family's ⑤×④ included cell and the overlay family's ②-②-③ cross-ref cell: a media/panel form shrunk to a mini window stacked over host content. The placement dispute (the overlay note originally judged floating, the window note judged stacked) was settled by the OD-3/DP-05 ruling (2026-12-10) as W1=stacked — among Windows' three window presenters Overlapped/FullScreen/CompactOverlay, the CompactOverlay (picture-in-picture-style compact overlay; learn.microsoft title-bar page, frozen in-repo corpus) is the sole explicit machine-face verdict; the original floating reading is kept as related, not a second cell. Web implementation face: the Document PiP API (window.documentPictureInPicture.requestWindow) shipped in Chrome / Edge 116 (2023-08, desktop); Firefox / Safari do not support it (MDN); the older sibling, video-element PiP (HTMLVideoElement.requestPictureInPicture), carries video frames only with broader support and is unused in this demo. The macOS system PiP is a media-domain convention with no machine-face term in the frozen corpus (DP-05 note kept verbatim, pending P2)."
+  },
+  "params": [
+    {
+      "type": "enum",
+      "name": "pipPath",
+      "options": [
+        {
+          "value": "auto",
+          "label": {
+            "zh": "自动(支持则走真实 API)",
+            "en": "Auto (real API when supported)"
+          }
+        },
+        {
+          "value": "simulated",
+          "label": {
+            "zh": "强制模拟小窗",
+            "en": "Force simulated window"
+          }
+        }
+      ],
+      "default": "auto",
+      "effect": {
+        "zh": "JS 型参数(浮窗启动方式)。auto 档:浏览器支持 Document PiP(\"documentPictureInPicture\" in window)时走真实 API 开 OS 置顶小窗;不支持或 requestWindow 调用失败时自动降级为舞台内模拟小窗,降级原因写入路径徽标。simulated 档:强制走模拟小窗——在支持的浏览器上也能教学四角拖拽与遮挡 z 关系(真实 OS 窗口无法由页面程序化摆位)。徽标常驻标明当前路径。",
+        "en": "JS-type param (how the window is launched). Auto: when the browser supports Document PiP (\"documentPictureInPicture\" in window) the real API opens an OS always-on-top window; when unsupported or the requestWindow call fails, it degrades to the in-stage simulated mini window with the reason written into the path badge. Simulated: forces the simulated window — even on capable browsers, so corner dragging and occlusion z-order stay teachable (a real OS window cannot be positioned programmatically by the page). The badge persistently names the active path."
+      }
+    },
+    {
+      "type": "enum",
+      "name": "size",
+      "options": [
+        {
+          "value": "small",
+          "label": {
+            "zh": "小档(320px)",
+            "en": "Small (320px)"
+          }
+        },
+        {
+          "value": "medium",
+          "label": {
+            "zh": "中档(400px)",
+            "en": "Medium (400px)"
+          }
+        },
+        {
+          "value": "large",
+          "label": {
+            "zh": "大档(480px)",
+            "en": "Large (480px)"
+          }
+        }
+      ],
+      "default": "medium",
+      "effect": {
+        "zh": "JS 型参数(选中即 store.set 写入 width,参数面板与宽度滑杆同步):三档预设宽度,真实路径作为 requestWindow 的 width 实参。320/400/480 为演示值(规范未规定 PiP 档位);换档是产品惯例——用户心智里 PiP 只有几档大小,不给自由缩放。",
+        "en": "JS-type param (selecting writes into width via store.set, keeping the panel and the width slider in sync): three preset width tiers, passed as the requestWindow width argument on the real path. 320/400/480 are demo values (no spec-defined PiP tiers); tiered sizing is the product convention — users expect a few PiP sizes rather than free scaling."
+      }
+    },
+    {
+      "type": "dimension",
+      "name": "width",
+      "unit": "px",
+      "min": 280,
+      "max": 560,
+      "step": 8,
+      "default": 400,
+      "cssVar": "--pip-width",
+      "effect": {
+        "zh": "CSS 变量型参数(--pip-width):模拟小窗宽度即时生效;真实路径在 requestWindow 调用时消费,高度按 aspectRatio 推导一并传入。280 下限保证小窗内控制钮排在 44px 网格上不换行,560 上限防止小窗吞掉主区(demo 值)。",
+        "en": "CSS-var param (--pip-width): the simulated mini window width applies instantly; the real path consumes it in the requestWindow call, with height derived from aspectRatio and passed along. The 280 floor keeps the window's controls on the 44px grid without wrapping, the 560 ceiling keeps the window from swallowing the main area (demo values)."
+      }
+    },
+    {
+      "type": "enum",
+      "name": "aspectRatio",
+      "options": [
+        {
+          "value": "16:9",
+          "label": {
+            "zh": "16:9(媒体)",
+            "en": "16:9 (media)"
+          }
+        },
+        {
+          "value": "4:3",
+          "label": {
+            "zh": "4:3(媒体)",
+            "en": "4:3 (media)"
+          }
+        },
+        {
+          "value": "free",
+          "label": {
+            "zh": "自由(面板形态)",
+            "en": "Free (panel form)"
+          }
+        }
+      ],
+      "default": "16:9",
+      "effect": {
+        "zh": "JS 型参数:16:9 / 4:3 档小窗内容区按比例锁高(CSS aspect-ratio,高=宽×9/16 或 ×3/4;真实路径高度实参同推导);free 档为面板形态,高度随内容自适应——对应词表定义的「媒体/面板形态」双形态:媒体画中画锁比例,面板画中画(Document PiP 可承载任意 DOM)随内容。16:9 / 4:3 为演示档位。",
+        "en": "JS-type param: the 16:9 / 4:3 tiers lock the content area's height by ratio (CSS aspect-ratio, height = width×9/16 or ×3/4; the real path derives its height argument the same way); the free tier is the panel form whose height follows its content — matching the vocabulary's 'media/panel form' duality: media PiP locks the ratio, panel PiP (Document PiP hosts arbitrary DOM) follows content. 16:9 / 4:3 are demo tiers."
+      }
+    },
+    {
+      "type": "enum",
+      "name": "position",
+      "options": [
+        {
+          "value": "topLeft",
+          "label": {
+            "zh": "左上",
+            "en": "Top left"
+          }
+        },
+        {
+          "value": "topRight",
+          "label": {
+            "zh": "右上",
+            "en": "Top right"
+          }
+        },
+        {
+          "value": "bottomLeft",
+          "label": {
+            "zh": "左下",
+            "en": "Bottom left"
+          }
+        },
+        {
+          "value": "bottomRight",
+          "label": {
+            "zh": "右下",
+            "en": "Bottom right"
+          }
+        }
+      ],
+      "default": "bottomRight",
+      "effect": {
+        "zh": "JS 型参数(模拟路径消费,落 data-corner):小窗停靠角,内缩距离由 --pip-gap 控制。拖拽松手按窗心吸附最近角并 store.set 同步本参数(角选择器、拖拽、方向键是同一状态三个入口);真实路径无法程序化摆位(位置由 OS/用户管理),本参数仅作用于模拟路径。",
+        "en": "JS-type param (simulated path, lands as data-corner): the docking corner, inset by --pip-gap. On drag release the window snaps to the nearest corner by its center and store.set syncs this param (corner picker, dragging and arrow keys are three entrances to one state); the real path cannot be positioned programmatically (the OS/user owns placement), so this param only drives the simulated path."
+      }
+    },
+    {
+      "type": "dimension",
+      "name": "cornerGap",
+      "unit": "px",
+      "min": 8,
+      "max": 48,
+      "step": 4,
+      "default": 16,
+      "cssVar": "--pip-gap",
+      "effect": {
+        "zh": "CSS 变量型参数(--pip-gap):小窗与停靠角两边的内缩距离,即时生效。真实路径无对应物(OS 窗口贴边与屏幕边距由系统管理),属模拟路径的舞台参数——面板上它对真实路径无效,如实呈现。",
+        "en": "CSS-var param (--pip-gap): the mini window's inset from both edges of its docking corner, applied instantly. The real path has no counterpart (OS window snapping and screen margins are system-managed); it is a stage-level param of the simulated path only — the panel shows it having no effect on the real path, as is."
+      }
+    },
+    {
+      "type": "enum",
+      "name": "alwaysOnTop",
+      "options": [
+        {
+          "value": "force",
+          "label": {
+            "zh": "置顶 force",
+            "en": "Force on top"
+          }
+        },
+        {
+          "value": "auto",
+          "label": {
+            "zh": "普通层叠 auto(反例)",
+            "en": "Auto stacking (counter-example)"
+          }
+        }
+      ],
+      "default": "force",
+      "effect": {
+        "zh": "JS 型参数(模拟路径;z 关系落 data-ontop)。force 档小窗 z=80 高于宿主抬升卡片 z=60,遮挡实测=小窗在上——真实 PiP 的固有语义(compact overlay 定义即置顶);auto 档小窗落回 z=40 会被抬升卡片盖住——正面演示「为何画中画必须置顶」的反例面。读数条用 elementFromPoint 在重叠区取样裁决,不写口头断言。",
+        "en": "JS-type param (simulated path; z-order lands as data-ontop). Force: the mini window sits at z=80 above the host's elevated card at z=60 and the occlusion probe reads 'window on top' — the inherent semantics of real PiP (compact overlay is on-top by definition). Auto: the window falls back to z=40 and the card covers it — the counter-example face showing why picture-in-picture must be on top. The readout samples the overlap with elementFromPoint rather than asserting in prose."
+      }
+    },
+    {
+      "type": "enum",
+      "name": "returnBehavior",
+      "options": [
+        {
+          "value": "auto-return",
+          "label": {
+            "zh": "一键返回",
+            "en": "One-click return"
+          }
+        },
+        {
+          "value": "ask",
+          "label": {
+            "zh": "先确认再返回",
+            "en": "Confirm before return"
+          }
+        }
+      ],
+      "default": "auto-return",
+      "effect": {
+        "zh": "JS 型参数(两条路径都消费):auto-return 档返回钮一键收回小窗、主播放区复位;ask 档先弹「返回/取消」二选一 chip 再执行——返回若带轻破坏性(丢进度、退直播)时防误触的产品选择。真实路径返回即关闭 PiP 窗口(win.close()),pagehide 收束状态、焦点归还主区触发钮。",
+        "en": "JS-type param (consumed on both paths): auto-return retracts the window in one click and restores the main player; ask first shows a Return/Cancel chip pair — a product choice against mis-taps when returning is mildly destructive (lost progress, leaving a live stream). On the real path returning closes the PiP window (win.close()); pagehide settles the state and focus returns to the opener button."
+      }
+    }
+  ],
+  "browserSupport": {
+    "note": {
+      "zh": "Document PiP API(window.documentPictureInPicture.requestWindow):Chrome / Edge 116(2023-08,桌面版)起可用;Firefox / Safari 不支持;Baseline:Limited(MDN)。能力检测用 \"documentPictureInPicture\" in window,失败自动降级模拟小窗(信息与断言等价)。亲缘 video 元素 PiP(HTMLVideoElement.requestPictureInPicture)支持面更宽、仅承载视频帧,本 demo 不使用。Windows 呈现器三态 Overlapped/FullScreen/CompactOverlay 见 learn.microsoft title-bar 件(仓库冻结语料)。",
+      "en": "Document PiP API (window.documentPictureInPicture.requestWindow): available since Chrome / Edge 116 (2023-08, desktop); not supported in Firefox / Safari; Baseline: Limited (MDN). Detect with \"documentPictureInPicture\" in window; on failure the demo degrades to the simulated mini window (information and assertions equivalent). The sibling video-element PiP (HTMLVideoElement.requestPictureInPicture) has broader support but carries video frames only and is unused here. Windows' three presenters Overlapped/FullScreen/CompactOverlay: see the learn.microsoft title-bar page (frozen in-repo corpus)."
+    }
+  },
+  "fallback": {
+    "zh": "\"documentPictureInPicture\" in window 不成立(或 requestWindow 被拒/调用抛错)时,demo 自动降级为舞台内模拟小窗:四角拖拽吸附、遮挡 z 实测、返回交互全部照常可教,路径徽标常驻标明「模拟」及原因;真实调用失败也降级并在徽标注明,不静默吞错。模拟路径只依赖 position + z-index 等多年基础能力,JS 全失效时小窗塌回文档流、但主播放区仍是可用内容——PiP 语义不承载页面唯一信息。两路径的读数条断言(遮挡裁决、几何读数)逐字同构。",
+    "en": "When \"documentPictureInPicture\" in window fails (or requestWindow is rejected/throws), the demo degrades to the in-stage simulated mini window: corner drag-snap, occlusion z probing and the return interaction all remain teachable, and the persistent badge names 'simulated' plus the reason; a failed real call also degrades with the badge noting it — no silent swallowing. The simulated path relies only on position + z-index-level basics; with JS fully broken the window collapses back into flow while the main player stays usable content — PiP semantics never carry the page's only information. The two paths' readout assertions (occlusion verdict, geometry) are verbatim-isomorphic."
+  },
+  "scenarios": {
+    "use": [
+      {
+        "zh": "视频站边看边逛:详情页滚到评论区/相关推荐时点「悬浮播放」,主区播放器缩为一行,小窗钉在角落继续播——Document PiP 与系统 PiP 的主战场",
+        "en": "Watch-while-browsing on video sites: scrolling into comments or recommendations, the viewer hits Float, the main player collapses to one line and the mini window keeps playing pinned in a corner — the home turf of Document PiP and system PiP"
+      },
+      {
+        "zh": "会议/直播伴行:文档或表格工作时把画面缩为角落小窗,始终置顶不被宿主内容遮挡(compact overlay 语义)",
+        "en": "Meeting / livestream sidecar: shrink the feed to a corner window while working in docs or sheets, always on top and never occluded by host content (compact-overlay semantics)"
+      },
+      {
+        "zh": "面板画中画:把调色器、歌词、字幕面板缩为 free 档小窗随内容自适应——Document PiP 可承载任意 DOM,不限于视频",
+        "en": "Panel-in-picture: shrink a color picker, lyrics or subtitle panel into a free-tier window that sizes to its content — Document PiP hosts arbitrary DOM, not just video"
+      },
+      {
+        "zh": "教学场景:用模拟路径把「置顶 z 关系、四角停靠、返回语义」拆成可见实验,不依赖浏览器支持程度",
+        "en": "Teaching: use the simulated path to break 'on-top z-order, corner docking, return semantics' into visible experiments independent of browser support"
+      }
+    ],
+    "avoid": [
+      {
+        "zh": "把 PiP 当模态层用:它无遮罩、不困焦、可长期共存——必须处理的信息请走模态对话框,两者是浮层家族的两极",
+        "en": "Using PiP as a modal layer: it has no mask, no focus trap and is meant to coexist long-term — for must-handle information use a modal dialog; the two are opposite poles of the overlay family"
+      },
+      {
+        "zh": "往小窗里塞必须完整通读的内容:PiP 的定义即「缩为悬浮小窗」,窄窗里要求通读等于制造滚动监狱",
+        "en": "Stuffing must-read-in-full content into the window: PiP is by definition 'shrunk to a mini window' — demanding full reading in a narrow window manufactures a scroll prison"
+      },
+      {
+        "zh": "模拟实现忘掉 z 序:普通 absolute 面板会被页面抬升内容盖住(auto 档反例),置顶必须显式 z-index 且与宿主抬升层同处一个层叠上下文",
+        "en": "Forgetting z-order in simulated implementations: a plain absolute panel gets covered by elevated host content (the auto counter-example); on-top needs an explicit z-index within the same stacking context as the host's elevated layers"
+      },
+      {
+        "zh": "在 Firefox 151 前 / Safari 上裸调 documentPictureInPicture.requestWindow 不做检测——直接抛错;必须先 \"documentPictureInPicture\" in window 再降级",
+        "en": "Calling documentPictureInPicture.requestWindow bare in pre-151 Firefox or Saffox / Safari without detection — it throws; gate on \"documentPictureInPicture\" in window and degrade first"
+      }
+    ]
+  },
+  "a11y": {
+    "zh": "小窗是非模态层:无遮罩、不困焦,主区读屏流不被打断,浮出后主区以 role=status 一行说明「播放移入小窗」;头把手可聚焦并带 aria-label(「方向键换角,按住拖动」),←→↑↓ 换角与拖拽互为替代路径;返回/播放/暂停钮全部 ≥44px 且焦点环独立;RM 下换角/改宽过渡关闭,但位置与尺寸变化本身就是可见反馈;播放进度另有文本读数(37% 为演示值),进度条不是信息唯一载体;真实路径关闭(含系统关闭钮的 pagehide)后焦点归还主区触发钮;遮挡裁决由 elementFromPoint 实测而非口头断言。",
+    "en": "The mini window is a non-modal layer: no mask, no focus trap, the host reading flow stays intact, and on float the main area says 'playback moved into the mini window' via role=status; the drag header is focusable with an aria-label ('arrow keys switch corners, press and hold to drag'), and arrow-key corner switching is the non-drag alternative to dragging; Return / Play / Pause controls are all at least 44px with independent focus rings; under reduced motion the corner/width transitions are off, but position and size changes are themselves visible feedback; playback progress has a text readout (37% is a demo value) — the bar is never the sole carrier; after the real window closes (including pagehide from the system close button) focus returns to the opener button; the occlusion verdict is measured with elementFromPoint, not asserted in prose."
+  },
+  "sources": [
+    "https://developer.mozilla.org/docs/Web/API/Document_Picture-in-Picture_API",
+    "https://developer.mozilla.org/en-US/docs/Web/API/Picture-in-Picture_API"
+  ],
+  "promptTemplate": {
+    "goal": {
+      "zh": "复刻画中画堆叠小窗:主区媒体播放器浮出为角落小窗(真实 Document PiP API documentPictureInPicture.requestWindow 带 \"documentPictureInPicture\" in window 检测,不支持或调用失败时降级舞台内模拟小窗,路径徽标常驻);模拟路径小窗可拖拽吸附四角、与宿主抬升卡片的遮挡 z 关系由 elementFromPoint 实测;force/auto 两档演示置顶语义;返回交互 auto-return/ask 两档;RM 下过渡关闭,位置与尺寸变化即可见反馈。",
+      "en": "Replicate the picture-in-picture stacked mini window: the main media player floats out into a corner window (real Document PiP API documentPictureInPicture.requestWindow gated by \"documentPictureInPicture\" in window, degrading to an in-stage simulated window when unsupported or the call fails, with a persistent path badge); on the simulated path the window drag-snaps to the four corners and its occlusion z-order against the host's elevated card is probed with elementFromPoint; force/auto tiers demonstrate on-top semantics; the return interaction comes in auto-return/ask tiers; under reduced motion transitions are off and position/size changes are the visible feedback."
+    },
+    "scene": {
+      "zh": "画中画演示:宿主页含 16:9 主播放器与左下抬升卡片;点「悬浮播放」,主播放器缩为一行,小窗落在默认角。拖小窗把手到任意角,松手吸附并同步方位选择器;alwaysOnTop 拨到 auto 且小窗拖上抬升卡片时,读数条实测「小窗被盖住 ✗」,拨回 force 翻成「小窗在上 ✓」;点返回钮小窗收回、主播放器复位。支持 Document PiP 的浏览器走真实 OS 小窗,徽标注「真实 Document PiP」。",
+      "en": "A picture-in-picture demo: on the left a host-page mock (article lines + a 16:9 main player + a bottom-left elevated card); clicking Float collapses the main player to one line saying playback moved into the mini window, and the window appears at the default corner; drag the window's header to any corner and it snaps to the nearest one on release, syncing the corner picker; flip alwaysOnTop to auto and drag the window over the elevated card — the readout probes 'window covered ✗'; flip back to force and it instantly reads 'window on top ✓'; click Return and the window retracts, the main player restored. On Document-PiP-capable browsers the same Float opens a real OS window and the badge reads 'real Document PiP'."
+    },
+    "acceptance": [
+      {
+        "zh": "模拟小窗停靠角与 position 参数一致:四角 CSS inset 与 --pip-gap 对得上,拖拽松手后参数面板读数与窗口几何一致",
+        "en": "The simulated window's docking corner matches the position param: the four corner CSS insets line up with --pip-gap, and after drag release the panel readout agrees with the window geometry"
+      },
+      {
+        "zh": "遮挡裁决是实测不是断言:重叠区内 elementFromPoint 命中小窗或抬升卡片,读数给出与 alwaysOnTop 档位一致的裁决(auto=卡片在上 / force=小窗在上)",
+        "en": "The occlusion verdict is measured, not asserted: inside the overlap elementFromPoint hits either the mini window or the elevated card, and the readout agrees with the alwaysOnTop tier (auto = card on top / force = window on top)"
+      },
+      {
+        "zh": "能力检测如实:\"documentPictureInPicture\" in window 的结果决定 auto 档走向;不支持、手动 simulated 或调用失败时走模拟小窗,徽标常驻标明当前路径与原因",
+        "en": "Capability detection is truthful: the result of \"documentPictureInPicture\" in window decides the auto tier; when unsupported, manually simulated, or the call fails, the simulated window runs with a persistent badge naming the path and reason"
+      },
+      {
+        "zh": "真实路径:requestWindow 的 width/height 实参与 size/width/aspectRatio 参数推导一致;pagehide(含用户点系统关闭钮)正确清态并把焦点归还主区触发钮",
+        "en": "Real path: the requestWindow width/height arguments match the size/width/aspectRatio derivation; pagehide (including the system close button) settles state correctly and returns focus to the opener button"
+      },
+      {
+        "zh": "RM 下换角/改宽过渡关闭,位置与尺寸变化本身可见;返回/播放/暂停钮 ≥44px,键盘 ←→↑↓ 可换角,与拖拽互为替代路径",
+        "en": "Under reduced motion the corner/width transitions are off while position and size changes stay visible; Return / Play / Pause controls are at least 44px; arrow keys switch corners as the non-drag alternative to dragging"
+      }
+    ],
+    "schemaVersion": 2,
+    "interaction": {
+      "version": 1,
+      "trigger": {
+        "zh": "把正在播放的媒体或工作面板缩为悬浮小窗、叠在宿主内容之上:主区让位、四角停靠、始终置顶、随时返回——Web 的 Document PiP API 与 OS 的 compact overlay 是同一形态;demo 真实/模拟双路径都能教。",
+        "en": "Shrink the playing media or working panel into a mini window stacked over host content: the main area yields, the window docks to a corner, stays on top and returns on demand — the Web's Document PiP API and the OS compact overlay are one form; the demo teaches both the real and simulated paths."
+      },
+      "states": [
+        {
+          "zh": "模拟小窗停靠角与 position 参数一致:四角 CSS inset 与 --pip-gap 对得上,拖拽松手后参数面板读数与窗口几何一致",
+          "en": "The simulated window's docking corner matches the position param: the four corner CSS insets line up with --pip-gap, and after drag release the panel readout agrees with the window geometry"
+        },
+        {
+          "zh": "遮挡裁决是实测不是断言:重叠区内 elementFromPoint 命中小窗或抬升卡片,读数给出与 alwaysOnTop 档位一致的裁决(auto=卡片在上 / force=小窗在上)",
+          "en": "The occlusion verdict is measured, not asserted: inside the overlap elementFromPoint hits either the mini window or the elevated card, and the readout agrees with the alwaysOnTop tier (auto = card on top / force = window on top)"
+        },
+        {
+          "zh": "能力检测如实:\"documentPictureInPicture\" in window 的结果决定 auto 档走向;不支持、手动 simulated 或调用失败时走模拟小窗,徽标常驻标明当前路径与原因",
+          "en": "Capability detection is truthful: the result of \"documentPictureInPicture\" in window decides the auto tier; when unsupported, manually simulated, or the call fails, the simulated window runs with a persistent badge naming the path and reason"
+        },
+        {
+          "zh": "真实路径:requestWindow 的 width/height 实参与 size/width/aspectRatio 参数推导一致;pagehide(含用户点系统关闭钮)正确清态并把焦点归还主区触发钮",
+          "en": "Real path: the requestWindow width/height arguments match the size/width/aspectRatio derivation; pagehide (including the system close button) settles state correctly and returns focus to the opener button"
+        }
+      ],
+      "interruption": {
+        "zh": "不适用：未声明瞬态交互状态；变更直接生效并保留当前任务。",
+        "en": "Not applicable: no transient interaction state is declared; changes apply directly and preserve the current task."
+      },
+      "keyboard": {
+        "zh": "小窗是非模态层:无遮罩、不困焦,主区读屏流不被打断,浮出后主区以 role=status 一行说明「播放移入小窗」;头把手可聚焦并带 aria-label(「方向键换角,按住拖动」),←→↑↓ 换角与拖拽互为替代路径;返回/播放/暂停钮全部 ≥44px 且焦点环独立;RM 下换角/改宽过渡关闭,但位置与尺寸变化本身就是可见反馈;播放进度另有文本读数(37% 为演示值),进度条不是信息唯一载体;真实路径关闭(含系统关闭钮的 pagehide)后焦点归还主区触发钮;遮挡裁决由 elementFromPoint 实测而非口头断言。",
+        "en": "The mini window is a non-modal layer: no mask, no focus trap, the host reading flow stays intact, and on float the main area says 'playback moved into the mini window' via role=status; the drag header is focusable with an aria-label ('arrow keys switch corners, press and hold to drag'), and arrow-key corner switching is the non-drag alternative to dragging; Return / Play / Pause controls are all at least 44px with independent focus rings; under reduced motion the corner/width transitions are off, but position and size changes are themselves visible feedback; playback progress has a text readout (37% is a demo value) — the bar is never the sole carrier; after the real window closes (including pagehide from the system close button) focus returns to the opener button; the occlusion verdict is measured with elementFromPoint, not asserted in prose."
+      },
+      "pointerTouch": {
+        "zh": "小窗是非模态层:无遮罩、不困焦,主区读屏流不被打断,浮出后主区以 role=status 一行说明「播放移入小窗」;头把手可聚焦并带 aria-label(「方向键换角,按住拖动」),←→↑↓ 换角与拖拽互为替代路径;返回/播放/暂停钮全部 ≥44px 且焦点环独立;RM 下换角/改宽过渡关闭,但位置与尺寸变化本身就是可见反馈;播放进度另有文本读数(37% 为演示值),进度条不是信息唯一载体;真实路径关闭(含系统关闭钮的 pagehide)后焦点归还主区触发钮;遮挡裁决由 elementFromPoint 实测而非口头断言。",
+        "en": "The mini window is a non-modal layer: no mask, no focus trap, the host reading flow stays intact, and on float the main area says 'playback moved into the mini window' via role=status; the drag header is focusable with an aria-label ('arrow keys switch corners, press and hold to drag'), and arrow-key corner switching is the non-drag alternative to dragging; Return / Play / Pause controls are all at least 44px with independent focus rings; under reduced motion the corner/width transitions are off, but position and size changes are themselves visible feedback; playback progress has a text readout (37% is a demo value) — the bar is never the sole carrier; after the real window closes (including pagehide from the system close button) focus returns to the opener button; the occlusion verdict is measured with elementFromPoint, not asserted in prose."
+      },
+      "focus": {
+        "zh": "小窗是非模态层:无遮罩、不困焦,主区读屏流不被打断,浮出后主区以 role=status 一行说明「播放移入小窗」;头把手可聚焦并带 aria-label(「方向键换角,按住拖动」),←→↑↓ 换角与拖拽互为替代路径;返回/播放/暂停钮全部 ≥44px 且焦点环独立;RM 下换角/改宽过渡关闭,但位置与尺寸变化本身就是可见反馈;播放进度另有文本读数(37% 为演示值),进度条不是信息唯一载体;真实路径关闭(含系统关闭钮的 pagehide)后焦点归还主区触发钮;遮挡裁决由 elementFromPoint 实测而非口头断言。",
+        "en": "The mini window is a non-modal layer: no mask, no focus trap, the host reading flow stays intact, and on float the main area says 'playback moved into the mini window' via role=status; the drag header is focusable with an aria-label ('arrow keys switch corners, press and hold to drag'), and arrow-key corner switching is the non-drag alternative to dragging; Return / Play / Pause controls are all at least 44px with independent focus rings; under reduced motion the corner/width transitions are off, but position and size changes are themselves visible feedback; playback progress has a text readout (37% is a demo value) — the bar is never the sole carrier; after the real window closes (including pagehide from the system close button) focus returns to the opener button; the occlusion verdict is measured with elementFromPoint, not asserted in prose."
+      },
+      "feedback": {
+        "zh": "小窗是非模态层:无遮罩、不困焦,主区读屏流不被打断,浮出后主区以 role=status 一行说明「播放移入小窗」;头把手可聚焦并带 aria-label(「方向键换角,按住拖动」),←→↑↓ 换角与拖拽互为替代路径;返回/播放/暂停钮全部 ≥44px 且焦点环独立;RM 下换角/改宽过渡关闭,但位置与尺寸变化本身就是可见反馈;播放进度另有文本读数(37% 为演示值),进度条不是信息唯一载体;真实路径关闭(含系统关闭钮的 pagehide)后焦点归还主区触发钮;遮挡裁决由 elementFromPoint 实测而非口头断言。",
+        "en": "The mini window is a non-modal layer: no mask, no focus trap, the host reading flow stays intact, and on float the main area says 'playback moved into the mini window' via role=status; the drag header is focusable with an aria-label ('arrow keys switch corners, press and hold to drag'), and arrow-key corner switching is the non-drag alternative to dragging; Return / Play / Pause controls are all at least 44px with independent focus rings; under reduced motion the corner/width transitions are off, but position and size changes are themselves visible feedback; playback progress has a text readout (37% is a demo value) — the bar is never the sole carrier; after the real window closes (including pagehide from the system close button) focus returns to the opener button; the occlusion verdict is measured with elementFromPoint, not asserted in prose."
+      },
+      "motionProfile": "standard",
+      "reducedCalm": {
+        "zh": "不适用：未声明非必要动效；Calm mode 不改变视觉结果。",
+        "en": "Not applicable: no nonessential motion is declared; Calm mode leaves the visual result unchanged."
+      },
+      "fallback": {
+        "zh": "\"documentPictureInPicture\" in window 不成立(或 requestWindow 被拒/调用抛错)时,demo 自动降级为舞台内模拟小窗:四角拖拽吸附、遮挡 z 实测、返回交互全部照常可教,路径徽标常驻标明「模拟」及原因;真实调用失败也降级并在徽标注明,不静默吞错。模拟路径只依赖 position + z-index 等多年基础能力,JS 全失效时小窗塌回文档流、但主播放区仍是可用内容——PiP 语义不承载页面唯一信息。两路径的读数条断言(遮挡裁决、几何读数)逐字同构。",
+        "en": "When \"documentPictureInPicture\" in window fails (or requestWindow is rejected/throws), the demo degrades to the in-stage simulated mini window: corner drag-snap, occlusion z probing and the return interaction all remain teachable, and the persistent badge names 'simulated' plus the reason; a failed real call also degrades with the badge noting it — no silent swallowing. The simulated path relies only on position + z-index-level basics; with JS fully broken the window collapses back into flow while the main player stays usable content — PiP semantics never carry the page's only information. The two paths' readout assertions (occlusion verdict, geometry) are verbatim-isomorphic."
+      },
+      "character": {
+        "zh": "不适用：未声明角色层；不得为增加趣味而叠加角色。",
+        "en": "Not applicable: no character layer is declared; do not add a character merely for decoration."
+      },
+      "provenance": {
+        "source": "derived",
+        "review": "pending"
+      }
+    },
+    "captureManifest": {
+      "version": 1,
+      "mode": "static",
+      "fps": 60,
+      "durationSteps": 1,
+      "seed": 17,
+      "checkpoints": [
+        0
+      ],
+      "viewports": [
+        "1440×900",
+        "360×740"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "settleRules": [
+        "document.fonts.ready",
+        "two animation frames"
+      ],
+      "forbiddenInputs": [
+        "Date.now",
+        "Math.random",
+        "network after ready"
+      ],
+      "artifacts": [
+        "screenshot",
+        "trace"
+      ],
+      "provenance": {
+        "source": "derived",
+        "review": "pending"
+      }
+    },
+    "interface": {
+      "zh": "栈与依赖：Document PiP API(window.documentPictureInPicture.requestWindow):Chrome / Edge 116(2023-08,桌面版)起可用;Firefox / Safari 不支持;Baseline:Limited(MDN)。能力检测用 \"documentPictureInPicture\" in window,失败自动降级模拟小窗(信息与断言等价)。亲缘 video 元素 PiP(HTMLVideoElement.requestPictureInPicture)支持面更宽、仅承载视频帧,本 demo 不使用。Windows 呈现器三态 Overlapped/FullScreen/CompactOverlay 见 learn.microsoft title-bar 件(仓库冻结语料)。 \"documentPictureInPicture\" in window 不成立(或 requestWindow 被拒/调用抛错)时,demo 自动降级为舞台内模拟小窗:四角拖拽吸附、遮挡 z 实测、返回交互全部照常可教,路径徽标常驻标明「模拟」及原因;真实调用失败也降级并在徽标注明,不静默吞错。模拟路径只依赖 position + z-index 等多年基础能力,JS 全失效时小窗塌回文档流、但主播放区仍是可用内容——PiP 语义不承载页面唯一信息。两路径的读数条断言(遮挡裁决、几何读数)逐字同构。 不适用：未声明非必要动效；Calm mode 不改变视觉结果。",
+      "en": "Stack & deps: Document PiP API (window.documentPictureInPicture.requestWindow): available since Chrome / Edge 116 (2023-08, desktop); not supported in Firefox / Safari; Baseline: Limited (MDN). Detect with \"documentPictureInPicture\" in window; on failure the demo degrades to the simulated mini window (information and assertions equivalent). The sibling video-element PiP (HTMLVideoElement.requestPictureInPicture) has broader support but carries video frames only and is unused here. Windows' three presenters Overlapped/FullScreen/CompactOverlay: see the learn.microsoft title-bar page (frozen in-repo corpus). When \"documentPictureInPicture\" in window fails (or requestWindow is rejected/throws), the demo degrades to the in-stage simulated mini window: corner drag-snap, occlusion z probing and the return interaction all remain teachable, and the persistent badge names 'simulated' plus the reason; a failed real call also degrades with the badge noting it — no silent swallowing. The simulated path relies only on position + z-index-level basics; with JS fully broken the window collapses back into flow while the main player stays usable content — PiP semantics never carry the page's only information. The two paths' readout assertions (occlusion verdict, geometry) are verbatim-isomorphic. Not applicable: no nonessential motion is declared; Calm mode leaves the visual result unchanged."
+    },
+    "acceptanceEvidence": [
+      {
+        "id": "ev-v18-contract",
+        "checkIds": [
+          "contract-structure",
+          "site-mcp-parity",
+          "capture-manifest"
+        ],
+        "method": "hybrid",
+        "target": "components/picture-in-picture",
+        "threshold": {
+          "contractVersion": 1,
+          "captureMode": "static",
+          "siteMcpByteParity": true
+        },
+        "artifact": "evidence/components-contract.json",
+        "environment": "build + Chromium",
+        "required": true
+      }
+    ]
+  }
+}

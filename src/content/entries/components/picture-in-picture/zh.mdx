@@ -1,0 +1,73 @@
+import { entryUrl } from "@/lib/urls";
+
+## 结构与 DOM
+
+画中画(PiP)是把「正在播放的媒体/正在工作的面板」缩为**悬浮小窗、叠在宿主内容之上**的堆叠形态:主区让位、四角停靠、始终置顶、随时返回。Web 平台有两层实现:video 元素 PiP(`HTMLVideoElement.requestPictureInPicture()`,只吃视频帧)与 **Document PiP**(`documentPictureInPicture.requestWindow()`,开一个真实 OS 置顶小窗、可承载任意 DOM)——本条 demo 用后者做真实路径,不支持时降级为舞台内模拟小窗,徽标常驻标明当前路径。
+
+```html
+<button id="pip-trigger">悬浮播放</button>
+<section class="player">…主播放区(浮出后缩为一行状态条)…</section>
+<aside class="pip-mini" role="dialog" aria-label="画中画小窗" data-corner="bottomRight" data-aspect="16:9">
+  <header class="pip-head">拖拽把手 + 返回钮</header>
+  <div class="pip-media">…媒体面 / 面板面…</div>
+</aside>
+```
+
+关键点:
+
+- **非模态**:无遮罩、不困焦、可与主区长期共存——与 <a href={entryUrl("zh", "components/modal")}>模态对话框</a>(遮罩 + 困焦 + 必须处理)是浮层家族的两极;浮出时主区用 `role="status"` 一行说明「播放移入小窗」,信息不静默;
+- **四角停靠**:位置语义是「角 + 内缩」(`data-corner` + `--pip-gap`),不是自由 xy——拖拽松手按窗心吸附最近角,角选择器、拖拽、方向键是同一状态三个入口;
+- **能力检测**:`"documentPictureInPicture" in window` 为真才走真实路径;Firefox 151 前不支持(现行 MDN BCD:151+ 已支持),Safari 不支持,必须内置降级——裸调 `requestWindow` 在不支持的浏览器直接抛错;
+- **Document PiP 窗口是独立 Window**:样式自备(demo 用自包含 CSS,不复制站点样式表)、关闭要监听 `pagehide`(用户点的是 PiP 窗口自己的系统关闭钮)、返回后焦点归还主区触发钮。
+
+## 样式与参数
+
+demo 8 个参数分两族:**几何族**(size 档位 / width / aspectRatio / position / cornerGap)与**行为族**(pipPath / alwaysOnTop / returnBehavior)。模拟小窗的几何全部落在两个 CSS 变量 + 一个数据属性上:
+
+```css
+.pip-mini { position: absolute; width: var(--pip-width); z-index: 40;
+  transition: left .26s, top .26s, right .26s, bottom .26s, width .2s; }
+.pip-mini[data-ontop="force"] { z-index: 80; }        /* 置顶档:压过宿主抬升卡片 */
+.pip-elev { z-index: 60; }                            /* 宿主抬升卡片:auto 档能盖住小窗的反例面 */
+.pip-mini[data-corner="bottomRight"] { right: var(--pip-gap); bottom: var(--pip-gap); }
+.pip-mini[data-aspect="16:9"] .pip-media { aspect-ratio: 16 / 9; }
+@media (prefers-reduced-motion: reduce) { .pip-mini { transition: none; } }
+```
+
+数值出处:
+
+- **Document PiP API:Chrome / Edge 116(2023-08,桌面版)起可用;Firefox 151(2026,现行 MDN BCD)起支持、Safari 不支持;Baseline:Limited**(MDN);`requestWindow` 接收 width / height 实参(高度按 aspectRatio 从宽度推导)与 `disallowReturnToOpener` 可选项;
+- 亲缘 **video 元素 PiP**(`requestPictureInPicture()`)支持面更宽、只承载视频帧,本条 demo 不使用;
+- **Windows 呈现器三态** Overlapped / FullScreen / CompactOverlay(learn.microsoft title-bar 件,仓库冻结语料)——CompactOverlay 即「画中画式 compact overlay」,这是词表机器面判词;
+- 320 / 400 / 480 档宽、280 下限、37% 进度、16px 内缩均为**演示值**(官方未规定 PiP 档位与默认尺寸);280 下限保证小窗控制钮排在 44px 网格上,560 上限防止小窗吞掉主区。
+
+## 动效与交互
+
+- **拖拽四角**:头把手 `pointerdown` 即捕获指针(`setPointerCapture`),move 实时跟手(拖拽中 `transition: none`),up / pointercancel 按窗心吸附最近角并 `store.set` 同步 position 参数——松手吸附就是反馈;触屏同路径(头把手 `touch-action: none` 防滚动劫持);
+- **键盘等价**:头把手可聚焦,←→↑↓ 按方向换角,与拖拽互为替代路径;返回 / 播放 / 暂停钮全部 ≥44px、焦点环独立;
+- **遮挡实测**:force 档小窗 z=80 压过宿主抬升卡片(z=60);auto 档小窗落回 z=40、被卡片盖住——正面演示「为何画中画必须置顶」的反例面。读数条在重叠区用 `elementFromPoint` 取样给裁决(命中谁谁在上),不写口头断言;真实路径的置顶由 OS 保证(compact overlay 定义即置顶),页面无法也不会去改;
+- **返回语义**:auto-return 一键返回;ask 先弹「返回 / 取消」chip 再执行——返回带轻破坏性(丢进度、退直播)时防误触的产品选择。真实路径返回即 `win.close()`,`pagehide` 收束状态、焦点归还触发钮;
+- **RM 纪律**:`prefers-reduced-motion: reduce` 下换角 / 改宽过渡关闭,但**位置与尺寸变化本身就是可见反馈**——与 <a href={entryUrl("zh", "principles/reduced-motion-final-state")}>减动效终态</a> 同源:反馈不依赖动画存在;对照 <a href={entryUrl("zh", "materials/dimming-layer")}>压暗层</a>(有遮罩的非模态)看「无遮罩堆叠」的边界;16:9 / 4:3 锁比例与 <a href={entryUrl("zh", "layout/aspect-ratio")}>aspect-ratio</a> 是同一机制。
+
+## 词汇血缘
+
+「画中画」的谱系在浮层与窗口两个家族各留了一笔,本条按已裁决口径定位:
+
+- **矩阵定位**:浮层家族 ②-②-③(O1 非模态自由层)原判 picture-in-picture → W1=floating,该格记 cross-ref;窗口面板家族 **⑤×④ 收录格 = picture-in-picture,W1=stacked(悬浮小窗)**——归属之争经 **OD-3/DP-05 裁决(2026-12-10)落 stacked:Windows 窗口三呈现器之一的 CompactOverlay presenter(画中画式 compact overlay)是唯一明确机器面判词;浮层原判 floating 降为 related 口径(SKOS related → floating-panel),不双格收录**;
+- **SKOS**:概念 picture-in-picture(prefLabel 画中画 / picture-in-picture / compact overlay)挂 broader=window-panel、related=floating-panel;altLabel 两条:**CompactOverlay presenter**(机器面,⑤×④ 主格词)与 picture-in-picture(媒体域惯例);macOS 系统 PiP 在仓库冻结语料无机器面词条,按纪律不收 altLabel(裁决注记留痕,待 P2 补抓);
+- **方言表**:Windows = CompactOverlay presenter(AppWindow 呈现器三态);Web = Document PiP API + video 元素 PiP(本条 demo 用前者);媒体域惯例 = picture-in-picture;宿主行为同构词 = always-on-top(置顶)。「紧凑」在 ⑤×③ 有据不适用(最小 chrome 是 CompactOverlay 定义的一部分)——所以本条参数面没有状态栏位,只有尺寸 / 停靠 / 置顶 / 返回四族。
+
+## 参数敏感度
+
+| 参数 | 调大 / 换档会… | 调小 / 换档会… |
+| --- | --- | --- |
+| `size` | large 档(480)媒体可辨度更高,主区让位更多 | small 档(320)只够控制钮排布,媒体辨识度低——教学/伴听够用 |
+| `width` | 超过 ~50% 舞台宽时「小窗感」退化成半屏页面 | 低于 280 控制钮挤出 44px 网格(下限钳制) |
+| `aspectRatio` | 4:3 窗更高、占角落更多;free 档高度随内容,面板形态不锁比例 | 16:9 窗最扁,角落存在感最低——视频站默认 |
+| `position` | 无大小可言,换的是空间语义:默认右下,避开主阅读流 | 左下与宿主抬升卡片重叠——正好用来实测遮挡 |
+| `cornerGap` | 小窗离角远、更像浮层;48 已接近「非停靠」 | 8 时几乎贴角,与宿主边界融合、边界感弱 |
+| `alwaysOnTop` | force:置顶成立,遮挡裁决恒「小窗在上」 | auto:层叠序交还给宿主,抬升卡片可盖住它——反例面 |
+| `returnBehavior` | ask:多一步确认,防误触、多一次点击 | auto-return:一键回主区,进度/上下文零损耗 |
+| `pipPath` | simulated:强制模拟,四角拖拽与遮挡实验在任意浏览器可复现 | auto:支持时走真实 OS 置顶小窗,位置由 OS 管理 |
+
+经验:教学与捕获场景用 simulated(可复现、可断言);产品默认右下 + 16:9 + auto-return;返回带破坏性时才升 ask;**任何自研「伪 PiP」先写 z 序与降级徽标,再谈位置记忆**。

@@ -1,0 +1,74 @@
+import { entryUrl } from "@/lib/urls";
+
+## 结构与 DOM
+
+页单是「带遮罩的半模态面板」:一块从视口边缘(底部/侧边)锚定的面板 + 一层遮罩。遮罩让下层**部分可见但不可交互**(半模态的定义),面板承载与当前上下文紧密相关的 scoped 子任务。它与 dialog 的区别不在 DOM 结构——`role="dialog"` 同款——而在**锚定几何、遮罩浓淡与关闭通道**:
+
+```html
+<button id="trigger">打开页单</button>
+<div class="scrim" aria-hidden="true"></div>
+<section class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title" tabindex="-1">
+  <button class="handle" aria-label="下滑关闭(拖拽、或回车/空格模拟)"></button>
+  <header><h2 id="sheet-title">标题</h2><button aria-label="关闭">×</button></header>
+  <div class="body">…</div>
+</section>
+```
+
+关键点:
+
+- 面板仍是 `role="dialog"` + `aria-modal="true"`:**半模态不改变 ARIA 语义,改变的是几何与行为**(遮罩存在即模态语义,Tab 困焦);
+- **把手(handle)是滑动关闭的可见示能,同时是真实按钮(≥44px)**:拖拽 = 指针通道,Enter/空格 = 键盘通道——下滑手势永远有非拖拽替代路径;
+- 遮罩与装饰页内容 `aria-hidden`(纯装饰);关闭动作的因果由 `role=status` 日志承载;
+- **同一块内容 DOM 在 center/bottom/left/right 四锚间完全复用**——形态切换只改几何与遮罩,不重建内容(demo 对照的根基);
+- center(dialog 对照格)没有把手:滑动关闭是边缘锚专属能力,居中的全模态 dialog 只有按钮/Esc——这正是三形态对照要暴露的轴差之一。
+
+## 样式与参数
+
+六个参数:三个枚举(锚定边 / detent 档位 / 关闭模式)+ 两个 CSS 变量型(圆角 / 背模糊)+ 一个数值(遮罩浓度):
+
+```css
+.sheet { position: absolute; z-index: 31; background: var(--bg-elev);
+  border-radius: var(--sheet-radius, 16px) var(--sheet-radius, 16px) 0 0;  /* 底部锚只圆上两角 */
+  transition: transform 0.3s cubic-bezier(0.2, 0, 0, 1); }
+.sheet[data-side="bottom"] { left: 0; right: 0; bottom: 0; height: var(--sht-size); transform: translateY(103%); }
+.sheet.is-open { transform: translate(0, 0); }
+.scrim { position: absolute; inset: 0; z-index: 30; background: rgba(0, 0, 0, var(--sht-mask-alpha, 0.45)); }
+@supports (backdrop-filter: blur(1px)) {
+  .scrim { backdrop-filter: blur(var(--sheet-backdrop-blur, 8px)); }  /* 不支持时退化为纯变暗 */
+}
+@media (prefers-reduced-motion: reduce) { .sheet, .scrim { transition: none; } }
+```
+
+数值出处:
+
+- **遮罩 α=0.45 为演示锚点**(与站内 drawer 条目共用的遮罩演示值);dismissible 档自动减淡 ×0.4,浓度差本身表达「轻关」语义;
+- detent 档位:bottom 高 32/56/86%、侧锚宽 30/42/54%——**全部为演示比例**;iOS 15 起平台提供 medium/large 两档 detents(UISheetPresentationController),语义即半屏/近满屏,collapsed 为演示扩展档;
+- 圆角 16px / 背模糊 8px 为演示值(iOS sheet 呈大圆角材质观感,平台未规定数值);**圆角的位置是锚定线索**:底部锚圆上两角、侧锚圆内侧两角、center 全角;
+- `dismissMode` 不引入新属性:modal 档 = 遮罩全值 + 点遮罩无效;dismissible 档 = α×0.4 + 点遮罩即关——真实 Web 库里这两件事就是 `maskClosable` 一类独立开关,demo 把它们绑成一个语义档位。
+
+## 动效与交互
+
+- **三形态对照**:center = dialog 对照格(居中锚、全模态、无滑动通道);bottom = sheet 本格(横把手下滑);left/right = drawer / side sheet 同格(内缘竖把手)——同一内容,轴差(遮罩/锚定/滑动关闭)可见化;切形态只改 `data-side`,transform 过渡换锚、DOM 不动;
+- **dismissMode 真实改遮罩**:modal 档点遮罩被忽略(`role=status` 播报「点遮罩 → 忽略」),dismissible 档遮罩骤淡(α×0.4)、点遮罩即关(light dismiss,对应 ③-③-① 格语义)——档位切换在遮罩浓度与点击行为两处立即可见;
+- **滑动关闭**:拖把手跟手位移,≥72px 判定关闭、否则回弹(演示阈值);**Esc 与把手 Enter/空格是下滑手势的键盘等价,两档常开**;关闭后焦点归还触发按钮,遮罩存在即 Tab 困焦;
+- **reduced-motion 直达终态**:过渡 `none`,面板就地出现/消失;拖拽不跟手,位移改由 `role=status` 读数播报(「下滑 96px ≥ 阈值 → 关闭」),松手直接落终态——位移以终态与文本表达,绝不停在首帧,与 <a href={entryUrl("zh", "motion/slot-spring")}>卡槽弹簧</a> 的「reduce 直落槽位」同一纪律;
+- 与 <a href={entryUrl("zh", "components/modal")}>模态窗</a> 的划界:dialog 是 O1① 全模态居中格,页单是 O1③ 半模态边缘格——遮罩浓度与关闭通道的差别可对照着调;与 <a href={entryUrl("zh", "components/drawer")}>抽屉</a> 的同格划界见下方词汇血缘段;<a href={entryUrl("zh", "components/command-palette")}>命令面板</a> 是 modal 同格(①-③-②)的争议第三词,不属于半模态家族。
+
+## 词汇血缘
+
+**矩阵定位:overlay ③-③-②(V19 词表)/ SKOS: sheet——altLabel 方言照抄:iOS HIG = Sheet(pageSheet/formSheet,presentation 索引页官方词)、shadcn = Sheet(registry ✓)、Evergreen = Side Sheet(机器面);同格另有 action sheet(iOS HIG = Action Sheet;ant-design-mobile = ActionSheet,pending)与 drawer / side sheet(Ant = Drawer、Semi = SideSheet、MUI = Drawer(temporary)、Bootstrap = Offcanvas、Material = modal side sheet、Fluent v9 = react-drawer 工件 ✓)。**
+
+同格三行的分工:③-③-② 收 sheet(页单:半模态、下滑或按钮关闭)、action sheet(底部操作清单:必须选择或取消)、drawer / side sheet(侧滑半模态板)——本条目的 `side` 参数就是这三行方言的几何化:bottom 落 sheet 行,left/right 落 drawer/side sheet 行,action sheet 是 bottom 行的「必须选择」特型(demo 不单列,dismissible 时读数条改判 ③-③-①)。**与 drawer 同格(③-③-②)的划界**:同为半模态 + 视口锚,词表按锚定边分工(底 = sheet、侧 = drawer);真正要把界画给**窗口家族**时,判据是「是否承载窗口构」(25a 浮层注记 3:停靠侧板有窗口构、归窗口家族;带遮罩的 side sheet 无窗口构、留浮层家族)——所以「常驻导航侧栏」不是本条目的场景,那是 ②-③-③ 格的 navigation drawer。**与 ③-③-① 的划界在持久性轴**:bottom sheet(dismissible)点遮罩即关(O3① 暂驻),sheet 本格需确认(O3②)——demo 的 `dismissMode` 就是这一格差的开关。方言缺口如实标注:Fluent 无一级半模态术语(其 Dialog 可非模态,25a 注记 2),不硬造。
+
+## 参数敏感度
+
+| 参数 | 调大会… | 调小会… |
+| --- | --- | --- |
+| `dismissMode` | modal:遮罩全值、点遮罩无效、需确认——适合必须收尾的子任务(表单填写中) | dismissible:遮罩减淡、点遮罩即关——适合一瞥即走的面板,但误触遮罩会丢进度 |
+| `side` | bottom:竖向空间充裕、拇指可达(移动端首选);center 退回 dialog 对照格 | left/right:与主内容横向并行(列表-详情对照),竖向空间省下来给主任务 |
+| `detent` | full:近满屏,「页单感」开始退化成半屏页面 | collapsed:只露把手+标题,渐进披露;half 是披露与上下文的平衡点 |
+| `cornerRadius` | 圆角越大「卡片感」越强,与页面边界越柔和 | 趋 0 直角——边缘锚的锚定线索变弱 |
+| `overlayDim` | 下层压暗越重、阻断感越强,观感逼近全模态 dialog | 越轻下层越可辨;0 时遮罩不可见但轻关点击面仍在(教学极端) |
+| `backdropBlur` | 材质感越强,下层虚化成色块、注意力彻底交给面板 | 接近纯变暗遮罩;0 即关闭模糊(纯 rgba 语义) |
+
+经验:iOS / 移动端默认 bottom + half + modal;桌面详情对照用 right + half;筛选器可用 dismissible,但**表单类内容必须 modal**——误触遮罩丢填写进度的代价比一次显式关闭高得多;把 backdropBlur 当强化剂而非必需品(@supports 之外的浏览器不该拿到更差的信息)。

@@ -77,7 +77,7 @@ for (const category of readdirSync(entriesRoot, { withFileTypes: true })) {
 }
 const offenders = (list) => (list.length ? ` — ${list.length}: ${list.slice(0, 8).join(" | ")}${list.length > 8 ? " …" : ""}` : "");
 check("contract-gate-reference", Object.values(CONTRACT_DEFAULTS).every((pair) => isNotApplicable("zh", pair.zh) && isNotApplicable("en", pair.en)), "paired defaults carry the 不适用 / Not applicable marker on both sides");
-check("contract-roster", contractGate.contracts === 249 && contractGate.badProvenance.length === 0, `${contractGate.contracts} contracts: ${contractGate.approved} approved, ${contractGate.derivedPending} derived pending${offenders(contractGate.badProvenance)}`);
+check("contract-roster", contractGate.contracts === 252 && contractGate.badProvenance.length === 0, `${contractGate.contracts} contracts: ${contractGate.approved} approved, ${contractGate.derivedPending} derived pending${offenders(contractGate.badProvenance)}`);
 check("contract-bilingual-pairing", contractGate.pairing.length === 0, `${contractGate.fieldValues} bilingual field values, zh/en default-or-not agrees everywhere${offenders(contractGate.pairing)}`);
 check("contract-no-trailing-bang", contractGate.trailingBang.length === 0, `${contractGate.fieldValues} field values, none ends with '!'${offenders(contractGate.trailingBang)}`);
 check("contract-brackets-balanced", contractGate.brackets.length === 0, `${contractGate.extractedValues} extracted field values, brackets paired${offenders(contractGate.brackets)}`);
@@ -99,14 +99,14 @@ check("workbench-label-split-rendered", !/\bsummaryV2\s*:/.test(uiSource) && !/\
 // The tile grid (src/styles/global.css) is laid out for 9 tiles: 3×3 on desktop, 2 columns with a full-width last tile on mobile.
 const tileCount = (workbenchSource.match(/<div><strong>\{summary\.[A-Za-z0-9]+\}<\/strong><span>\{copy\.[A-Za-z0-9]+\}<\/span><\/div>/g) ?? []).length;
 check("workbench-tile-grid", tileCount === 9 && zhUi.includes('summaryInteraction: "交互契约"') && enUi.includes('summaryInteraction: "Interaction contracts"'), `${tileCount} metric tiles (grid expects 9)`);
-check("workbench-label-census", contractGate.approved === 2 && contractGate.derivedPending === 247, `${contractGate.approved} 已签审 + ${contractGate.derivedPending} 派生待审 = ${contractGate.contracts}`);
+check("workbench-label-census", contractGate.approved === 2 && contractGate.derivedPending === 250, `${contractGate.approved} 已签审 + ${contractGate.derivedPending} 派生待审 = ${contractGate.contracts}`);
 
 const ledger = readJson("out/v18-debt-ledger.json");
-check("ledger-entries", ledger.metrics.entries === 249, String(ledger.metrics.entries));
-check("ledger-v2", ledger.metrics.promptV2Entries === 249, String(ledger.metrics.promptV2Entries));
-check("ledger-interaction", ledger.metrics.interactionContracts === 249, String(ledger.metrics.interactionContracts));
-check("ledger-capture", ledger.metrics.captureManifests === 249, String(ledger.metrics.captureManifests));
-check("ledger-evidence", ledger.metrics.promptEvidenceEntries === 249, String(ledger.metrics.promptEvidenceEntries));
+check("ledger-entries", ledger.metrics.entries === 252, String(ledger.metrics.entries));
+check("ledger-v2", ledger.metrics.promptV2Entries === 252, String(ledger.metrics.promptV2Entries));
+check("ledger-interaction", ledger.metrics.interactionContracts === 252, String(ledger.metrics.interactionContracts));
+check("ledger-capture", ledger.metrics.captureManifests === 252, String(ledger.metrics.captureManifests));
+check("ledger-evidence", ledger.metrics.promptEvidenceEntries === 252, String(ledger.metrics.promptEvidenceEntries));
 check("ledger-notices", ledger.metrics.notices === 0, String(ledger.metrics.notices));
 check("ledger-deterministic", ledger.metrics.deterministicCaptures === 2, String(ledger.metrics.deterministicCaptures));
 
@@ -171,23 +171,23 @@ const summaryTiles = (page) => page.$$eval(".contract-summary > div", (nodes) =>
 })));
 const splitTiles = (tiles, approvedLabel, derivedLabel) => tiles.length === 9
   && tiles.find((tile) => tile.label === approvedLabel)?.value === 2
-  && tiles.find((tile) => tile.label === derivedLabel)?.value === 247;
+  && tiles.find((tile) => tile.label === derivedLabel)?.value === 250;
 const splitDetail = (tiles) => `${tiles.length} tiles: ${tiles.map((tile) => `${tile.value} ${tile.label}`).join(" / ")}`;
 
 await zh.goto(`${origin}${base}contracts/`, { waitUntil: "networkidle2" });
 check("zh-title", (await zh.$eval("h1", (node) => node.textContent?.trim() ?? "")) === "交互契约工作台");
-check("zh-rows", (await zh.$$eval("[data-contract-row]", (nodes) => nodes.length)) === 249);
+check("zh-rows", (await zh.$$eval("[data-contract-row]", (nodes) => nodes.length)) === 252);
 const zhTiles = await summaryTiles(zh);
 check("zh-summary", splitTiles(zhTiles, "Prompt v2 · 已签审", "Prompt v2 · 派生待审"), splitDetail(zhTiles));
   await zh.screenshot({ path: join(outDir, "contracts-zh-dark-1440.png"), fullPage: false });
 
   await zh.select("select[name='category']", "前端部件");
   const componentRows = await zh.$$eval("[data-contract-row]", (nodes) => nodes.filter((node) => !node.hidden).length);
-  check("filter-category", componentRows === 54, String(componentRows));
+  check("filter-category", componentRows === 57, String(componentRows));
   await zh.select("select[name='category']", "");
   await zh.type("input[name='search']", "slider");
   const sliderRows = await zh.$$eval("[data-contract-row]", (nodes) => nodes.filter((node) => !node.hidden).length);
-  check("filter-search", sliderRows > 0 && sliderRows < 247, String(sliderRows));
+  check("filter-search", sliderRows > 0 && sliderRows < 250, String(sliderRows));
 
   await zh.setViewport({ width: 360, height: 740, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
   await zh.goto(`${origin}${base}contracts/`, { waitUntil: "networkidle2" });
@@ -200,7 +200,7 @@ check("zh-summary", splitTiles(zhTiles, "Prompt v2 · 已签审", "Prompt v2 · 
   await en.setViewport({ width: 1440, height: 900, deviceScaleFactor: 1 });
   await en.goto(`${origin}${base}en/contracts/`, { waitUntil: "networkidle2" });
   check("en-title", (await en.$eval("h1", (node) => node.textContent?.trim() ?? "")) === "Interaction Contract Workbench");
-  check("en-rows", (await en.$$eval("[data-contract-row]", (nodes) => nodes.length)) === 249);
+  check("en-rows", (await en.$$eval("[data-contract-row]", (nodes) => nodes.length)) === 252);
   const enTiles = await summaryTiles(en);
   check("en-summary", splitTiles(enTiles, "Prompt v2 · approved", "Prompt v2 · derived, pending review"), splitDetail(enTiles));
   await en.close();
@@ -208,7 +208,7 @@ check("zh-summary", splitTiles(zhTiles, "Prompt v2 · 已签审", "Prompt v2 · 
   const noJs = await browser.newPage();
   await noJs.setJavaScriptEnabled(false);
   await noJs.goto(`${origin}${base}contracts/`, { waitUntil: "load" });
-  check("no-js-rows", (await noJs.$$eval("[data-contract-row]", (nodes) => nodes.length)) === 249);
+  check("no-js-rows", (await noJs.$$eval("[data-contract-row]", (nodes) => nodes.length)) === 252);
   await noJs.close();
 
   check("runtime-errors", errors.length === 0, errors.join(" | "));

@@ -1,0 +1,59 @@
+import { entryUrl } from "@/lib/urls";
+
+## Structure & DOM
+
+The popover stands on "two layers, one trigger, each doing its own job": hover shows a **short note** (the tooltip — one plain-text sentence linked via aria-describedby), click opens **rich content** (the popover — title + body + a real interactive control). The structure is just "anchored trigger + absolutely positioned overlay", and the open/close switch is a pure state machine:
+
+```html
+<span class="anchor">
+  <button class="trigger" aria-haspopup="dialog" aria-expanded="false" aria-describedby="tip">
+    Profile
+  </button>
+  <span class="tip" id="tip">Press P to open</span>
+</span>
+<div class="pop" role="dialog" aria-modal="false" aria-labelledby="pop-title">…</div>
+```
+
+Key points:
+
+- **Matrix positioning**: the overlay family's ②-①-① is a same-cell multi-term row (O1=non-modal × O2=trigger anchor × O3=transient/light dismiss) holding five words — tooltip / popover / dropdown menu / listbox / combobox — and the split criterion is entirely "**trigger × content structure**": tooltip = a hover/focus-triggered short-note overlay, plain text, dismissed on leave; popover = a click-triggered rich-content overlay, dismissed on outside click; dropdown menu = a click-triggered action-list structure, closing after selection (see <a href={entryUrl("en", "components/dropdown")}>Dropdown</a>); SKOS: the popover concept (prefLabel zh=气泡卡) lists related = tooltip / hover-card / teaching-popover / popconfirm / sheet, and **hover card is popover's hover-triggered subtype** — hover plus rich content is not this cell, it is the subtype;
+- **The cell boundary to ②-①-②**: popconfirm (requires clicking confirm/cancel) and the teaching popover (requires manual dismissal) are the persistence tier with light dismiss turned off — this entry's lightDismiss param is the teaching knob for exactly that boundary; flip it to a disabled tier and the ②-①-② shape assembles on the spot;
+- **Non-modal semantics**: role="dialog" + aria-modal="false" — no scrim, no focus theft, the page below stays browsable; that is the first boundary against <a href={entryUrl("en", "components/modal")}>Modal</a>; the boundary against <a href={entryUrl("en", "components/tooltip")}>Tooltip</a> is content structure: plain short note vs rich interactive content;
+- The APG's 30 patterns have no standalone popover pattern: the rich overlay's semantics are delegated by content structure to existing patterns (menu structure → menu-button, detail structure → dialog non-modal); the standardized component face is the WHATWG HTML `<popover>` attribute / Popover API (MDN first-hand source, light dismiss built in) — the demo implements positioning and flipping itself for teaching purposes and does not depend on that API.
+
+## Styling & Parameters
+
+Six params: four enums (trigger / placement / showArrow / lightDismiss) plus two dimensions (offset feeds the JS positioning math, width rides the CSS variable --pop-width):
+
+```css
+.pop { position: absolute; width: var(--pop-width, 260px); }
+.pop .arrow { position: absolute; width: 10px; height: 10px; transform: rotate(45deg); }
+```
+
+Where the numbers come from:
+
+- **12 placements, arrow default true, autoAdjustOverflow default true, trigger default hover**: the antd Tooltip/Popover/Popconfirm shared props face (antd 6.7.1 audit, out/design-study/06-antdesign.md §4.14); the demo defaults to **click + top-start** — the vocabulary cell says "click-triggered", and antd's hover default is a library dialect, not the matrix definition;
+- **The flip is a teaching replication of autoAdjustOverflow**: main axis does not fit → switch to the opposite side; cross axis overflows → switch alignment; nothing fits → clamp inside bounds; "requested placement → actual placement" goes into the readout alongside computed coordinates — the flip genuinely happens, not a verbal claim;
+- offset (default 8px) and width (default 260px) are **demo values** (no official numbers exist); width is the flip logic's most tangible input — at the same trigger position a larger width crosses the edge sooner and fires cross-axis alignment flips more often;
+- The small arrow swaps edges with placement and slides with the alignment tier (start/center/end); when clamped it slides within the overlay edge — shown honestly, not pretending to stay glued to the trigger.
+
+## Motion & Interaction
+
+- **The three trigger tiers share one overlay body**: hover opens on enter and closes on leave (a ~100ms intent delay aligned to antd mouseEnterDelay 0.1s; a ~160ms grace window so the pointer can travel into the overlay without killing it), with the click/keyboard path always alive (naturally degrading to click on touch screens); click toggles; manual obeys only the open()/close() buttons (equivalent to antd's controlled open and the native showPopover()/hidePopover()) — **the trigger changes, and the positioning, light dismiss and readouts carry on unchanged**;
+- **Light dismiss genuinely works**: outside click (pointerdown landing outside both overlay and trigger) and Esc each carry their own listener, and the dismissal reason is announced via role=status; under "outside click only" / "Esc only" the other mechanism goes dead and the readout says "disabled" — the popconfirm / teaching-popover shape assembles from the disabled tier, with the explicit close button as the only exit;
+- **The tooltip boundary is demonstrated live**: hovering shows the short note, clicking opens the rich card; the tooltip retires while the popover is open (the short note is pure CSS and survives dead JS), and the comparison panel lists the two layers' trigger, content structure and dismissal mechanics line by line;
+- **Visible feedback under reduced motion**: with prefers-reduced-motion in effect the open/close transition becomes instant show/hide (transition: none) — the overlay's appearance, placement flips, border and readout changes remain visible feedback, never stage-no-change;
+- Switching trigger/placement/width/offset while the overlay is open repositions it instantly and keeps it open — params are live inputs to the positioning engine, not switches that re-open anything.
+
+## Parameter Sensitivity
+
+| Parameter | Turning it up… | Turning it down… |
+| --- | --- | --- |
+| `trigger` | the hover tier flashes rich content under the pointer, and touch has no hover — hover + rich content is hover-card territory, use with care | click is unambiguous; manual hands the switch to outer state, ideal for syncing with outer logic |
+| `placement` | — a 12-way enum, no magnitude; an impossible placement at an edge trigger fires the flip readout immediately | same left; the "requested → actual" readout is the verifiable evidence of the flip logic |
+| `offset` | pushes the overlay away from its trigger, so edge placements overflow sooner → flips fire earlier | 0 = flush, the arrow nearly seamless with the trigger point |
+| `width` | lets rich content breathe, but crosses the cross-axis edge sooner → alignment flips fire more often | crushes the body text and shreds the line breaks; rich content under ~200px is unreadable |
+| `showArrow` | — an on/off enum | with the arrow off the overlay reads as a detached card and loses its sense of belonging |
+| `lightDismiss` | — a three-tier enum: full / outside only / Esc only | disabling light dismiss walks into ②-①-②: an explicit close action is mandatory, or the overlay becomes a trap |
+
+Working rule: **short notes go to the tooltip, rich content goes to the popover** — two layers on one trigger is fine (production libraries all do it); never make the tooltip carry rich content or the popover ride on hover. Before any popover ships, ask two questions: **will an outside click close it? And after it closes, does the information the user needs have another carrier?** The moment a popover carries must-read information, both answers must be yes.
