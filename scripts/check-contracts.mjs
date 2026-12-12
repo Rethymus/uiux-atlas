@@ -1,8 +1,14 @@
+// 双语交互契约质量门禁(源码 + 台账 + dist 三层)。
+// (L2 推广:仅 Edge 段的生命周期——Edge 探测与 SKIP/伺服/启动/收尾/exit code——
+// 迁 lib/gate-kit.mjs;源码层检查(契约字段/工作台标签/台账/prompt 报告/dist 口径)
+// 为非浏览器检查,保持模块顶层原样。Edge 段断言体逐字不动;导航 networkidle2/load
+// 继续直用 page.goto;SKIP 约定随引擎统一(ATLAS_ALLOW_NO_BROWSER=1 → SKIP,exit 0);
+// failures 数组分隔符随引擎 check 统一为「 — 」(原为空格,仅失败文案差异)。)
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { closeEdge, findEdgeExecutable, launchEdge, readConfigBase, startStaticServer } from "./lib/shot.mjs";
 import { CONTRACT_DEFAULTS, DEGRADATION_EXCLUDED_SLOTS, NOT_APPLICABLE, isDegradationNote } from "../src/lib/interaction-contract.mjs";
+import { defineGate, runGates } from "./lib/gate-kit.mjs";
 
 const scriptDir = dirname(fileURLToPath(import.meta.url));
 const root = resolve(scriptDir, "..");
@@ -148,74 +154,72 @@ check("contracts-en-html", existsSync(join(root, "dist", "en", "contracts", "ind
 const sitemap = readFileSync(join(root, "dist", "sitemap.xml"), "utf8");
 check("sitemap-contracts", sitemap.includes("/uiux-atlas/contracts/") && sitemap.includes("/uiux-atlas/en/contracts/"));
 
-const edge = findEdgeExecutable();
-if (!edge) throw new Error("Edge executable not found");
-const { server, port } = await startStaticServer(join(root, "dist"), readConfigBase(root));
-const origin = `http://127.0.0.1:${port}`;
-const base = readConfigBase(root);
-let session;
-try {
-  session = await launchEdge(edge);
-  const browser = session.browser;
-  const errors = [];
+const gate = defineGate({
+  name: "check-contracts",
+  url: import.meta.url,
+  needs: { server: true, edge: true }, // 原脚本无 dist 预检,保持不加;Edge 段生命周期由引擎承担
+  skipWithoutBrowser: true,
+  async run(ctx) {
+    const browser = ctx.browser;
+    const errors = [];
 
-  const zh = await browser.newPage();
-  zh.on("pageerror", (error) => errors.push(String(error)));
-  await zh.setViewport({ width: 1440, height: 900, deviceScaleFactor: 1 });
-  await zh.evaluateOnNewDocument(() => localStorage.setItem("atlas-theme", "dark"));
-// Metric tiles, in DOM order (the entries count sits in the page header, outside `.contract-summary`):
-// interaction contracts, the Prompt v2 split (已签审 / 派生待审), capture, deterministic, … — 9 tiles.
-const summaryTiles = (page) => page.$$eval(".contract-summary > div", (nodes) => nodes.map((node) => ({
-  value: Number(node.querySelector("strong")?.textContent),
-  label: node.querySelector("span")?.textContent?.trim() ?? "",
-})));
-const splitTiles = (tiles, approvedLabel, derivedLabel) => tiles.length === 9
-  && tiles.find((tile) => tile.label === approvedLabel)?.value === 2
-  && tiles.find((tile) => tile.label === derivedLabel)?.value === 253;
-const splitDetail = (tiles) => `${tiles.length} tiles: ${tiles.map((tile) => `${tile.value} ${tile.label}`).join(" / ")}`;
+    const zh = await browser.newPage();
+    zh.on("pageerror", (error) => errors.push(String(error)));
+    await zh.setViewport({ width: 1440, height: 900, deviceScaleFactor: 1 });
+    await zh.evaluateOnNewDocument(() => localStorage.setItem("atlas-theme", "dark"));
+    // Metric tiles, in DOM order (the entries count sits in the page header, outside `.contract-summary`):
+    // interaction contracts, the Prompt v2 split (已签审 / 派生待审), capture, deterministic, … — 9 tiles.
+    const summaryTiles = (page) => page.$$eval(".contract-summary > div", (nodes) => nodes.map((node) => ({
+      value: Number(node.querySelector("strong")?.textContent),
+      label: node.querySelector("span")?.textContent?.trim() ?? "",
+    })));
+    const splitTiles = (tiles, approvedLabel, derivedLabel) => tiles.length === 9
+      && tiles.find((tile) => tile.label === approvedLabel)?.value === 2
+      && tiles.find((tile) => tile.label === derivedLabel)?.value === 253;
+    const splitDetail = (tiles) => `${tiles.length} tiles: ${tiles.map((tile) => `${tile.value} ${tile.label}`).join(" / ")}`;
 
-await zh.goto(`${origin}${base}contracts/`, { waitUntil: "networkidle2" });
-check("zh-title", (await zh.$eval("h1", (node) => node.textContent?.trim() ?? "")) === "交互契约工作台");
-check("zh-rows", (await zh.$$eval("[data-contract-row]", (nodes) => nodes.length)) === 255);
-const zhTiles = await summaryTiles(zh);
-check("zh-summary", splitTiles(zhTiles, "Prompt v2 · 已签审", "Prompt v2 · 派生待审"), splitDetail(zhTiles));
-  await zh.screenshot({ path: join(outDir, "contracts-zh-dark-1440.png"), fullPage: false });
+    await zh.goto(`${ctx.origin}${ctx.base}contracts/`, { waitUntil: "networkidle2" });
+    check("zh-title", (await zh.$eval("h1", (node) => node.textContent?.trim() ?? "")) === "交互契约工作台");
+    check("zh-rows", (await zh.$$eval("[data-contract-row]", (nodes) => nodes.length)) === 255);
+    const zhTiles = await summaryTiles(zh);
+    check("zh-summary", splitTiles(zhTiles, "Prompt v2 · 已签审", "Prompt v2 · 派生待审"), splitDetail(zhTiles));
+    await zh.screenshot({ path: join(outDir, "contracts-zh-dark-1440.png"), fullPage: false });
 
-  await zh.select("select[name='category']", "前端部件");
-  const componentRows = await zh.$$eval("[data-contract-row]", (nodes) => nodes.filter((node) => !node.hidden).length);
-  check("filter-category", componentRows === 60, String(componentRows));
-  await zh.select("select[name='category']", "");
-  await zh.type("input[name='search']", "slider");
-  const sliderRows = await zh.$$eval("[data-contract-row]", (nodes) => nodes.filter((node) => !node.hidden).length);
-  check("filter-search", sliderRows > 0 && sliderRows < 253, String(sliderRows));
+    await zh.select("select[name='category']", "前端部件");
+    const componentRows = await zh.$$eval("[data-contract-row]", (nodes) => nodes.filter((node) => !node.hidden).length);
+    check("filter-category", componentRows === 60, String(componentRows));
+    await zh.select("select[name='category']", "");
+    await zh.type("input[name='search']", "slider");
+    const sliderRows = await zh.$$eval("[data-contract-row]", (nodes) => nodes.filter((node) => !node.hidden).length);
+    check("filter-search", sliderRows > 0 && sliderRows < 253, String(sliderRows));
 
-  await zh.setViewport({ width: 360, height: 740, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
-  await zh.goto(`${origin}${base}contracts/`, { waitUntil: "networkidle2" });
-  const mobile = await zh.evaluate(() => ({ scrollWidth: document.documentElement.scrollWidth, innerWidth: window.innerWidth }));
-  check("mobile-no-page-overflow", mobile.scrollWidth <= mobile.innerWidth, JSON.stringify(mobile));
-  await zh.screenshot({ path: join(outDir, "contracts-zh-dark-360.png"), fullPage: false });
-  await zh.close();
+    await zh.setViewport({ width: 360, height: 740, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+    await zh.goto(`${ctx.origin}${ctx.base}contracts/`, { waitUntil: "networkidle2" });
+    const mobile = await zh.evaluate(() => ({ scrollWidth: document.documentElement.scrollWidth, innerWidth: window.innerWidth }));
+    check("mobile-no-page-overflow", mobile.scrollWidth <= mobile.innerWidth, JSON.stringify(mobile));
+    await zh.screenshot({ path: join(outDir, "contracts-zh-dark-360.png"), fullPage: false });
+    await zh.close();
 
-  const en = await browser.newPage();
-  await en.setViewport({ width: 1440, height: 900, deviceScaleFactor: 1 });
-  await en.goto(`${origin}${base}en/contracts/`, { waitUntil: "networkidle2" });
-  check("en-title", (await en.$eval("h1", (node) => node.textContent?.trim() ?? "")) === "Interaction Contract Workbench");
-  check("en-rows", (await en.$$eval("[data-contract-row]", (nodes) => nodes.length)) === 255);
-  const enTiles = await summaryTiles(en);
-  check("en-summary", splitTiles(enTiles, "Prompt v2 · approved", "Prompt v2 · derived, pending review"), splitDetail(enTiles));
-  await en.close();
+    const en = await browser.newPage();
+    await en.setViewport({ width: 1440, height: 900, deviceScaleFactor: 1 });
+    await en.goto(`${ctx.origin}${ctx.base}en/contracts/`, { waitUntil: "networkidle2" });
+    check("en-title", (await en.$eval("h1", (node) => node.textContent?.trim() ?? "")) === "Interaction Contract Workbench");
+    check("en-rows", (await en.$$eval("[data-contract-row]", (nodes) => nodes.length)) === 255);
+    const enTiles = await summaryTiles(en);
+    check("en-summary", splitTiles(enTiles, "Prompt v2 · approved", "Prompt v2 · derived, pending review"), splitDetail(enTiles));
+    await en.close();
 
-  const noJs = await browser.newPage();
-  await noJs.setJavaScriptEnabled(false);
-  await noJs.goto(`${origin}${base}contracts/`, { waitUntil: "load" });
-  check("no-js-rows", (await noJs.$$eval("[data-contract-row]", (nodes) => nodes.length)) === 255);
-  await noJs.close();
+    const noJs = await browser.newPage();
+    await noJs.setJavaScriptEnabled(false);
+    await noJs.goto(`${ctx.origin}${ctx.base}contracts/`, { waitUntil: "load" });
+    check("no-js-rows", (await noJs.$$eval("[data-contract-row]", (nodes) => nodes.length)) === 255);
+    await noJs.close();
 
-  check("runtime-errors", errors.length === 0, errors.join(" | "));
-  writeFileSync(join(outDir, "summary.json"), `${JSON.stringify({ checks: checks.length, failures, evidence: { contractGate: { contracts: contractGate.contracts, approved: contractGate.approved, derivedPending: contractGate.derivedPending, fieldValues: contractGate.fieldValues, extractedValues: contractGate.extractedValues }, ledger: ledger.metrics, promptChecks: promptReport.checks.length, componentRows, sliderRows, mobile, tiles: { zh: zhTiles, en: enTiles } } }, null, 2)}\n`);
-  await closeEdge(browser, session.profileDir, new URL(session.browserWSEndpoint).port);
-} finally {
-  await new Promise((resolve) => server.close(resolve));
-}
-console.log(`\ncheck-contracts: ${checks.length - failures.length}/${checks.length} checks passed`);
-if (failures.length) process.exit(1);
+    check("runtime-errors", errors.length === 0, errors.join(" | "));
+    writeFileSync(join(outDir, "summary.json"), `${JSON.stringify({ checks: checks.length, failures, evidence: { contractGate: { contracts: contractGate.contracts, approved: contractGate.approved, derivedPending: contractGate.derivedPending, fieldValues: contractGate.fieldValues, extractedValues: contractGate.extractedValues }, ledger: ledger.metrics, promptChecks: promptReport.checks.length, componentRows, sliderRows, mobile, tiles: { zh: zhTiles, en: enTiles } } }, null, 2)}\n`);
+    console.log(`\ncheck-contracts: ${checks.length - failures.length}/${checks.length} checks passed`);
+    return { ok: failures.length === 0 };
+  },
+});
+
+process.exit(await runGates([gate]));

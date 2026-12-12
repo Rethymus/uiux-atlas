@@ -266,7 +266,8 @@ export async function closeEdge(browser, profileDir, endpointPort) {
   console.error(`shot:WARN — Edge 调试端口 ${endpointPort} 关闭后仍可达,headless 进程可能残留`);
 }
 
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+// ── 固定等待(各 check 脚本本地 setTimeout 包装的单源;体内表达式与各原实现逐字一致)──
+export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // ── 页面装载配方(networkidle0 → 主文档 200 守卫 → fonts.ready → SETTLE_MS)──
 // check-demos / check-demo-kit / check-demo-tour / check-theme-fx 的同款导航序列

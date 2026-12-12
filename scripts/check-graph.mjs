@@ -1,6 +1,8 @@
-// dist/ 知识图谱交互门禁(做法参照 scripts/check-visual.mjs:依赖仅 devDependencies
-// 的 puppeteer-core,浏览器用系统已装 Microsoft Edge 的 headless 模式,不下载任何
-// 浏览器二进制;Edge 探测/启动失败时 ATLAS_ALLOW_NO_BROWSER=1 放行 SKIP,同口径)。
+// dist/ 知识图谱交互门禁(L2 试点已迁移 lib/gate-kit.mjs:Edge 探测/启动/关闭、
+// dist 伺服、开页/导航配方、断言收尾与 exit code 全由引擎承担;做法参照
+// scripts/check-visual.mjs——依赖仅 devDependencies 的 puppeteer-core,浏览器用
+// 系统已装 Microsoft Edge 的 headless 模式,不下载任何浏览器二进制;Edge 探测/
+// 启动失败时 ATLAS_ALLOW_NO_BROWSER=1 放行 SKIP,同口径)。
 //
 // 断言 dist/graph/index.html(zh 页)的渐进增强真实成立 —— 期望值全部取自
 // dist/registry/graph.json(与页面同源注册表的机器出口,独立于页面脚本):
@@ -22,34 +24,13 @@
 // 用法:先 pnpm -C uiux-atlas run build,再 node scripts/check-graph.mjs
 // (或 pnpm run check:graph;check:all 内置于 check:visual 之前)。
 //
-// Edge 启动方式沿用 check-visual.mjs 的结论:Windows 的 msedge.exe 是启动器外壳
-// (puppeteer.launch() 观察到 ~200ms exit 0 导致握手失败),故自行 spawn Edge
-// (--remote-debugging-port=0),轮询 user-data-dir 下 DevToolsActivePort 拿 ws
-// 端点后 puppeteer.connect();退出经 CDP Browser.close 并复核端点已关。
-//
 // 确定性辅助:prefers-reduced-motion:reduce —— 高亮/淡出过渡时长被压到 0.01ms
-// (global.css §9 + 图谱段显式 transition:none),断言不需要等动画落定。
-import { existsSync, readFileSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
-// Edge 探测/启动/关闭/静态伺服基建:lib/shot.mjs 单一实现(原内联于本文件,
-// 与 check-visual 同实现;closeEdge 内部用 rmRfResilient 做 Windows EBUSY 重试清理)。
-import {
-  NO_BROWSER_GUIDANCE,
-  closeEdge,
-  findEdgeExecutable,
-  launchEdge,
-  readConfigBase,
-  startStaticServer,
-} from "./lib/shot.mjs";
-
-const scriptDir = dirname(fileURLToPath(import.meta.url));
-const root = resolve(scriptDir, "..");
-const dist = join(root, "dist");
-
-// base 同 check-visual 口径:从 astro.config.mjs 文本读(单一事实来源,不复制常量)
-const CONFIG_BASE = readConfigBase(root);
-const BASE = CONFIG_BASE.endsWith("/") ? CONFIG_BASE : `${CONFIG_BASE}/`;
+// (global.css §9 + 图谱段显式 transition:none),断言不需要等动画落定
+// (页面以 reduce 仿真打开;导航配方 networkidle0 + 200 守卫 + fonts.ready,
+// 不做 800ms 沉降 —— 与原实现一致,事件后统一等 120ms 落定)。
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { defineGate, runGates } from "./lib/gate-kit.mjs";
 
 /* 探针节点:styles/glassmorphism(度数 12、zh 名「毛玻璃」——由 graph.json 实取,
    不在本脚本复制常量;graph.json 与页面同源同一构建) */
@@ -57,242 +38,191 @@ const PROBE_ID = "styles/glassmorphism";
 const PROBE_KEYWORD_UNIQUE = "styles/glassmorphism"; // id 全等串:预期恰命中 1 枚
 const PROBE_KEYWORD_BROAD = "glass"; // 宽词:期望值按页面 data-search 实算(> 1)
 const SETTLE_MS = 120; // 事件派发后的处理器落定兜底(RM 下过渡已 0.01ms)
-const NAV_TIMEOUT_MS = 60_000;
 
-// ── 断言器(失败即 throw,由主流程统一收尾)──
-let passed = 0;
-async function assertEq(label, actual, expected) {
-  if (actual !== expected) throw new Error(`断言失败:${label} = ${actual},期望 ${expected}`);
-  passed += 1;
-  console.log(`  [PASS] ${label} = ${actual}`);
-}
-async function assertTrue(label, ok, detail = "") {
-  if (!ok) throw new Error(`断言失败:${label}${detail ? `(${detail})` : ""}`);
-  passed += 1;
-  console.log(`  [PASS] ${label}`);
-}
-const settle = () => new Promise((r) => setTimeout(r, SETTLE_MS));
-
-// ── 主流程 ──
-if (!existsSync(dist)) {
-  console.error(`dist missing: ${dist} — run "pnpm -C uiux-atlas run build" first`);
-  process.exit(1);
-}
-
-/* 期望值源:dist/registry/graph.json(同一注册表构建期出口,独立于页面脚本) */
-let graphJson;
-try {
-  graphJson = JSON.parse(readFileSync(join(dist, "registry", "graph.json"), "utf8"));
-} catch (err) {
-  console.error(`check-graph:FAIL — dist/registry/graph.json 不可解析:${err?.message ?? err}`);
-  process.exit(1);
-}
-const probe = graphJson.nodes?.find((n) => n?.id === PROBE_ID);
-if (!probe) {
-  console.error(`check-graph:FAIL — graph.json 无探针节点 ${PROBE_ID}`);
-  process.exit(1);
-}
-const probeEdges = (graphJson.edges ?? []).filter((e) => e?.source === PROBE_ID || e?.target === PROBE_ID);
-const probeDegree = probeEdges.length;
-const probeNeighbors = new Set(probeEdges.map((e) => (e.source === PROBE_ID ? e.target : e.source))).size;
-const probeTitle = probe.titleZh ?? PROBE_ID;
-if (probeDegree === 0 || probeNeighbors === 0) {
-  console.error(`check-graph:FAIL — 探针节点 ${PROBE_ID} 在 graph.json 中度数为 0,断言无意义`);
-  process.exit(1);
-}
-
-const edge = findEdgeExecutable();
-if (!edge) {
-  if (process.env.ATLAS_ALLOW_NO_BROWSER === "1") {
-    console.log("check-graph:SKIP — 未探测到 Microsoft Edge(ATLAS_ALLOW_NO_BROWSER=1,按约定放行)");
-    process.exit(0);
-  }
-  console.error("check-graph:FAIL — 未探测到 Microsoft Edge\n" + NO_BROWSER_GUIDANCE);
-  process.exit(1);
-}
-
-const serverHandle = await startStaticServer(dist, BASE);
-const { server, port } = serverHandle;
-const origin = `http://127.0.0.1:${port}`;
-const pageUrl = `${origin}${BASE}graph/`;
-
-let browser;
-let profileDir;
-let debugPort;
-let browserWSEndpoint;
-try {
-  ({ browser, profileDir, browserWSEndpoint } = await launchEdge(edge));
-  debugPort = new URL(browserWSEndpoint).port;
-} catch (err) {
-  server.close();
-  if (process.env.ATLAS_ALLOW_NO_BROWSER === "1") {
-    console.log(`check-graph:SKIP — Edge 启动失败(ATLAS_ALLOW_NO_BROWSER=1,按约定放行):${err?.message ?? err}`);
-    process.exit(0);
-  }
-  console.error(`check-graph:FAIL — Edge 启动失败:${err?.message ?? err}\n` + NO_BROWSER_GUIDANCE);
-  process.exit(1);
-}
-
-console.log(`check-graph:Edge = ${edge}`);
-console.log(`check-graph:加载 ${pageUrl}(期望值源 = dist/registry/graph.json)`);
-console.log(`check-graph:探针 ${PROBE_ID}「${probeTitle}」度数 = ${probeDegree}(去重邻居 ${probeNeighbors})`);
-
-const page = await browser.newPage();
-await page.setViewport({ width: 1440, height: 900, deviceScaleFactor: 1 });
-await page.emulateMediaFeatures([{ name: "prefers-reduced-motion", value: "reduce" }]);
-
-try {
-  const mainRes = await page.goto(pageUrl, { waitUntil: "networkidle0", timeout: NAV_TIMEOUT_MS });
-  if (!mainRes || mainRes.status() !== 200) {
-    throw new Error(`主文档 HTTP ${mainRes ? mainRes.status() : "无响应"}(期望 200):${pageUrl}`);
-  }
-  await page.evaluate(() => document.fonts.ready);
-
-  /* ① 结构:节点/边数量与 data-* 完整性(需求 1) */
-  const dom = await page.evaluate(() => {
-    const svg = document.querySelector(".graph-svg[data-graph]");
-    const nodes = Array.from(document.querySelectorAll(".graph-node[data-id]"));
-    const edges = Array.from(document.querySelectorAll(".graph-edge[data-source]"));
+const gate = defineGate({
+  name: "check-graph",
+  url: import.meta.url,
+  needs: { dist: true, server: true, edge: true },
+  skipWithoutBrowser: true,
+  /* 期望值源:dist/registry/graph.json(同一注册表构建期出口,独立于页面脚本)。
+     在起浏览器之前核对(与原实现顺序一致);失败即 FAIL 由引擎统一收尾 */
+  async preflight(ctx) {
+    let graphJson;
+    try {
+      graphJson = JSON.parse(readFileSync(join(ctx.dist, "registry", "graph.json"), "utf8"));
+    } catch (err) {
+      ctx.fail(`dist/registry/graph.json 不可解析:${err?.message ?? err}`);
+    }
+    const probe = graphJson.nodes?.find((n) => n?.id === PROBE_ID);
+    if (!probe) ctx.fail(`graph.json 无探针节点 ${PROBE_ID}`);
+    const probeEdges = (graphJson.edges ?? []).filter((e) => e?.source === PROBE_ID || e?.target === PROBE_ID);
+    const probeDegree = probeEdges.length;
+    const probeNeighbors = new Set(probeEdges.map((e) => (e.source === PROBE_ID ? e.target : e.source))).size;
+    const probeTitle = probe.titleZh ?? PROBE_ID;
+    if (probeDegree === 0 || probeNeighbors === 0) {
+      ctx.fail(`探针节点 ${PROBE_ID} 在 graph.json 中度数为 0,断言无意义`);
+    }
     return {
-      hasSvg: Boolean(svg),
-      nodeCount: nodes.length,
-      edgeCount: edges.length,
-      nodeIds: nodes.map((n) => n.getAttribute("data-id")),
-      edgePairs: edges.map((e) => [e.getAttribute("data-source") ?? "", e.getAttribute("data-target") ?? ""]),
-      edgesMissingTarget: edges.filter((e) => !e.getAttribute("data-target")).length,
-      nodesMissingTitle: nodes.filter((n) => !n.getAttribute("data-title")).length,
-      nodesMissingSearch: nodes.filter((n) => !n.getAttribute("data-search")).length,
-      statusText: document.querySelector("[data-graph-status]")?.textContent ?? "",
-      filterInput: Boolean(document.querySelector("[data-graph-filter]")),
-      filterLabelFor: document.querySelector(".graph-filter-label")?.getAttribute("for") ?? "",
-      filterInputId: document.querySelector("[data-graph-filter]")?.getAttribute("id") ?? "",
+      probeDegree,
+      probeNeighbors,
+      probeTitle,
+      graphNodeCount: Array.isArray(graphJson.nodes) ? graphJson.nodes.length : -1,
+      graphEdgeCount: Array.isArray(graphJson.edges) ? graphJson.edges.length : -1,
     };
-  });
-  await assertTrue("graph svg 带 data-graph 挂载标记", dom.hasSvg);
-  await assertEq("节点数(.graph-node[data-id])", dom.nodeCount, graphJson.nodes.length);
-  await assertEq("边数(.graph-edge[data-source])", dom.edgeCount, graphJson.edges.length);
-  await assertEq("边缺 data-target 数", dom.edgesMissingTarget, 0);
-  await assertEq("节点缺 data-title 数", dom.nodesMissingTitle, 0);
-  await assertEq("节点缺 data-search 数", dom.nodesMissingSearch, 0);
-  await assertTrue("边端点全部指向真实节点 data-id", dom.edgePairs.every(([s, t]) => dom.nodeIds.includes(s) && dom.nodeIds.includes(t)));
-  await assertTrue("筛选框在位", dom.filterInput);
-  await assertTrue("筛选框 label for ↔ input id 关联", dom.filterLabelFor !== "" && dom.filterLabelFor === dom.filterInputId);
-  await assertTrue("图下读数行 role=status 在位且空闲有文案", dom.statusText.trim().length > 0);
+  },
 
-  const nodeSel = `.graph-node[data-id="${PROBE_ID}"]`;
-  const hotState = () =>
-    page.evaluate(() => ({
-      hotEdges: document.querySelectorAll(".graph-edge.is-hot").length,
-      hotNodes: document.querySelectorAll(".graph-node.is-hot").length,
-      dimEdges: document.querySelectorAll(".graph-edge.is-dim").length,
+  async run(ctx) {
+    const { probeDegree, probeNeighbors, probeTitle, graphNodeCount, graphEdgeCount } = ctx.pre;
+    const pageUrl = `${ctx.origin}${ctx.base}graph/`;
+
+    console.log(`check-graph:Edge = ${ctx.edgePath}`);
+    console.log(`check-graph:加载 ${pageUrl}(期望值源 = dist/registry/graph.json)`);
+    console.log(`check-graph:探针 ${PROBE_ID}「${probeTitle}」度数 = ${probeDegree}(去重邻居 ${probeNeighbors})`);
+
+    const page = await ctx.openPage({
+      viewport: { width: 1440, height: 900, deviceScaleFactor: 1 },
+      mediaFeatures: [{ name: "prefers-reduced-motion", value: "reduce" }],
+    });
+    await ctx.goto(page, pageUrl, { settleMs: 0 }); // 原实现不做 800ms 沉降,仅 fonts.ready
+
+    const { assertEq, assertTrue } = ctx;
+    const settle = () => ctx.sleep(SETTLE_MS);
+
+    /* ① 结构:节点/边数量与 data-* 完整性(需求 1) */
+    const dom = await page.evaluate(() => {
+      const svg = document.querySelector(".graph-svg[data-graph]");
+      const nodes = Array.from(document.querySelectorAll(".graph-node[data-id]"));
+      const edges = Array.from(document.querySelectorAll(".graph-edge[data-source]"));
+      return {
+        hasSvg: Boolean(svg),
+        nodeCount: nodes.length,
+        edgeCount: edges.length,
+        nodeIds: nodes.map((n) => n.getAttribute("data-id")),
+        edgePairs: edges.map((e) => [e.getAttribute("data-source") ?? "", e.getAttribute("data-target") ?? ""]),
+        edgesMissingTarget: edges.filter((e) => !e.getAttribute("data-target")).length,
+        nodesMissingTitle: nodes.filter((n) => !n.getAttribute("data-title")).length,
+        nodesMissingSearch: nodes.filter((n) => !n.getAttribute("data-search")).length,
+        statusText: document.querySelector("[data-graph-status]")?.textContent ?? "",
+        filterInput: Boolean(document.querySelector("[data-graph-filter]")),
+        filterLabelFor: document.querySelector(".graph-filter-label")?.getAttribute("for") ?? "",
+        filterInputId: document.querySelector("[data-graph-filter]")?.getAttribute("id") ?? "",
+      };
+    });
+    assertTrue("graph svg 带 data-graph 挂载标记", dom.hasSvg);
+    assertEq("节点数(.graph-node[data-id])", dom.nodeCount, graphNodeCount);
+    assertEq("边数(.graph-edge[data-source])", dom.edgeCount, graphEdgeCount);
+    assertEq("边缺 data-target 数", dom.edgesMissingTarget, 0);
+    assertEq("节点缺 data-title 数", dom.nodesMissingTitle, 0);
+    assertEq("节点缺 data-search 数", dom.nodesMissingSearch, 0);
+    assertTrue("边端点全部指向真实节点 data-id", dom.edgePairs.every(([s, t]) => dom.nodeIds.includes(s) && dom.nodeIds.includes(t)));
+    assertTrue("筛选框在位", dom.filterInput);
+    assertTrue("筛选框 label for ↔ input id 关联", dom.filterLabelFor !== "" && dom.filterLabelFor === dom.filterInputId);
+    assertTrue("图下读数行 role=status 在位且空闲有文案", dom.statusText.trim().length > 0);
+
+    const nodeSel = `.graph-node[data-id="${PROBE_ID}"]`;
+    const hotState = () =>
+      page.evaluate(() => ({
+        hotEdges: document.querySelectorAll(".graph-edge.is-hot").length,
+        hotNodes: document.querySelectorAll(".graph-node.is-hot").length,
+        dimEdges: document.querySelectorAll(".graph-edge.is-dim").length,
+        dimNodes: document.querySelectorAll(".graph-node.is-dim").length,
+        inspecting: document.querySelector(".graph-svg")?.classList.contains("is-inspecting") ?? false,
+        filtering: document.querySelector(".graph-svg")?.classList.contains("is-filtering") ?? false,
+        status: document.querySelector("[data-graph-status]")?.textContent ?? "",
+      }));
+
+    /* ② 悬停探针节点:高亮边数 = 度数;高亮节点 = 去重邻居 + 自身;读数行含节点名 */
+    const probeEl = await page.$(nodeSel);
+    if (!probeEl) throw new Error(`页面内未找到探针节点 ${nodeSel}`);
+    await probeEl.hover();
+    await settle();
+    let st = await hotState();
+    assertEq("悬停后高亮边数 = graph.json 度数", st.hotEdges, probeDegree);
+    assertEq("悬停后高亮节点数 = 去重邻居 + 1", st.hotNodes, probeNeighbors + 1);
+    assertTrue("悬停后其余节点淡出(.is-dim)", st.dimNodes === dom.nodeCount - (probeNeighbors + 1) && st.dimNodes > 0);
+    assertTrue("悬停后其余边淡出(.is-dim)", st.dimEdges === dom.edgeCount - probeDegree && st.dimEdges > 0);
+    assertTrue("读数行含节点名「" + probeTitle + "」", st.status.includes(probeTitle), `实际:${JSON.stringify(st.status)}`);
+    assertTrue(`读数行含「${probeDegree} 条关系」`, st.status.includes(`${probeDegree} 条关系`), `实际:${JSON.stringify(st.status)}`);
+    assertTrue("读数行含边类型词(如「搭配」)", st.status.includes("搭配"), `实际:${JSON.stringify(st.status)}`);
+    assertTrue("图例条不受检视影响(无高亮类)", await page.evaluate(() => !document.querySelector(".graph-legend")?.classList.contains("is-hot") && !document.querySelector(".graph-legend")?.classList.contains("is-dim")));
+
+    /* ③ 指针移开:全部复位 */
+    await page.mouse.move(5, 5);
+    await settle();
+    st = await hotState();
+    assertEq("移开后高亮边数归零", st.hotEdges, 0);
+    assertEq("移开后淡出节点归零", st.dimNodes, 0);
+    assertTrue("移开后读数行回空闲提示", st.status.includes("悬停") && !st.status.includes(probeTitle));
+
+    /* ④ 键盘聚焦同节点(SVG <a> 原生可聚焦):高亮恢复、失焦复位 */
+    await page.evaluate((sel) => document.querySelector(sel)?.focus(), nodeSel);
+    await settle();
+    st = await hotState();
+    assertEq("键盘聚焦后高亮边数 = 度数", st.hotEdges, probeDegree);
+    assertEq("键盘聚焦后高亮节点数 = 去重邻居 + 1", st.hotNodes, probeNeighbors + 1);
+    assertTrue("键盘聚焦后读数行含节点名", st.status.includes(probeTitle), `实际:${JSON.stringify(st.status)}`);
+    await page.evaluate((sel) => document.querySelector(sel)?.blur(), nodeSel);
+    await settle();
+    st = await hotState();
+    assertEq("失焦后高亮边数归零", st.hotEdges, 0);
+
+    /* ⑤ 筛选框:输入 id 全串 → 恰 1 枚命中 */
+    await page.type('[data-graph-filter]', PROBE_KEYWORD_UNIQUE, { delay: 8 });
+    await settle();
+    const matchState = await page.evaluate(() => ({
+      matches: document.querySelectorAll(".graph-node.is-match").length,
       dimNodes: document.querySelectorAll(".graph-node.is-dim").length,
-      inspecting: document.querySelector(".graph-svg")?.classList.contains("is-inspecting") ?? false,
+      matchId: document.querySelector(".graph-node.is-match")?.getAttribute("data-id") ?? "",
+      filtering: document.querySelector(".graph-svg")?.classList.contains("is-filtering") ?? false,
+      status: document.querySelector("[data-graph-status]")?.textContent ?? "",
+      value: document.querySelector("[data-graph-filter]")?.value ?? "",
+    }));
+    assertEq("筛选态 is-match 数 = 1", matchState.matches, 1);
+    assertTrue("命中的是探针节点", matchState.matchId === PROBE_ID, `实际:${matchState.matchId}`);
+    assertTrue("筛选态其余节点淡出", matchState.dimNodes === dom.nodeCount - 1);
+    assertTrue("读数行播报「匹配 1 条」", matchState.status.includes("匹配 1 条"), `实际:${JSON.stringify(matchState.status)}`);
+    assertTrue("输入值保持", matchState.value === PROBE_KEYWORD_UNIQUE);
+
+    /* ⑥ 筛选宽词「glass」:期望值按页面 data-search 实算(独立于高亮路径) */
+    await page.evaluate(() => {
+      const input = document.querySelector("[data-graph-filter]");
+      input.value = "";
+      input.focus();
+    });
+    await page.type('[data-graph-filter]', PROBE_KEYWORD_BROAD, { delay: 8 });
+    await settle();
+    const broad = await page.evaluate((kw) => {
+      const expected = Array.from(document.querySelectorAll(".graph-node[data-id]")).filter((n) =>
+        (n.getAttribute("data-search") ?? "").includes(kw),
+      ).length;
+      return {
+        expected,
+        matches: document.querySelectorAll(".graph-node.is-match").length,
+        status: document.querySelector("[data-graph-status]")?.textContent ?? "",
+      };
+    }, PROBE_KEYWORD_BROAD);
+    assertTrue("宽词期望值 > 1(断言有区分度)", broad.expected > 1, `实算 ${broad.expected}`);
+    assertEq(`筛选「${PROBE_KEYWORD_BROAD}」高亮节点数 = data-search 实算期望`, broad.matches, broad.expected);
+    assertTrue(`读数行播报「匹配 ${broad.expected} 条」`, broad.status.includes(`匹配 ${broad.expected} 条`), `实际:${JSON.stringify(broad.status)}`);
+
+    /* ⑦ Esc 清空:输入清空、匹配复位、读数行回空闲 */
+    await page.keyboard.press("Escape");
+    await settle();
+    const esc = await page.evaluate(() => ({
+      value: document.querySelector("[data-graph-filter]")?.value ?? "",
+      matches: document.querySelectorAll(".graph-node.is-match").length,
+      dimNodes: document.querySelectorAll(".graph-node.is-dim").length,
       filtering: document.querySelector(".graph-svg")?.classList.contains("is-filtering") ?? false,
       status: document.querySelector("[data-graph-status]")?.textContent ?? "",
     }));
+    assertEq("Esc 后输入值清空", esc.value, "");
+    assertEq("Esc 后匹配节点归零", esc.matches, 0);
+    assertEq("Esc 后淡出节点归零", esc.dimNodes, 0);
+    assertTrue("Esc 后读数行回空闲提示", esc.status.includes("悬停") && !esc.status.includes("匹配"), `实际:${JSON.stringify(esc.status)}`);
 
-  /* ② 悬停探针节点:高亮边数 = 度数;高亮节点 = 去重邻居 + 自身;读数行含节点名 */
-  const probeEl = await page.$(nodeSel);
-  if (!probeEl) throw new Error(`页面内未找到探针节点 ${nodeSel}`);
-  await probeEl.hover();
-  await settle();
-  let st = await hotState();
-  await assertEq("悬停后高亮边数 = graph.json 度数", st.hotEdges, probeDegree);
-  await assertEq("悬停后高亮节点数 = 去重邻居 + 1", st.hotNodes, probeNeighbors + 1);
-  await assertTrue("悬停后其余节点淡出(.is-dim)", st.dimNodes === dom.nodeCount - (probeNeighbors + 1) && st.dimNodes > 0);
-  await assertTrue("悬停后其余边淡出(.is-dim)", st.dimEdges === dom.edgeCount - probeDegree && st.dimEdges > 0);
-  await assertTrue("读数行含节点名「" + probeTitle + "」", st.status.includes(probeTitle), `实际:${JSON.stringify(st.status)}`);
-  await assertTrue(`读数行含「${probeDegree} 条关系」`, st.status.includes(`${probeDegree} 条关系`), `实际:${JSON.stringify(st.status)}`);
-  await assertTrue("读数行含边类型词(如「搭配」)", st.status.includes("搭配"), `实际:${JSON.stringify(st.status)}`);
-  await assertTrue("图例条不受检视影响(无高亮类)", await page.evaluate(() => !document.querySelector(".graph-legend")?.classList.contains("is-hot") && !document.querySelector(".graph-legend")?.classList.contains("is-dim")));
+    console.log(`check-graph:PASS — ${ctx.passed} 项断言全部通过`);
+    return { ok: true };
+  },
+});
 
-  /* ③ 指针移开:全部复位 */
-  await page.mouse.move(5, 5);
-  await settle();
-  st = await hotState();
-  await assertEq("移开后高亮边数归零", st.hotEdges, 0);
-  await assertEq("移开后淡出节点归零", st.dimNodes, 0);
-  await assertTrue("移开后读数行回空闲提示", st.status.includes("悬停") && !st.status.includes(probeTitle));
-
-  /* ④ 键盘聚焦同节点(SVG <a> 原生可聚焦):高亮恢复、失焦复位 */
-  await page.evaluate((sel) => document.querySelector(sel)?.focus(), nodeSel);
-  await settle();
-  st = await hotState();
-  await assertEq("键盘聚焦后高亮边数 = 度数", st.hotEdges, probeDegree);
-  await assertEq("键盘聚焦后高亮节点数 = 去重邻居 + 1", st.hotNodes, probeNeighbors + 1);
-  await assertTrue("键盘聚焦后读数行含节点名", st.status.includes(probeTitle), `实际:${JSON.stringify(st.status)}`);
-  await page.evaluate((sel) => document.querySelector(sel)?.blur(), nodeSel);
-  await settle();
-  st = await hotState();
-  await assertEq("失焦后高亮边数归零", st.hotEdges, 0);
-
-  /* ⑤ 筛选框:输入 id 全串 → 恰 1 枚命中 */
-  await page.type('[data-graph-filter]', PROBE_KEYWORD_UNIQUE, { delay: 8 });
-  await settle();
-  const matchState = await page.evaluate(() => ({
-    matches: document.querySelectorAll(".graph-node.is-match").length,
-    dimNodes: document.querySelectorAll(".graph-node.is-dim").length,
-    matchId: document.querySelector(".graph-node.is-match")?.getAttribute("data-id") ?? "",
-    filtering: document.querySelector(".graph-svg")?.classList.contains("is-filtering") ?? false,
-    status: document.querySelector("[data-graph-status]")?.textContent ?? "",
-    value: document.querySelector("[data-graph-filter]")?.value ?? "",
-  }));
-  await assertEq("筛选态 is-match 数 = 1", matchState.matches, 1);
-  await assertTrue("命中的是探针节点", matchState.matchId === PROBE_ID, `实际:${matchState.matchId}`);
-  await assertTrue("筛选态其余节点淡出", matchState.dimNodes === dom.nodeCount - 1);
-  await assertTrue("读数行播报「匹配 1 条」", matchState.status.includes("匹配 1 条"), `实际:${JSON.stringify(matchState.status)}`);
-  await assertTrue("输入值保持", matchState.value === PROBE_KEYWORD_UNIQUE);
-
-  /* ⑥ 筛选宽词「glass」:期望值按页面 data-search 实算(独立于高亮路径) */
-  await page.evaluate(() => {
-    const input = document.querySelector("[data-graph-filter]");
-    input.value = "";
-    input.focus();
-  });
-  await page.type('[data-graph-filter]', PROBE_KEYWORD_BROAD, { delay: 8 });
-  await settle();
-  const broad = await page.evaluate((kw) => {
-    const expected = Array.from(document.querySelectorAll(".graph-node[data-id]")).filter((n) =>
-      (n.getAttribute("data-search") ?? "").includes(kw),
-    ).length;
-    return {
-      expected,
-      matches: document.querySelectorAll(".graph-node.is-match").length,
-      status: document.querySelector("[data-graph-status]")?.textContent ?? "",
-    };
-  }, PROBE_KEYWORD_BROAD);
-  await assertTrue("宽词期望值 > 1(断言有区分度)", broad.expected > 1, `实算 ${broad.expected}`);
-  await assertEq(`筛选「${PROBE_KEYWORD_BROAD}」高亮节点数 = data-search 实算期望`, broad.matches, broad.expected);
-  await assertTrue(`读数行播报「匹配 ${broad.expected} 条」`, broad.status.includes(`匹配 ${broad.expected} 条`), `实际:${JSON.stringify(broad.status)}`);
-
-  /* ⑦ Esc 清空:输入清空、匹配复位、读数行回空闲 */
-  await page.keyboard.press("Escape");
-  await settle();
-  const esc = await page.evaluate(() => ({
-    value: document.querySelector("[data-graph-filter]")?.value ?? "",
-    matches: document.querySelectorAll(".graph-node.is-match").length,
-    dimNodes: document.querySelectorAll(".graph-node.is-dim").length,
-    filtering: document.querySelector(".graph-svg")?.classList.contains("is-filtering") ?? false,
-    status: document.querySelector("[data-graph-status]")?.textContent ?? "",
-  }));
-  await assertEq("Esc 后输入值清空", esc.value, "");
-  await assertEq("Esc 后匹配节点归零", esc.matches, 0);
-  await assertEq("Esc 后淡出节点归零", esc.dimNodes, 0);
-  await assertTrue("Esc 后读数行回空闲提示", esc.status.includes("悬停") && !esc.status.includes("匹配"), `实际:${JSON.stringify(esc.status)}`);
-
-  console.log(`check-graph:PASS — ${passed} 项断言全部通过`);
-  await page.close();
-  await closeEdge(browser, profileDir, debugPort);
-  server.close();
-  process.exit(0);
-} catch (err) {
-  console.error(`check-graph:FAIL — ${err?.message ?? err}`);
-  try {
-    await page.close();
-  } catch {
-    /* ignore */
-  }
-  await closeEdge(browser, profileDir, debugPort);
-  server.close();
-  process.exit(1);
-}
+process.exit(await runGates([gate]));

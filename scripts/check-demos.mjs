@@ -141,6 +141,7 @@ import {
   gotoAndSettle,
   launchEdge,
   readConfigBase,
+  sleep,
   startStaticServer,
 } from "./lib/shot.mjs";
 import { getDemoRecipe } from "./lib/demo-recipes.mjs";
@@ -182,7 +183,6 @@ const STREAK_ABORT = {
   "panel-island-not-hydrated": 10,
 };
 
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const truncate = (s, n = 240) => (s.length > n ? `${s.slice(0, n)}…` : s);
 /** 测量仪器(屏幕流)的健康计数:仪器降级不许静默,汇总时打印 */
 const instrument = { tapInvalid: 0, sentinelMiss: 0, ackFailures: 0, focusFallbackScroll: 0, focusFallbackDegraded: 0, retried: 0 };

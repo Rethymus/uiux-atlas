@@ -1,7 +1,7 @@
 // Per-entry interaction recipes for check-demos.
 // A recipe only prepares a legitimate UI state and drives the same controls a user would;
 // it never exposes test hooks or bypasses the six generic assertions.
-const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+import { sleep } from "./shot.mjs";
 
 async function clickParamButton(page, group, text) {
   const ok = await page.evaluate(({ group, text }) => {

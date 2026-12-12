@@ -1,8 +1,9 @@
 // 闲置自动导览行为门禁(调研 22§7 R2-2 验收;零新增依赖:仅既有 devDependencies
-// puppeteer-core,浏览器用系统已装 Microsoft Edge 的 headless 模式,启动/关闭/伺服
-// 做法与 scripts/check-demo-kit.mjs 同源——msedge.exe 是启动器外壳,puppeteer.launch
-// 握手必败,故同样自行 spawn Edge(--remote-debugging-port=0)轮询 DevToolsActivePort
-// 再 puppeteer.connect())。
+// puppeteer-core,浏览器用系统已装 Microsoft Edge 的 headless 模式;Edge 探测/启动/
+// 关闭基建单源 lib/shot.mjs,生命周期(dist 预检/SSR 场景前置/Edge 探测与 SKIP/
+// 伺服/收尾/exit code)已迁 lib/gate-kit.mjs——msedge.exe 是启动器外壳,
+// puppeteer.launch 握手必败,故引擎同样自行 spawn Edge(--remote-debugging-port=0)
+// 轮询 DevToolsActivePort 再 puppeteer.connect())。
 //
 // 证明内容(逐项机器判定,阈值写死,无放宽旗标;全程真实 UI/真实输入管线,无测试后门):
 //   场景 1 · normal(无 reduce):打开 dist/motion/demo-clock/,
@@ -18,46 +19,27 @@
 //   场景 3 · reduce:emulateMediaFeatures prefers-reduced-motion=reduce →
 //        观察 8.5s(> 2× 闲置阈值)断言 data-tour-active 从未出现;断言 RM 说明行
 //        可见且逐字为「自动导览已在减少动态效果下停用」;
-//   场景 4 · SSR 直出(无浏览器):实读 dist/motion/demo-clock/index.html,断言
-//        RM 说明行在 HTML 里(data-tour-note + 中英逐字文案)——「直出静态」。
+//   场景 4 · SSR 直出(无浏览器,置于 preflight:先于 Edge 判定——构建产物即可证):
+//        实读 dist/motion/demo-clock/index.html,断言 RM 说明行在 HTML 里
+//        (data-tour-note + 中英逐字文案)——「直出静态」。
 //
 // 证据帧:全部落 out/demo-tour-proof/(tour-active-panel / tour-active-viewport /
 // after-pointerdown-panel / keydown-stop-panel / reduce-note-panel + proof-summary.json),
 // 默认必写(本门禁的产出物就是证据)。
 //
-// Edge 缺失:默认 exit 1 + 安装指引;ATLAS_ALLOW_NO_BROWSER=1 时打印 SKIP 并
-// exit 0(沿用 check:visual / check:demo-kit 的放行约定)。
+// Edge 缺失:默认 exit 1 + 安装指引;ATLAS_ALLOW_NO_BROWSER=1 → SKIP exit 0
+// (引擎统一口径;SKIP 行括注与原「按 check:visual 同约定放行」措辞略异,语义相同)。
 //
 // 用法:node scripts/check-demo-tour.mjs          # 需先 astro build 出 dist
 //       node scripts/check-demo-tour.mjs --out X  # 证据帧另存 X(默认 out/demo-tour-proof)
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
-// Edge 探测/启动/关闭/静态伺服基建:lib/shot.mjs 单一实现(原内联于本文件,
-// 与 check-demo-kit 同源;closeEdge 内部用 rmRfResilient 做 Windows EBUSY 重试清理)。
-import {
-  NO_BROWSER_GUIDANCE,
-  closeEdge,
-  findEdgeExecutable,
-  gotoAndSettle,
-  launchEdge,
-  readConfigBase,
-  startStaticServer,
-} from "./lib/shot.mjs";
-
-const scriptDir = dirname(fileURLToPath(import.meta.url));
-const root = resolve(scriptDir, "..");
-const dist = join(root, "dist");
-
-// base 单一事实来源:从 astro.config.mjs 文本读(与 check-demo-kit/verify-dist 同口径)
-const CONFIG_BASE = readConfigBase(root);
-const BASE = CONFIG_BASE.endsWith("/") ? CONFIG_BASE : `${CONFIG_BASE}/`;
+import { join, resolve } from "node:path";
+// 装载配方/固定等待:lib/shot.mjs 单一实现(closeEdge 内部用 rmRfResilient 做
+// Windows EBUSY 重试清理)。
+import { gotoAndSettle, sleep } from "./lib/shot.mjs";
+import { defineGate, runGates } from "./lib/gate-kit.mjs";
 
 const PAGE_REL = join("motion", "demo-clock", "index.html");
-const PROOF_DIR = (() => {
-  const i = process.argv.indexOf("--out");
-  return i >= 0 && process.argv[i + 1] ? resolve(process.argv[i + 1]) : join(root, "out", "demo-tour-proof");
-})();
 const VIEWPORT = { width: 1440, height: 900, deviceScaleFactor: 1 };
 
 // ── 机制契约常量(与 src/lib/demo-tour.ts 同源:闲置 4s → 巡游;RM 全停)──
@@ -69,10 +51,12 @@ const REDUCE_OBSERVE_MS = 8500; // reduce 下观察窗(> 2× 闲置阈值)
 const NOTE_ZH = "自动导览已在减少动态效果下停用";
 const NOTE_EN = "Auto-tour is disabled under reduced motion";
 
-// ── 页面内观测(全部读真实 DOM 可观测标记,无后门)──
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+/** 断言打印(本门禁原有的单空格缩进样式;失败计数由调用方持有) */
+const reportCheck = (name, ok, detail) => console.log(`[${ok ? "PASS" : "FAIL"}] ${name}${detail ? ` — ${detail}` : ""}`);
 
-const openEntryPage = async (browser, origin, { reduce }) => {
+// ── 页面内观测(全部读真实 DOM 可观测标记,无后门)──
+
+const openEntryPage = async (browser, origin, base, { reduce }) => {
   const page = await browser.newPage();
   await page.setViewport(VIEWPORT);
   await page.emulateMediaFeatures([
@@ -82,7 +66,7 @@ const openEntryPage = async (browser, origin, { reduce }) => {
   await page.evaluateOnNewDocument((t) => {
     localStorage.setItem("atlas-theme", t);
   }, "dark");
-  const url = `${origin}${BASE}motion/demo-clock/`;
+  const url = `${origin}${base}motion/demo-clock/`;
   // 装载配方单源:shot.mjs gotoAndSettle(networkidle0 → 主文档 200 守卫 → fonts.ready →
   // SETTLE_MS)。沉降窗(≈1s)远小于闲置阈值 4s:t0 起算的 onset 实测因此前移约 1s,
   // 只写进 proof-summary,不触碰任何断言阈值(6s 硬断言 / 8.5s 观察窗均不变)。
@@ -164,61 +148,63 @@ async function waitTourActive(page, t0, deadlineMs) {
   return null;
 }
 
-// ═══ 主流程 ═══
-if (!existsSync(join(dist, PAGE_REL))) {
-  console.error(`dist missing: ${join(dist, PAGE_REL)} — run "astro build" first`);
-  process.exit(1);
-}
+const gate = defineGate({
+  name: "check-demo-tour",
+  url: import.meta.url,
+  needs: { server: true, edge: true }, // dist 预检在 preflight 里按本门禁原文案做(指定页文件)
+  skipWithoutBrowser: true,
+  /* 前置(先于 Edge 判定,与原顺序一致):dist 预检 + 场景 4 SSR 直出三断言 */
+  preflight(ctx) {
+    if (!existsSync(join(ctx.dist, PAGE_REL))) {
+      console.error(`dist missing: ${join(ctx.dist, PAGE_REL)} — run "astro build" first`);
+      ctx.exit(1);
+    }
+    let failures = 0;
+    const check = (name, ok, detail) => {
+      reportCheck(name, ok, detail);
+      if (!ok) failures += 1;
+    };
+    {
+      const htmlZh = readFileSync(join(ctx.dist, PAGE_REL), "utf8");
+      const htmlEn = readFileSync(join(ctx.dist, "en", PAGE_REL), "utf8");
+      const hasNoteZh = htmlZh.includes("data-tour-note");
+      const hasNoteEn = htmlEn.includes("data-tour-note");
+      check("S4 SSR 直出 RM 说明行(data-tour-note 在 zh/en 产物 HTML)", hasNoteZh && hasNoteEn);
+      check("S4 SSR 直出逐字文案(zh 页「自动导览已在减少动态效果下停用」)", hasNoteZh && htmlZh.includes(NOTE_ZH));
+      check("S4 SSR 直出逐字文案(en 页「Auto-tour is disabled under reduced motion」)", hasNoteEn && htmlEn.includes(NOTE_EN));
+    }
+    return { ssrFailures: failures };
+  },
 
-// ── 场景 4:SSR 直出(无浏览器,先于 Edge 判定——构建产物即可证)──
-let failures = 0;
-const check = (name, ok, detail) => {
-  console.log(`[${ok ? "PASS" : "FAIL"}] ${name}${detail ? ` — ${detail}` : ""}`);
-  if (!ok) failures += 1;
-};
-{
-  const htmlZh = readFileSync(join(dist, PAGE_REL), "utf8");
-  const htmlEn = readFileSync(join(dist, "en", PAGE_REL), "utf8");
-  const hasNoteZh = htmlZh.includes("data-tour-note");
-  const hasNoteEn = htmlEn.includes("data-tour-note");
-  check("S4 SSR 直出 RM 说明行(data-tour-note 在 zh/en 产物 HTML)", hasNoteZh && hasNoteEn);
-  check("S4 SSR 直出逐字文案(zh 页「自动导览已在减少动态效果下停用」)", hasNoteZh && htmlZh.includes(NOTE_ZH));
-  check("S4 SSR 直出逐字文案(en 页「Auto-tour is disabled under reduced motion」)", hasNoteEn && htmlEn.includes(NOTE_EN));
-}
+  async run(ctx) {
+    const PROOF_DIR = (() => {
+      const i = process.argv.indexOf("--out");
+      return i >= 0 && process.argv[i + 1] ? resolve(process.argv[i + 1]) : join(ctx.root, "out", "demo-tour-proof");
+    })();
+    const base = ctx.base;
+    let failures = ctx.pre.ssrFailures;
+    const check = (name, ok, detail) => {
+      reportCheck(name, ok, detail);
+      if (!ok) failures += 1;
+    };
+    mkdirSync(PROOF_DIR, { recursive: true });
+    console.log(`check-demo-tour:Edge = ${ctx.edgePath}`);
+    console.log(`check-demo-tour:dist 伺服 ${ctx.origin}${base}motion/demo-clock/(证据目录 ${PROOF_DIR})`);
 
-const edge = findEdgeExecutable();
-if (!edge) {
-  if (process.env.ATLAS_ALLOW_NO_BROWSER === "1") {
-    console.log("check-demo-tour:SKIP — 未探测到 Microsoft Edge(ATLAS_ALLOW_NO_BROWSER=1,按 check:visual 同约定放行)");
-    process.exit(0);
-  }
-  console.error("check-demo-tour:FAIL — 未探测到 Microsoft Edge\n" + NO_BROWSER_GUIDANCE);
-  process.exit(1);
-}
+    const summary = {
+      url: `${ctx.origin}${base}motion/demo-clock/`,
+      idleMs: IDLE_MS,
+      assertAtMs: ASSERT_AT_MS,
+      stopLatencyBudgetMs: STOP_LATENCY_BUDGET_MS,
+      scenarios: {},
+      frames: [],
+    };
 
-const { server, port } = await startStaticServer(dist, BASE);
-const origin = `http://127.0.0.1:${port}`;
-mkdirSync(PROOF_DIR, { recursive: true });
-console.log(`check-demo-tour:Edge = ${edge}`);
-console.log(`check-demo-tour:dist 伺服 ${origin}${BASE}motion/demo-clock/(证据目录 ${PROOF_DIR})`);
-
-const summary = {
-  url: `${origin}${BASE}motion/demo-clock/`,
-  idleMs: IDLE_MS,
-  assertAtMs: ASSERT_AT_MS,
-  stopLatencyBudgetMs: STOP_LATENCY_BUDGET_MS,
-  scenarios: {},
-  frames: [],
-};
-
-try {
-  const { browser, profileDir, browserWSEndpoint } = await launchEdge(edge);
-  const dbgPort = new URL(browserWSEndpoint).port;
-  try {
     // ── 场景 1:normal:6s 断言导览态 + 参数真的在动 + pointerdown 立即停 ──
     console.log("check-demo-tour:场景 1 — normal:闲置自播 → 参数巡游 → pointerdown 击杀");
     {
-      const page = await openEntryPage(browser, origin, { reduce: false });
+      const browser = ctx.browser;
+      const page = await openEntryPage(browser, ctx.origin, base, { reduce: false });
       const t0 = Date.now();
       await sleep(1000); // 基线时点:早于闲置阈值,巡游必然未开始
       const baseline = (await readTour(page)).ranges;
@@ -301,7 +287,8 @@ try {
     // ── 场景 2:keydown 击杀(pointerdown 之外的击杀通道,真实键位管线)──
     console.log("check-demo-tour:场景 2 — keydown 击杀(Shift,真实键盘输入)");
     {
-      const page = await openEntryPage(browser, origin, { reduce: false });
+      const browser = ctx.browser;
+      const page = await openEntryPage(browser, ctx.origin, base, { reduce: false });
       const t0 = Date.now();
       await sleep(1000);
       const baseline = (await readTour(page)).ranges;
@@ -326,7 +313,8 @@ try {
     // ── 场景 3:reduce:永不启动 + RM 说明行可见 ──
     console.log("check-demo-tour:场景 3 — prefers-reduced-motion:reduce 全停");
     {
-      const page = await openEntryPage(browser, origin, { reduce: true });
+      const browser = ctx.browser;
+      const page = await openEntryPage(browser, ctx.origin, base, { reduce: true });
       const t0 = Date.now();
       const s3 = { observeMs: REDUCE_OBSERVE_MS, statesSeen: [], everActive: false };
       while (Date.now() - t0 < REDUCE_OBSERVE_MS) {
@@ -357,23 +345,18 @@ try {
       summary.scenarios.reduce = s3;
       await page.close();
     }
-  } finally {
-    await closeEdge(browser, profileDir, dbgPort);
-  }
-} catch (err) {
-  console.error(`check-demo-tour:FAIL — ${err?.message ?? err}`);
-  server.close();
-  process.exit(1);
-}
 
-writeFileSync(join(PROOF_DIR, "proof-summary.json"), JSON.stringify(summary, null, 2));
-server.close();
+    writeFileSync(join(PROOF_DIR, "proof-summary.json"), JSON.stringify(summary, null, 2));
 
-if (failures > 0) {
-  console.error(`check-demo-tour:FAIL — ${failures} 项断言未过(证据:${PROOF_DIR})`);
-  process.exit(1);
-}
-console.log(
-  `check-demo-tour:PASS — 6s 断言导览态(onset 实测见 proof-summary.json);pointerdown/keydown 立即停且回位;reduce 永不启动;证据帧见 ${PROOF_DIR}`,
-);
-process.exit(0);
+    if (failures > 0) {
+      console.error(`check-demo-tour:FAIL — ${failures} 项断言未过(证据:${PROOF_DIR})`);
+      return { ok: false };
+    }
+    console.log(
+      `check-demo-tour:PASS — 6s 断言导览态(onset 实测见 proof-summary.json);pointerdown/keydown 立即停且回位;reduce 永不启动;证据帧见 ${PROOF_DIR}`,
+    );
+    return { ok: true };
+  },
+});
+
+process.exit(await runGates([gate]));

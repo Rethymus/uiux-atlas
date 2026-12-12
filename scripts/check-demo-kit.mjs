@@ -1,8 +1,11 @@
 // demo-kit 确定性证明门禁(调研 22§7 R2-1 验收①;零新增依赖:仅既有
 // devDependencies puppeteer-core + pngjs,浏览器用系统已装 Microsoft Edge 的
-// headless 模式,启动/关闭/伺服做法与 scripts/check-visual.mjs 同源——
-// msedge.exe 是启动器外壳,puppeteer.launch 握手必败,故同样自行 spawn Edge
-// (--remote-debugging-port=0)轮询 DevToolsActivePort 再 puppeteer.connect())。
+// headless 模式;Edge 探测/启动/关闭/伺服基建已单源 lib/shot.mjs,生命周期
+// (dist 预检/Edge 探测与 SKIP/伺服/收尾/exit code)已迁 lib/gate-kit.mjs——
+// msedge.exe 是启动器外壳,puppeteer.launch 握手必败,故引擎同样自行 spawn Edge
+// (--remote-debugging-port=0)轮询 DevToolsActivePort 再 puppeteer.connect()。
+// 本门禁的「两次完全独立 Edge 会话(进程级重启)」属断言语义,仍在 run 内
+// 自行 launchEdge/closeEdge。)
 //
 // 证明内容(逐项机器判定,阈值写死,无放宽旗标):
 //   A · 确定性重放:两次完全独立的 Edge 会话(各自全新临时 profile、进程级重启),
@@ -20,44 +23,28 @@
 // 证据帧:全部落 out/demo-kit-proof/(run-1/run-2 的 step-24/96/168、seed-b-96、
 // record.webm、proof-summary.json),默认必写(本门禁的产出物就是证据)。
 //
-// Edge 缺失:默认 exit 1 + 安装指引;ATLAS_ALLOW_NO_BROWSER=1 时打印 SKIP 并
-// exit 0(沿用 check:visual 的放行约定,浏览器不可用环境不阻塞其余门禁)。
+// Edge 缺失:默认 exit 1 + 安装指引;ATLAS_ALLOW_NO_BROWSER=1 → SKIP exit 0
+// (引擎统一口径;SKIP 行括注与原「按 check:visual 同约定放行」措辞略异,语义相同)。
 //
 // 用法:node scripts/check-demo-kit.mjs          # 需先 astro build 出 dist
 //       node scripts/check-demo-kit.mjs --out X  # 证据帧另存 X(默认 out/demo-kit-proof)
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
-// Edge 探测/启动/关闭/静态伺服/逐像素比对/哈希基建:lib/shot.mjs 单一实现
-// (原内联于本文件,与 check-visual 同源;rmRfResilient = Windows EBUSY 实测的
-// 6 次重试版,已提入 lib 并在 closeEdge 内部使用)。
+import { join, resolve } from "node:path";
+// Edge 启动/关闭/逐像素比对/装载配方/置值基建:lib/shot.mjs 单一实现
+// (rmRfResilient = Windows EBUSY 实测的 6 次重试版,在 closeEdge 内部使用)。
 import {
-  NO_BROWSER_GUIDANCE,
   closeEdge,
   comparePng,
   doubleRaf,
-  findEdgeExecutable,
   gotoAndSettle,
   launchEdge,
-  readConfigBase,
   setNativeValue as setNativeValueInPage,
   sha256,
-  startStaticServer,
+  sleep,
 } from "./lib/shot.mjs";
-
-const scriptDir = dirname(fileURLToPath(import.meta.url));
-const root = resolve(scriptDir, "..");
-const dist = join(root, "dist");
-
-// base 单一事实来源:从 astro.config.mjs 文本读(与 check-visual/verify-dist 同口径)
-const CONFIG_BASE = readConfigBase(root);
-const BASE = CONFIG_BASE.endsWith("/") ? CONFIG_BASE : `${CONFIG_BASE}/`;
+import { defineGate, runGates } from "./lib/gate-kit.mjs";
 
 const PAGE_REL = join("motion", "demo-clock", "index.html");
-const PROOF_DIR = (() => {
-  const i = process.argv.indexOf("--out");
-  return i >= 0 && process.argv[i + 1] ? resolve(process.argv[i + 1]) : join(root, "out", "demo-kit-proof");
-})();
 const VIEWPORT = { width: 1440, height: 900, deviceScaleFactor: 1 };
 
 // ── 证明常量(seed 与 scrub 落点写死:夹具确定性,见条目「参数敏感度」节)──
@@ -67,7 +54,7 @@ const SCRUB_STEPS = [24, 96, 168];
 const PLAY_PROBE_MS = 700; // 点播放后允许推进的观察窗
 
 // ── 页面内驱动(全部走真实 UI,无测试后门)──
-async function preparePage(browser, origin) {
+async function preparePage(browser, origin, base) {
   const page = await browser.newPage();
   await page.setViewport(VIEWPORT);
   await page.emulateMediaFeatures([
@@ -77,7 +64,7 @@ async function preparePage(browser, origin) {
   await page.evaluateOnNewDocument((t) => {
     localStorage.setItem("atlas-theme", t);
   }, "dark");
-  const url = `${origin}${BASE}motion/demo-clock/`;
+  const url = `${origin}${base}motion/demo-clock/`;
   // 装载配方单源:shot.mjs gotoAndSettle(networkidle0 → 主文档 200 守卫 → fonts.ready → SETTLE_MS)
   await gotoAndSettle(page, url);
   // 等水合:demo 岛屿按 entryId 动态 import,轮询画布就绪
@@ -88,8 +75,6 @@ async function preparePage(browser, origin) {
 /** React 受控输入的置值:原型 setter + input/change 事件(标准做法,直通 onChange)。
  *  实现单源:shot.mjs setNativeValue(页面侧自包含函数,经 $eval 序列化执行) */
 const setNativeValue = (page, selector, value) => page.$eval(selector, setNativeValueInPage, value);
-
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function readStepText(page) {
   return page.evaluate(() => {
@@ -102,14 +87,14 @@ async function readStepText(page) {
  * 一轮完整会话:C(交互实证)+ A(固定 seed 三帧截图)+ 可选 B(seed-b 帧)。
  * 返回 { frames: Map<name, pngBuffer>, checks: [...命名断言结果], record: {...}|null }
  */
-async function runSession(browser, origin, { withSeedB, withRecordProbe }) {
+async function runSession(browser, origin, base, proofDir, { withSeedB, withRecordProbe }) {
   const checks = [];
   const assert = (name, ok, detail) => {
     checks.push({ name, ok, detail });
     console.log(`  [${ok ? "PASS" : "FAIL"}] ${name}${detail ? ` — ${detail}` : ""}`);
   };
 
-  const { page, url } = await preparePage(browser, origin);
+  const { page, url } = await preparePage(browser, origin, base);
 
   // ── C1:RM 下初始暂停(aria-pressed=false)──
   const initialPressed = await page.evaluate(() => {
@@ -270,7 +255,7 @@ async function runSession(browser, origin, { withSeedB, withRecordProbe }) {
           }, got.href);
           const bytes = Buffer.from(b64, "base64");
           record = { supported: true, bytes: bytes.length, name: got.name };
-          writeFileSync(join(PROOF_DIR, `${got.name}`), bytes);
+          writeFileSync(join(proofDir, `${got.name}`), bytes);
           console.log(`  [rec] ${got.name} — ${bytes.length} bytes`);
           assert("D2 REC → webm blob 实测", bytes.length > 10_000, `${bytes.length} bytes(${got.name})`);
           break;
@@ -288,113 +273,111 @@ async function runSession(browser, origin, { withSeedB, withRecordProbe }) {
   return { frames, checks, record, url };
 }
 
-// ═══ 主流程 ═══
-if (!existsSync(join(dist, PAGE_REL))) {
-  console.error(`dist missing: ${join(dist, PAGE_REL)} — run "pnpm -C uiux-atlas run build" first`);
-  process.exit(1);
-}
-
-const edge = findEdgeExecutable();
-if (!edge) {
-  if (process.env.ATLAS_ALLOW_NO_BROWSER === "1") {
-    console.log("check-demo-kit:SKIP — 未探测到 Microsoft Edge(ATLAS_ALLOW_NO_BROWSER=1,按 check:visual 同约定放行)");
-    process.exit(0);
-  }
-  console.error("check-demo-kit:FAIL — 未探测到 Microsoft Edge\n" + NO_BROWSER_GUIDANCE);
-  process.exit(1);
-}
-
-const { server, port } = await startStaticServer(dist, BASE);
-const origin = `http://127.0.0.1:${port}`;
-mkdirSync(PROOF_DIR, { recursive: true });
-console.log(`check-demo-kit:Edge = ${edge}`);
-console.log(`check-demo-kit:dist 伺服 ${origin}${BASE}motion/demo-clock/(证据目录 ${PROOF_DIR})`);
-
-let failures = 0;
-const summary = { seedMain: SEED_MAIN, seedOther: SEED_OTHER, scrubSteps: SCRUB_STEPS, sessions: [], compares: [], record: null };
-
-try {
-  // ── 会话 1(run-1,含交互实证与录制实测)──
-  let run1;
-  {
-    const { browser, profileDir, browserWSEndpoint } = await launchEdge(edge);
-    const dbgPort = new URL(browserWSEndpoint).port;
-    try {
-      console.log("check-demo-kit:会话 1 — 交互实证 + seed 2026 三帧 + seed-b + 录制实测");
-      run1 = await runSession(browser, origin, { withSeedB: true, withRecordProbe: true });
-    } finally {
-      await closeEdge(browser, profileDir, dbgPort); // 进程级重启:两次会话完全独立
+const gate = defineGate({
+  name: "check-demo-kit",
+  url: import.meta.url,
+  needs: { server: true, edge: true }, // dist 预检在 preflight 里按本门禁原文案做(指定页文件,非 dist 目录)
+  skipWithoutBrowser: true,
+  /* 期望值前置:dist/motion/demo-clock/index.html 在位(原主流程第一步,原文案原码退出) */
+  preflight(ctx) {
+    if (!existsSync(join(ctx.dist, PAGE_REL))) {
+      console.error(`dist missing: ${join(ctx.dist, PAGE_REL)} — run "pnpm -C uiux-atlas run build" first`);
+      ctx.exit(1);
     }
-  }
-  // ── 会话 2(run-2,仅交互实证 + seed 2026 三帧)──
-  let run2;
-  {
-    const { browser, profileDir, browserWSEndpoint } = await launchEdge(edge);
-    const dbgPort = new URL(browserWSEndpoint).port;
-    try {
-      console.log("check-demo-kit:会话 2 — 交互实证 + seed 2026 三帧(全新 profile,进程重启)");
-      run2 = await runSession(browser, origin, { withSeedB: false, withRecordProbe: false });
-    } finally {
-      await closeEdge(browser, profileDir, dbgPort);
+  },
+
+  async run(ctx) {
+    const PROOF_DIR = (() => {
+      const i = process.argv.indexOf("--out");
+      return i >= 0 && process.argv[i + 1] ? resolve(process.argv[i + 1]) : join(ctx.root, "out", "demo-kit-proof");
+    })();
+    const base = ctx.base;
+    mkdirSync(PROOF_DIR, { recursive: true });
+    console.log(`check-demo-kit:Edge = ${ctx.edgePath}`);
+    console.log(`check-demo-kit:dist 伺服 ${ctx.origin}${base}motion/demo-clock/(证据目录 ${PROOF_DIR})`);
+
+    let failures = 0;
+    const summary = { seedMain: SEED_MAIN, seedOther: SEED_OTHER, scrubSteps: SCRUB_STEPS, sessions: [], compares: [], record: null };
+
+    // ── 会话 1(run-1,含交互实证与录制实测)──
+    let run1;
+    {
+      const { browser, profileDir, browserWSEndpoint } = await launchEdge(ctx.edgePath);
+      const dbgPort = new URL(browserWSEndpoint).port;
+      try {
+        console.log("check-demo-kit:会话 1 — 交互实证 + seed 2026 三帧 + seed-b + 录制实测");
+        run1 = await runSession(browser, ctx.origin, base, PROOF_DIR, { withSeedB: true, withRecordProbe: true });
+      } finally {
+        await closeEdge(browser, profileDir, dbgPort); // 进程级重启:两次会话完全独立
+      }
     }
-  }
-
-  for (const r of [run1, run2]) {
-    for (const c of r.checks) {
-      if (!c.ok) failures += 1;
+    // ── 会话 2(run-2,仅交互实证 + seed 2026 三帧)──
+    let run2;
+    {
+      const { browser, profileDir, browserWSEndpoint } = await launchEdge(ctx.edgePath);
+      const dbgPort = new URL(browserWSEndpoint).port;
+      try {
+        console.log("check-demo-kit:会话 2 — 交互实证 + seed 2026 三帧(全新 profile,进程重启)");
+        run2 = await runSession(browser, ctx.origin, base, PROOF_DIR, { withSeedB: false, withRecordProbe: false });
+      } finally {
+        await closeEdge(browser, profileDir, dbgPort);
+      }
     }
-  }
-  summary.sessions = [run1.url, run2.url];
 
-  // ── A:逐帧 exact=0 比对 ──
-  console.log("check-demo-kit:A · 两次会话逐帧比对(阈值 exact=0,无放宽)");
-  for (const step of SCRUB_STEPS) {
-    const name = `step-${step}`;
-    const a = run1.frames.get(name);
-    const b = run2.frames.get(name);
-    const r = comparePng(a, b);
-    const ok = !r.dimensionMismatch && r.diffPixels === 0;
-    if (!ok) failures += 1;
-    console.log(
-      `  [${ok ? "PASS" : "FAIL"}] ${name} · diff ${r.diffPixels}/${r.totalPixels}px ${r.dimensionMismatch ? "(尺寸不一致!)" : `(exact=${r.diffPixels})`}`,
-    );
-    summary.compares.push({ frame: name, diffPixels: r.diffPixels, totalPixels: r.totalPixels, exact: r.diffPixels === 0 });
-  }
+    for (const r of [run1, run2]) {
+      for (const c of r.checks) {
+        if (!c.ok) failures += 1;
+      }
+    }
+    summary.sessions = [run1.url, run2.url];
 
-  // ── B:不同 seed 画面不同 ──
-  {
-    const a = run1.frames.get("step-96");
-    const b = run1.frames.get("seed-b-96");
-    const r = comparePng(a, b);
-    const ok = !r.dimensionMismatch && r.diffPixels > 0; // 必须不同
-    if (!ok) failures += 1;
-    console.log(
-      `  [${ok ? "PASS" : "FAIL"}] seed ${SEED_OTHER} vs ${SEED_MAIN} @ step-96 · diff ${r.diffPixels}/${r.totalPixels}px(期望 > 0)`,
-    );
-    summary.compares.push({ frame: "seed-b-96", diffPixels: r.diffPixels, totalPixels: r.totalPixels, expectDifferent: true });
-  }
+    // ── A:逐帧 exact=0 比对 ──
+    console.log("check-demo-kit:A · 两次会话逐帧比对(阈值 exact=0,无放宽)");
+    for (const step of SCRUB_STEPS) {
+      const name = `step-${step}`;
+      const a = run1.frames.get(name);
+      const b = run2.frames.get(name);
+      const r = comparePng(a, b);
+      const ok = !r.dimensionMismatch && r.diffPixels === 0;
+      if (!ok) failures += 1;
+      console.log(
+        `  [${ok ? "PASS" : "FAIL"}] ${name} · diff ${r.diffPixels}/${r.totalPixels}px ${r.dimensionMismatch ? "(尺寸不一致!)" : `(exact=${r.diffPixels})`}`,
+      );
+      summary.compares.push({ frame: name, diffPixels: r.diffPixels, totalPixels: r.totalPixels, exact: r.diffPixels === 0 });
+    }
 
-  // ── D:录制结论 ──
-  summary.record = run1.record;
+    // ── B:不同 seed 画面不同 ──
+    {
+      const a = run1.frames.get("step-96");
+      const b = run1.frames.get("seed-b-96");
+      const r = comparePng(a, b);
+      const ok = !r.dimensionMismatch && r.diffPixels > 0; // 必须不同
+      if (!ok) failures += 1;
+      console.log(
+        `  [${ok ? "PASS" : "FAIL"}] seed ${SEED_OTHER} vs ${SEED_MAIN} @ step-96 · diff ${r.diffPixels}/${r.totalPixels}px(期望 > 0)`,
+      );
+      summary.compares.push({ frame: "seed-b-96", diffPixels: r.diffPixels, totalPixels: r.totalPixels, expectDifferent: true });
+    }
 
-  // ── 证据帧落盘(必写;两帧会话各自带前缀,seed-b 属会话 1)──
-  for (const step of SCRUB_STEPS) {
-    writeFileSync(join(PROOF_DIR, `run-1-step-${step}.png`), run1.frames.get(`step-${step}`));
-    writeFileSync(join(PROOF_DIR, `run-2-step-${step}.png`), run2.frames.get(`step-${step}`));
-  }
-  writeFileSync(join(PROOF_DIR, "run-1-seed-b-96.png"), run1.frames.get("seed-b-96"));
-} catch (err) {
-  console.error(`check-demo-kit:FAIL — ${err?.message ?? err}`);
-  server.close();
-  process.exit(1);
-}
+    // ── D:录制结论 ──
+    summary.record = run1.record;
 
-writeFileSync(join(PROOF_DIR, "proof-summary.json"), JSON.stringify(summary, null, 2));
-server.close();
+    // ── 证据帧落盘(必写;两帧会话各自带前缀,seed-b 属会话 1)──
+    for (const step of SCRUB_STEPS) {
+      writeFileSync(join(PROOF_DIR, `run-1-step-${step}.png`), run1.frames.get(`step-${step}`));
+      writeFileSync(join(PROOF_DIR, `run-2-step-${step}.png`), run2.frames.get(`step-${step}`));
+    }
+    writeFileSync(join(PROOF_DIR, "run-1-seed-b-96.png"), run1.frames.get("seed-b-96"));
 
-if (failures > 0) {
-  console.error(`check-demo-kit:FAIL — ${failures} 项断言未过(证据:${PROOF_DIR})`);
-  process.exit(1);
-}
-console.log(`check-demo-kit:PASS — 两次会话逐帧 diff=0;不同 seed 画面不同;证据帧与 proof-summary.json 见 ${PROOF_DIR}`);
-process.exit(0);
+    writeFileSync(join(PROOF_DIR, "proof-summary.json"), JSON.stringify(summary, null, 2));
+
+    if (failures > 0) {
+      console.error(`check-demo-kit:FAIL — ${failures} 项断言未过(证据:${PROOF_DIR})`);
+      return { ok: false };
+    }
+    console.log(`check-demo-kit:PASS — 两次会话逐帧 diff=0;不同 seed 画面不同;证据帧与 proof-summary.json 见 ${PROOF_DIR}`);
+    return { ok: true };
+  },
+});
+
+process.exit(await runGates([gate]));

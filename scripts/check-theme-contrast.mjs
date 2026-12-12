@@ -26,6 +26,8 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
+// WCAG 2.x 对比度公式单源(scripts/lib/color.mjs):与 check-selection-lab 同源引用
+import { compositeOver, contrastRatio, relativeLuminance } from "./lib/color.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const cssPath = path.resolve(here, "..", "src", "styles", "global.css");
@@ -196,31 +198,8 @@ function parseColor(raw) {
 }
 
 /* ────────────────────────── WCAG 2.x 对比度 ────────────────────────── */
-function channelLum(c) {
-  // WCAG 2.1 定义:sRGB 通道 → 线性值(阈值 WCAG 文本写 0.03928,IEC sRGB 标准写
-  // 0.04045;两者在 8-bit 量化粒度内对所有可取值结果完全一致,取 WCAG 原文值)
-  return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
-}
-function relativeLuminance({ r, g, b }) {
-  // L = 0.2126·R + 0.7152·G + 0.0722·B(WCAG 2.1 定义)
-  return 0.2126 * channelLum(r) + 0.7152 * channelLum(g) + 0.0722 * channelLum(b);
-}
-function contrastRatio(c1, c2) {
-  const l1 = relativeLuminance(c1);
-  const l2 = relativeLuminance(c2);
-  const [hi, lo] = l1 >= l2 ? [l1, l2] : [l2, l1];
-  return (hi + 0.05) / (lo + 0.05);
-}
-/** alpha < 1 的前景先对底色做 sRGB gamma 空间合成(浏览器普通颜色合成方式) */
-function compositeOver(fg, bg) {
-  if (fg.a >= 1) return fg;
-  return {
-    r: fg.r * fg.a + bg.r * (1 - fg.a),
-    g: fg.g * fg.a + bg.g * (1 - fg.a),
-    b: fg.b * fg.a + bg.b * (1 - fg.a),
-    a: 1,
-  };
-}
+// 公式实算单源在 scripts/lib/color.mjs(relativeLuminance / contrastRatio / compositeOver),
+// 本文件只负责 token 解析(hex/rgb()/oklch → 通道值)与配对阈值纪律。
 
 /* ────────────────────────── 自检(oklch 数学锚点) ────────────────────────── */
 function selfTest() {
