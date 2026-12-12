@@ -44,6 +44,8 @@ const COMPONENT_SLUGS = [
   "notification", "lightbox", "context-menu",
   // round32 第三波:popconfirm / menubar / interstitial
   "popconfirm", "menubar", "interstitial",
+  // round33 第四波:pin-input / minimap / tree-view / result-page
+  "pin-input", "minimap", "tree-view", "result-page",
 ];
 
 // 第八/第九分类 icons(图标体系)与 dataviz(数据可视化)。

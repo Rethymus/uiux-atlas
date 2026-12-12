@@ -156,8 +156,8 @@ for (const slug of slugs) {
   items.push(buildItem(schema, slug));
 }
 
-if (problems.length > 0 || items.length !== 63) {
-  problems.push(`期望 63 个部件条目,实际取到 ${items.length} 个(与 verify-entries.mjs 的 COMPONENT_SLUGS 口径应一致)`);
+if (problems.length > 0 || items.length !== 67) {
+  problems.push(`期望 67 个部件条目,实际取到 ${items.length} 个(与 verify-entries.mjs 的 COMPONENT_SLUGS 口径应一致)`);
   console.error(JSON.stringify({ problems }, null, 2));
   process.exit(1);
 }

@@ -1,0 +1,62 @@
+import { entryUrl } from "@/lib/urls";
+
+## Structure & DOM
+
+The result page's founding principle is "**whole-page replacement + a three-piece composition**": when a flow ends, the page's content is wholly replaced by a geometric illustration + a human-word title + follow-up actions — no parallel interactive surface survives on the stage, which is precisely F2=blocking made visible. The division of labor against the <a href={entryUrl("en", "components/toast")}>toast</a> is one axis apart: a toast is a process receipt (a transient confirmation you can act past), a result page is a flow endpoint (an irreversible final state):
+
+```html
+<section class="rp-page" role="status">
+  <div class="rp-illu" aria-hidden="true"><!-- CSS geometric illustration --></div>
+  <h1 class="rp-title">404 · Page not found</h1>
+  <p class="rp-subtitle">The page you visited does not exist or has been removed</p>
+  <div class="rp-actions">
+    <button data-kind="primary">Back home</button>
+    <button data-kind="secondary">Contact admin</button>
+  </div>
+</section>
+```
+
+Key points:
+
+- **Matrix placement**: the feedback family, F1=complete × F2=blocking cell (the same word merges over the failure×blocking cell; stats count 2 expanded cells), the row reads '整页替换的流程终点呈现(成功/失败/无权限),阻断性来自页面级替换——替换后不存在并行可交互面' (A full-page end-of-flow presentation; blocking arises from whole-page replacement leaving no parallel interactive surface); the dialect face **Ant Design=Result (props: status/title/extra) / Arco=Result**; neither the OpenUI 54 catalog nor the 27-vendor word list has a result concept entry (recorded honestly), and error-code pages (404/500) are the customary subtypes; the SKOS concept result-page: prefLabel zh=结果页, broader=feedback, related=empty-state / dialog;
+- **Blocking of a different order than the dialog**: a dialog blocks with a scrim plus a return path to the layer below (closing returns to the original page); a result page's 'back' is a navigation action, not closing an overlay — after whole-page replacement there is no 'layer below';
+- **The boundary against empty-state**: an empty state is 'data absent but the flow continues'; a result page is 'the flow has ended' — search with no results plus a 'try other keywords' suggestion is an empty state; a rejected submission gets a result page;
+- **The 'human-word title' red line**: 404 pairs with 'page not found', never only a number — **the number is not the semantics**; the errorCode badge is aria-hidden and never double-announced; the title copy carries the semantics;
+- **Follow-up actions are the only interactive surface**: back/retry/secondary links are real buttons, primary and secondary side by side (the antd extra convention) or primary above secondary (the narrow-screen concession tier) — layout affects the scannability of that single channel;
+- **Real error pages must be server-rendered**: 404/500 fire from HTTP status codes and are statically reachable, never waiting on front-end JS — this entry's JS dependency lives only in the teaching demo layer of switching tiers in place.
+
+## Styling & Params
+
+Five params: two enums (status / actionsLayout) plus one dimension (illustrationSize), one color (toneColor) and one number (errorCode), all through CSS variables or whole-page re-skinning:
+
+```css
+.rp-illu { width: var(--rp-illu, 200px); height: var(--rp-illu, 200px); }
+.rp-btn[data-kind="primary"] { background: var(--rp-tone); color: #fff; }
+```
+
+Where the numbers come from:
+
+- **status is a teaching four-tier of antd Result's official face (success/error/info/warning) plus the error-code customary subtypes (403/404)** (the note records honestly: status enum values are not expanded in the frozen props face); each tier swaps the trio — the illustration (check/cross/lock/broken link), the human-word title, the action template;
+- **illustrationSize defaults to 200px as a demo value**: the visual anchor of the whole-page composition — too small and it cannot hold the stage, too large and the actions sink below the fold (no official pixel prop, honestly left unmarked);
+- **toneColor carries four semantic tones** (success green / error red / 403 orange / 404 gray-blue): the tone is a redundant channel, semantics carried by title and illustration shape (the color-blind red line); the preset palette follows the four-tier semantics;
+- **errorCode is the teaching face of 'the number is not the semantics'**: on mismatch with status the numeric badge changes while the template does not, the readout honestly noting 'tier and code disagree';
+- The geometric illustration is CSS shapes, not images (no resource-loading dependency; a teaching composition).
+
+## Motion & Interaction
+
+- **Switching is an instant whole-page re-skin**: a tier change swaps the illustration/title/action trio in sync with no transition dependency (no difference under RM) — a result page's tier switch is content replacement, not navigation; focus never moves;
+- **role=status announces**: the result region is a page-level status region — entering or switching announces the new state to screen readers; the illustration and badge are aria-hidden;
+- **Action clicks are logged**: back/retry are real buttons, clicks logged in the readout (the demo layer performs no real navigation);
+- **Mismatch is distinguishable on the spot**: a 404 tier with a 500 code — the numeric badge becomes 500 while the illustration/actions stay the 404 template, 'tier and code disagree' visible in the readout on the spot.
+
+## Param Sensitivity
+
+| Param | Larger… | Smaller… |
+| --- | --- | --- |
+| `status` | — a four-tier enum: success/error/403/404 | Each tier swaps the trio (illustration/title/actions) in sync |
+| `illustrationSize` | 280px holds the stage but pushes the action area below the fold | 160px loses the anchor in the whole-page blank |
+| `toneColor` | — four semantic tones plus free color; insufficient contrast collapses the outline | The tone carries no semantics (the color-blind red line) — a redundant channel only |
+| `actionsLayout` | — a row/stack enum: side-by-side vs primary-above-secondary | The stack tier concedes to narrow screens; the single channel's scannability is the trade |
+| `errorCode` | the 400-599 numeric face; mismatch honestly noted in the readout | The badge is aria-hidden, never repeating the title's semantics |
+
+Takeaway: **a result page is a flow endpoint, not a feedback swiss-army knife** — process receipts go to the toast, recoverable failures stay in the form context, and the bare-number error page is the anti-pattern specimen. Before shipping, ask three questions: **Is this failure recoverable (recoverable failures never enter a result page)? Does the title carry human words (bare numbers = the anti-pattern)? Is the error page server-rendered (a 404 that waits for JS = a fake error page)?** With those answered, this page stands.

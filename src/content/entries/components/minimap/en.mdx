@@ -1,0 +1,59 @@
+import { entryUrl } from "@/lib/urls";
+
+## Structure & DOM
+
+The minimap's founding principle is "**whole-structure thumbnail + viewport-rectangle jumping**": a thumbnail rail — the document's content compressed proportionally into color blocks, a translucent viewport rectangle covering 'the currently visible region'; drag the rectangle and the document scrolls with it, click anywhere on the thumbnail to jump there, scroll the document and the rectangle follows live. Structurally it complements the keyboard-navigation family around the <a href={entryUrl("en", "components/command-palette")}>command palette</a> (that one finds by meaning, this one jumps by shape):
+
+```html
+<div class="mm-doc" tabindex="0" aria-label="Sample document (scrollable)">
+  <!-- colored paragraph blocks… -->
+</div>
+<div class="mm-rail" aria-hidden="true">
+  <div class="mm-thumb"><!-- color-block thumbnail --></div>
+  <div class="mm-viewport" data-style="fill"></div>
+  <div class="mm-viewport" data-style="outline"></div>
+</div>
+```
+
+Key points:
+
+- **Matrix placement**: the navigation family, global × spatial-thumbnail cell (N1 = global × N2 = spatial thumbnail), the row reads '以整体缩略视图呈现全局结构、支持点击/拖动跳位的空间导航件' (A spatial navigation aid presenting the whole structure as a thumbnail supporting click/drag jumping), VS Code's official term 'high-level thumbnail navigation of source' (domains-window-anatomy, word-by-word verified; an evidence-upgrade case of re-judging from 'sourced-but-inapplicable' to included); the dialect face is recorded honestly: **neither the 12 component libraries nor the OpenUI catalog has a library dialect — the only dialect on record is VS Code (official anatomy Minimap)**; the SKOS concept minimap: prefLabel zh=缩略导航图, broader=navigation, related=canvas;
+- **The division of labor with the scrollbar is 'position indicator vs structure thumbnail'**: a scrollbar is one-dimensional proportional position (dragging to 50% = the document's midpoint); a minimap is two-dimensional content shape (dragging toward 'that red code block') — drag a scrollbar by proportion, drag a minimap by content; this entry's demo readout logs 'viewport ratio + jump source' line by line, the two navigation mental models comparable on the spot;
+- **The boundary against anchor navigation is 'shape vs semantics'**: finding content by section title/meaning belongs to the <a href={entryUrl("en", "components/command-palette")}>command palette</a> and anchor nav/TOC; finding by spatial shape belongs to the minimap — 'I remember what it looked like' is the minimap's mind, 'I remember what it was called' is the anchor's;
+- **The a11y discipline (this cell's founding red line)**: thumbnail blocks are pure decoration to screen readers (the whole rail aria-hidden), so the jump capability must keep a complete keyboard equivalent — the demo's pseudo-document is focusable (tabindex=0) and keyboard-scrollable (PageUp/PageDown/arrows) with the rectangle following live; **the thumbnail is a visual accelerator, never the only channel**; the rectangle's high-frequency position updates ride the visual channel, never aria-live (preventing announcement churn);
+- **The only dialect is the editor itself**: beyond VS Code, no library dialect among the 12 (the minimap follows the editor body rather than existing as a standalone component); Figma canvas thumbnails / map minimaps are same-family awaiting P2 corpus — recorded honestly, no invented dialect words.
+
+## Styling & Params
+
+Five params: three enums (position / renderMode / viewportStyle) plus two dimensions (width / opacity, all through CSS variables):
+
+```css
+.mm-rail { width: var(--mm-width, 56px); opacity: var(--mm-opacity, 0.85); }
+.mm-viewport[data-style="fill"] { background: accent 24%; border-left/right: 2.5px accent; }
+```
+
+Where the numbers come from:
+
+- **position is a teaching two-tier of editor.minimap.side** (right default / left); renderMode of editor.minimap.renderCharacters (blocks / lines); viewportStyle of editor.minimap.showSlider (fill / outline) — all three enums point at VS Code's official settings face (official doc pages curl 200 this round; defaults not re-audited item by item, honestly left unmarked);
+- **width defaults to 56px as a demo value** (the official face uses maxColumn column counts, no pixel prop): too narrow crushes blocks into slivers and structural readability collapses, too wide eats reading area — a direct trade between 'navigation acceleration' and 'reading area';
+- **opacity defaults to 0.85 as a demo value**: lower recedes the thumbnail into a background layer (the structure hint stays, visual noise exits), higher resolves blocks one by one — the knob for 'when should a navigation widget go quiet';
+- Viewport-rectangle height = visible ratio × rail height, and the **linear derivation is verifiable in the readout** (a viewport-ratio readout line); thumbnail blocks keep a 2px floor against invisible micro blocks (an implementation note).
+
+## Motion & Interaction
+
+- **Three jump sources share one derivation**: dragging the rectangle (pointer capture guards against losing the drag past the rail edge), clicking anywhere on the thumbnail, scrolling the document — all three map drag/click position to document scroll through the same linear derivation, with the readout logging 'jump source + viewport ratio + target paragraph' line by line;
+- **The rectangle following is the scroll event's shadow**: the document's scroll event is the single source of truth, the rectangle position derived from scrollTop with no independent animation — following is geometric sync, not animation; no animation dependency under reduced motion;
+- **Re-render on every flip**: position flips edges, renderMode re-renders granularity, viewportStyle swaps the rectangle form, width/opacity reshape live — the params are live inputs to the thumbnail rendering;
+- **The readout logs every path**: drag/click/scroll sources, viewport ratio, target paragraph — the minimap's 'proportional derivation' is verifiable, not a verbal claim.
+
+## Param Sensitivity
+
+| Param | Larger… | Smaller… |
+| --- | --- | --- |
+| `position` | — a right/left enum: right (the editor convention) / left (left-handed layouts) | Left docking crowds the sidebar mental model; the flip re-layouts instantly, contract unchanged |
+| `renderMode` | — a blocks/lines enum: blocks are shape-first / lines a row-density approximation | The lines tier reads row density at a glance while structural distribution yields |
+| `viewportStyle` | — a fill/outline enum: fill makes area = content amount / outline makes the stroke = position | Outline yields area to the thumbnail content — cleaner for dense documents |
+| `width` | Blocks breathe and structure reads better, but reading area shrinks | Below 40px, blocks crush into slivers and structural readability collapses; the hit area stays the whole rail |
+| `opacity` | The thumbnail comes foreground, dense documents resolve block by block | Below 0.5 it recedes into a background layer: the structure hint stays, visual noise exits |
+
+Takeaway: **the minimap is a visual accelerator, not the navigation itself** — the keyboard channel (document focus + PageUp/PageDown) must stay complete, aria-hidden stated honestly; short content (fits one screen) shouldn't open a minimap (the rectangle covering the whole rail = pure noise; VS Code auto-shortens it when lines are few); strong semantic navigation (finding by title) belongs to anchors/TOC/search — never make users guess titles from color blocks. Before shipping, ask three questions: **Where is the keyboard equivalent (the accelerator may be absent, the channel may not)? Does the content fit one screen (short content = pure noise)? Is the user finding by shape or by meaning (shape goes to the minimap, meaning to search)?** With those answered, this thumbnail rail stands.

@@ -1,0 +1,64 @@
+import { entryUrl } from "@/lib/urls";
+
+## Structure & DOM
+
+Pin-input's founding principle is "**fixed length, ordered digits, every keystroke fills and advances**": N single-character `<input>` elements in a row — maxlength=1, inputmode=numeric, autoComplete=one-time-code on the first slot; the sequence semantics live entirely in the event layer: type one digit, it fills and focus auto-advances; paste a chunk, it distributes per slot. Structurally it shares roots with the <a href={entryUrl("en", "components/input")}>text input</a> but not its shape (both are text-entry widgets — that one takes variable-length free text, this one a fixed-length ordered sequence):
+
+```html
+<div class="pin-group" role="group" aria-label="Verification code, 6 digits">
+  <input class="pin-slot" maxlength="1" inputmode="numeric"
+         autocomplete="one-time-code" aria-label="Digit 1 of 6" />
+  <input class="pin-slot" maxlength="1" inputmode="numeric"
+         aria-label="Digit 2 of 6" />
+  <!-- …N of these -->
+</div>
+```
+
+Key points:
+
+- **Matrix placement**: the input family, sequence × immediate cell (I1 = fixed-length ordered sequence × I2 = ① typing is the input × I3 = ① per-digit instant fill), the row reads '定长逐格输入的序列控件(验证码/口令),逐位即时回填并自动跳格' (A fixed-length per-digit sequence control that fills and auto-advances instantly); the dialect face **shadcn-ui=input-otp / Chakra=PinInput / Arco=VerificationCode (length/masked/validate/onFinish on record) / antd=Input.OTP subcomponent face** (four libraries audited per-vendor in 25a); the SKOS concept pin-input: prefLabel zh=定长序列输入, broader=input, related = text-field;
+- **The boundary against the <a href={entryUrl("en", "components/input")}>text input</a> is fixed-ordered vs variable-free**: a text field takes any length in one box; pin-input's 'full = complete' contract requires the length to be sealed — with an open-ended length, advance and completion collapse together; variable-length ordered grouping (phone numbers, card numbers) belongs to formatted inputs, not this cell;
+- **The sequence semantics live in the event layer**: type → fill the current slot → focus auto-advances; backspace on an empty slot steps back and clears (the Chakra PinInput dialect); arrow keys move between slots and typing overwrites; Home/End jump to the ends — all four keyboard paths are part of direct sequence manipulation, with no submit button involved per digit;
+- **Paste distribution is the signature interaction**: the paste event writes per slot from the current position with focus landing on the last filled slot — 'copying a code across screens' goes from transcribing character by character to one paste; overlong input truncates at the sequence end and non-digits are filtered outright;
+- **Completion is a sequence-level immediate event**: the last slot completing fires it (arco VerificationCode's onFinish dialect), with the result handed to a <a href={entryUrl("en", "components/toast")}>toast</a> / inline status card — the OTP control only answers 'is it full?', never 'is it verified?';
+- **The a11y face**: the APG's 30 patterns have no standalone OTP mode — the semantics ride N real inputs (the Chakra dialect): the container is role=group with an aria-label naming the group, each slot aria-label 'digit i of n', Tab-reachable one by one; inputmode=numeric raises the mobile numeric keyboard; the mask touches only the display layer and what screen readers announce stays unmasked (a mask blocks shoulder surfing, not screen readers).
+
+## Styling & Params
+
+Five params: two enums (digits / mask) plus three dimensions (size / gap / radius, all through CSS variables):
+
+```css
+.pin-slot {
+  width: var(--pin-size, 44px);
+  height: var(--pin-size, 44px);
+  border-radius: var(--pin-radius, 10px);
+}
+.pin-group { gap: var(--pin-gap, 8px); }
+```
+
+Where the numbers come from:
+
+- **digits is a teaching enum of the length face** (4/6/8): 4 = the mainstream SMS tier, 6 = the mainstream email/App pairing tier, 8 = pairing/recovery codes; same face as Chakra PinInput's length prop and arco VerificationCode's length; re-rendering keeps the filled prefix with focus on the first empty slot;
+- **mask is a teaching enum of the masked/mask face** (plain/asterisk): plain = the SMS-code convention (the user reads along), asterisk = shoulder-surfing protection; the value is unmasked and completion unchanged — a mask blocks shoulder surfing, not interception, and claiming 'mask = secure' is this pattern's most common self-deception;
+- **size defaults to 44px = the touch hit-area floor**: below it per-slot tapping starts misfiring on mobile, above 56px six slots overflow one row; gap/radius are demo values (no official numbers — the three vendors follow theme tokens), and the radius also reshapes how the focus ring hugs the slot — the material metaphor and the accessibility visual meet on one variable;
+- The post-completion 'verified' placeholder card is a **demo value**: real verification requests/redirects/expiry-resend flows belong to the server, and this entry honestly ships only the placeholder.
+
+## Motion & Interaction
+
+- **Advancing is a focus contract, not an animation**: after typing focus lands on the next empty slot, after paste on the last filled slot, after a backspace step-back on the cleared slot — all three landings are instant, with no transition dependency; the focus box-shadow keeps its 140ms transition under reduced motion (a state indicator, not decoration);
+- **The focus indicator is a static ring, not a loop**: the focused slot is marked by a static focus ring for 'this is where input goes' — an infinite animation would keep the stage from ever settling (the demo gate's stage-unstable discipline); visible feedback never depends on animation, identical under RM and not.
+- **Completion feedback lands instantly**: the sixth digit completing floats in the 'verified' placeholder card + a role=status announcement + an onFinish line in the readout; re-rendering or resetting resets the verified state on the spot;
+- **The readout logs every path**: entry paths (typed/pasted), backspace/arrows/overwrite, the prefix kept across a digits re-render, mask-switch annotations — every interaction path of the sequence cell stays verifiable;
+- **Mask switching is instant**: the asterisk tier shows * on filled slots with values unchanged, and the announced value updates honestly (a masked annotation joins the aria-label).
+
+## Param Sensitivity
+
+| Param | Larger… | Smaller… |
+| --- | --- | --- |
+| `digits` | — a 4/6/8 enum; re-render keeps the filled prefix with focus on the first empty slot | the 4-digit tier completes sooner, but brute-force defense is the server's rate limit, not extra front-end digits |
+| `mask` | — a plain/asterisk enum; asterisk blocks shoulder surfing | plain lets the user read along — the SMS-code convention; masking hurts usability there |
+| `size` | Bigger slots hit steadier, but >56px pushes six slots off one row; group width = n×size+(n−1)×gap | Below 36px, per-slot taps start misfiring per-slot taps on touch; 44 is the mobile floor |
+| `gap` | Six independent boxes (hinting per-slot tapping) | 0 = one box carved into six slots (the physical keypad metaphor); too small loses the breathing room |
+| `radius` | — a 0–24px range; large radii slide consumer-soft, 0 = the right-angled industrial PIN pad | The right angle hardens the focus ring's hug — sharp focus indication |
+
+Takeaway: **pin-input is direct sequence manipulation, not a formatted input** — variable-length ordered grouping (phone/card numbers) belongs to masked fields, the primary password belongs to a password box, and neither should wear per-slot semantics. The real defense for a verification code lives on the server (resend rate limits, expiry windows, attempt caps, brute-force protection); the front-end OTP control is not a security boundary, and a mask blocks shoulder surfing, not interception. Before shipping, ask three questions: **Is the length sealed (open-ended = the contract collapses)? Does per-digit typing still work if JS dies (degrade honestly)? Who takes over after the completion event (the control only answers 'full' — verification belongs to the server)?** With those answered, the sequence cell stands.

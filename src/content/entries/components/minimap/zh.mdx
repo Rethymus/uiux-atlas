@@ -1,0 +1,59 @@
+import { entryUrl } from "@/lib/urls";
+
+## 结构与 DOM
+
+minimap 的立身之本是「**整体缩略 + 视口框跳位**」:右栏一条缩略轨——文档内容按比例缩成色块,半透明视口框罩住「当前可视区」;拖视口框文档跟着滚,点缩略任意位置跳到对应位置,滚文档视口框实时跟随。结构上与 <a href={entryUrl("zh", "components/command-palette")}>命令面板</a> 所在的键盘导航族互补(那边按语义搜,这边按形状跳):
+
+```html
+<div class="mm-doc" tabindex="0" aria-label="示例文档(可滚动)">
+  <!-- 彩色段落块… -->
+</div>
+<div class="mm-rail" aria-hidden="true">
+  <div class="mm-thumb"><!-- 色块缩略 --></div>
+  <div class="mm-viewport" data-style="fill"></div>
+  <div class="mm-viewport" data-style="outline"></div>
+</div>
+```
+
+关键点:
+
+- **矩阵定位**:导航家族 全局×空间缩略格(N1=全局 × N2=空间缩略),行原文「以整体缩略视图呈现全局结构、支持点击/拖动跳位的空间导航件」,VS Code 官方词义「源码高层缩略导航」(domains-window-anatomy 逐词核实;由「有据不适用」改判收录的证据升级案例);方言面如实标注:**12 组件库与 OpenUI 目录均无库方言,唯一在册方言 = VS Code(官方解剖 Minimap)**;SKOS 概念 minimap:prefLabel zh=缩略导航图,broader=navigation,related=canvas;
+- **与滚动条的分工是「位置指示器 vs 结构缩略」**:滚动条是一维比例位置(拖到 50% = 文档中点),minimap 是二维内容形状(拖向「那段红色的代码块」)——拖滚动条按比例,拖 minimap 按内容;本条目 demo 的读数条把「视口占比 + 跳位来源」逐条留档,两种导航心智可当场对照;
+- **与锚点导航的划界是「形状 vs 语义」**:按小节标题/语义找内容归 <a href={entryUrl("zh", "components/command-palette")}>命令面板</a> 与锚点导航/TOC,按空间形状找归 minimap——「我记得那段长什么样」是 minimap 的心智,「我记得那段叫什么」是锚点的心智;
+- **A11y 纪律(本格的立身红线)**:缩略色块对读屏是纯装饰(整条轨 aria-hidden),跳位能力必须另有完整键盘等价物——demo 伪文档可聚焦(tabindex=0)可键盘滚动(PageUp/PageDown/方向键),视口框实时跟随;**缩略是视觉加速器,不是唯一通道**;视口框高频位置更新走视觉通道、不进 aria-live(防播报抖动);
+- **唯一方言是编辑器本体**:VS Code 之外 12 库无组件化方言(minimap 跟随编辑器主体而非独立组件),Figma 画布缩略/地图类小地图同族待 P2 语料——如实标注,不造方言词。
+
+## 样式与参数
+
+五个参数:三个枚举(position 停靠边 / renderMode 缩略粒度 / viewportStyle 视口框形态)+ 两个 dimension(width 轨宽 / opacity 不透明度,全走 CSS 变量):
+
+```css
+.mm-rail { width: var(--mm-width, 56px); opacity: var(--mm-opacity, 0.85); }
+.mm-viewport[data-style="fill"] { background: accent 24%; border-left/right: 2.5px accent; }
+```
+
+数值出处:
+
+- **position = editor.minimap.side 的教学二档**(right 默认/left);renderMode = editor.minimap.renderCharacters 的教学二档(blocks 色块 / lines 线条);viewportStyle = editor.minimap.showSlider 的教学二档(fill 填充 / outline 描边)——三枚举全部以 VS Code 官方设置面为指针(官方文档页本轮 curl 200,默认值未逐项复核、如实不标);
+- **width 默认 56px 为演示值**(官方以 maxColumn 列数控制,无像素 prop):过窄色块压成细条、结构可读性塌,过宽挤占阅读区——「导航加速度 vs 阅读面积」的直接交换;
+- **opacity 默认 0.85 为演示值**:调低缩略退成背景层(结构提示仍在、视觉噪声退场),调高逐块可辨——「导航件何时该安静」的旋钮;
+- 视口框高度 = 可视区占比 × 轨高,**线性折算可在读数复核**(读数条给视口占比读数);缩略块 2px 下限防微块不可见(实现注记)。
+
+## 动效与交互
+
+- **跳位三源同折算**:拖视口框(pointer capture 防出界丢拖)、点缩略任意位置、滚文档——三源的拖动量/点击位置与文档滚动量走同一线性折算,读数条逐条留档「跳位来源 + 视口占比 + 目标段落」;
+- **视口框跟随是滚动事件的影子**:文档 scroll 事件是唯一真源,视口框位置由 scrollTop 折算,无独立动画——跟随是几何同步,不是动画;RM 下无动画依赖;
+- **换挡即时重排**:position 换边、renderMode 重渲粒度、viewportStyle 换视口框形态、width/opacity 拖动即时——参数是缩略渲染的活输入;
+- **读数条逐条留档**:拖拽/点击/滚动三源、视口占比、目标段落号——minimap 的「比例折算」可复核,不是口头断言。
+
+## 参数敏感度
+
+| 参数 | 调大会… | 调小会… |
+| --- | --- | --- |
+| `position` | — 二档枚举:right(编辑器惯例)/left(左利手布局) | 左侧停靠挤压侧栏心智;换边即时重排,契约不变 |
+| `renderMode` | — 二档枚举:blocks 形状优先 / lines 行密度近似 | lines 档「扫一眼」读出的是行密度,结构分布让位 |
+| `viewportStyle` | — 二档枚举:fill 面积即内容量 / outline 框线即位置 | outline 让面积给缩略内容,密集文档更清爽 |
+| `width` | 色块舒展、结构更可读,但挤占文档阅读区 | 低于 40px 色块压细、结构可读性塌;命中区 = 整条轨不变 |
+| `opacity` | 缩略前景化,密集文档逐块可辨 | 低于 0.5 退成背景层:结构提示仍在,视觉噪声退场 |
+
+经验:**minimap 是视觉加速器,不是导航本体**——键盘通道(文档聚焦 + PageUp/PageDown)必须完整,aria-hidden 如实;短内容(一屏放得下)不开 minimap(视口框盖满轨 = 纯噪声,VS Code 行数不足时自动缩短);强语义导航(按标题找)归锚点/TOC/搜索,别让用户靠色块猜标题。上线前先问三句:**键盘等价物在哪(加速器可缺席,通道不可)?内容一屏放得下吗(短内容 = 纯噪声)?用户找的是形状还是意义(形状归 minimap,意义归搜索)?**三问有答案,这条缩略轨才算立住了。

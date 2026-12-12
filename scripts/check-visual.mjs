@@ -34,6 +34,12 @@
 // --hide-scrollbars 生效),修复后重证,再 --update。
 //
 // 基线刷新记录(非回归原因,含证据):
+//   2026-12-12(round33 第四波):graph-dark(47,554px = 3.669%)/
+//   home-dark-360(270px = 0.1014%,险超)超阈。归因:四新条目(pin-input/minimap/
+//   tree-view/result-page)上站——graph +4 新节点力导向重排;首页计数文案 258→262
+//   在 360px 视口占比放大越线(round31 同因先例);皆意向内容变更。双跑稳定性证明:
+//   同构建连拍两次 20 张哈希逐字节一致。仅重建上述 2 张,其余 18 张保留(首页其余
+//   视口 186px 级亚阈值漂移按纪律不吸收)。本轮吸收与条目上站同轮完成(round32 教训)。
 //   2026-12-12(round32 第三波遗漏吸收):components-dark(2,918px = 0.225%)/
 //   graph-dark(5,101px = 0.394%)超阈。归因:round32 三新条目(popconfirm/menubar/
 //   interstitial)上站未随轮刷新基线——components 分类计数文案 60→63(★★★ 44→47、

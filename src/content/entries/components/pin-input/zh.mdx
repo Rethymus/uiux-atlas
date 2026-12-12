@@ -1,0 +1,64 @@
+import { entryUrl } from "@/lib/urls";
+
+## 结构与 DOM
+
+pin-input 的立身之本是「**定长有序逐位,每键一位即回填即跳格**」:N 个单字符 `<input>` 排成一排——maxlength=1、inputmode=numeric、首位 autoComplete=one-time-code;序列语义全在事件层:键入一位,回填并自动跳下一格;粘贴一段,按位分发。结构上与 <a href={entryUrl("zh", "components/input")}>输入框</a> 同源不同构(同是文本输入件,那边是变长自由文本,这边是定长有序序列):
+
+```html
+<div class="pin-group" role="group" aria-label="验证码,6 位数字">
+  <input class="pin-slot" maxlength="1" inputmode="numeric"
+         autocomplete="one-time-code" aria-label="第 1 位,共 6 位" />
+  <input class="pin-slot" maxlength="1" inputmode="numeric"
+         aria-label="第 2 位,共 6 位" />
+  <!-- …共 N 个 -->
+</div>
+```
+
+关键点:
+
+- **矩阵定位**:输入家族 序列×①×即时格(I1=序列定长有序 × I2=① 触发即输入 × I3=即时逐位回填),行原文「定长逐格输入的序列控件(验证码/口令),逐位即时回填并自动跳格」;方言面 **shadcn-ui=input-otp / Chakra=PinInput / Arco=VerificationCode(length/masked/validate/onFinish 在册)/ antd=Input.OTP 子组件面**(25a 四库逐库核到);SKOS 概念 pin-input:prefLabel zh=定长序列输入,broader=input,related = text-field;
+- **与 <a href={entryUrl("zh", "components/input")}>输入框</a> 的划界 = 定长有序 vs 变长自由**:text-field 一框收任意长度,pin-input 的「满格即完成」契约要求长度封口;长度不定时跳格与完成事件同时崩塌——变长有序分组(手机号、卡号)是格式化输入的领地,不归本格;
+- **序列语义全在事件层**:键入 → 回填当前位 → 焦点自动跳下一格;退格在空位回跳上一格并清位(Chakra PinInput 方言),方向键在格间移动、再键入覆盖当前位;Home/End 跳首尾格——四条键盘路径都是序列直接操纵的一部分,不存在「提交按钮参与逐位」;
+- **粘贴分发是标志性交互**:paste 事件从当前格起按位写入,焦点落最后填充位——「跨屏抄码」从逐字誊写变成一次粘贴;超长截断到序列尾,非数字字符一律滤除;
+- **完成是序列级即时事件**:末位填满即触发(arco VerificationCode 的 onFinish 方言),结果反馈交给 <a href={entryUrl("zh", "components/toast")}>轻提示</a> / 内联状态卡——OTP 控件只管「填满了吗」,不管「验过了吗」;
+- **A11y 面**:APG 30 模式无独立 OTP 模式,语义按 N 个真实 input 承接(Chakra 方言)——容器 role=group + aria-label 整组可读名,每格 aria-label「第 i 位,共 n 位」,Tab 逐格可达;inputmode=numeric 唤移动数字键盘;掩码只动显示层,读屏播报的值不掩(掩码挡肩窥,不挡读屏)。
+
+## 样式与参数
+
+五个参数:两个枚举(digits 位长 / mask 掩码)+ 三个 dimension(size 格边长 / gap 格间距 / radius 格圆角,全走 CSS 变量):
+
+```css
+.pin-slot {
+  width: var(--pin-size, 44px);
+  height: var(--pin-size, 44px);
+  border-radius: var(--pin-radius, 10px);
+}
+.pin-group { gap: var(--pin-gap, 8px); }
+```
+
+数值出处:
+
+- **digits 是 length 面的教学枚举**(4/6/8):4 位短信验证码主流、6 位邮箱/App 配对主流、8 位配对/恢复码;Chakra PinInput 的 length prop、arco VerificationCode 的 length 同面;重排保留已填前缀、焦点落首个空位;
+- **mask 是 masked/mask 面的教学枚举**(明文/星号):明文 = 短信验证码惯例(用户需要对读),星号 = 肩窥防护;值不掩、完成判定不变——掩码挡肩窥不挡截获,宣称「掩码 = 安全」是本模式最常见的自欺;
+- **size 默认 44px = 触屏命中区下限**:低于它移动端逐格点选开始误触,高于 56px 六格在窄屏挤出一行;gap/radius 为演示值(官方未规定,三家按主题 token 走),radius 同时改聚焦环的贴合形状——材质隐喻与可达性视觉在同一个变量上交汇;
+- 完成后的「验证通过」占位卡是**演示值**:真实场景的验证请求/跳转/倒计时重发属于服务端流程,本条目如实只做占位。
+
+## 动效与交互
+
+- **跳格是焦点契约不是动画**:键入后焦点落下一空位、粘贴后落最后填充位、退格回跳后落被清位——三处落点全部即时,无过渡动画依赖;focus 无动画、box-shadow 聚焦环 140ms 过渡在 RM 下保留(状态指示,非装饰);
+- **聚焦指示是静态环,不是循环动画**:聚焦格以静态聚焦环标注「此处可输入」——无限循环动画会让舞台静置不下来(demo 门禁 stage-unstable 纪律),可见反馈不依赖动画,RM/非 RM 同形;
+- **完成反馈即时落位**:第六位填满,「验证通过」占位卡浮出 + role=status 播报 + 读数条记 onFinish;重排/清空后 verified 态即时复位;
+- **读数条逐条留档**:键入路径(逐位/粘贴)、退格/方向键/覆盖、digits 重排保留前缀数、掩码切换注记——序列格的全部交互路径可复核;
+- **掩码切换即时**:asterisk 档已填位显示 * 而值不变,aria 播报的值同步如实(已掩码注记进 aria-label)。
+
+## 参数敏感度
+
+| 参数 | 调大会… | 调小会… |
+| --- | --- | --- |
+| `digits` | — 三档枚举:4/6/8;重排保留已填前缀、焦点落首个空位 | 4 位档完成更快,但防爆破能力由服务端限流兜底,不靠加长前端格数 |
+| `mask` | — 二档枚举:plain/asterisk;asterisk 挡肩窥 | plain 档用户可对读——短信验证码的惯例档,掩码会伤可用性 |
+| `size` | 格大命中稳,但 >56px 六格挤出一行;整组宽度 = n×size+(n−1)×gap | 低于 36px 触屏逐格点选开始误触;44 是移动端下限档 |
+| `gap` | 六个独立框的视觉(逐格点选暗示) | 0 = 一个框刻成六格(实体密码器隐喻);过小丢格间呼吸 |
+| `radius` | — 数值域 0–24px;大圆角滑向消费级柔和卡片,0 = 直角工业 PIN pad | 直角档聚焦环贴合变硬,焦点指示锐利 |
+
+经验:**pin-input 是序列直接操纵,不是格式化输入**——变长有序分组(手机号/卡号)走 masked field,主密码走 password 框,两者都不该硬套逐格语义。验证码的真正防线在服务端(重发限流、时效窗口、尝试上限、防爆破),前端 OTP 控件不是安全边界;掩码挡肩窥不挡截获。上线前先问三句:**长度封口了吗(变长 = 契约崩塌)?JS 失效后逐格还能用吗(降级不假装)?完成事件之后谁接手(控件只管填满,验证归服务端)?**三问有答案,这个序列格才算立住了。

@@ -1,0 +1,61 @@
+import { entryUrl } from "@/lib/urls";
+
+## Structure & DOM
+
+The tree view's founding principle is "**indent staircase + expand/collapse state machine**": three layers of nested semantics — role=tree/treeitem/group — with expandable nodes carrying aria-expanded, selection carrying aria-selected, and child levels grouped as role=group; the indent step draws the level staircase, and the expand indicator (chevron/folder) is the sole control surface for expand/collapse. Structurally it's a different order from the flat annotation group around the <a href={entryUrl("en", "components/badge")}>badge</a> — badges annotate flat content, trees are strict hierarchies:
+
+```html
+<div role="tree" aria-label="Project file tree">
+  <div role="treeitem" aria-expanded="true" aria-selected="true">src</div>
+  <div role="group">
+    <div role="treeitem" aria-expanded="false">components</div>
+    <div role="group"><!-- collapsed, hiding carried by grid 0fr --></div>
+  </div>
+</div>
+```
+
+Key points:
+
+- **Matrix placement**: the display family, cell S1=tree × S2=① × S3=text-only, the row reads '层级缩进、可展开折叠的树形内容拓扑' (A hierarchical, indented, expandable and collapsible content topology); the dialect face **antd/Arco/Semi/TDesign=Tree, Chakra=TreeView, react-spectrum=Tree/NavigationTree, APG=treeview pattern** (multi-library, per-vendor audited in 25a); the SKOS concept tree-view: prefLabel zh=树形视图, broader=display, related=data-table / nav-menu, relatedMatch=APG:treeview + treegrid;
+- **This is one of the few cells 'with a pattern to follow'**: the W3C APG's 30 patterns include a standalone treeview pattern — the role semantics and keyboard discipline all have an authority to cite (the tree×table crossing goes to treegrid, related without occupying a new cell); contrast with the keyboard family around the <a href={entryUrl("en", "components/command-palette")}>command palette</a>: that one filters a flat list, this one navigates a hierarchy;
+- **Indent is the level's only spatial cue**: one step per level; the step size and guides jointly carry 'ancestry readability' — shrink the step with guides off and levels become indistinguishable on the spot (the two params' coupling boundary, verifiable live in the demo);
+- **Two word forms for the expand indicator**: chevron (state first — pointing is the behavior, the antd convention) vs folder (object first — shape is the content, the desktop file-manager convention); one semantic, two word forms — a dialect contrast sample;
+- **Collapsing a parent moves focus to that parent**: the APG focus discipline — focus never dangles mid-keyboard-navigation;
+- **Deep content must keep another direct path**: a tree is a browsing topology, not the only entrance — search hits/deep links coexist with the tree; buried content riding the tree alone is an accessibility debt.
+
+## Styling & Params
+
+Five params: two dimensions (indent / rowHeight, all through CSS variables) plus three enums (guideStyle / iconSet / expandAnim):
+
+```css
+.tv-row { height: var(--tv-row, 40px); }
+.tv-guide-cell[data-guide="line"] { border-left: 1px solid var(--border-strong); }
+.tv-group { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 160ms ease; }
+.tv-group[data-open="true"] { grid-template-rows: 1fr; }
+```
+
+Where the numbers come from:
+
+- **indent defaults to 16px**: antd Tree's indent sizing face as pointer (official doc page curl 200 this round; defaults not re-audited item by item, honestly left unmarked); the 8px tier blurs levels, the 32px tier pushes shallow siblings out of view — the teaching extremes at both ends;
+- **rowHeight defaults to 40px**: trees are dense controls; the 44px touch floor is compensated by 'a 36-40px row box + a full-row hit area'; arco Tree's size face is the corresponding dialect face;
+- **The expand animation uses the grid 0fr→1fr fold**: a 160ms height transition with no subtree measurement (the declarative modern-CSS solution); the expandAnim off tier and RM-forced instant (transition: none) — animation is an optional decoration, RM is not optional;
+- The ~18-node file tree expanded two levels by default is a demo value (a teaching composition).
+
+## Motion & Interaction
+
+- **The APG keyboard's five paths**: ↑↓ move among visible nodes, → expand (into the first child when expanded), ← collapse or return to the parent, Home/End jump to the ends, Enter activates — all five logged line by line in the readout; one Tab enters the tree and the keyboard discipline takes over (no per-node Tab-ing);
+- **Expand/collapse is state, not animation**: subtree show/hide rides a grid 0fr→1fr transition carrying the spatial continuity of 'growing out'; RM/off go instant — tree changes remain visible feedback, never stage-no-change;
+- **Selection is single-select semantics**: aria-selected + a highlight; clicking a row selects, clicking the indicator expands — two hit surfaces with a clear division of labor;
+- **The readout logs every path**: expand (visible-node count) / collapse / select / keyboard paths (↓→↑←) — every interaction path of the tree verifiable.
+
+## Param Sensitivity
+
+| Param | Larger… | Smaller… |
+| --- | --- | --- |
+| `indent` | 32px magnifies the staircase — deep ancestry reads at a glance, but shallow siblings get pushed out of view | 8px blurs levels; guides become the only cue (with guideStyle none, indistinguishable on the spot) |
+| `rowHeight` | 56px raises readability while visible rows fall | 28px raises density, touch hits compensated by the full-row extension |
+| `guideStyle` | — a line/none enum: guides vs pure indent | none collapses deep ancestry; the critical point visible at small steps |
+| `iconSet` | — a chevron/folder enum: state-first vs object-first | A word-form swap changes no semantics — a dialect contrast sample |
+| `expandAnim` | — an on/off enum: the 160ms transition vs instant | RM forces instant — visible feedback never disappears (the stage-no-change red line) |
+
+Takeaway: **a tree view is a browsing topology, not the whole information architecture** — two levels or fewer use grouped headings, cross-references go to graphs, buried deep content must have search/deep-link backup. Before shipping, ask three questions: **Is the hierarchy really three-plus levels (shallow = pure overhead)? With the tree gone, is deep content still findable (a lone-path tree = accessibility debt)? Do all five keyboard paths work after one Tab into the tree (the APG discipline)?** With those answered, this tree stands.

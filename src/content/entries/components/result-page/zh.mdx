@@ -1,0 +1,62 @@
+import { entryUrl } from "@/lib/urls";
+
+## 结构与 DOM
+
+result-page 的立身之本是「**整页替换 + 三件套构图**」:流程终结时,页面内容整体替换为几何插画 + 人话标题 + 后续动作——替换后舞台上不存在并行可交互面,这正是 F2=阻断的可视化。结构上与 <a href={entryUrl("zh", "components/toast")}>轻提示</a> 的分工一轴之隔:toast 是过程回执(可继续操作的瞬时确认),result page 是流程终点(不可逆终态):
+
+```html
+<section class="rp-page" role="status">
+  <div class="rp-illu" aria-hidden="true"><!-- CSS 几何插画 --></div>
+  <h1 class="rp-title">404 · 页面不存在</h1>
+  <p class="rp-subtitle">您访问的页面不存在或已被移除</p>
+  <div class="rp-actions">
+    <button data-kind="primary">返回首页</button>
+    <button data-kind="secondary">联系管理员</button>
+  </div>
+</section>
+```
+
+关键点:
+
+- **矩阵定位**:反馈家族 F1=完成×F2=阻断 格(同词合并覆盖失败×阻断格,stats 按展开 2 格计),行原文「整页替换的流程终点呈现(成功/失败/无权限),阻断性来自页面级替换——替换后不存在并行可交互面」;方言面 **Ant Design=Result(props: status/title/extra)/ Arco=Result**;OpenUI 54 目录与 27 厂商词表均无 result 概念条目(如实标注),错误码页(404/500)为惯例子型;SKOS 概念 result-page:prefLabel zh=结果页,broader=feedback,related=empty-state / dialog;
+- **与 dialog 的阻断不同纲**:dialog 的阻断 = 遮罩 + 可返回下层(关掉回原页面),result page 的「返回」是导航动作而非关闭浮层——整页替换后不存在「下层」;
+- **与 empty-state 的划界**:空态是「数据缺省但流程可继续」,结果页是「流程已终结」——搜索无结果带「换个关键词」属空态,提交被驳回出结果页;
+- **「人话标题」红线**:404 配「页面不存在」,不能只给数字——**数字不是语义**,errorCode 徽标 aria-hidden 不重复播报,标题文案才承载语义;
+- **后续动作是唯一可交互面**:返回/重试/辅助链接是真实 button,主次并排(antd extra 惯例)或主上次下(窄屏让步档)——排布影响的是这条唯一通道的可扫读性;
+- **真实错误页必须服务端渲染**:404/500 由 HTTP 状态码触发、静态可达,不能等前端 JS 才出现——本条目的 JS 依赖只在「同页切档」的教学演示层。
+
+## 样式与参数
+
+五个参数:两个枚举(status 状态档 / actionsLayout 动作排布)+ 一个 dimension(illustrationSize 插画边长)+ 一个 color(toneColor 状态色调)+ 一个 number(errorCode 数值面),全走 CSS 变量或整页换装:
+
+```css
+.rp-illu { width: var(--rp-illu, 200px); height: var(--rp-illu, 200px); }
+.rp-btn[data-kind="primary"] { background: var(--rp-tone); color: #fff; }
+```
+
+数值出处:
+
+- **status 是 antd Result 官方面(success/error/info/warning)+ 错误码惯例子型(403/404)**的教学四档(note 如实标注:status 枚举值未在冻结 props 面展开);每档换三件套——插画(对勾/叉/锁/断链)、人话标题、动作模板;
+- **illustrationSize 默认 200px 为演示值**:整页构图的视觉锚,过小压不住阵脚、过大把动作挤到折叠线以下(官方未以像素 prop 规定、如实不标);
+- **toneColor 四档语义色**(success 绿/error 红/403 橙/404 灰蓝):色调是冗余通道,语义由标题与插画形状承载(色盲红线);预置色板按四档语义走;
+- **errorCode 是「数字不是语义」的教学面**:与 status 错搭时数字徽标变而模板不变,读数条如实标注「档位与码不一致」;
+- 几何插画是 CSS 形状而非图片(无资源加载依赖;教学构图)。
+
+## 动效与交互
+
+- **切换是即时整页换装**:状态档变更同步换插画/标题/动作三件套,无过渡动画依赖(RM 下无差异)——结果页的状态切换是内容替换不是导航,焦点不移动;
+- **role=status 播报**:结果区是页面级状态 region,进入/切换时读屏播报新状态;插画与徽标 aria-hidden;
+- **动作点击留档**:返回/重试是真实 button,点击在读数条留档(演示层不真实导航);
+- **错搭当场可辨**:404 档配 500 码——数字徽标变 500 而插画/动作仍是 404 模板,「档位与码不一致」在读数条当场可见。
+
+## 参数敏感度
+
+| 参数 | 调大会… | 调小会… |
+| --- | --- | --- |
+| `status` | — 四档枚举:success/error/403/404 | 每档三件套(插画/标题/动作)同步换装 |
+| `illustrationSize` | 280px 插画压场,但动作区被挤到折叠线以下 | 160px 插画在整页空白里失锚 |
+| `toneColor` | — 四档语义色 + 自由色;对比不足插画轮廓塌 | 色调不承载语义(色盲红线),只是冗余通道 |
+| `actionsLayout` | — 二档枚举:row 主次并排 / stack 主上次下 | stack 档窄屏让步,唯一通道的可扫读性是权衡点 |
+| `errorCode` | 400-599 数值面;与档位错搭时读数如实标注 | 数字徽标 aria-hidden,不重复播报标题语义 |
+
+经验:**result page 是流程终点,不是反馈万金油**——过程回执归 toast,可修复失败留在表单上下文,裸数字错误页是反模式标本。上线前先问三句:**这个失败可继续操作吗(可修复失败不进结果页)?标题有人话吗(裸数字 = 反模式)?错误页是服务端出的吗(等 JS 才出现的 404 = 伪错误页)?**三问有答案,这页才算立住了。

@@ -1,0 +1,61 @@
+import { entryUrl } from "@/lib/urls";
+
+## 结构与 DOM
+
+tree-view 的立身之本是「**缩进台阶 + 开合状态机**」:嵌套的 role=tree/treeitem/group 三层语义——可展开节点带 aria-expanded、选中态带 aria-selected、子层 role=group 成组;缩进步长画出层级台阶,展开指示件(箭头/文件夹)是开合的唯一控件面。结构上与 <a href={entryUrl("zh", "components/badge")}>标签</a> 所在的数据展示组不同纲——badge 是平铺标注,tree 是严格层级拓扑:
+
+```html
+<div role="tree" aria-label="项目文件树">
+  <div role="treeitem" aria-expanded="true" aria-selected="true">src</div>
+  <div role="group">
+    <div role="treeitem" aria-expanded="false">components</div>
+    <div role="group"><!-- 折叠,显隐由 grid 0fr 承载 --></div>
+  </div>
+</div>
+```
+
+关键点:
+
+- **矩阵定位**:显示家族 S1=tree×S2=①×S3=text-only 格,行原文「层级缩进、可展开折叠的树形内容拓扑」;方言面 **antd/Arco/Semi/TDesign=Tree、Chakra=TreeView、react-spectrum=Tree/NavigationTree、APG=treeview 模式**(25a 多库逐库核到);SKOS 概念 tree-view:prefLabel zh=树形视图,broader=display,related=data-table / nav-menu,relatedMatch=APG:treeview + treegrid;
+- **本格是「有模式可依」的少数格**:W3C APG 30 模式含独立 treeview 模式——role 语义与键盘纪律全部有据可依(树×表交叉归 treegrid,related 不占新格);与 <a href={entryUrl("zh", "components/command-palette")}>命令面板</a> 的键盘族对照:那边是平铺列表的过滤选择,这边是层级的开合导航;
+- **缩进是层级的唯一空间线索**:每层一级台阶,缩进步长与参考线共同承担「归属关系可读性」——步长调小的同时关参考线,层级当场不可辨(两参数耦合边界,demo 当场可验);
+- **展开指示件两词形**:chevron(状态优先——指向即行为,antd 惯例)vs folder(对象优先——形状即内容,桌面文件管理器惯例);同一语义两套词形,方言对照样本;
+- **折叠父节点焦点移至该父节点**:APG 焦点纪律——键盘移动中折叠当前节点,焦点不能悬空;
+- **深层内容必须另有直达路径**:树是浏览拓扑不是唯一入口——搜索命中/直链与树并存,深层 buried 内容只靠树一条路 = 可达性负债。
+
+## 样式与参数
+
+五个参数:两个 dimension(indent 缩进步长 / rowHeight 行高,全走 CSS 变量)+ 三个枚举(guideStyle 参考线 / iconSet 指示词形 / expandAnim 过渡):
+
+```css
+.tv-row { height: var(--tv-row, 40px); }
+.tv-guide-cell[data-guide="line"] { border-left: 1px solid var(--border-strong); }
+.tv-group { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 160ms ease; }
+.tv-group[data-open="true"] { grid-template-rows: 1fr; }
+```
+
+数值出处:
+
+- **indent 默认 16px**:antd Tree 的 indent 尺寸面为指针(官方文档页本轮 curl 200,默认值未逐项复核、如实不标);8px 档层级难辨、32px 档深层把浅层挤出视野——两端的教学极端;
+- **rowHeight 默认 40px**:树形是密集控件,44px 触屏下限以「行盒 36-40 + 命中区扩整行」补偿;arco Tree 的 size 面为对应方言面;
+- **展开动画用 grid 0fr→1fr 折叠**:160ms 高度过渡不需要测量子树高度(现代 CSS 的声明式方案);expandAnim off 档与 RM 强制即时(transition: none)——动画是可选装饰,RM 不是可选项;
+- 约 18 节点文件树、默认展开两层为演示值(教学构图)。
+
+## 动效与交互
+
+- **APG 键盘五路径**:↑↓ 在可见节点间移动、→ 展开(已展开进首子节点)、← 折叠或回父、Home/End 跳首尾、Enter 激活——五条路径读数条逐条留档;Tab 一次入树,键盘纪律接管(不逐节点 Tab);
+- **展开/折叠是状态不是动画**:子树显隐经 grid 0fr→1fr 过渡承载「长出来」的空间连续性;RM/off 档立即显隐——树形变化仍是可见反馈,不做 stage-no-change;
+- **选中是单选语义**:aria-selected + 高亮底色;点击行即选中,点击指示件即开合——两个命中面分工明确;
+- **读数条逐条留档**:展开(可见节点数)/折叠/选中/键盘路径(↓→↑←)——树形的全部交互路径可复核。
+
+## 参数敏感度
+
+| 参数 | 调大会… | 调小会… |
+| --- | --- | --- |
+| `indent` | 32px 台阶感放大,深层归属一眼可读,但浅层兄弟被挤出视野 | 8px 层级难辨,参考线成为唯一线索(guideStyle none 时当场不可辨) |
+| `rowHeight` | 56px 可读性涨、可见行数降 | 28px 密度涨,触屏命中靠整行扩展区补偿 |
+| `guideStyle` | — 二档枚举:line 参考线 / none 纯缩进 | none 档深层级归属感塌,小步长下临界当场可见 |
+| `iconSet` | — 二档枚举:chevron 状态优先 / folder 对象优先 | 词形换装不改语义——方言对照样本 |
+| `expandAnim` | — 二档枚举:on 160ms 过渡 / off 立即 | RM 强制即时——可见反馈不消失(stage-no-change 红线) |
+
+经验:**tree-view 是浏览拓扑,不是信息架构的全部**——两层以内用分组标题,交叉引用归图,深层 buried 内容必须有搜索/直链兜底。上线前先问三句:**层级真有三层以上吗(浅层级 = 纯开销)?深层内容关掉树还找得到吗(孤路树 = 可达性负债)?键盘一次 Tab 入树后五路径全通吗(APG 纪律)?**三问有答案,这棵树才算立住了。
