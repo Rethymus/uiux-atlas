@@ -1,0 +1,64 @@
+import { entryUrl } from "@/lib/urls";
+
+## 结构与 DOM
+
+popconfirm 的立身之本是「**问句 + 双按钮,显式动作是唯一出口**」:一枚触发钮点开最小气泡——语气图标、一句问、确认/取消两枚钮;轻关闭机制在这里**不在岗**:点外与 Esc 都不是出口。结构上与 <a href={entryUrl("zh", "components/popover")}>气泡卡</a> 同构(锚定触发器 + 绝对定位浮层 + 纯状态机),差异全在内容构与关闭通道:
+
+```html
+<button class="trigger" aria-haspopup="dialog" aria-expanded="false">
+  删除条目
+</button>
+<div class="pop" role="dialog" aria-modal="false" aria-labelledby="q">
+  <span class="icon" aria-hidden="true">!</span>
+  <span id="q">确定删除这条内容吗?</span>
+  <button class="cancel">取消</button>
+  <button class="ok">确认删除</button>
+</div>
+```
+
+关键点:
+
+- **矩阵定位**:浮层家族 ②-①-② 格(O1=② 非模态 × O2=① 触发器锚 × O3=② 需确认/显式动作关闭),行原文「气泡确认框:需点确认/取消」;方言面 **Ant / TDesign / Arco / Semi = Popconfirm**(25a 四库逐库核到);SKOS 概念 popconfirm:prefLabel zh=气泡确认框,broader=overlay,related = popover / teaching-popover / alert-dialog;
+- **与 popover 的格间边界是 O3 一轴之隔**:②-①-① 暂驻档(light dismiss:点外/Esc 即关)vs ②-①-② 持久档(必须点确认/取消);同格还有 teaching popover(需手动关闭)——持久档纪律 = **必须有显式出口**;<a href={entryUrl("zh", "components/popover")}>气泡卡</a> 条目的 lightDismiss 参数就是这条边界的另一侧旋钮;
+- **同格 ②-①-① 邻词的划界在「内容构」**:<a href={entryUrl("zh", "components/tooltip")}>文字提示</a> = 短说明纯文本、<a href={entryUrl("zh", "components/popover")}>气泡卡</a> = 富内容 + 真实控件、<a href={entryUrl("zh", "components/dropdown")}>下拉菜单</a> = 动作列表构——三者点外即关;popconfirm 换成「问句 + 按钮组」,出口改道显式动作;
+- **降模态决策**:重后果(删号、支付、法律同意)本该走 alert-dialog/模态档(遮罩 + 阻断 + 显式后果陈述,见 <a href={entryUrl("zh", "components/modal")}>模态对话框</a>);轻量动作选 popconfirm 正是「不加遮罩、不抢焦点、下层仍可浏览」的降模态选择;APG 30 模式无独立 popconfirm 模式,语义按非模态 dialog 承接;
+- **确认在前、结果在后**:popconfirm 问一句 → 动作执行 → 结果由 <a href={entryUrl("zh", "components/toast")}>轻提示</a> 报——确认框不承担结果播报,这是「闸」与「回执」的分工。
+
+## 样式与参数
+
+六个参数:三个枚举(iconType 语气 / okType 确认钮色 / confirmDisabled 确认钮禁用)+ placement(共享面 8 方位子集,取 antd 词形)+ 两个 dimension(offset 进 JS 定位计算,width 走 CSS 变量 --pc-width):
+
+```css
+.pop { position: absolute; width: var(--pc-width, 220px); }
+.pop .ok[data-oktype="danger"] { background: #d64545; color: #fff; }
+.pop .icon[data-kind="warning"] { border: 1.5px solid #d64545; }
+```
+
+数值出处:
+
+- **placement 默认 top、arrow 默认 true、autoAdjustOverflow 默认 true**:antd Tooltip/Popover/Popconfirm 共享 props 面(antd 6.7.1 核对,out/design-study/06-antdesign.md §4.14);本条 placement 取 **8 方位子集并用 antd 词形**(top/topLeft/topRight/bottom/bottomLeft/bottomRight/left/right)当方言样本——popover 条目用的是 Radix 词形 top-start…,同一几何两套词表,对照着记;
+- **okType / iconType / confirmDisabled 是 Popconfirm 自有面的教学枚举**:antd 自有面 okText/cancelText/okType/okButtonProps/onConfirm/onCancel 以官方文档页为指针(本轮 curl 200),默认值未逐项复核、如实不标;danger 红确认钮是「后果先于按压力到达」的色彩语义;
+- offset(默认 8px)与 width(默认 220px)为**演示值**(官方未规定;antd Popconfirm 无 width prop,气泡随内容自适应);width 是翻转逻辑最直观的输入;
+- 箭头随方位换边、随对齐档滑动,被钳制时在气泡边缘内滑动——与 popover 同款引擎,如实呈现。
+
+## 动效与交互
+
+- **两条关闭路径的后果必须分叉**:点确认 = 执行真实动作 + 关(demo 里条目当场划入已删除态:划线 + 标签),点取消 = 仅关、条目原样——「确认做了什么、取消没做什么」在读数条逐条留档并经 role=status 播报;只关气泡不执行动作的假确认是本模式最常见的空转;
+- **持久档出口纪律真实生效**:气泡开着时点外与 Esc 只计数、不关闭(读数条「点外 ×N / Esc ×N 已忽略」),出口只有确认/取消;确认钮被禁用时**取消成为唯一出口**——出口可以少、不可以无;受控 open()/close() 命令是显式动作家族的等价形态(antd 受控 open/onOpenChange);
+- **触发器再点不切换**:②-①-② 只认显式动作,与 popover 的「再点 toggle」当场划界——这是两个格子最容易混的交互差;
+- **翻转防溢出照常在岗**:主轴放不下换对侧 → 侧轴越界换对齐 → 全放不下钳制在场内;「请求方位 → 实际方位」连同 computed 坐标进读数条——贴边的表格行操作钮是重灾区,翻转不是可选优化;
+- **RM 下可见反馈**:prefers-reduced-motion 生效时开合过渡改立即显隐(transition: none)——气泡出现、方位翻转、删除态变化与读数变化仍是可见反馈,不做 stage-no-change;
+- 气泡打开时切换 placement/offset/width,位置立即重排且保持打开——参数是定位引擎的活输入。
+
+## 参数敏感度
+
+| 参数 | 调大会… | 调小会… |
+| --- | --- | --- |
+| `iconType` | — 三档枚举:warning / info / none | none 档纯文本问句:中性问句配破坏性动作,后果预告缺位 |
+| `okType` | — 二档枚举:danger / primary | primary 档确认钮与普通主按钮同色,破坏性后果不再一眼可读 |
+| `confirmDisabled` | disabled 档:取消成为唯一出口,条件门槛可读(如未勾选「我已了解后果」) | enabled 档无条件确认;高频场景的确认疲劳从这里开始 |
+| `placement` | — 8 向枚举无大小义;贴边触发器下非法方位立即触发翻转读数 | 同左;「请求 → 实际」读数是翻转可复核的证据 |
+| `offset` | 气泡远离触发器,贴边方位更早溢出 → 翻转提前发生 | 0 = 贴合,箭头与触发点几乎无缝 |
+| `width` | 问句舒展,但侧轴越界更早 → 对齐翻转更频繁 | 挤碎问句与按钮行;低于约 160px 的双按钮行不可读 |
+
+经验:**popconfirm 是轻量闸,不是重闸**——不可逆重后果交给模态档或确认页;高频动作给撤销通道(toast + undo)而不是每行一问。任何 popconfirm 上线前先问三句:**用户会被问多少次(确认疲劳)?确认被禁之后出口还在吗(唯一出口)?气泡之外,最终防线另有其位吗(JS 失效打不开气泡)?**三问有答案,这个闸才算装好了。

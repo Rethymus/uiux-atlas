@@ -1,0 +1,72 @@
+import { entryUrl } from "@/lib/urls";
+
+## Structure & DOM
+
+A persistent menubar is a "**two-layer structure: a persistent bar + popup submenus**" — the bar itself is a layout-persistent element (it lives inside the app window's top layout, in static flow, not an overlay), while the raised submenu is the overlay, anchored to the trigger item's geometry. The cell definition "its pop-up submenus belong to ②-①-①" names exactly this layering: <a href={entryUrl("en", "components/dropdown")}>Dropdown</a>'s whole-cell discipline (trigger anchor × transient) is inherited wholesale by the popup layer, while the bar itself lives in the layout:
+
+```html
+<div class="app-shell">                    <!-- app window layout: the bar lives here, not an overlay -->
+  <div role="menubar" aria-orientation="horizontal" aria-label="App menu">
+    <button role="menuitem" aria-haspopup="menu" aria-expanded="false">File ▾</button>
+    <button role="menuitem" aria-haspopup="menu" aria-expanded="true">Edit ▾</button>
+  </div>
+  <main>…app canvas (the bar's main content, never vanishing on toggle)…</main>
+</div>
+<div class="popup" role="menu" aria-label="Edit">   <!-- popup: absolute, anchored to the trigger item -->
+  <button role="menuitem" tabindex="-1">Undo</button>
+  <span role="separator"></span>            <!-- grouping: not focusable, only carves semantic groups -->
+  <button role="menuitemcheckbox" aria-checked="false">Grid</button>
+</div>
+```
+
+Key points:
+
+- **Matrix positioning**: overlay cell ②-③-③ (O1=non-modal × O2=viewport anchor × O3=persistent/dockable), defined as "a persistent menu bar (its pop-up submenus belong to cell ②-①-①)"; the O2/O3 axis differences against ②-①-① <a href={entryUrl("en", "components/dropdown")}>Dropdown</a> and ②-②-① <a href={entryUrl("en", "components/context-menu")}>Context Menu</a> are in the Vocabulary Lineage section;
+- **Two layers, one component, O3 spanning two values**: the persistent bar (③) and the transient layer (①) sit on the same vertical line — this is the menubar's biggest structural difference from a dropdown, and the geometric root of its double-hung status (dual broader: overlay + window/panel);
+- **APG Menubar discipline**: top items carry aria-haspopup="menu" with aria-expanded tracking open state; bar and popup share one roving tabindex (active item tabindex=0, all others -1, separators never focusable); the arrow main axis genuinely swaps with orientation (Left/Right rove when horizontal, Up/Down when vertical), and the open key flips with it (ArrowDown horizontal, ArrowRight vertical);
+- **The role=tablist semantic contrast**: the same roving spine and the same Home/End — a menubar promises aria-expanded + an overlay + light dismiss, while <a href={entryUrl("en", "components/tabs")}>Tabs</a> promise aria-selected + an in-place panel swap; geometry shared, semantics forked, switched live by the demo's role param;
+- Non-modal semantics: neither bar nor popup applies a scrim or blocks the layer beneath, holding its own cell against the full modality of <a href={entryUrl("en", "components/modal")}>Modal</a> on the O1 axis.
+
+## Styling & Parameters
+
+Six params: four enums (orientation / submenuOpen / role / submenuFlip) plus two numbers (submenuDelay / itemCount), all JS-type (the demo subscribes to the store and re-binds its positioning and keyboard engines):
+
+```css
+.mb-bar { display: flex; padding: 4px; }         /* the persistent bar: static flow, not absolute, never vanishing */
+.mb-bar .mb-top { min-height: 44px; min-width: 44px; }  /* the ≥44px hit area is a gate, not a suggestion */
+.mb-popup { position: absolute; width: 180px; }  /* the popup: absolute, anchored to the trigger item (trigger anchor) */
+```
+
+Where the numbers come from:
+
+- **submenuDelay officially defaults to 0**: antd Menu's subMenuOpenDelay defaults to 0 and subMenuCloseDelay to 0.1s (antd 6.7.1 audit, out/design-study/06-antdesign.md §4.19); the demo's 300ms default is a **demo value** — scaled up until perceptible, so the dwell → open causality is readable; the keyboard path is exempt from the delay (arrows/Enter open instantly) — the delay is a pointer-channel anti-sweep device;
+- **The itemCount cap of 5 is the full vocabulary** (File/Edit/View/Window/Help): a menubar's vocabulary should converge — past about seven top items, a command palette should take over; Help always sits at the far right edge as a **demo layout choice** (so the popup's rightward overflow and the flip are observable at the default vocabulary), not a spec claim;
+- The 180px popup width is a **demo value** (no official number exists); submenuFlip is the relay of ②-①-①'s placement discipline — the bar stays persistent while the popup's overflow protection stays on duty (a right overflow flips to right-align with the trigger item; a bottom overflow clamps vertically).
+
+## Motion & Interaction
+
+- **Two layers verifiable by default**: the bar is always present; the demo opens the File layer by default (the readout says "demo default" honestly) — a mock canvas persists beneath the bar with the popup floating above it, so the "persistent bar + transient layer" split is verifiable in the default screenshot;
+- **Keyboard discipline flips with orientation**: horizontal main axis Left/Right with open key Enter/Space/ArrowDown; vertical main axis Up/Down with open key Enter/Space/ArrowRight; with a popup open the main-axis keys rove and switch top items (opening theirs); Up/Down rove inside with Home/End at the ends; horizontal in-popup Left/Right switch top items opening theirs, while vertical uses ArrowRight for the next top item and ArrowLeft to retract with focus back on the parent; Tab-out retracts, Esc retracts and returns focus to the top item;
+- **Pointer, two speeds and two stages**: the on-hover tier opens after a submenuDelay dwell with a ~160ms leave grace when the pointer exits bar and popup; the on-click tier is click-first-then-hover (with a popup open, hovering another top item still switches); **openPath gating**: a keyboard- or demo-default-opened popup is never closed by a pointer passing through; outside-click/Esc/activation close, with the reason announced via role=status;
+- **Genuine popup overflow protection**: Help at the right edge makes its popup's requested corner cross the boundary — submenuFlip=on flips it to right-align with the trigger item on the spot (readout gives "requested → actual" plus computed coordinates), off places raw with the overflow genuinely clipped (verdict "out of bounds ✗");
+- **Visible feedback under reduced motion**: with prefers-reduced-motion in effect the open/close transition becomes instant show/hide (transition: none) — flips, borders and readout changes remain visible feedback, never stage-no-change;
+- Switching orientation/itemCount/submenuFlip while a popup is open recomputes anchoring and flip verdicts instantly and keeps it open (a cut top item honestly retracts the popup with an announcement) — params are live inputs to the engine, not switches that re-open anything.
+
+## Vocabulary Lineage
+
+**Matrix position: overlay ②-③-③ (V19 vocabulary, collected cell) / SKOS: concepts.json#menubar (prefLabel zh=菜单条, en=menubar; related = dropdown-menu / submenu / toolbar; dual broader: overlay + window-panel, a double-hung word) — altLabel dialects transcribed verbatim: VS Code/desktop convention = Menu Bar (D6 pointer corpus), WAI-ARIA = Menu and Menubar (OpenUI w3 vocabulary machine face); relatedMatch = APG:menubar / OpenUI:menu.**
+
+The cell's collected rows are transcribed honestly: this cell holds four rows — menubar (collected), navigation drawer (persistent) (collected, Material token artifact ✓), standard bottom sheet (collected, convention word to verify), sticky announcement bar (collected, weak evidence, needs P1 community-corpus re-verification). **The double-hung note**: among 25a global note 4's double-hung list (knob/toast/menubar/tabs/command palette), menubar's SKOS broader carries dual parents overlay + window-panel, while the matrix keeps a single-cell assignment + crossRef; the navigation family's N1 global × N2 bar annotation says "menubar belongs to the window-family tooling construct", with the desktop top bar carried by the nav menu (the site-navigation usage in <a href={entryUrl("en", "components/nav-menu")}>Nav Menu</a>). **The O2/O3 axis difference against ②-①-① (dropdown)**: the cell definition reads "its pop-up submenus belong to ②-①-①" — <a href={entryUrl("en", "components/dropdown")}>Dropdown</a> is a single-overlay cell (trigger anchor ① × transient ①), the menubar's bar itself holds O2=viewport anchor ③ × O3=persistent ③, and the popup layer inherits the trigger-anchor + transient discipline wholesale (submenuFlip is the placement overflow relay) — **one component spanning two O3 values, a persistent bar and a transient layer in one body**: the geometric root of its double-hung status. **The O2 axis difference against ②-②-① (context menu)**: <a href={entryUrl("en", "components/context-menu")}>Context Menu</a> anchors the pointer position (clientX/Y, no trigger to hug), while the menubar's popup anchors the trigger item's geometry (an element to hug, where placement keeps its meaning) — one shared role=menu core (roving tabindex, Esc/outside-close), different anchoring geometry. **The semantic boundary of the role=tablist contrast**: the same bar geometry, the same roving-tabindex spine, the same Home/End — the menubar's promise is aria-haspopup/aria-expanded (a raised transient layer, light dismiss), while <a href={entryUrl("en", "components/tabs")}>Tabs</a> promise aria-selected (in-place panel swap, no overlay, no retract channels) — geometry shared, semantics forked; picking the wrong semantics hands screen-reader users a false promise. **The APG comparison**: the 30-pattern listing has a standalone Menubar pattern (title=Menu and Menubar, apg.json artifact ✓; the pattern page fetched live, 200, 2026-12-12) — unlike the context menu's "no standalone pattern, behavior delegated to the menu family", the menubar's roles and keyboard discipline (arrow main axis, aria-orientation, roving tabindex) follow that pattern directly; negative verification transcribed: the base-ui corpus has a Menubar entry and the shadcn registry has menubar (not listed in 25a, noted without adding a dialect, SKOS relatedMatch candidates).
+
+## Parameter Sensitivity
+
+| Parameter | Turning it up… | Turning it down… |
+| --- | --- | --- |
+| `orientation` | — an h/v enum; the vertical tier genuinely swaps the arrow main axis (Up/Down rove, ArrowRight opens, ArrowLeft retracts to the parent) and re-anchors popups to the item's right | the horizontal tier is the menubar default; the portrait bar is rare, isomorphic to desktop side toolbars |
+| `submenuOpen` | — a two-tier enum; the on-click tier is two-stage (a click is required to open, guarding sweep-by mistouches; hover switching still works once open) | the on-hover tier arms on dwell, the pointer channel always on duty — fast, but a brush flashes the popup |
+| `submenuDelay` | steadier housing for low-frequency items, but the pointer waits; past ~500ms it reads as broken | 0 = opens on dwell, so brushing a top item flashes the popup and mistouches rise |
+| `role` | — a menubar/tablist enum; the tablist tier carries no overlay semantics, with placement and delay readouts honestly marked "not applicable" | the menubar tier is this entry's body; the switch exists for semantic contrast, not form simulation |
+| `itemCount` | a wider bar; at N=5 Help hugs the right edge and its popup crosses the boundary on the spot (the sharpest flip evidence) | a converging bar (N=3 leaves File/Edit/View), flip verdicts returning to mid-bar items |
+| `submenuFlip` | the on tier always flips at edges; "requested → actual" is the flip's verifiable evidence | the off tier places raw at the requested corner — Help's popup is genuinely clipped (verdict "out of bounds ✗") |
+
+Working rule: **the persistent bar is a map, not the only road** — it makes low-frequency commands discoverable (against the context menu's zero visibility while closed), yet every action still needs a shortcut or a toolbar entrance besides; **converge the vocabulary** — past ~7 top items or one popup layer deep, hand housing to a command palette or a dialog; **attach semantics correctly** — a command-popping layer means menubar, an in-place panel swap means tablist. Before any menubar ships, ask two questions: **does the keyboard user's arrow main axis match the bar's orientation? And does Help's popup stay in bounds at the window's right edge?** When both hold, the persistent bar passes.

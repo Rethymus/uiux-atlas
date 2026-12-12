@@ -1,0 +1,64 @@
+import { entryUrl } from "@/lib/urls";
+
+## Structure & DOM
+
+The popconfirm stands on "**a question + a button pair, explicit action as the only exit**": one trigger button opens the minimal bubble — a tone icon, one question, confirm/cancel. The light-dismiss machinery is **off duty** here: neither an outside click nor Esc is an exit. Structurally it is isomorphic with <a href={entryUrl("en", "components/popover")}>Popover</a> (anchored trigger + absolutely positioned overlay + a pure state machine); the difference is entirely in content structure and the closing channel:
+
+```html
+<button class="trigger" aria-haspopup="dialog" aria-expanded="false">
+  Delete item
+</button>
+<div class="pop" role="dialog" aria-modal="false" aria-labelledby="q">
+  <span class="icon" aria-hidden="true">!</span>
+  <span id="q">Delete this item?</span>
+  <button class="cancel">Cancel</button>
+  <button class="ok">Delete</button>
+</div>
+```
+
+Key points:
+
+- **Matrix positioning**: the overlay family's ②-①-② cell (O1=② non-modal × O2=① trigger anchor × O3=② confirmation required / closed by explicit action), the row reading "气泡确认框:需点确认/取消 — A bubble confirmation: requires clicking confirm or cancel"; the dialect face is **Ant / TDesign / Arco / Semi = Popconfirm** (per-vendor audited across the four libraries in 25a); the SKOS concept popconfirm carries prefLabel zh=气泡确认框, broader=overlay, related = popover / teaching-popover / alert-dialog;
+- **The cell boundary against popover is one axis of O3**: ②-①-① transient tier (light dismiss: outside click / Esc closes it) vs ②-①-② persistence tier (must click confirm/cancel); teaching popover (manual dismissal) sits in the same cell — persistence-tier discipline = **there must be an explicit exit**; the lightDismiss param of the <a href={entryUrl("en", "components/popover")}>Popover</a> entry is the other side of this exact boundary;
+- **The boundary against same-cell ②-①-① neighbors is content structure**: <a href={entryUrl("en", "components/tooltip")}>Tooltip</a> = a plain short note, <a href={entryUrl("en", "components/popover")}>Popover</a> = rich content + real controls, <a href={entryUrl("en", "components/dropdown")}>Dropdown</a> = an action-list structure — all three dismiss on outside click; popconfirm swaps in "question + button pair" and reroutes the exit to explicit action;
+- **The demodal decision**: heavy consequences (account deletion, payment, legal consent) belong to the alert-dialog / modal tier (scrim + blocked input + an explicit consequence statement, see <a href={entryUrl("en", "components/modal")}>Modal</a>); choosing popconfirm for lightweight actions is exactly the demodal choice of "no scrim, no focus theft, the page below stays browsable"; the APG's 30 patterns have no standalone popconfirm mode — the semantics ride the non-modal dialog;
+- **Confirmation first, result after**: popconfirm asks once → the action runs → the result is reported by a <a href={entryUrl("en", "components/toast")}>Toast</a> — the confirm bubble does not carry the result announcement; that is the split of labor between the gate and the receipt.
+
+## Styling & Parameters
+
+Six params: three enums (iconType tone / okType confirm-button color / confirmDisabled) + placement (an 8-position subset of the shared face in antd word forms) + two dimensions (offset feeds the JS positioning math, width rides the CSS variable --pc-width):
+
+```css
+.pop { position: absolute; width: var(--pc-width, 220px); }
+.pop .ok[data-oktype="danger"] { background: #d64545; color: #fff; }
+.pop .icon[data-kind="warning"] { border: 1.5px solid #d64545; }
+```
+
+Where the numbers come from:
+
+- **Placement default top, arrow default true, autoAdjustOverflow default true**: the antd Tooltip/Popover/Popconfirm shared props face (antd 6.7.1 audit, out/design-study/06-antdesign.md §4.14); this entry's placement takes an **8-position subset in antd word forms** (top/topLeft/topRight/bottom/bottomLeft/bottomRight/left/right) as the dialect sample — the popover entry uses the Radix word forms top-start…: one geometry, two vocabularies, learn them side by side;
+- **okType / iconType / confirmDisabled are teaching enums of Popconfirm's own face**: antd's own face okText/cancelText/okType/okButtonProps/onConfirm/onCancel points at the official doc page (curl 200 this round), with defaults not re-audited item by item and honestly left unmarked; the danger-red confirm button is color semantics where the consequence arrives before the press;
+- offset (default 8px) and width (default 220px) are **demo values** (no official numbers; antd Popconfirm has no width prop — the bubble sizes to content); width is the flip logic's most tangible input;
+- The arrow swaps edges with placement and slides with the alignment tier; when clamped it slides within the bubble edge — the same engine as the popover, shown honestly.
+
+## Motion & Interaction
+
+- **The two closing paths must fork in consequence**: confirm = execute the real action + close (in the demo the item crosses into a deleted state on the spot: strikethrough + tag), cancel = merely close, the item untouched — "what confirm did, what cancel didn't" is logged line by line in the readout and announced via role=status; a fake confirm that only closes the bubble without executing is this pattern's most common idle spin;
+- **The persistence-tier exit discipline genuinely works**: with the bubble open, outside clicks and Esc are counted, not honored (the readout's "outside ×N / Esc ×N ignored"), and the only exits are confirm/cancel; with the confirm button disabled **cancel becomes the sole exit** — exits may shrink but never vanish; the controlled open()/close() commands are the equivalent form of the explicit-action family (antd controlled open/onOpenChange);
+- **Re-clicking the trigger does not toggle**: ②-①-② honors explicit actions only, drawing the boundary against popover's "click again to toggle" on the spot — the interaction difference the two cells most easily blur;
+- **Flip-overflow protection stays on duty**: main axis does not fit → opposite side; cross axis overflows → opposite alignment; nothing fits → clamp inside bounds; "requested placement → actual placement" goes into the readout alongside computed coordinates — edge-hugging table-row action buttons are the disaster zone, and flipping is not an optional refinement;
+- **Visible feedback under reduced motion**: with prefers-reduced-motion in effect the open/close transition becomes instant show/hide (transition: none) — the bubble's appearance, placement flips, deleted-state changes and readout changes remain visible feedback, never stage-no-change;
+- Switching placement/offset/width while the bubble is open repositions it instantly and keeps it open — params are live inputs to the positioning engine.
+
+## Parameter Sensitivity
+
+| Parameter | Turning it up… | Turning it down… |
+| --- | --- | --- |
+| `iconType` | — a three-tier enum: warning / info / none | the none tier's plain-text question: a neutral question paired with a destructive action leaves the consequence unannounced |
+| `okType` | — a two-tier enum: danger / primary | the primary tier colors the confirm like any primary button, and the destructive consequence stops reading at a glance |
+| `confirmDisabled` | the disabled tier: cancel becomes the sole exit, the condition gate stays readable (say, "I understand the consequences" unchecked) | the enabled tier confirms unconditionally; high-frequency confirmation fatigue starts here |
+| `placement` | — an 8-way enum, no magnitude; an impossible placement at an edge trigger fires the flip readout immediately | same left; the "requested → actual" readout is the verifiable evidence of the flip |
+| `offset` | pushes the bubble away from its trigger, so edge placements overflow sooner → flips fire earlier | 0 = flush, the arrow nearly seamless with the trigger point |
+| `width` | lets the question breathe, but crosses the cross-axis edge sooner → alignment flips fire more often | crushes the question and the button row; a two-button row under ~160px is unreadable |
+
+Working rule: **popconfirm is the light gate, not the heavy one** — irreversible heavy consequences go to the modal tier or a confirmation page; high-frequency actions get an undo channel (toast + undo) instead of a question per row. Before any popconfirm ships, ask three questions: **how often will users be asked (confirmation fatigue)? With confirm disabled, is an exit still standing (the sole exit)? Beyond the bubble, does the final guard have another home (JS failure means no bubble)?** Only with all three answered is the gate properly installed.

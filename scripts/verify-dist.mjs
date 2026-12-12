@@ -78,6 +78,8 @@ const EXPECTED = {
     "sheet", "popover", "picture-in-picture",
     // round31 第二波:notification / lightbox / context-menu
     "notification", "lightbox", "context-menu",
+    // round32 第三波:popconfirm / menubar / interstitial
+    "popconfirm", "menubar", "interstitial",
   ],
   // 第八/第九分类 icons(图标体系,8+4=12 slug)与 dataviz(数据可视化,8+3+1=12 slug)——
   // icons 二批 b22(icon-font-vs-svg / icon-button / favicon-stack / icon-system-design)

@@ -35,6 +35,17 @@ export const P_COMPONENTS_CONTEXT_MENU_2 = "components/modal\tcontrasts\t坐标�
 export const P_COMPONENTS_POPOVER_3 = "components/notification\tpairs-with\t同一浮层家族的持久性对照:popover 点外即走(lightDismiss),notification 卡驻留栈中直到手动清除——暂驻与坚持,读数条里的两条路径。\tA persistence contrast within the same overlay family: a popover leaves on outside click (lightDismiss), a notification card stays stacked until manually cleared — transient vs persistent, two paths in the readout.\t推卡不移焦点、无困焦、无 Esc";
 export const P_COMPONENTS_SHEET_5 = "components/lightbox\tpairs-with\t接管度三档的顶格对照:页单半模态、下层部分可见;lightbox 全屏接管、媒体序列独占——同是「浮起来看内容」,遮罩与接管度决定形态。\tThe top of the takeover ladder: a sheet is semi-modal with the page partly visible; a lightbox takes over fullscreen with the media sequence in charge — same float-to-view intent, mask and takeover decide the form.\t深底压暗下层、媒体居中适配(contain 黑边 / cover 裁切)、左右翻页、显式关闭";
 export const P_COMPONENTS_POPOVER_4 = "components/context-menu\tpairs-with\t同一坐标锚家族的对照:popover 绑定触发器几何仍算触发器锚的富内容形态,context-menu 纯坐标锚、右键/Shift+F10 唤起——锚定来源不同,翻转引擎同源。\tA contrast within the coordinate-anchor family: popover binds to trigger geometry while context-menu pops purely at pointer coordinates via right-click/Shift+F10 — different anchor source, same flip engine.\t格定义「右键/长按坐标菜单」";
+export const P_COMPONENTS_POPCONFIRM_1 = "components/popover\tcontrasts\t同格(②-①-②)持久档:popover 点外即走(light dismiss),popconfirm 必须点确认或取消(显式动作)——同一触发器锚,持久性旋钮拧到「必须回应」刻度;与 alert-dialog 的全屏模态又隔一级。\tThe persistent cell of ②-①-②: popover closes on outside click (light dismiss), popconfirm requires explicit confirm or cancel — same trigger anchor, persistence dial at must-respond.\trole=\"dialog\" + aria-modal=\"false\"——不遮罩、不抢焦点、下层仍可浏览";
+export const P_COMPONENTS_POPCONFIRM_2 = "components/alert\tcontrasts\t职责三分对照:alert 驻留在文档流内(不 overlay),popconfirm 气泡锚触发器浮其上——同为确认操作,是否 overlay 决定它是内联提示还是即时反馈。\tDuty-triad contrast: the alert stays in the document flow (not an overlay) while the popconfirm bubble anchors to its trigger and floats above — both confirm actions, but overlay-or-not decides inline vs instant.\t警告提示是**文档流内**的驻留警示块";
+export const P_COMPONENTS_MENUBAR_1 = "components/dropdown\tcontrasts\tO2/O3 双轴差:dropdown 是触发器锚 + 暂驻(点外即关),menubar 是常驻条 + 持久(永不关,子菜单暂驻)——双层结构(常驻条 + 子菜单浮层)是它独有的窗口构。\tO2/O3 dual-axis difference: dropdown is trigger-anchored + transient (closes on outside click), menubar is persistent bar + persistent (never closes, submenu is transient) — the two-layer structure is its unique window furniture.\t下拉菜单 = **触发按钮 + 浮层动作列表**";
+export const P_COMPONENTS_MENUBAR_2 = "components/context-menu\tpairs-with\t菜单双杰:context menu 坐标锚 + 右键/Shift+F10 唤起,menubar 常驻条锚 + 悬停/点击展开——同一 role=menu 内核,锚定来源与持久性决定用途;APG 分别立 Menubar 与 Context Menu 两个独立模式。\tMenu twins: context menu is coordinate-anchored + invoked by right-click/Shift+F10, menubar is persistent-bar anchored + hover/click expansion — same role=menu core, anchoring source and persistence decide usage.\t格定义「右键/长按坐标菜单」";
+export const P_COMPONENTS_INTERSTITIAL_1 = "components/modal\tcontrasts\t全屏接管的两种目的:modal 居中遮罩 + 用户主动打开(打断降至交互),interstitial 全屏不透明 + 系统/业务逻辑自动投放(广告/开屏/引导)——接管面积同,发起方和可跳过性不同。\tTwo purposes of fullscreen takeover: modal is user-initiated with a centered mask, interstitial is system/business-logic auto-served fullscreen — same takeover area, different initiator and skippability.\t打开时遮罩盖住页面,对话框浮在遮罩上,外部内容对交互「inert」";
+export const P_COMPONENTS_INTERSTITIAL_2 = "components/lightbox\tpairs-with\t全屏接管双形态:lightbox 承载媒体序列、唯一前进语义是翻页;interstitial 承载广告/引导内容、唯一前进语义是倒计时归零或跳过——接管面积同,内容构成和关闭语义不同。\tFullscreen takeover dual-form: lightbox carries a media sequence whose sole forward action is paging; interstitial carries ad/onboarding content whose exit is countdown or skip — same takeover, different content and exit semantics.\t深底压暗下层、媒体居中适配(contain 黑边 / cover 裁切)、左右翻页、显式关闭";
+export const P_COMPONENTS_TOAST_POPCONFIRM = "components/popconfirm\tpairs-with\t同为确认操作的两种形态:toast 暂驻自动消失,popconfirm 需点确认/取消才关——持久性轴上的近亲,操作后果 popconfirm 更重。\tTwo forms of confirmation: toast is transient and auto-dismisses, popconfirm requires explicit confirm/cancel — close cousins on the persistence axis, popconfirm carries more action weight.\t点外与 Esc 都不是出口";
+export const P_COMPONENTS_POPOVER_MENUBAR = "components/menubar\tpairs-with\t浮层家族的两种菜单形态:popover 锚触发器、点击弹富内容卡,menubar 常驻条、悬停展开子菜单——锚定来源与持久性决定形态。\tTwo menu forms in the overlay family: popover anchors to a trigger and pops a rich card on click, menubar is a persistent bar with hover expansion — anchoring source and persistence decide the form.\t roving tabindex 一根主干贯穿条与层";
+export const P_COMPONENTS_SHEET_INTERSTITIAL = "components/interstitial\tpairs-with\t接管度阶梯的两级:sheet 半模态、遮罩半透、下层部分可见;interstitial 全屏不透明、完全接管——同一「盖住再展示」,接管面积和遮罩浓度决定形态。\tTwo levels of the takeover ladder: sheet is semi-modal with a partial mask, interstitial is fullscreen opaque with full takeover — same cover-and-show intent, takeover area and mask density decide the form.\t点背景不关(全屏接管无「外」可点)";
+export const P_COMPONENTS_INTERSTITIAL_3 = "components/sheet	pairs-with	接管度阶梯的两级:interstitial 全屏不透明、完全接管,sheet 半模态、遮罩半透、下层部分可见——同一「盖住再展示」,接管面积和遮罩浓度决定形态。	Two levels of the takeover ladder: interstitial is fullscreen opaque with full takeover, sheet is semi-modal with a partial mask — same cover-and-show intent, takeover area and mask density decide the form.	带遮罩的半模态面板";
+export const P_COMPONENTS_TOAST_INTERSTITIAL = "components/interstitial	pairs-with	通知卡与全屏插页:同为 overlay 家族的非模态形态,notification 驻留栈中可手动清除,interstitial 全屏倒计时自动消失——持久性与接管度的双重对照。	Two non-modal overlays: notification stays in a stack for manual clearing, interstitial takes over fullscreen with auto-countdown — persistence and takeover double contrast.	点背景不关(全屏接管无「外」可点)";
 export const partRefresh: Record<string, CuratedRelation[]> = expandCurated({
 // ── 互链(反向供货):既有条目 → 新条目 ──
   "motion/stagger-orchestration": [P_MOTION_STAGGER_ORCHESTRATION_1],
@@ -45,14 +56,19 @@ export const partRefresh: Record<string, CuratedRelation[]> = expandCurated({
 // ── round30 浮层试点三新条目(sheet/popover/picture-in-picture)接线 ──
 // 出向 ≤2 + 至少 1 条「非出向目标」的入向(reverse 层供货,round26 去重教训)。
   "components/sheet": [P_COMPONENTS_SHEET_1, P_COMPONENTS_SHEET_2, P_COMPONENTS_SHEET_3, P_COMPONENTS_SHEET_4, P_COMPONENTS_SHEET_5],
-  "components/popover": [P_COMPONENTS_POPOVER_1, P_COMPONENTS_POPOVER_2, P_COMPONENTS_POPOVER_3, P_COMPONENTS_POPOVER_4],
+  "components/popover": [P_COMPONENTS_POPOVER_1, P_COMPONENTS_POPOVER_2, P_COMPONENTS_POPOVER_3, P_COMPONENTS_POPOVER_4, P_COMPONENTS_POPOVER_MENUBAR],
   "components/picture-in-picture": [P_COMPONENTS_PICTURE_IN_PICTURE_1, P_COMPONENTS_PICTURE_IN_PICTURE_2],
-// 反向供货(popover/sheet/command-palette → 新条目;来源均非对应新条目的出向目标,防 round26 去重吞并)
+  "components/notification": [P_COMPONENTS_NOTIFICATION_1, P_COMPONENTS_NOTIFICATION_2, P_COMPONENTS_SHEET_INTERSTITIAL],
   "components/command-palette": [P_COMPONENTS_COMMAND_PALETTE_1],
   "layout/css-random": [P_LAYOUT_CSS_RANDOM_1, P_LAYOUT_CSS_RANDOM_2],
   "principles/reduced-motion-final-state": [P_PRINCIPLES_REDUCED_MOTION_FINAL_STATE_1, P_PRINCIPLES_REDUCED_MOTION_FINAL_STATE_2, P_PRINCIPLES_REDUCED_MOTION_FINAL_STATE_3],
 // ── round31 第二波(notification/lightbox/context-menu)接线 ──
-  "components/notification": [P_COMPONENTS_NOTIFICATION_1, P_COMPONENTS_NOTIFICATION_2],
   "components/lightbox": [P_COMPONENTS_LIGHTBOX_1, P_COMPONENTS_LIGHTBOX_2],
   "components/context-menu": [P_COMPONENTS_CONTEXT_MENU_1, P_COMPONENTS_CONTEXT_MENU_2],
+// ── round32 第三波(popconfirm/menubar/interstitial)接线 ──
+  "components/popconfirm": [P_COMPONENTS_POPCONFIRM_1, P_COMPONENTS_POPCONFIRM_2],
+  "components/menubar": [P_COMPONENTS_MENUBAR_1, P_COMPONENTS_MENUBAR_2],
+  "components/interstitial": [P_COMPONENTS_INTERSTITIAL_1, P_COMPONENTS_INTERSTITIAL_2, P_COMPONENTS_INTERSTITIAL_3],
+// ── 反向供货(toast → popconfirm)──
+  "components/toast": [P_COMPONENTS_TOAST_POPCONFIRM, P_COMPONENTS_TOAST_INTERSTITIAL],
 });

@@ -1,0 +1,74 @@
+import { entryUrl } from "@/lib/urls";
+
+## 结构与 DOM
+
+全屏插页是广告/开屏域的**全屏接管暂驻形态**:不透明深底换掉整个舞台、内容卡居中、倒计时逐秒走、归零或跳过即走。词表落位 overlay ①-②-①(O1① 全屏模态 × O2② 坐标锚 × O3① 暂驻)——关闭通道是它的身份线:跳过、归零自动关、(demo 的)Esc 三条,点背景不关(全屏接管无「外」可点)。demo 默认展示宿主页(舞台无空态;aria-modal 的困焦只在打开态生效,关态 Tab 可达参数面板——与灯箱默认关同一门禁纪律),点「打开插页」一步进接管,倒计时自动启动。
+
+```html
+<div class="host">…宿主页(插页之下的营销/占位内容,不承载页面唯一信息)…</div>
+<div class="overlay" role="dialog" aria-modal="true" aria-label="全屏插页" style="background:var(--it-backdrop)">
+  <div class="card">
+    <div class="canvas" aria-hidden="true">…内容卡画布(SVG 自绘:ad/onboarding/splash)…</div>
+    <div class="track" aria-hidden="true"><div class="fill" style="width:60%"></div></div>
+    <span class="sec" aria-hidden="true">3s</span>
+    <button class="start">开始倒计时</button>
+    <button class="skip" disabled aria-label="跳过插页(剩 2s 启用)">跳过 2</button>
+  </div>
+  <p class="live" role="status">剩 3 秒后自动关闭</p>
+</div>
+```
+
+关键点:
+
+- **模态语义手搓**:role="dialog"+aria-modal=true,打开焦点进插页(跳过钮可用时进钮,否则进容器),Tab 困焦循环,关闭后焦点归还重开钮;Esc 是跳过的键盘等价(demo 常开,含 showSkip=none 档的无障碍出口,读数条如实标注)。对照 <a href={entryUrl("zh", "components/modal")}>模态对话框</a>(①-③-②,居中遮罩、显式动作关)与 <a href={entryUrl("zh", "components/sheet")}>页单</a>(③-③-②,半模态)看同族不同格;
+- **倒计时是信息不是装饰**:「N 秒后自动关闭」`role="status"` 读数逐秒播报,秒数 chip 与进度视觉(bar/circular)只是它的视觉通道——progressStyle=none 时进度消失而信息不丢(倒计时从不依赖单通道);
+- **跳过钮三档真实**:after-delay 先渲染禁用态、播过 skipFrom% 后启用(禁用态即「还没到可跳过时间」的可见反馈);immediate 挂载即可点;none 不渲染——只剩归零一条自动通道,强制观看的教学极端;
+- **默认关、打开即跑**:demo 默认展示宿主页 + 「打开插页」钮(舞台无空态),点开一步进接管——内容卡 + 满值倒计时 + 跳过钮 + 读数条全可见,倒计时自动启动(时间驱动行为只在用户路径跑)——与 <a href={entryUrl("zh", "components/lightbox")}>灯箱</a> 的 revealScale 同一纪律:时间驱动行为不进默认首帧。
+
+## 样式与参数
+
+demo 6 个参数分三族:**时长族**(dismissAfter / skipFrom)、**通道族**(showSkip / progressStyle)、**接管族**(contentType / backdropColor)。几何与配色落在一个 CSS 变量 + 两个内联样式:
+
+```css
+.overlay { position: absolute; inset: 0; z-index: 80; background: var(--it-backdrop, #0c0c0f); }
+.fill { height: 100%; background: var(--accent); transition: width 1s linear; }
+.ring-fg { stroke-dasharray: 326.7; transition: stroke-dashoffset 1s linear; }
+@media (prefers-reduced-motion: reduce) { .fill, .ring-fg { transition: none; } }
+```
+
+数值出处:
+
+- **dismissAfter 5s(默认)**为演示锚点(行业常见档位;规范未规定数值):2s 档接近「一闪而过」,15s 档逼近强制观看的礼仪边界;归零自动关 = O3① 在本格取「超时自动消失」支、不取 light dismiss 支(全屏接管无「外」可点);
+- **skipFrom 50%(默认)**:after-delay 档的启用阈值,已播比 = (dismissAfter−剩余)/dismissAfter;50% 档 dismissAfter=5 时剩 2s 启用(整数秒步进下已播 3/5=60%≥50%);dismissAfter=2 + skipFrom 80% 是教学极端——阈值高到跳过在归零前来不及启用,「给了出口却等于没给」,如实呈现;
+- **backdropColor #0c0c0f(--it-backdrop)**与 <a href={entryUrl("zh", "components/lightbox")}>灯箱</a> 帧底同源的「灯箱黑」惯例色(演示值,非规范值);插页底不透明、整屏换底,与灯箱的半透明压暗划界;换浅色/带 alpha 的 hex 即「接管感崩塌」教学极端(与灯箱 backdropDim=0 同型耦合);
+- **进度过渡 1s linear** 为演示动效(行业无统一规定);RM 下过渡关闭、直落步进终态(逐秒跳变);圆环 r=52、周长 2πr≈326.7 为演示几何,stroke-dasharray/dashoffset 是 SVG 1.1 机制面。
+
+## 动效与交互
+
+- **真实倒计时**:「开始倒计时」后 interval 逐秒递减(不读 Date.now、不用 Math.random),秒数、进度视觉与 `role="status"` 读数同步;归零自动关闭、宿主回归、读数徽章标「timeout」——关闭因果不靠猜;bar 填充占比 / circular dashoffset 用 `getBoundingClientRect` / `getComputedStyle` 实测,不写口头断言;
+- **跳过启用的状态翻转**:after-delay 档禁用→启用即「可跳过时间到了」的可见反馈,钮面倒数(「跳过 2」)与 aria-label 的剩余秒同步;点跳过立即关、徽章标「skip」;immediate 常开;none 档钮不渲染、读数标注「仅剩自动关闭 + Esc」;
+- **键盘与焦点**:Esc=跳过的键盘等价(常开);Tab 在插页 chrome(开始/跳过)内循环;关闭后焦点归还重开钮,重开路径自动启动倒计时(用户路径才跑时间驱动行为);宿主页在插层开启期间 aria-hidden,读屏树与视觉同步退场;
+- **RM 纪律**:进度过渡关闭直落步进终态(逐秒跳变可见),倒计时=内容本身继续更新——计时是信息不是装饰动效,绝不停在首帧;开启/关闭无过渡直落终态;
+- **家族对照**:①-②-① 插页(行业暂驻:等或跳)/ ①-④-② <a href={entryUrl("zh", "components/lightbox")}>灯箱</a>(媒体接管:翻页前进)/ ①-③-① 会话超时框(安全倒计时:居中框)是全屏接管谱系按「为什么接管、怎么离开」分出的三格;轻量一闪的兄弟是 <a href={entryUrl("zh", "components/toast")}>toast</a>(暂驻但不接管)。
+
+## 词汇血缘
+
+interstitial 在浮层家族是**特例收录格**的词条,本条按 25a 原文口径定位:
+
+- **矩阵定位**:overlay **①-②-①(O1① 全屏模态 × O2② 坐标锚 × O3① 暂驻)**,行原文照录——term:「**interstitial(全屏插页)**」,definition:「**全屏插页(广告/开屏),超时或可跳过关闭。特例收录(25a 注记 4:特例格是有意保留的,证明矩阵容纳非常规形态)。**」;几何真相如实:O2② 坐标锚对全屏接管本无意义(与 ①-②-②/①-②-③ 的「有据不适用」同一几何逻辑),本格「收录(特例)」正是有意保留的例外——**它的价值就是证明矩阵容纳非常规形态**;同词在 ①-④-① 互引(行原文:「无锚全屏接管是其主格(①-②-①);此格互引」),本条目按收录行报 ①-②-①、携带互引;
+- **格间划界(同为 O3① 自动关,域与接管面不同)**:interstitial(①-②-①)=**广告/开屏域**的整屏换底,倒计时服务「曝光时长」,离开=等或跳;session-timeout dialog(①-③-①,词表词,无站内条目)=**银行/安全域**惯例的居中遮罩框,倒计时服务「安全离开前的最后决定」;<a href={entryUrl("zh", "components/lightbox")}>灯箱</a>(①-④-②)=**媒体接管**,唯一前进语义是翻页、无自动关——三格共享「全屏模态」,靠域与离开语义划界;
+- **SKOS**:concepts.json 的 interstitial 概念(prefLabel 全屏插页/interstitial)altLabel 为 app open ad / splash interstitial(广告域惯例)、broader=overlay、related=kiosk、externalAuthority=数字广告行业惯例(25a 特例格注记 4)、provenance 记「25a 浮层 ①-②-① 收录(特例);①-④-① 同词互引」;
+- **方言表如实标注**:广告/开屏是**行业惯例域,无组件库方言**——冻结语料未落列任何组件库的 Interstitial 组件(负核验),词形 app open ad / splash interstitial 按 25a 原文照录、不硬造;行业出处只作指针不作引文:Google AdMob「Interstitial ads」指南与 Apple HIG「Launching」(launch screen 邻域平台面)——两处语料在冻结白名单外,本条目不引原文;倒计时秒数、跳过阈值、配色等数值全为**演示值,非规范值**。
+
+## 参数敏感度
+
+| 参数 | 调大 / 换档会… | 调小 / 换档会… |
+| --- | --- | --- |
+| `dismissAfter` | 15s 档逼近强制观看的礼仪边界,曝光时长换耐心 | 2s 档接近「一闪而过」,品牌信息读不完就关(教学极端) |
+| `skipFrom` | 80% 档近乎看完才启用,dismissAfter=2 时「来不及启用」的失守可见 | 20% 档几乎挂载即启用,倒计时只剩「自动走」的承诺 |
+| `showSkip` | none:只剩归零一条通道,强制观看的极端(demo 保留 Esc 出口) | immediate:挂载即可点,倒计时退化为「到点自动走」 |
+| `progressStyle` | circular:圆环收紧 + 环心秒数,居中构图更强 | none:进度消失,秒数 chip 与 role=status 读数仍在(信息不丢) |
+| `contentType` | onboarding:单屏要点——注意仍是暂驻,不是 wizard 步进 | splash:logo 占位——插页版仍带倒计时,与静态 launch screen 划界 |
+| `backdropColor` | 浅色/带 alpha:下层透出、接管感崩塌(教学极端) | 深黑:整屏换底最彻底,「灯箱黑」惯例色 |
+
+经验:广告位默认 ad + dismissAfter 5 + skipFrom 50 + bar——「给出口但不许秒关」的行业礼仪;开屏占位换 splash;版本速览换 onboarding(并自问是否真该用 wizard);**任何插页先写「离开通道 + 倒计时读数」,再谈进度动画**——倒计时是承诺,跳过是礼貌。

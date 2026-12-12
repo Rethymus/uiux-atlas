@@ -42,6 +42,8 @@ const COMPONENT_SLUGS = [
   "sheet", "popover", "picture-in-picture",
   // round31 第二波:notification / lightbox / context-menu
   "notification", "lightbox", "context-menu",
+  // round32 第三波:popconfirm / menubar / interstitial
+  "popconfirm", "menubar", "interstitial",
 ];
 
 // 第八/第九分类 icons(图标体系)与 dataviz(数据可视化)。

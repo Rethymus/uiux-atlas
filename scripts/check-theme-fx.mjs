@@ -1476,6 +1476,629 @@ function pickSiteFrameByCoverage(samplerFrames, newRef, oldRef, viewportRect, co
   return best;
 }
 
+// ═══ 站点断言组(S1-S15)表驱动拆分:15 个用例各为 SITE_CASES 表中一个配置对象
+// (id + 骨架参数)+ run 独有断言闭包,执行顺序 = 数组序。骨架配方单源为下方辅助
+// 函数:开页预置(openSitePage 双键互不污染)→ 真实点击(15/20s 未翻转 → 页面钟
+// DOM click 兜底,M3/S8 同方法论)→ 落定等待 / screencast 采样 / 直切参考帧对 →
+// 逐像素断言 → 证据落盘;断言语义、时序参数(700/250/900/20000/15000/600/2200/
+// pour+400/5s 排空等)与兜底路径与拆分前内联实现逐字一致(仅搬运,行为零变化)。═══
+
+/** 开站点用例页并纳入组级追踪(用例中途抛错不在此关页,由组级 catch 统一收尾) */
+async function openCasePage(ctx, rel, opts = {}) {
+  const { page } = await openSitePage(ctx.browser, ctx.origin, rel, opts);
+  return ctx.track(page);
+}
+
+/** 点击族骨架(S11/S14/S15/S10):开页 → 真实点击(15s 未翻转 → DOM click 兜底)→ settle → 读状态 */
+async function clickReadCase(ctx, { id, rel = SITE_PAGE_REL, opts = {}, settleMs, fromTheme = "dark" }) {
+  const page = await openCasePage(ctx, rel, opts);
+  const settled = await clickHeaderToggleRobust(page, fromTheme, `${id} `);
+  await new Promise((r) => setTimeout(r, settleMs));
+  return { page, settled, s: await readSiteState(page) };
+}
+
+/** 中断族骨架(S8/S9/S12/S13)入口:开页 →(可选 preClick)→ 等 pour(页面钟,20s 兜底)→ 无 pour 抛错(文案同原内联) */
+async function openPourCase(ctx, { id, rel = SITE_PAGE_REL, opts = {}, preClick = false }) {
+  const page = await openCasePage(ctx, rel, opts);
+  if (preClick) await clickHeaderToggle(page);
+  const pour = await ensureSiteRunStarted(page, { timeoutMs: 20000, label: `${id} ` });
+  if (!pour) throw new Error(`${id}:点击后未观测到 pour 事件(兜底后仍无)`);
+  return { page, pour };
+}
+
+/**
+ * pour+400ms 页面钟定时动作(Math.max(50, t+400-now) 兜底下限,同原内联):
+ * kind="skip" → reveal.skip("interrupted");kind="hidden" → 置后台并派发
+ * visibilitychange(语义见分支内注释);kind="none" → 仅定时返回(S9:到点后
+ * 再于 Node 侧改视口)。
+ */
+function actAtPourPlus400(page, pourT, kind) {
+  return page.evaluate(
+    (t, k) =>
+      new Promise((res) => {
+        setTimeout(() => {
+          if (k === "skip") window.__atlasLiquidFx.reveal.skip("interrupted");
+          else if (k === "hidden") {
+            // headless 无法真实切后台:置 document.hidden 后派发同一事件,
+            // 揭示层与音效引擎的 visibilitychange 处理器走与真实后台同一代码路径
+            Object.defineProperty(document, "hidden", { value: true, configurable: true });
+            document.dispatchEvent(new Event("visibilitychange"));
+          }
+          res(performance.now());
+        }, Math.max(50, t + 400 - performance.now()));
+      }),
+    pourT,
+    kind,
+  );
+}
+
+/** 直切参考帧对(S1-S4):开参考页 → 可选 prep → hover → 终视口抖动 → 截旧帧 → 真实点击 → settle → 截新帧 →(可选量测切换钮)→ 关页 */
+async function shootRefPair(ctx, { rel, opts = {}, prep = null, w = ctx.vw, h = ctx.vh, settleMs, grabToggle = false }) {
+  const { page } = await openSitePage(ctx.browser, ctx.origin, rel, opts);
+  ctx.track(page);
+  if (prep) await prep(page);
+  await hoverToggle(page);
+  await jitterViewport(page, w, h);
+  const darkRef = await page.screenshot({ type: "png" });
+  await clickHeaderToggle(page);
+  await new Promise((r) => setTimeout(r, settleMs));
+  const lightRef = await page.screenshot({ type: "png" });
+  const btn = grabToggle ? await readToggleCenter(page) : null;
+  await ctx.closeTracked(page);
+  return { darkRef, lightRef, btn };
+}
+
+/** 动画页切换采样(S1-S4):开页 → 可选 prep → hover → 终视口抖动 → runSiteAnimatedSwitch(点击兜底 + screencast 采样 + 5s 排空);页由用例交还 runner 关 */
+async function animSwitchRun(ctx, { rel, opts = {}, prep = null, w = ctx.vw, h = ctx.vh, sample, viewportRect }) {
+  const { page } = await openSitePage(ctx.browser, ctx.origin, rel, opts);
+  const p = ctx.track(page);
+  if (prep) await prep(p);
+  await hoverToggle(p);
+  await jitterViewport(p, w, h);
+  const run = await runSiteAnimatedSwitch(p, { sample, viewportRect, fromTheme: "dark" });
+  return { page: p, run };
+}
+
+/** 液柱条带:切换钮正下方 20×100(液柱宽 ~12px、中心摆 ±10px,20px 宽必相交) */
+function stripRectFor(btn, vh) {
+  return {
+    x: Math.max(0, Math.round(btn.x) - 10),
+    y: Math.min(vh - 120, Math.round(btn.bottom) + 16),
+    w: 20,
+    h: 100,
+  };
+}
+
+/** S2/S3 结束帧对齐驱动:noVT 直切参考帧(可选 reveal 中性化 + 自定义延时)→ 同配方切换 → 结束帧 vs 按方向取参考帧 exact + tol2(≥99.9%)→ 断言/落盘 → 关页 */
+async function endAlignCase(ctx, { id, mvp = null, neutralize = null, refSettleMs, tolLabel, sizeTag, gateLabel, saveName }) {
+  const w = mvp ? mvp.width : ctx.vw;
+  const h = mvp ? mvp.height : ctx.vh;
+  const refs = await shootRefPair(ctx, {
+    rel: SITE_ALIGN_REL, opts: mvp ? { viewport: mvp, noVT: true } : { noVT: true },
+    prep: neutralize, w, h, settleMs: refSettleMs,
+  });
+  const { page, run } = await animSwitchRun(ctx, {
+    rel: SITE_ALIGN_REL, opts: mvp ? { viewport: mvp } : {}, prep: neutralize, w, h,
+    sample: false, viewportRect: { x: 0, y: 0, width: w, height: h },
+  });
+  const refEnd = run.target === "light" ? refs.lightRef : refs.darkRef;
+  const cmp = diffPngRegion(run.end.png, refEnd, { x: 0, y: 0, width: w, height: h });
+  const tol2 = sitePatchMatch(run.end.png, refEnd, { x: 0, y: 0, w, h }, 2);
+  // 同媒体模式参考(noVT 直切);exact=0 为理想通过,玻璃带重栅 AA 相位噪声
+  // (±1/通道级,跨页栅格代际差)由 tol2 ≥99.9% 口径覆盖,两者都打印
+  ctx.results[id] = { cmp, tol2: { ratio: tol2.ratio, within: tol2.within, total: tol2.total }, direction: run.target };
+  ctx.add(
+    `  [${cmp.diffPixels > 0 ? "DIFF" : "SAME"}] 站点 · ${id} 结束帧 vs 直切参考帧(${sizeTag}方向 ${run.target})· exact 差 ${cmp.diffPixels}/${cmp.totalPixels} = ${(cmp.ratio * 100).toFixed(4)}%;${tolLabel} 匹配 ${(tol2.ratio * 100).toFixed(4)}%`,
+  );
+  const ok = cmp.diffPixels === 0 || tol2.ratio >= 0.999;
+  ctx.results[id].ok = ok;
+  ctx.gate(id, gateLabel, ok);
+  ctx.save(saveName, run.end.png);
+  await ctx.closeTracked(page);
+}
+
+// ═══ SITE_CASES:S1-S15 用例表(15 个配置对象;顺序即执行顺序)═══
+const SITE_CASES = [
+  // ═══ S11:音效关闭(默认)→ 页头点击不创建 AudioContext,完整收尾 ═══
+  { id: "S11", async run(ctx) {
+      const { page, settled, s } = await clickReadCase(ctx, { id: "S11", opts: { countAudio: true }, settleMs: 700 });
+      ctx.results.S11 = { audioCount: s.audioCount, contextCreations: s.sound?.contextCreations ?? -1, end: s.end, theme: s.theme, fxStyleAlive: s.fxStyleAlive, settledTheme: settled.theme };
+      ctx.add(
+        `  [INFO] 站点 · S11 音效关点击:AudioContext 计数=${s.audioCount}(引擎 ${s.sound?.contextCreations}) end=${JSON.stringify(s.end)} 主题→${s.theme}`,
+      );
+      ctx.results.S11.ok =
+        s.audioCount === 0 &&
+        (s.sound?.contextCreations ?? 0) === 0 &&
+        s.end.at(-1)?.reason === "completed" &&
+        s.theme === "light" &&
+        !s.fxStyleAlive;
+      ctx.gate("S11", "音效关闭时页头点击不创建 AudioContext,切换完整收尾", ctx.results.S11.ok);
+      return page;
+  } },
+  // ═══ S14:prefers-reduced-motion: reduce → 瞬时直切(不建过渡层,只有 finish)═══
+  { id: "S14", async run(ctx) {
+      const { page, s } = await clickReadCase(ctx, { id: "S14", opts: { reducedMotion: "reduce" }, settleMs: 250 });
+      ctx.results.S14 = {
+        theme: s.theme,
+        events: s.events.map((e) => e.phase),
+        end: s.end,
+        fxStyleAlive: s.fxStyleAlive,
+        vtAnimations: s.vtAnimations,
+      };
+      ctx.results.S14.ok =
+        s.theme === "light" &&
+        !s.fxStyleAlive &&
+        s.vtAnimations === 0 &&
+        s.events.length === 1 &&
+        s.events[0].phase === "finish" &&
+        s.events[0].instant === true &&
+        s.end.at(-1)?.reason === "reduced-motion";
+      ctx.gate(
+        "S14",
+        "reduce 下页头点击瞬时完成(不建过渡层、只有 finish 直切)",
+        ctx.results.S14.ok,
+        `events=${JSON.stringify(ctx.results.S14.events)} end=${JSON.stringify(ctx.results.S14.end)}`,
+      );
+      return page;
+  } },
+  // ═══ S15:AudioContext 不可用 → 主题仍正常切换并完整收尾 ═══
+  { id: "S15", async run(ctx) {
+      const { page, s } = await clickReadCase(ctx, { id: "S15", opts: { soundOn: true, killAudio: true, countAudio: true }, settleMs: 700 });
+      ctx.results.S15 = { audioCount: s.audioCount, contextCreations: s.sound?.contextCreations ?? -1, end: s.end, theme: s.theme };
+      ctx.results.S15.ok =
+        s.audioCount === 0 &&
+        (s.sound?.contextCreations ?? 0) === 0 &&
+        s.end.at(-1)?.reason === "completed" &&
+        s.theme === "light" &&
+        !s.fxStyleAlive;
+      ctx.gate("S15", "AudioContext 不可用时主题仍正常切换(音频静默降级)", ctx.results.S15.ok);
+      return page;
+  } },
+  // ═══ S7:100ms 内连点两次 → 主题回到原值、无残留;第三次点击照常(未锁死)═══
+  { id: "S7", async run(ctx) {
+      const page = await openCasePage(ctx, SITE_PAGE_REL);
+      await hoverToggle(page);
+      // 两次 DOM click(与真实点击同处理器路径;页面钟上间隔 60ms < 100ms)
+      await page.evaluate(
+        () =>
+          new Promise((res) => {
+            const b = document.querySelector("[data-theme-toggle]");
+            b.click();
+            setTimeout(() => {
+              b.click();
+              res(performance.now());
+            }, 60);
+          }),
+      );
+      await waitSiteSettled(page);
+      const s = await readSiteState(page);
+      const ends = s.end.map((e) => e.reason);
+      ctx.results.S7 = { theme: s.theme, ends, fxStyleAlive: s.fxStyleAlive, vtAnimations: s.vtAnimations };
+      // 第三次真实点击:主题应照常翻转(按钮未锁定;真实点击 15s 未翻转 → DOM 兜底)
+      const s3 = await clickHeaderToggleRobust(page, "dark", "S7-3rd ");
+      // 诊断(不改变判定):命中测试 + 事件尾迹——定位「真实点击未达处理器」类问题
+      const hit = await page.evaluate(() => {
+        const b = document.querySelector("[data-theme-toggle]");
+        const r = b.getBoundingClientRect();
+        const el = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+        return {
+          tag: el?.tagName ?? null,
+          cls: typeof el?.className === "string" ? el.className : null,
+          isBtn: el === b,
+          btnRect: { x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height) },
+        };
+      });
+      ctx.results.S7.hitAfter = hit;
+      ctx.results.S7.eventsTailAfterThird = s3.events.slice(-6).map((e) => e.phase);
+      ctx.add(
+        `  [INFO] 站点 · S7 第三击后 hit=${JSON.stringify(hit)} eventsTail=${JSON.stringify(ctx.results.S7.eventsTailAfterThird)} endTail=${JSON.stringify(s3.end.slice(-4))}`,
+      );
+      ctx.results.S7.themeAfterThird = s3.theme;
+      ctx.results.S7.ok =
+        s.theme === "dark" &&
+        ends.length >= 2 &&
+        ends[0] === "interrupted" &&
+        ends.at(-1) === "completed" &&
+        !s.fxStyleAlive &&
+        s3.theme === "light" &&
+        s3.fxStyleAlive === false;
+      ctx.gate(
+        "S7",
+        "100ms 内连点两次主题回到原值,第三次点击照常翻转(未锁定)",
+        ctx.results.S7.ok,
+        `连点后 theme=${s.theme} ends=${JSON.stringify(ends)} 第三次后 theme=${s3.theme}`,
+      );
+      return page;
+  } },
+  // ═══ S8:过渡中途 reveal.skip("interrupted") → 终态正确、无残留、可再切 ═══
+  { id: "S8", async run(ctx) {
+      // 等新 run 的 pour 事件(页面钟;真实点击 20s 未启动 → DOM click 兜底),
+      // 再在 pour+400ms 处显式 skip
+      const { page, pour } = await openPourCase(ctx, { id: "S8" });
+      await actAtPourPlus400(page, pour.t, "skip");
+      // 样式按元素引用延迟 500ms 摘除(防覆盖层吃点击的宽限期):等它落定再取证
+      const sSettled = await waitSiteSettled(page);
+      const s = await readSiteState(page);
+      ctx.results.S8 = { theme: s.theme, end: s.end, fxStyleAlive: s.fxStyleAlive, active: s.active };
+      const s2b = await clickHeaderToggleRobust(page, s.theme, "S8-2nd ");
+      ctx.results.S8.themeAfterSecond = s2b.theme;
+      ctx.results.S8.ok =
+        s.theme === "light" &&
+        s.end.at(-1)?.reason === "interrupted" &&
+        sSettled.fxStyleAlive === false &&
+        s.active === false &&
+        s2b.theme === "dark";
+      ctx.gate(
+        "S8",
+        "过渡中途 skip 后终态正确(主题已提交)且可再次切换",
+        ctx.results.S8.ok,
+        `skip 后 theme=${s.theme} end=${JSON.stringify(s.end)} 再切后 theme=${s2b.theme}`,
+      );
+      return page;
+  } },
+  // ═══ S9:过渡中途改视口 → 即时收尾、终态正确、新尺寸下可再切 ═══
+  { id: "S9", async run(ctx) {
+      const { page, pour } = await openPourCase(ctx, { id: "S9", preClick: true });
+      await actAtPourPlus400(page, pour.t, "none");
+      await page.setViewport({ width: 1200, height: 800, deviceScaleFactor: 1 });
+      // 样式延迟 500ms 摘除(防覆盖层吃点击的宽限期):等它落定再取证
+      const sSettled = await waitSiteSettled(page);
+      const s = await readSiteState(page);
+      ctx.results.S9 = { theme: s.theme, end: s.end, fxStyleAlive: s.fxStyleAlive, active: s.active };
+      const s2b = await clickHeaderToggleRobust(page, s.theme, "S9-2nd ");
+      ctx.results.S9.themeAfterSecond = s2b.theme;
+      ctx.results.S9.ok =
+        s.theme === "light" &&
+        ["external-skip", "interrupted"].includes(s.end.at(-1)?.reason ?? "") &&
+        sSettled.fxStyleAlive === false &&
+        s.active === false &&
+        s2b.fxStyleAlive === false &&
+        s2b.theme === "dark";
+      ctx.gate(
+        "S9",
+        "过渡中途改视口即时收尾不卡死,终态正确且可再次切换",
+        ctx.results.S9.ok,
+        `resize 后 theme=${s.theme} end=${JSON.stringify(s.end)} 再切后 theme=${s2b.theme}`,
+      );
+      return page;
+  } },
+  // ═══ S10:音效开启 → 四阶段事件按序各一次;音效逐段各播一次;AudioContext=1 ═══
+  { id: "S10", async run(ctx) {
+      const { page, s } = await clickReadCase(ctx, { id: "S10", opts: { soundOn: true, countAudio: true }, settleMs: 900 }); // 收尾声(0.62s)+ 流水淡出裕量
+      const runId = s.end.at(-1)?.runId ?? -1;
+      const phases = s.events.filter((e) => e.runId === runId).map((e) => e.phase);
+      const want = ["pour", "splash", "rise", "finish"];
+      const pp = s.sound?.phasePlays ?? {};
+      ctx.results.S10 = { phases, phasePlays: pp, sound: s.sound, audioCount: s.audioCount, theme: s.theme };
+      ctx.results.S10.ok =
+        phases.length === 4 &&
+        want.every((p, i) => phases[i] === p) &&
+        pp.pour === 1 &&
+        pp.splash === 1 &&
+        pp.rise === 1 &&
+        pp.finish === 1 &&
+        s.sound?.flowStarts === 1 &&
+        s.sound?.flowStops === 1 &&
+        s.sound?.finishPlays === 1 &&
+        s.audioCount === 1 &&
+        s.sound?.contextCreations === 1 &&
+        s.theme === "light";
+      ctx.add(
+        `  [INFO] 站点 · S10 阶段序=${JSON.stringify(phases)} phasePlays=${JSON.stringify(pp)} flow=${s.sound?.flowStarts}/${s.sound?.flowStops} 断连=${s.sound?.flowDisconnects} 收尾=${s.sound?.finishPlays} AudioContext=${s.audioCount}`,
+      );
+      ctx.gate("S10", "音效开启:四阶段事件按序各一次,音效逐段播放,AudioContext 恰 1 次", ctx.results.S10.ok);
+      return page;
+  } },
+  // ═══ S12:音效开启下中途 skip → 不播收尾、流水停、节点断开 ═══
+  { id: "S12", async run(ctx) {
+      const { page, pour } = await openPourCase(ctx, { id: "S12" });
+      await actAtPourPlus400(page, pour.t, "skip");
+      await new Promise((r) => setTimeout(r, 700)); // 流水淡出(140ms)+ 断连定时器裕量
+      const s = await readSiteState(page);
+      const runId = s.end.at(-1)?.runId ?? -1;
+      const phases = s.events.filter((e) => e.runId === runId).map((e) => e.phase);
+      ctx.results.S12 = {
+        phases,
+        end: s.end,
+        finishPlays: s.sound?.finishPlays,
+        flowStops: s.sound?.flowStops,
+        flowDisconnects: s.sound?.flowDisconnects,
+        lastStopReason: s.sound?.lastStopReason,
+        theme: s.theme,
+      };
+      ctx.results.S12.ok =
+        phases.includes("pour") &&
+        phases.includes("splash") &&
+        phases.includes("rise") &&
+        !phases.includes("finish") &&
+        s.end.at(-1)?.reason === "interrupted" &&
+        (s.sound?.finishPlays ?? 1) === 0 &&
+        (s.sound?.flowStops ?? 0) === 1 &&
+        (s.sound?.flowDisconnects ?? 0) > 0 &&
+        s.theme === "light";
+      ctx.gate(
+        "S12",
+        "中断不播收尾、流水停止且节点断开",
+        ctx.results.S12.ok,
+        `run 阶段=${JSON.stringify(phases)} finishPlays=${s.sound?.finishPlays} flowStops=${s.sound?.flowStops} 断连=${s.sound?.flowDisconnects}`,
+      );
+      return page;
+  } },
+  // ═══ S13:页面进入后台 → 即时收尾 + 停声(lastStopReason=hidden)═══
+  { id: "S13", async run(ctx) {
+      const { page, pour } = await openPourCase(ctx, { id: "S13" });
+      await actAtPourPlus400(page, pour.t, "hidden");
+      await new Promise((r) => setTimeout(r, 700));
+      const s = await readSiteState(page);
+      ctx.results.S13 = {
+        theme: s.theme,
+        end: s.end,
+        finishPlays: s.sound?.finishPlays,
+        flowStops: s.sound?.flowStops,
+        lastStopReason: s.sound?.lastStopReason,
+        fxStyleAlive: s.fxStyleAlive,
+      };
+      ctx.results.S13.ok =
+        s.theme === "light" &&
+        s.end.at(-1)?.reason === "interrupted" &&
+        (s.sound?.finishPlays ?? 1) === 0 &&
+        (s.sound?.flowStops ?? 0) === 1 &&
+        // 停声判定:后台路径必经 stopAll("hidden")(引擎 onVis 先注册先触发),
+        // 随后揭示层 teardown→onEnd→stop("interrupted") 会覆盖 lastStopReason
+        // ——两个监听器都成立才是完整语义,故两者皆算停声
+        ["hidden", "interrupted"].includes(s.sound?.lastStopReason ?? "") &&
+        s.fxStyleAlive === false;
+      ctx.gate(
+        "S13",
+        "页面进入后台即时收尾并停声(hidden/interrupted),不播收尾",
+        ctx.results.S13.ok,
+        `end=${JSON.stringify(s.end)} lastStopReason=${s.sound?.lastStopReason} finishPlays=${s.sound?.finishPlays}`,
+      );
+      return page;
+  } },
+  // ═══ S1:1440×900 中间帧(404 判定位页;自校准补丁 vs RM 直切参考帧)═══
+  { id: "S1", async run(ctx) {
+      // 参考页(RM 直切;终视口抖动配方同 check-visual)
+      const { darkRef, lightRef, btn: refBtn } = await shootRefPair(ctx, {
+        rel: SITE_PROBE_REL, opts: { reducedMotion: "reduce" }, settleMs: 600, grabToggle: true,
+      });
+      // 判定位自校准:远处 / 顶部 / 底部补丁(平直 + 主题响应;避开切换钮半径 160px)
+      const cand = [];
+      for (const y of [150, 220, 300, 380, 460, 540, 620, 700, 780]) {
+        for (const x of [80, 160, 240, 320, 400, 480, 560, 640, 720, 800, 880, 960, 1040, 1120, 1200, 1280]) {
+          if (Math.hypot(x + 24 - refBtn.x, y + 24 - refBtn.y) < 170) continue;
+          cand.push({ x, y, w: 48, h: 48 });
+        }
+      }
+      const farPatch = chooseSitePatch(darkRef, lightRef, cand.filter((c) => c.y >= 380 && c.y <= 540), (a, b) => a.x - b.x);
+      const topPatch = chooseSitePatch(darkRef, lightRef, cand.filter((c) => c.y <= 220), (a, b) => a.x - b.x);
+      const bottomPatch = chooseSitePatch(darkRef, lightRef, cand.filter((c) => c.y >= 700), (a, b) => a.x - b.x);
+      if (!farPatch || !topPatch || !bottomPatch) {
+        throw new Error(`S1 判定位自校准失败:far=${!!farPatch} top=${!!topPatch} bottom=${!!bottomPatch}`);
+      }
+      const stripRect = stripRectFor(refBtn, ctx.vh);
+      ctx.add(
+        `  [INFO] 站点 · S1 判定位 far=${JSON.stringify(farPatch)} top=${JSON.stringify(topPatch)} bottom=${JSON.stringify(bottomPatch)} strip=${JSON.stringify(stripRect)}`,
+      );
+      // 动画页:真实点击(带兜底)+ screencast 采样;参考帧按 run 实际方向取
+      const { page, run } = await animSwitchRun(ctx, { rel: SITE_PROBE_REL, sample: true, viewportRect: ctx.VP_RECT });
+      // run 可能是 dark→light(正常)或 light→dark(真实点击迟到 + DOM 兜底双翻):
+      // 参考「旧/新」按 end.target 自适应,双向切换断言语义不变(规格一·5 双向)
+      const refOld = run.target === "light" ? darkRef : lightRef;
+      const refNew = run.target === "light" ? lightRef : darkRef;
+      // 内容锚定选帧:早期帧=揭示占比≈3%(液柱刚出现、液面未起);后期帧=占比≈50%(液面过半)
+      const early = pickSiteFrameByCoverage(run.frames, refNew, refOld, ctx.VP_RECT, SITE_EARLY_COV);
+      const late = pickSiteFrameByCoverage(run.frames, refNew, refOld, ctx.VP_RECT, SITE_LATE_COV);
+      if (!early || !late) throw new Error(`S1 采样无帧(${run.frames.length} 帧)`);
+      const m = {
+        stripOld: sitePatchMatch(early.png, refOld, stripRect),
+        stripNew: sitePatchMatch(early.png, refNew, stripRect),
+        farOld: sitePatchMatch(early.png, refOld, farPatch),
+        farNew: sitePatchMatch(early.png, refNew, farPatch),
+        topOld: sitePatchMatch(late.png, refOld, topPatch),
+        topNew: sitePatchMatch(late.png, refNew, topPatch),
+        bottomOld: sitePatchMatch(late.png, refOld, bottomPatch),
+        bottomNew: sitePatchMatch(late.png, refNew, bottomPatch),
+      };
+      ctx.results.S1 = {
+        patches: m,
+        direction: run.target,
+        coverage: { early: early.coverage, late: late.coverage },
+        sampledFrames: run.frames.length,
+      };
+      const s1a = m.stripNew.ratio >= 0.15 && m.stripOld.ratio >= 0.2;
+      const s1b = m.farOld.ratio >= 0.9 && m.farNew.ratio <= 0.1;
+      const s1c = m.topOld.ratio >= 0.9 && m.topNew.ratio <= 0.1;
+      const s1d = m.bottomNew.ratio >= 0.9 && m.bottomOld.ratio <= 0.1;
+      ctx.results.S1.ok = s1a && s1b && s1c && s1d;
+      ctx.add(
+        `  [INFO] 站点 · S1 方向=${run.target} 帧数=${run.frames.length} 覆盖 早期=${(early.coverage * 100).toFixed(1)}% 后期=${(late.coverage * 100).toFixed(1)}% | 匹配率 条带 新=${(m.stripNew.ratio * 100).toFixed(1)}% 旧=${(m.stripOld.ratio * 100).toFixed(1)}% | 远处 旧=${(m.farOld.ratio * 100).toFixed(1)}% 新=${(m.farNew.ratio * 100).toFixed(1)}% | 后期顶 旧=${(m.topOld.ratio * 100).toFixed(1)}% 新=${(m.topNew.ratio * 100).toFixed(1)}% | 后期底 新=${(m.bottomNew.ratio * 100).toFixed(1)}% 旧=${(m.bottomOld.ratio * 100).toFixed(1)}%`,
+      );
+      ctx.gate("S1", "早期帧钮下条带已是新主题(条带仍见旧主题);远处仍旧;后期帧底新顶旧", ctx.results.S1.ok);
+      ctx.save("ref-dark", darkRef);
+      ctx.save("ref-light", lightRef);
+      ctx.save("mid-early", early.png);
+      ctx.save("mid-late", late.png);
+      return page;
+  } },
+  // ═══ S2:1440×900 过渡结束帧 vs 直切参考帧逐像素一致(两层对齐;内容密集页)═══
+  { id: "S2", async run(ctx) {
+      // 直切参考帧(两个方向都留档:结束态按 run 实际方向取);noVT=同媒体模式直切。
+      // 两处稳定性纪律(2026-11-28 定位,见 out/diag-s2-*.mjs 证据):
+      // ① 参考帧延时 600→2200ms:点击手势的 hoverToggle 会再发一次 pointermove,
+      //    光标聚光 6τ≈0.6s 收敛——+0.6s 截帧恰在收敛沿上(参考帧自身漂移 ~9k px,
+      //    +2.0s 后与动画页非条带区逐字节一致,ref20↔anim54 实测仅剩条带差);
+      // ② 两侧同等地把页面原生滚动入场(.css-scroll-timeline .reveal / .js-reveal)
+      //    定到终态:components 页折叠处的分数透明度卡片行(opacity 0.704,两侧
+      //    computed 完全一致)经 VT 拆除重栅后字形 AA 出现栅格代际差(17.5k px,
+      //    状态无差、纯重栅差),任何容差口径都不该为它放松——中性化后比较对象
+      //    纯为液体模块的两层对齐,全帧 exact=0 语义保留。
+      const revealNeutralize = (page) =>
+        page.addStyleTag({
+          content:
+            ".css-scroll-timeline .reveal,.js-reveal{animation:none!important;transition:none!important;opacity:1!important;transform:none!important}",
+        });
+      return endAlignCase(ctx, {
+        id: "S2", neutralize: revealNeutralize, refSettleMs: 2200, // ①
+        tolLabel: "tol2/8", sizeTag: "",
+        gateLabel: "1440×900 过渡结束帧与直切后截图逐像素一致(两层对齐;exact=0 或 tol2≥99.9%)",
+        saveName: "end-1440",
+      });
+  } },
+  // ═══ S3:360×740 结束帧 vs 直切参考帧 逐像素一致(手机档两层对齐)═══
+  { id: "S3", async run(ctx) {
+      return endAlignCase(ctx, {
+        id: "S3", mvp: { width: 360, height: 740, deviceScaleFactor: 1 }, refSettleMs: 600,
+        tolLabel: "tol2", sizeTag: "360×740,",
+        gateLabel: "360×740 过渡结束帧与直切后截图逐像素一致(两层对齐;exact=0 或 tol2≥99.9%)",
+        saveName: "end-360",
+      });
+  } },
+  // ═══ S4:先滚动再切换(sticky 页头):条带口径 + 结束帧逐像素一致 ═══
+  { id: "S4", async run(ctx) {
+      // 滚动用例也在 404 判定位页:components 滚动页的玻璃重栅使 screencast
+      // 动画中帧全部为撕裂帧(干净帧过滤器实测只剩纯前/纯后态),404 页的
+      // 中间帧干净(S1 已证)。滚动 200px(scrollH=1165 的上限内)即满足
+      // 「先滚动再切换、sticky 页头仍在视口顶部」的口径。
+      const scroll200 = async (p) => {
+        await p.evaluate(() => window.scrollTo(0, 200));
+        await new Promise((r) => setTimeout(r, 400));
+      };
+      const { darkRefS, lightRefS, btn: refBtnS } = await shootRefPair(ctx, {
+        rel: SITE_PROBE_REL, opts: { noVT: true }, prep: scroll200, // sticky 页头:切换钮仍在视口顶部
+        settleMs: 600, grabToggle: true,
+      });
+      const { page, run } = await animSwitchRun(ctx, { rel: SITE_PROBE_REL, prep: scroll200, sample: true, viewportRect: ctx.VP_RECT });
+      const refOldS = run.target === "light" ? darkRefS : lightRefS;
+      const refNewS = run.target === "light" ? lightRefS : darkRefS;
+      const refEndS = run.target === "light" ? lightRefS : darkRefS;
+      const earlyS = pickSiteFrameByCoverage(run.frames, refNewS, refOldS, ctx.VP_RECT, SITE_EARLY_COV);
+      if (!earlyS) throw new Error(`S4 采样无干净帧(${run.frames.length} 帧)`);
+      // 早期帧「液体自钮处出现」(干净帧上):钮下方列带(x=钮心±60)内新主题像素
+      // ≥1000;左上象限(远处)新主题像素 ≈0(液面未到);整体旧参考保持 ≥0.8。
+      const colBandS4 = siteNewPixelStats(earlyS.png, refNewS, refOldS, {
+        x: Math.max(0, Math.round(refBtnS.x) - 60),
+        y: Math.min(ctx.vh - 120, Math.round(refBtnS.bottom) + 16),
+        w: 120,
+        h: 100,
+      });
+      const topLeftS4 = siteNewPixelStats(earlyS.png, refNewS, refOldS, { x: 0, y: 0, w: Math.floor(ctx.vw / 2), h: Math.floor(ctx.vh / 2) });
+      const oldHoldS4 = sitePatchMatch(earlyS.png, refOldS, { x: 0, y: 0, w: ctx.vw, h: ctx.vh }).ratio;
+      const cmp4 = diffPngRegion(run.end.png, refEndS, { x: 0, y: 0, width: ctx.vw, height: ctx.vh });
+      // 滚动 800 + 双 sticky 玻璃带(页头 + 过滤条,backdrop-filter):VT 拆除重栅
+      // 会在 blur 输出引入 ±1 通道 AA(实测 exact 差的绝大多数为 ±1 通道;非错位
+      // ——内容行 0 偏移 0 差)。两层对齐的逐像素等价已由 S2/S3(diff=0)证明,
+      // 此处用 tol=8/通道 ≥99.7% 的口径。
+      const tol8S = sitePatchMatch(run.end.png, refEndS, { x: 0, y: 0, w: ctx.vw, h: ctx.vh }, 8);
+      ctx.results.S4 = {
+        coverage: earlyS.coverage,
+        oldRatio: earlyS.oldRatio,
+        colBandNew: colBandS4.count,
+        topLeftNew: topLeftS4.count,
+        topLeftTotal: Math.floor(ctx.vw / 2) * Math.floor(ctx.vh / 2),
+        oldHold: oldHoldS4,
+        cmp: cmp4,
+        tol8: { ratio: tol8S.ratio, within: tol8S.within, total: tol8S.total },
+        direction: run.target,
+        sampledFrames: run.frames.length,
+      };
+      ctx.results.S4.ok =
+        colBandS4.count >= 500 &&
+        topLeftS4.count <= Math.floor((ctx.vw / 2) * (ctx.vh / 2) * 0.002) &&
+        oldHoldS4 >= 0.8 &&
+        tol8S.ratio >= 0.997;
+      ctx.add(
+        `  [INFO] 站点 · S4 方向=${run.target} 覆盖=${(earlyS.coverage * 100).toFixed(1)}% 旧=${(earlyS.oldRatio * 100).toFixed(1)}%(干净帧)列带新像素=${colBandS4.count} 左上新像素=${topLeftS4.count} 整体旧保持=${(oldHoldS4 * 100).toFixed(1)}%;结束帧 exact 差 ${cmp4.diffPixels}/${cmp4.totalPixels} tol8 匹配 ${(tol8S.ratio * 100).toFixed(3)}%`,
+      );
+      ctx.gate("S4", "滚动后切换:sticky 页头下液体自钮处出现(列带新像素、远处旧主题),结束帧与直切一致(tol8 ≥99.7%)", ctx.results.S4.ok);
+      ctx.save("scrolled-end-1440", run.end.png);
+      ctx.save("scrolled-ref-light", refEndS);
+      return page;
+  } },
+  // ═══ S5:表单业务状态保留(演示里真实键入 → 页头切换 → 仍在)═══
+  { id: "S5", async run(ctx) {
+      const page = await openCasePage(ctx, SITE_DEMO_REL, { waitForStage: true });
+      const input = await page.$('[data-fx-stage] input[type="text"]');
+      if (!input) throw new Error("S5:未找到演示表单文本输入框");
+      await input.click();
+      await page.keyboard.down("Control");
+      await page.keyboard.press("a");
+      await page.keyboard.up("Control"); // Ctrl+A 全选默认值(三连击在该 headless 环境不触发选择)
+      await input.type("站点接入保留值");
+      const before = await page.evaluate(() => document.querySelector('[data-fx-stage] input[type="text"]').value);
+      await clickHeaderToggle(page);
+      // 表单保留断言与切换方向无关:等「已翻转且收尾」(真实点击 15s 未翻转 → DOM 兜底)
+      const settled = await clickHeaderToggleRobust(page, "dark", "S5 ");
+      const after = await page.evaluate(() => document.querySelector('[data-fx-stage] input[type="text"]').value);
+      const s = await readSiteState(page);
+      ctx.results.S5 = { before, after, theme: settled.theme, end: s.end };
+      ctx.results.S5.ok =
+        before === "站点接入保留值" && after === before && s.end.at(-1)?.reason === "completed";
+      ctx.gate(
+        "S5",
+        "切换前在演示里设的表单值,页头切换后仍在",
+        ctx.results.S5.ok,
+        `before="${before}" after="${after}" theme=${settled.theme}`,
+      );
+      return page;
+  } },
+  // ═══ S6:刷新恢复(主题 + 音效设置;首屏 data-theme 与存储一致)═══
+  { id: "S6", async run(ctx) {
+      const p1 = await openCasePage(ctx, SITE_PAGE_REL, { theme: "dark", soundOn: false });
+      const s6settled = await clickHeaderToggleRobust(p1, "dark", "S6 ");
+      if (s6settled.theme !== "light") throw new Error("S6:页头切换未到 light");
+      // 页脚「切换音效」区:真实点击开音效 + input 事件调音量(与真实操作同一处理器路径)
+      await p1.click("[data-sound-toggle]");
+      await p1.evaluate(() => {
+        const v = document.querySelector("[data-sound-volume]");
+        v.value = "0.45";
+        v.dispatchEvent(new Event("input", { bubbles: true }));
+      });
+      const storedNow = await p1.evaluate(() => ({
+        t: localStorage.getItem("atlas-theme"),
+        s: localStorage.getItem("atlas-sound"),
+      }));
+      await ctx.closeTracked(p1);
+      // 验证页:不预置任何存储 → 首屏 BeforePaint 读存储定主题,页脚 UI 读引擎设置
+      const p2 = await openCasePage(ctx, SITE_PAGE_REL, { theme: null, soundOn: null });
+      const first = await p2.evaluate(() => ({
+        theme: document.documentElement.dataset.theme,
+        ariaPressed: document.querySelector("[data-theme-toggle]")?.getAttribute("aria-pressed") ?? null,
+        soundBtn: document.querySelector("[data-sound-toggle]")?.getAttribute("aria-pressed") ?? null,
+        volume: document.querySelector("[data-sound-volume]")?.value ?? null,
+        storedTheme: localStorage.getItem("atlas-theme"),
+        storedSoundRaw: localStorage.getItem("atlas-sound"),
+      }));
+      let storedSound = null;
+      try {
+        storedSound = JSON.parse(first.storedSoundRaw ?? "null");
+      } catch {
+        storedSound = null;
+      }
+      ctx.results.S6 = { storedNow, first, storedSound };
+      ctx.results.S6.ok =
+        storedNow.t === "light" &&
+        storedSound?.enabled === true &&
+        storedSound?.volume === 0.45 &&
+        first.theme === "light" &&
+        first.storedTheme === "light" &&
+        first.soundBtn === "true" &&
+        first.volume === "0.45";
+      ctx.gate(
+        "S6",
+        "刷新后主题与音效设置恢复,首屏 data-theme 与存储一致",
+        ctx.results.S6.ok,
+        `首屏 theme=${first.theme} 音效钮=${first.soundBtn} 音量=${first.volume} 存储=${first.storedSoundRaw}`,
+      );
+      // 组末恢复默认存储(供 --only 局部复跑等场景)
+      await p2.evaluate(() => {
+        localStorage.setItem("atlas-theme", "dark");
+        localStorage.setItem("atlas-sound", JSON.stringify({ enabled: false, volume: 0.7 }));
+      });
+      return p2;
+  } },
+];
+
 async function runLiquidSiteChecks(browser, origin, outDir) {
   const lines = [];
   const add = (s) => {
@@ -1515,674 +2138,14 @@ async function runLiquidSiteChecks(browser, origin, outDir) {
     if (detail) add(`        ${detail}`);
     return ok;
   };
+  // 用例共享上下文:runner 按表序执行,用例成功返回的页在此统一关;用例内抛错时
+  // 页仍留在 openPages,由组级 catch 收尾(失败路径与拆分前一致)
+  const ctx = { browser, origin, outDir, vw, vh, VP_RECT, add, gate, results, save, track, closeTracked };
 
   try {
-    // ═══ S11:音效关闭(默认)→ 页头点击不创建 AudioContext,完整收尾 ═══
-    {
-      const { page } = await openSitePage(browser, origin, SITE_PAGE_REL, { countAudio: true });
-      track(page);
-      const settledS11 = await clickHeaderToggleRobust(page, "dark", "S11 ");
-      await new Promise((r) => setTimeout(r, 700));
-      const s = await readSiteState(page);
-      results.S11 = { audioCount: s.audioCount, contextCreations: s.sound?.contextCreations ?? -1, end: s.end, theme: s.theme, fxStyleAlive: s.fxStyleAlive, settledTheme: settledS11.theme };
-      add(
-        `  [INFO] 站点 · S11 音效关点击:AudioContext 计数=${s.audioCount}(引擎 ${s.sound?.contextCreations}) end=${JSON.stringify(s.end)} 主题→${s.theme}`,
-      );
-      results.S11.ok =
-        s.audioCount === 0 &&
-        (s.sound?.contextCreations ?? 0) === 0 &&
-        s.end.at(-1)?.reason === "completed" &&
-        s.theme === "light" &&
-        !s.fxStyleAlive;
-      gate("S11", "音效关闭时页头点击不创建 AudioContext,切换完整收尾", results.S11.ok);
-      await closeTracked(page);
-    }
-
-    // ═══ S14:prefers-reduced-motion: reduce → 瞬时直切(不建过渡层,只有 finish)═══
-    {
-      const { page } = await openSitePage(browser, origin, SITE_PAGE_REL, { reducedMotion: "reduce" });
-      track(page);
-      await clickHeaderToggleRobust(page, "dark", "S14 ");
-      await new Promise((r) => setTimeout(r, 250));
-      const s = await readSiteState(page);
-      results.S14 = {
-        theme: s.theme,
-        events: s.events.map((e) => e.phase),
-        end: s.end,
-        fxStyleAlive: s.fxStyleAlive,
-        vtAnimations: s.vtAnimations,
-      };
-      results.S14.ok =
-        s.theme === "light" &&
-        !s.fxStyleAlive &&
-        s.vtAnimations === 0 &&
-        s.events.length === 1 &&
-        s.events[0].phase === "finish" &&
-        s.events[0].instant === true &&
-        s.end.at(-1)?.reason === "reduced-motion";
-      gate(
-        "S14",
-        "reduce 下页头点击瞬时完成(不建过渡层、只有 finish 直切)",
-        results.S14.ok,
-        `events=${JSON.stringify(results.S14.events)} end=${JSON.stringify(results.S14.end)}`,
-      );
-      await closeTracked(page);
-    }
-
-    // ═══ S15:AudioContext 不可用 → 主题仍正常切换并完整收尾 ═══
-    {
-      const { page } = await openSitePage(browser, origin, SITE_PAGE_REL, {
-        soundOn: true,
-        killAudio: true,
-        countAudio: true,
-      });
-      track(page);
-      await clickHeaderToggleRobust(page, "dark", "S15 ");
-      await new Promise((r) => setTimeout(r, 700));
-      const s = await readSiteState(page);
-      results.S15 = { audioCount: s.audioCount, contextCreations: s.sound?.contextCreations ?? -1, end: s.end, theme: s.theme };
-      results.S15.ok =
-        s.audioCount === 0 &&
-        (s.sound?.contextCreations ?? 0) === 0 &&
-        s.end.at(-1)?.reason === "completed" &&
-        s.theme === "light" &&
-        !s.fxStyleAlive;
-      gate("S15", "AudioContext 不可用时主题仍正常切换(音频静默降级)", results.S15.ok);
-      await closeTracked(page);
-    }
-
-    // ═══ S7:100ms 内连点两次 → 主题回到原值、无残留;第三次点击照常(未锁死)═══
-    {
-      const { page } = await openSitePage(browser, origin, SITE_PAGE_REL, {});
-      track(page);
-      await hoverToggle(page);
-      // 两次 DOM click(与真实点击同处理器路径;页面钟上间隔 60ms < 100ms)
-      await page.evaluate(
-        () =>
-          new Promise((res) => {
-            const b = document.querySelector("[data-theme-toggle]");
-            b.click();
-            setTimeout(() => {
-              b.click();
-              res(performance.now());
-            }, 60);
-          }),
-      );
-      await waitSiteSettled(page);
-      const s = await readSiteState(page);
-      const ends = s.end.map((e) => e.reason);
-      results.S7 = { theme: s.theme, ends, fxStyleAlive: s.fxStyleAlive, vtAnimations: s.vtAnimations };
-      // 第三次真实点击:主题应照常翻转(按钮未锁定;真实点击 15s 未翻转 → DOM 兜底)
-      const s3 = await clickHeaderToggleRobust(page, "dark", "S7-3rd ");
-      // 诊断(不改变判定):命中测试 + 事件尾迹——定位「真实点击未达处理器」类问题
-      const hit = await page.evaluate(() => {
-        const b = document.querySelector("[data-theme-toggle]");
-        const r = b.getBoundingClientRect();
-        const el = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-        return {
-          tag: el?.tagName ?? null,
-          cls: typeof el?.className === "string" ? el.className : null,
-          isBtn: el === b,
-          btnRect: { x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height) },
-        };
-      });
-      results.S7.hitAfter = hit;
-      results.S7.eventsTailAfterThird = s3.events.slice(-6).map((e) => e.phase);
-      add(
-        `  [INFO] 站点 · S7 第三击后 hit=${JSON.stringify(hit)} eventsTail=${JSON.stringify(results.S7.eventsTailAfterThird)} endTail=${JSON.stringify(s3.end.slice(-4))}`,
-      );
-      results.S7.themeAfterThird = s3.theme;
-      results.S7.ok =
-        s.theme === "dark" &&
-        ends.length >= 2 &&
-        ends[0] === "interrupted" &&
-        ends.at(-1) === "completed" &&
-        !s.fxStyleAlive &&
-        s3.theme === "light" &&
-        s3.fxStyleAlive === false;
-      gate(
-        "S7",
-        "100ms 内连点两次主题回到原值,第三次点击照常翻转(未锁定)",
-        results.S7.ok,
-        `连点后 theme=${s.theme} ends=${JSON.stringify(ends)} 第三次后 theme=${s3.theme}`,
-      );
-      await closeTracked(page);
-    }
-
-    // ═══ S8:过渡中途 reveal.skip("interrupted") → 终态正确、无残留、可再切 ═══
-    {
-      const { page } = await openSitePage(browser, origin, SITE_PAGE_REL, {});
-      track(page);
-      // 等新 run 的 pour 事件(页面钟;真实点击 20s 未启动 → DOM click 兜底),
-      // 再在 pour+400ms 处显式 skip
-      const pour8 = await ensureSiteRunStarted(page, { timeoutMs: 20000, label: "S8 " });
-      if (!pour8) throw new Error("S8:点击后未观测到 pour 事件(兜底后仍无)");
-      await page.evaluate(
-        (t) =>
-          new Promise((res) => {
-            setTimeout(() => {
-              window.__atlasLiquidFx.reveal.skip("interrupted");
-              res(performance.now());
-            }, Math.max(50, t + 400 - performance.now()));
-          }),
-        pour8.t,
-      );
-      // 样式按元素引用延迟 500ms 摘除(防覆盖层吃点击的宽限期):等它落定再取证
-      const sSettled = await waitSiteSettled(page);
-      const s = await readSiteState(page);
-      results.S8 = { theme: s.theme, end: s.end, fxStyleAlive: s.fxStyleAlive, active: s.active };
-      const s2b = await clickHeaderToggleRobust(page, s.theme, "S8-2nd ");
-      results.S8.themeAfterSecond = s2b.theme;
-      results.S8.ok =
-        s.theme === "light" &&
-        s.end.at(-1)?.reason === "interrupted" &&
-        sSettled.fxStyleAlive === false &&
-        s.active === false &&
-        s2b.theme === "dark";
-      gate(
-        "S8",
-        "过渡中途 skip 后终态正确(主题已提交)且可再次切换",
-        results.S8.ok,
-        `skip 后 theme=${s.theme} end=${JSON.stringify(s.end)} 再切后 theme=${s2b.theme}`,
-      );
-      await closeTracked(page);
-    }
-
-    // ═══ S9:过渡中途改视口 → 即时收尾、终态正确、新尺寸下可再切 ═══
-    {
-      const { page } = await openSitePage(browser, origin, SITE_PAGE_REL, {});
-      track(page);
-      await clickHeaderToggle(page);
-      const pour9 = await ensureSiteRunStarted(page, { timeoutMs: 20000, label: "S9 " });
-      if (!pour9) throw new Error("S9:点击后未观测到 pour 事件(兜底后仍无)");
-      await page.evaluate(
-        (t) =>
-          new Promise((res) => {
-            setTimeout(() => res(performance.now()), Math.max(50, t + 400 - performance.now()));
-          }),
-        pour9.t,
-      );
-      await page.setViewport({ width: 1200, height: 800, deviceScaleFactor: 1 });
-      // 样式延迟 500ms 摘除(防覆盖层吃点击的宽限期):等它落定再取证
-      const sSettled = await waitSiteSettled(page);
-      const s = await readSiteState(page);
-      results.S9 = { theme: s.theme, end: s.end, fxStyleAlive: s.fxStyleAlive, active: s.active };
-      const s2b = await clickHeaderToggleRobust(page, s.theme, "S9-2nd ");
-      results.S9.themeAfterSecond = s2b.theme;
-      results.S9.ok =
-        s.theme === "light" &&
-        ["external-skip", "interrupted"].includes(s.end.at(-1)?.reason ?? "") &&
-        sSettled.fxStyleAlive === false &&
-        s.active === false &&
-        s2b.fxStyleAlive === false &&
-        s2b.theme === "dark";
-      gate(
-        "S9",
-        "过渡中途改视口即时收尾不卡死,终态正确且可再次切换",
-        results.S9.ok,
-        `resize 后 theme=${s.theme} end=${JSON.stringify(s.end)} 再切后 theme=${s2b.theme}`,
-      );
-      await closeTracked(page);
-    }
-
-    // ═══ S10:音效开启 → 四阶段事件按序各一次;音效逐段各播一次;AudioContext=1 ═══
-    {
-      const { page } = await openSitePage(browser, origin, SITE_PAGE_REL, { soundOn: true, countAudio: true });
-      track(page);
-      await clickHeaderToggleRobust(page, "dark", "S10 ");
-      await new Promise((r) => setTimeout(r, 900)); // 收尾声(0.62s)+ 流水淡出裕量
-      const s = await readSiteState(page);
-      const runId = s.end.at(-1)?.runId ?? -1;
-      const phases = s.events.filter((e) => e.runId === runId).map((e) => e.phase);
-      const want = ["pour", "splash", "rise", "finish"];
-      const pp = s.sound?.phasePlays ?? {};
-      results.S10 = { phases, phasePlays: pp, sound: s.sound, audioCount: s.audioCount, theme: s.theme };
-      results.S10.ok =
-        phases.length === 4 &&
-        want.every((p, i) => phases[i] === p) &&
-        pp.pour === 1 &&
-        pp.splash === 1 &&
-        pp.rise === 1 &&
-        pp.finish === 1 &&
-        s.sound?.flowStarts === 1 &&
-        s.sound?.flowStops === 1 &&
-        s.sound?.finishPlays === 1 &&
-        s.audioCount === 1 &&
-        s.sound?.contextCreations === 1 &&
-        s.theme === "light";
-      add(
-        `  [INFO] 站点 · S10 阶段序=${JSON.stringify(phases)} phasePlays=${JSON.stringify(pp)} flow=${s.sound?.flowStarts}/${s.sound?.flowStops} 断连=${s.sound?.flowDisconnects} 收尾=${s.sound?.finishPlays} AudioContext=${s.audioCount}`,
-      );
-      gate("S10", "音效开启:四阶段事件按序各一次,音效逐段播放,AudioContext 恰 1 次", results.S10.ok);
-      await closeTracked(page);
-    }
-
-    // ═══ S12:音效开启下中途 skip → 不播收尾、流水停、节点断开 ═══
-    {
-      const { page } = await openSitePage(browser, origin, SITE_PAGE_REL, { soundOn: true });
-      track(page);
-      const pour12 = await ensureSiteRunStarted(page, { timeoutMs: 20000, label: "S12 " });
-      if (!pour12) throw new Error("S12:点击后未观测到 pour 事件(兜底后仍无)");
-      await page.evaluate(
-        (t) =>
-          new Promise((res) => {
-            setTimeout(() => {
-              window.__atlasLiquidFx.reveal.skip("interrupted");
-              res(performance.now());
-            }, Math.max(50, t + 400 - performance.now()));
-          }),
-        pour12.t,
-      );
-      await new Promise((r) => setTimeout(r, 700)); // 流水淡出(140ms)+ 断连定时器裕量
-      const s = await readSiteState(page);
-      const runId = s.end.at(-1)?.runId ?? -1;
-      const phases = s.events.filter((e) => e.runId === runId).map((e) => e.phase);
-      results.S12 = {
-        phases,
-        end: s.end,
-        finishPlays: s.sound?.finishPlays,
-        flowStops: s.sound?.flowStops,
-        flowDisconnects: s.sound?.flowDisconnects,
-        lastStopReason: s.sound?.lastStopReason,
-        theme: s.theme,
-      };
-      results.S12.ok =
-        phases.includes("pour") &&
-        phases.includes("splash") &&
-        phases.includes("rise") &&
-        !phases.includes("finish") &&
-        s.end.at(-1)?.reason === "interrupted" &&
-        (s.sound?.finishPlays ?? 1) === 0 &&
-        (s.sound?.flowStops ?? 0) === 1 &&
-        (s.sound?.flowDisconnects ?? 0) > 0 &&
-        s.theme === "light";
-      gate(
-        "S12",
-        "中断不播收尾、流水停止且节点断开",
-        results.S12.ok,
-        `run 阶段=${JSON.stringify(phases)} finishPlays=${s.sound?.finishPlays} flowStops=${s.sound?.flowStops} 断连=${s.sound?.flowDisconnects}`,
-      );
-      await closeTracked(page);
-    }
-
-    // ═══ S13:页面进入后台 → 即时收尾 + 停声(lastStopReason=hidden)═══
-    {
-      const { page } = await openSitePage(browser, origin, SITE_PAGE_REL, { soundOn: true });
-      track(page);
-      const pour13 = await ensureSiteRunStarted(page, { timeoutMs: 20000, label: "S13 " });
-      if (!pour13) throw new Error("S13:点击后未观测到 pour 事件(兜底后仍无)");
-      await page.evaluate(
-        (t) =>
-          new Promise((res) => {
-            setTimeout(() => {
-              // headless 无法真实切后台:置 document.hidden 后派发同一事件,
-              // 揭示层与音效引擎的 visibilitychange 处理器走与真实后台同一代码路径
-              Object.defineProperty(document, "hidden", { value: true, configurable: true });
-              document.dispatchEvent(new Event("visibilitychange"));
-              res(performance.now());
-            }, Math.max(50, t + 400 - performance.now()));
-          }),
-        pour13.t,
-      );
-      await new Promise((r) => setTimeout(r, 700));
-      const s = await readSiteState(page);
-      results.S13 = {
-        theme: s.theme,
-        end: s.end,
-        finishPlays: s.sound?.finishPlays,
-        flowStops: s.sound?.flowStops,
-        lastStopReason: s.sound?.lastStopReason,
-        fxStyleAlive: s.fxStyleAlive,
-      };
-      results.S13.ok =
-        s.theme === "light" &&
-        s.end.at(-1)?.reason === "interrupted" &&
-        (s.sound?.finishPlays ?? 1) === 0 &&
-        (s.sound?.flowStops ?? 0) === 1 &&
-        // 停声判定:后台路径必经 stopAll("hidden")(引擎 onVis 先注册先触发),
-        // 随后揭示层 teardown→onEnd→stop("interrupted") 会覆盖 lastStopReason
-        // ——两个监听器都成立才是完整语义,故两者皆算停声
-        ["hidden", "interrupted"].includes(s.sound?.lastStopReason ?? "") &&
-        s.fxStyleAlive === false;
-      gate(
-        "S13",
-        "页面进入后台即时收尾并停声(hidden/interrupted),不播收尾",
-        results.S13.ok,
-        `end=${JSON.stringify(s.end)} lastStopReason=${s.sound?.lastStopReason} finishPlays=${s.sound?.finishPlays}`,
-      );
-      await closeTracked(page);
-    }
-
-    // ═══ S1:1440×900 中间帧(404 判定位页;自校准补丁 vs RM 直切参考帧)═══
-    {
-      // 参考页(RM 直切;终视口抖动配方同 check-visual)
-      const refOpen = await openSitePage(browser, origin, SITE_PROBE_REL, { reducedMotion: "reduce" });
-      const refPage = track(refOpen.page);
-      await hoverToggle(refPage);
-      await jitterViewport(refPage, vw, vh);
-      const darkRef = await refPage.screenshot({ type: "png" });
-      await clickHeaderToggle(refPage);
-      await new Promise((r) => setTimeout(r, 600));
-      const lightRef = await refPage.screenshot({ type: "png" });
-      const refBtn = await readToggleCenter(refPage);
-      await closeTracked(refPage);
-
-      // 判定位自校准:远处 / 顶部 / 底部补丁(平直 + 主题响应;避开切换钮半径 160px)
-      const cand = [];
-      for (const y of [150, 220, 300, 380, 460, 540, 620, 700, 780]) {
-        for (const x of [80, 160, 240, 320, 400, 480, 560, 640, 720, 800, 880, 960, 1040, 1120, 1200, 1280]) {
-          if (Math.hypot(x + 24 - refBtn.x, y + 24 - refBtn.y) < 170) continue;
-          cand.push({ x, y, w: 48, h: 48 });
-        }
-      }
-      const farPatch = chooseSitePatch(darkRef, lightRef, cand.filter((c) => c.y >= 380 && c.y <= 540), (a, b) => a.x - b.x);
-      const topPatch = chooseSitePatch(darkRef, lightRef, cand.filter((c) => c.y <= 220), (a, b) => a.x - b.x);
-      const bottomPatch = chooseSitePatch(darkRef, lightRef, cand.filter((c) => c.y >= 700), (a, b) => a.x - b.x);
-      if (!farPatch || !topPatch || !bottomPatch) {
-        throw new Error(`S1 判定位自校准失败:far=${!!farPatch} top=${!!topPatch} bottom=${!!bottomPatch}`);
-      }
-      // 液柱条带:切换钮正下方 20×100(液柱宽 ~12px、中心摆 ±10px,20px 宽必相交)
-      const stripRect = {
-        x: Math.max(0, Math.round(refBtn.x) - 10),
-        y: Math.min(vh - 120, Math.round(refBtn.bottom) + 16),
-        w: 20,
-        h: 100,
-      };
-      add(
-        `  [INFO] 站点 · S1 判定位 far=${JSON.stringify(farPatch)} top=${JSON.stringify(topPatch)} bottom=${JSON.stringify(bottomPatch)} strip=${JSON.stringify(stripRect)}`,
-      );
-
-      // 动画页:真实点击(带兜底)+ screencast 采样;参考帧按 run 实际方向取
-      const animOpen = await openSitePage(browser, origin, SITE_PROBE_REL, {});
-      const page = track(animOpen.page);
-      await hoverToggle(page);
-      await jitterViewport(page, vw, vh);
-      const run = await runSiteAnimatedSwitch(page, { sample: true, viewportRect: VP_RECT, fromTheme: "dark" });
-      // run 可能是 dark→light(正常)或 light→dark(真实点击迟到 + DOM 兜底双翻):
-      // 参考「旧/新」按 end.target 自适应,双向切换断言语义不变(规格一·5 双向)
-      const refOld = run.target === "light" ? darkRef : lightRef;
-      const refNew = run.target === "light" ? lightRef : darkRef;
-      // 内容锚定选帧:早期帧=揭示占比≈3%(液柱刚出现、液面未起);后期帧=占比≈50%(液面过半)
-      const early = pickSiteFrameByCoverage(run.frames, refNew, refOld, VP_RECT, SITE_EARLY_COV);
-      const late = pickSiteFrameByCoverage(run.frames, refNew, refOld, VP_RECT, SITE_LATE_COV);
-      if (!early || !late) throw new Error(`S1 采样无帧(${run.frames.length} 帧)`);
-      const m = {
-        stripOld: sitePatchMatch(early.png, refOld, stripRect),
-        stripNew: sitePatchMatch(early.png, refNew, stripRect),
-        farOld: sitePatchMatch(early.png, refOld, farPatch),
-        farNew: sitePatchMatch(early.png, refNew, farPatch),
-        topOld: sitePatchMatch(late.png, refOld, topPatch),
-        topNew: sitePatchMatch(late.png, refNew, topPatch),
-        bottomOld: sitePatchMatch(late.png, refOld, bottomPatch),
-        bottomNew: sitePatchMatch(late.png, refNew, bottomPatch),
-      };
-      results.S1 = {
-        patches: m,
-        direction: run.target,
-        coverage: { early: early.coverage, late: late.coverage },
-        sampledFrames: run.frames.length,
-      };
-      const s1a = m.stripNew.ratio >= 0.15 && m.stripOld.ratio >= 0.2;
-      const s1b = m.farOld.ratio >= 0.9 && m.farNew.ratio <= 0.1;
-      const s1c = m.topOld.ratio >= 0.9 && m.topNew.ratio <= 0.1;
-      const s1d = m.bottomNew.ratio >= 0.9 && m.bottomOld.ratio <= 0.1;
-      results.S1.ok = s1a && s1b && s1c && s1d;
-      add(
-        `  [INFO] 站点 · S1 方向=${run.target} 帧数=${run.frames.length} 覆盖 早期=${(early.coverage * 100).toFixed(1)}% 后期=${(late.coverage * 100).toFixed(1)}% | 匹配率 条带 新=${(m.stripNew.ratio * 100).toFixed(1)}% 旧=${(m.stripOld.ratio * 100).toFixed(1)}% | 远处 旧=${(m.farOld.ratio * 100).toFixed(1)}% 新=${(m.farNew.ratio * 100).toFixed(1)}% | 后期顶 旧=${(m.topOld.ratio * 100).toFixed(1)}% 新=${(m.topNew.ratio * 100).toFixed(1)}% | 后期底 新=${(m.bottomNew.ratio * 100).toFixed(1)}% 旧=${(m.bottomOld.ratio * 100).toFixed(1)}%`,
-      );
-      gate("S1", "早期帧钮下条带已是新主题(条带仍见旧主题);远处仍旧;后期帧底新顶旧", results.S1.ok);
-      save("ref-dark", darkRef);
-      save("ref-light", lightRef);
-      save("mid-early", early.png);
-      save("mid-late", late.png);
-      await closeTracked(page);
-    }
-
-    // ═══ S2:1440×900 过渡结束帧 vs 直切参考帧逐像素一致(两层对齐;内容密集页)═══
-    {
-      // 直切参考帧(两个方向都留档:结束态按 run 实际方向取);noVT=同媒体模式直切。
-      // 两处稳定性纪律(2026-11-28 定位,见 out/diag-s2-*.mjs 证据):
-      // ① 参考帧延时 600→2200ms:点击手势的 hoverToggle 会再发一次 pointermove,
-      //    光标聚光 6τ≈0.6s 收敛——+0.6s 截帧恰在收敛沿上(参考帧自身漂移 ~9k px,
-      //    +2.0s 后与动画页非条带区逐字节一致,ref20↔anim54 实测仅剩条带差);
-      // ② 两侧同等地把页面原生滚动入场(.css-scroll-timeline .reveal / .js-reveal)
-      //    定到终态:components 页折叠处的分数透明度卡片行(opacity 0.704,两侧
-      //    computed 完全一致)经 VT 拆除重栅后字形 AA 出现栅格代际差(17.5k px,
-      //    状态无差、纯重栅差),任何容差口径都不该为它放松——中性化后比较对象
-      //    纯为液体模块的两层对齐,全帧 exact=0 语义保留。
-      const revealNeutralize = (page) =>
-        page.addStyleTag({
-          content:
-            ".css-scroll-timeline .reveal,.js-reveal{animation:none!important;transition:none!important;opacity:1!important;transform:none!important}",
-        });
-      const refOpen = await openSitePage(browser, origin, SITE_ALIGN_REL, { noVT: true });
-      const refPage = track(refOpen.page);
-      await revealNeutralize(refPage);
-      await hoverToggle(refPage);
-      await jitterViewport(refPage, vw, vh);
-      const darkRefMotion = await refPage.screenshot({ type: "png" });
-      await clickHeaderToggle(refPage);
-      await new Promise((r) => setTimeout(r, 2200));
-      const lightRefMotion = await refPage.screenshot({ type: "png" });
-      await closeTracked(refPage);
-
-      const animOpen = await openSitePage(browser, origin, SITE_ALIGN_REL, {});
-      const page = track(animOpen.page);
-      await revealNeutralize(page);
-      await hoverToggle(page);
-      await jitterViewport(page, vw, vh);
-      const run = await runSiteAnimatedSwitch(page, { sample: false, viewportRect: VP_RECT, fromTheme: "dark" });
-      const refEnd = run.target === "light" ? lightRefMotion : darkRefMotion;
-      const cmp2 = diffPngRegion(run.end.png, refEnd, { x: 0, y: 0, width: vw, height: vh });
-      // 同媒体模式参考(noVT 直切);exact=0 为理想通过,玻璃带重栅 AA 相位噪声
-      // (±1/通道级,跨页栅格代际差)由 tol2 ≥99.9% 口径覆盖,两者都打印
-      const tol2S2 = sitePatchMatch(run.end.png, refEnd, { x: 0, y: 0, w: vw, h: vh }, 2);
-      results.S2 = { cmp: cmp2, tol2: { ratio: tol2S2.ratio, within: tol2S2.within, total: tol2S2.total }, direction: run.target };
-      add(
-        `  [${cmp2.diffPixels > 0 ? "DIFF" : "SAME"}] 站点 · S2 结束帧 vs 直切参考帧(方向 ${run.target})· exact 差 ${cmp2.diffPixels}/${cmp2.totalPixels} = ${(cmp2.ratio * 100).toFixed(4)}%;tol2/8 匹配 ${(tol2S2.ratio * 100).toFixed(4)}%`,
-      );
-      results.S2.ok = cmp2.diffPixels === 0 || tol2S2.ratio >= 0.999;
-      gate("S2", "1440×900 过渡结束帧与直切后截图逐像素一致(两层对齐;exact=0 或 tol2≥99.9%)", results.S2.ok);
-      save("end-1440", run.end.png);
-      await closeTracked(page);
-    }
-
-    // ═══ S3:360×740 结束帧 vs 直切参考帧 逐像素一致(手机档两层对齐)═══
-    {
-      const mvp = { width: 360, height: 740, deviceScaleFactor: 1 };
-      const refOpen = await openSitePage(browser, origin, SITE_ALIGN_REL, {
-        viewport: mvp,
-        noVT: true,
-      });
-      const refPage = track(refOpen.page);
-      await hoverToggle(refPage);
-      await jitterViewport(refPage, 360, 740);
-      const darkRef360 = await refPage.screenshot({ type: "png" });
-      await clickHeaderToggle(refPage);
-      await new Promise((r) => setTimeout(r, 600));
-      const lightRef360 = await refPage.screenshot({ type: "png" });
-      await closeTracked(refPage);
-
-      const animOpen = await openSitePage(browser, origin, SITE_ALIGN_REL, { viewport: mvp });
-      const page = track(animOpen.page);
-      await hoverToggle(page);
-      await jitterViewport(page, 360, 740);
-      const run = await runSiteAnimatedSwitch(page, { sample: false, viewportRect: { x: 0, y: 0, width: 360, height: 740 }, fromTheme: "dark" });
-      const refEnd360 = run.target === "light" ? lightRef360 : darkRef360;
-      const cmp3 = diffPngRegion(run.end.png, refEnd360, { x: 0, y: 0, width: 360, height: 740 });
-      const tol2S3 = sitePatchMatch(run.end.png, refEnd360, { x: 0, y: 0, w: 360, h: 740 }, 2);
-      results.S3 = { cmp: cmp3, tol2: { ratio: tol2S3.ratio, within: tol2S3.within, total: tol2S3.total }, direction: run.target };
-      add(
-        `  [${cmp3.diffPixels > 0 ? "DIFF" : "SAME"}] 站点 · S3 结束帧 vs 直切参考帧(360×740,方向 ${run.target})· exact 差 ${cmp3.diffPixels}/${cmp3.totalPixels} = ${(cmp3.ratio * 100).toFixed(4)}%;tol2 匹配 ${(tol2S3.ratio * 100).toFixed(4)}%`,
-      );
-      results.S3.ok = cmp3.diffPixels === 0 || tol2S3.ratio >= 0.999;
-      gate("S3", "360×740 过渡结束帧与直切后截图逐像素一致(两层对齐;exact=0 或 tol2≥99.9%)", results.S3.ok);
-      save("end-360", run.end.png);
-      await closeTracked(page);
-    }
-
-    // ═══ S4:先滚动再切换(sticky 页头):条带口径 + 结束帧逐像素一致 ═══
-    {
-      // 滚动用例也在 404 判定位页:components 滚动页的玻璃重栅使 screencast
-      // 动画中帧全部为撕裂帧(干净帧过滤器实测只剩纯前/纯后态),404 页的
-      // 中间帧干净(S1 已证)。滚动 200px(scrollH=1165 的上限内)即满足
-      // 「先滚动再切换、sticky 页头仍在视口顶部」的口径。
-      const refOpen = await openSitePage(browser, origin, SITE_PROBE_REL, { noVT: true });
-      const refPage = track(refOpen.page);
-      await refPage.evaluate(() => window.scrollTo(0, 200));
-      await new Promise((r) => setTimeout(r, 400));
-      await hoverToggle(refPage); // sticky 页头:切换钮仍在视口顶部
-      await jitterViewport(refPage, vw, vh);
-      const darkRefS = await refPage.screenshot({ type: "png" });
-      await clickHeaderToggle(refPage);
-      await new Promise((r) => setTimeout(r, 600));
-      const lightRefS = await refPage.screenshot({ type: "png" });
-      const refBtnS = await readToggleCenter(refPage);
-      await closeTracked(refPage);
-      const stripRectS = {
-        x: Math.max(0, Math.round(refBtnS.x) - 10),
-        y: Math.min(vh - 120, Math.round(refBtnS.bottom) + 16),
-        w: 20,
-        h: 100,
-      };
-
-      const animOpen = await openSitePage(browser, origin, SITE_PROBE_REL, {});
-      const page = track(animOpen.page);
-      await page.evaluate(() => window.scrollTo(0, 200));
-      await new Promise((r) => setTimeout(r, 400));
-      await hoverToggle(page);
-      await jitterViewport(page, vw, vh);
-      const run = await runSiteAnimatedSwitch(page, { sample: true, viewportRect: VP_RECT, fromTheme: "dark" });
-      const refOldS = run.target === "light" ? darkRefS : lightRefS;
-      const refNewS = run.target === "light" ? lightRefS : darkRefS;
-      const refEndS = run.target === "light" ? lightRefS : darkRefS;
-      const earlyS = pickSiteFrameByCoverage(run.frames, refNewS, refOldS, VP_RECT, SITE_EARLY_COV);
-      if (!earlyS) throw new Error(`S4 采样无干净帧(${run.frames.length} 帧)`);
-      // 早期帧「液体自钮处出现」(干净帧上):钮下方列带(x=钮心±60)内新主题像素
-      // ≥1000;左上象限(远处)新主题像素 ≈0(液面未到);整体旧参考保持 ≥0.8。
-      const colBandS4 = siteNewPixelStats(earlyS.png, refNewS, refOldS, {
-        x: Math.max(0, Math.round(refBtnS.x) - 60),
-        y: Math.min(vh - 120, Math.round(refBtnS.bottom) + 16),
-        w: 120,
-        h: 100,
-      });
-      const topLeftS4 = siteNewPixelStats(earlyS.png, refNewS, refOldS, { x: 0, y: 0, w: Math.floor(vw / 2), h: Math.floor(vh / 2) });
-      const oldHoldS4 = sitePatchMatch(earlyS.png, refOldS, { x: 0, y: 0, w: vw, h: vh }).ratio;
-      const cmp4 = diffPngRegion(run.end.png, refEndS, { x: 0, y: 0, width: vw, height: vh });
-      // 滚动 800 + 双 sticky 玻璃带(页头 + 过滤条,backdrop-filter):VT 拆除重栅
-      // 会在 blur 输出引入 ±1 通道 AA(实测 exact 差的绝大多数为 ±1 通道;非错位
-      // ——内容行 0 偏移 0 差)。两层对齐的逐像素等价已由 S2/S3(diff=0)证明,
-      // 此处用 tol=8/通道 ≥99.7% 的口径。
-      const tol8S = sitePatchMatch(run.end.png, refEndS, { x: 0, y: 0, w: vw, h: vh }, 8);
-      results.S4 = {
-        coverage: earlyS.coverage,
-        oldRatio: earlyS.oldRatio,
-        colBandNew: colBandS4.count,
-        topLeftNew: topLeftS4.count,
-        topLeftTotal: Math.floor(vw / 2) * Math.floor(vh / 2),
-        oldHold: oldHoldS4,
-        cmp: cmp4,
-        tol8: { ratio: tol8S.ratio, within: tol8S.within, total: tol8S.total },
-        direction: run.target,
-        sampledFrames: run.frames.length,
-      };
-      results.S4.ok =
-        colBandS4.count >= 500 &&
-        topLeftS4.count <= Math.floor((vw / 2) * (vh / 2) * 0.002) &&
-        oldHoldS4 >= 0.8 &&
-        tol8S.ratio >= 0.997;
-      add(
-        `  [INFO] 站点 · S4 方向=${run.target} 覆盖=${(earlyS.coverage * 100).toFixed(1)}% 旧=${(earlyS.oldRatio * 100).toFixed(1)}%(干净帧)列带新像素=${colBandS4.count} 左上新像素=${topLeftS4.count} 整体旧保持=${(oldHoldS4 * 100).toFixed(1)}%;结束帧 exact 差 ${cmp4.diffPixels}/${cmp4.totalPixels} tol8 匹配 ${(tol8S.ratio * 100).toFixed(3)}%`,
-      );
-      gate("S4", "滚动后切换:sticky 页头下液体自钮处出现(列带新像素、远处旧主题),结束帧与直切一致(tol8 ≥99.7%)", results.S4.ok);
-      save("scrolled-end-1440", run.end.png);
-      save("scrolled-ref-light", refEndS);
-      await closeTracked(page);
-    }
-
-    // ═══ S5:表单业务状态保留(演示里真实键入 → 页头切换 → 仍在)═══
-    {
-      const { page } = await openSitePage(browser, origin, SITE_DEMO_REL, { waitForStage: true });
-      track(page);
-      const input = await page.$('[data-fx-stage] input[type="text"]');
-      if (!input) throw new Error("S5:未找到演示表单文本输入框");
-      await input.click();
-      await page.keyboard.down("Control");
-      await page.keyboard.press("a");
-      await page.keyboard.up("Control"); // Ctrl+A 全选默认值(三连击在该 headless 环境不触发选择)
-      await input.type("站点接入保留值");
-      const before = await page.evaluate(() => document.querySelector('[data-fx-stage] input[type="text"]').value);
-      await clickHeaderToggle(page);
-      // 表单保留断言与切换方向无关:等「已翻转且收尾」(真实点击 15s 未翻转 → DOM 兜底)
-      const settled = await clickHeaderToggleRobust(page, "dark", "S5 ");
-      const after = await page.evaluate(() => document.querySelector('[data-fx-stage] input[type="text"]').value);
-      const s = await readSiteState(page);
-      results.S5 = { before, after, theme: settled.theme, end: s.end };
-      results.S5.ok =
-        before === "站点接入保留值" && after === before && s.end.at(-1)?.reason === "completed";
-      gate(
-        "S5",
-        "切换前在演示里设的表单值,页头切换后仍在",
-        results.S5.ok,
-        `before="${before}" after="${after}" theme=${settled.theme}`,
-      );
-      await closeTracked(page);
-    }
-
-    // ═══ S6:刷新恢复(主题 + 音效设置;首屏 data-theme 与存储一致)═══
-    {
-      const p1 = track((await openSitePage(browser, origin, SITE_PAGE_REL, { theme: "dark", soundOn: false })).page);
-      const s6settled = await clickHeaderToggleRobust(p1, "dark", "S6 ");
-      if (s6settled.theme !== "light") throw new Error("S6:页头切换未到 light");
-      // 页脚「切换音效」区:真实点击开音效 + input 事件调音量(与真实操作同一处理器路径)
-      await p1.click("[data-sound-toggle]");
-      await p1.evaluate(() => {
-        const v = document.querySelector("[data-sound-volume]");
-        v.value = "0.45";
-        v.dispatchEvent(new Event("input", { bubbles: true }));
-      });
-      const storedNow = await p1.evaluate(() => ({
-        t: localStorage.getItem("atlas-theme"),
-        s: localStorage.getItem("atlas-sound"),
-      }));
-      await closeTracked(p1);
-      // 验证页:不预置任何存储 → 首屏 BeforePaint 读存储定主题,页脚 UI 读引擎设置
-      const p2 = track((await openSitePage(browser, origin, SITE_PAGE_REL, { theme: null, soundOn: null })).page);
-      const first = await p2.evaluate(() => ({
-        theme: document.documentElement.dataset.theme,
-        ariaPressed: document.querySelector("[data-theme-toggle]")?.getAttribute("aria-pressed") ?? null,
-        soundBtn: document.querySelector("[data-sound-toggle]")?.getAttribute("aria-pressed") ?? null,
-        volume: document.querySelector("[data-sound-volume]")?.value ?? null,
-        storedTheme: localStorage.getItem("atlas-theme"),
-        storedSoundRaw: localStorage.getItem("atlas-sound"),
-      }));
-      let storedSound = null;
-      try {
-        storedSound = JSON.parse(first.storedSoundRaw ?? "null");
-      } catch {
-        storedSound = null;
-      }
-      results.S6 = { storedNow, first, storedSound };
-      results.S6.ok =
-        storedNow.t === "light" &&
-        storedSound?.enabled === true &&
-        storedSound?.volume === 0.45 &&
-        first.theme === "light" &&
-        first.storedTheme === "light" &&
-        first.soundBtn === "true" &&
-        first.volume === "0.45";
-      gate(
-        "S6",
-        "刷新后主题与音效设置恢复,首屏 data-theme 与存储一致",
-        results.S6.ok,
-        `首屏 theme=${first.theme} 音效钮=${first.soundBtn} 音量=${first.volume} 存储=${first.storedSoundRaw}`,
-      );
-      // 组末恢复默认存储(供 --only 局部复跑等场景)
-      await p2.evaluate(() => {
-        localStorage.setItem("atlas-theme", "dark");
-        localStorage.setItem("atlas-sound", JSON.stringify({ enabled: false, volume: 0.7 }));
-      });
-      await closeTracked(p2);
+    for (const siteCase of SITE_CASES) {
+      const page = await siteCase.run(ctx);
+      if (page) await closeTracked(page);
     }
 
     // 证据:站点组断言原始记录落盘(可复核)

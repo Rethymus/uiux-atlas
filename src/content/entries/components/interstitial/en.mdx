@@ -1,0 +1,74 @@
+import { entryUrl } from "@/lib/urls";
+
+## Structure & DOM
+
+The full-screen interstitial is the ad/splash domain's **fullscreen transient takeover**: an opaque dark base replaces the whole stage, a content card sits centered, a countdown ticks once per second, and it leaves at timeout zero or on skip. The vocabulary files it at overlay ①-②-① (O1① full modal × O2② coordinate anchor × O3① transient) — its close channels are its identity: skip, timeout auto-close, and (the demo's) Esc, with backdrop taps never closing (a full takeover has no "outside"). The demo shows the host page by default (no empty stage; the aria-modal focus trap lives only in the open state, so the panel stays Tab-reachable while closed — the same gate discipline as the lightbox's closed default), and tapping "open interstitial" takes over in one step, countdown auto-starting.
+
+```html
+<div class="host">…host page (the marketing/placeholder content beneath, never the page's only info)…</div>
+<div class="overlay" role="dialog" aria-modal="true" aria-label="Full-screen interstitial" style="background:var(--it-backdrop)">
+  <div class="card">
+    <div class="canvas" aria-hidden="true">…content-card canvas (hand-drawn SVG: ad/onboarding/splash)…</div>
+    <div class="track" aria-hidden="true"><div class="fill" style="width:60%"></div></div>
+    <span class="sec" aria-hidden="true">3s</span>
+    <button class="start">Start countdown</button>
+    <button class="skip" disabled aria-label="Skip interstitial (enables in 2s)">Skip 2</button>
+  </div>
+  <p class="live" role="status">Auto-closes in 3s</p>
+</div>
+```
+
+Key points:
+
+- **Hand-rolled modal semantics**: role="dialog"+aria-modal=true, focus enters on open (the skip button when enabled, otherwise the container), Tab wraps inside, and focus returns to the reopen button on close; Esc is the skip keyboard equivalent (kept on in the demo, including as the accessibility exit of the showSkip=none tier, honestly noted in the readout). Read it against the <a href={entryUrl("en", "components/modal")}>modal dialog</a> (①-③-②, centered mask closed by explicit action) and the <a href={entryUrl("en", "components/sheet")}>sheet</a> (③-③-②, semi-modal) for same-family, different cells;
+- **The countdown is information, not decoration**: the "auto-closes in Ns" `role="status"` readout announces each second, and the seconds chip plus the progress visual (bar/circular) are only its visual channels — at progressStyle=none the progress disappears but the information does not (the countdown never rides on a single channel);
+- **Three real skip tiers**: after-delay renders disabled first and enables past skipFrom% (the disabled state IS the visible "not yet skippable" feedback); immediate is clickable on mount; none renders nothing — leaving timeout as the only automatic channel, the forced-viewing teaching extreme;
+- **Closed by default, running on open**: the demo shows the host page plus an "open interstitial" button (no empty stage), and one tap takes over — content card + full countdown + skip button + readout strip all visible, the countdown auto-starting (time-driven behavior runs on the user path only) — the same discipline as the <a href={entryUrl("en", "components/lightbox")}>lightbox</a>'s revealScale: time-driven behavior stays out of the default first frame.
+
+## Styling & Parameters
+
+The demo's six params split into three families: **duration** (dismissAfter / skipFrom), **channel** (showSkip / progressStyle), **takeover** (contentType / backdropColor). Geometry and color land in one CSS variable + two inline styles:
+
+```css
+.overlay { position: absolute; inset: 0; z-index: 80; background: var(--it-backdrop, #0c0c0f); }
+.fill { height: 100%; background: var(--accent); transition: width 1s linear; }
+.ring-fg { stroke-dasharray: 326.7; transition: stroke-dashoffset 1s linear; }
+@media (prefers-reduced-motion: reduce) { .fill, .ring-fg { transition: none; } }
+```
+
+Where the numbers come from:
+
+- **dismissAfter 5s (default)** is the demo anchor (a common industry tier; no spec fixes the number): 2s reads as a flash-by, 15s approaches the forced-viewing etiquette edge; timeout auto-close = O3① taking the "timeout auto-dismiss" branch in this cell, not the light-dismiss branch (a full takeover has no "outside" to tap);
+- **skipFrom 50% (default)**: the after-delay enable threshold, elapsed ratio = (dismissAfter−remaining)/dismissAfter; at 50% with dismissAfter=5 the button enables with 2s left (integer-second steps put elapsed at 3/5=60%≥50%); dismissAfter=2 + skipFrom 80% is a teaching extreme — a threshold so high the skip cannot enable before zero, "an exit given yet not given", shown as-is;
+- **backdropColor #0c0c0f (--it-backdrop)** is the "lightbox black" convention color shared with the <a href={entryUrl("en", "components/lightbox")}>lightbox</a> frame (a demo value, not a spec value); the interstitial base is opaque and replaces the floor entirely, bounded against the lightbox's translucent dimming; a lighter color or an alpha hex is the "takeover collapse" teaching extreme (the same coupling as lightbox backdropDim=0);
+- **The 1s linear progress transition** is the demo motion (the industry fixes none); under reduced motion the transition is off and stepped final states land instantly (per-second jumps); the ring's r=52 and circumference 2πr≈326.7 are demo geometry, with stroke-dasharray/dashoffset the SVG 1.1 mechanism face.
+
+## Motion & Interaction
+
+- **A real countdown**: after "start countdown" an interval decrements each second (never Date.now, never Math.random), the seconds, progress visual and `role="status"` readout moving together; at zero it auto-closes, the host returns, and the badge marks "timeout" — close causality is never guessed; the bar fill ratio / circular dashoffset are measured via `getBoundingClientRect` / `getComputedStyle`, not asserted in prose;
+- **The skip-enable flip**: at after-delay the disabled→enabled flip IS the visible "skipping is allowed now", with the button-face countdown ("Skip 2") and the aria-label's remaining seconds in step; a skip press closes at once, the badge marks "skip"; immediate stays on; at none the button is not rendered and the readout notes "only auto-close + Esc";
+- **Keyboard and focus**: Esc is the skip keyboard equivalent (always on); Tab wraps inside the interstitial chrome (start / skip); focus returns to the reopen button on close, and the reopen path auto-starts the countdown (time-driven behavior runs on the user path only); the host page is aria-hidden while the layer is open, so the accessibility tree and the visual step out together;
+- **RM discipline**: the progress transitions are off and stepped final states land instantly (per-second jumps stay visible), and the countdown keeps updating as content — timing is information, not decorative motion, never frozen at the first frame; opening/closing land on final states with no transition;
+- **Family contrast**: the ①-②-① interstitial (industry transient: wait or skip) / the ①-④-② <a href={entryUrl("en", "components/lightbox")}>lightbox</a> (media takeover: paging forward) / the ①-③-① session-timeout dialog (a security countdown in a centered box) are three cells of the fullscreen-takeover spectrum, split by "why it takes over and how it leaves"; the lightweight flash-by sibling is the <a href={entryUrl("en", "components/toast")}>toast</a> (transient without takeover).
+
+## Vocabulary lineage
+
+Within the overlay family, interstitial is the word of the **special-case admission cell** — this entry files under the 25a wording:
+
+- **Matrix placement**: overlay **①-②-① (O1① full modal × O2② coordinate anchor × O3① transient)**, row verbatim — term: "**interstitial (full-screen interstitial)**", definition: "**A full-screen interstitial (ad/splash) closing on timeout or skip. Special-case admission (25a note 4: special cells are kept deliberately to prove the matrix accommodates non-library forms).**"; the geometric truth, stated as-is: O2② coordinate anchor is meaningless for a full-screen takeover (the same geometric logic that marks ①-②-②/①-②-③ "evidentially inapplicable") — this cell's "collected (special case)" is precisely the deliberately kept exception, and **its value is proving the matrix accommodates non-library forms**; the same word is cross-referenced at ①-④-① (row verbatim: "the anchorless full-screen takeover's primary cell is ①-②-①; this cell cross-references"), so this entry reports ①-②-① per the admission row while carrying the cross-reference;
+- **Cell boundaries (all O3① auto-close, different domains and takeover faces)**: interstitial (①-②-①) = the **ad/splash domain's** floor-replacing takeover, its countdown serving exposure time, leaving by wait or skip; session-timeout dialog (①-③-①, a vocabulary word with no on-site entry) = the **banking/security domain's** centered-mask convention, its countdown serving the last decision before a safe sign-out; the <a href={entryUrl("en", "components/lightbox")}>lightbox</a> (①-④-②) = a **media takeover** whose only forward is paging, with no auto-close — three cells sharing "full modal", bounded by domain and leaving semantics;
+- **SKOS**: the interstitial concept in concepts.json (prefLabel 全屏插页/interstitial) has altLabels app open ad / splash interstitial (ad-domain convention), broader=overlay, related=kiosk, externalAuthority= the digital-advertising industry convention (25a note 4), and provenance "25a overlay ①-②-① collected (special case); ①-④-① same-word cross-reference";
+- **Dialect table, as-is**: ads/splash is an **industry-convention domain with no library dialects** — the frozen corpus lists no component library shipping an Interstitial component (negative verification); the word forms app open ad / splash interstitial are transcribed per the 25a original, none invented; industry provenance is a pointer, not a quotation: the Google AdMob "Interstitial ads" guide and the Apple HIG "Launching" page (the launch-screen neighborhood's platform face) — both corpora sit outside the frozen whitelist and this entry quotes neither; the countdown seconds, skip threshold and colors are **demo values, never spec values**.
+
+## Parameter Sensitivity
+
+| Parameter | Turning it up / switching tiers… | Turning it down / switching tiers… |
+| --- | --- | --- |
+| `dismissAfter` | 15s approaches the forced-viewing etiquette edge, exposure time traded for patience | 2s reads as a flash-by, brand copy unread before it closes (teaching extreme) |
+| `skipFrom` | 80% enables nearly after the full watch; at dismissAfter=2 the "never enables in time" failure is visible | 20% enables almost on mount, the countdown degrades to a "leaves by itself" promise |
+| `showSkip` | none: only timeout remains, the forced-viewing extreme (the demo keeps the Esc exit) | immediate: clickable on mount, the countdown is only "auto-leaves at zero" |
+| `progressStyle` | circular: the ring tightens with seconds in the hub, a stronger centered composition | none: progress gone while the seconds chip and role=status readout remain (no information lost) |
+| `contentType` | onboarding: a single screen of highlights — still a transient, not a wizard | splash: a logo placeholder — the interstitial flavor keeps countdown, bounded against a static launch screen |
+| `backdropColor` | lighter / alpha: the lower layer shows through, takeover collapse (teaching extreme) | deep black: the most complete floor replacement, the "lightbox black" convention color |
+
+Working values: ad slots default to ad + dismissAfter 5 + skipFrom 50 + bar — the industry etiquette of "give an exit but no instant quits"; launch placeholders take splash; release highlights take onboarding (and ask whether it should really be a wizard); **any interstitial writes its leaving channels + countdown readout first, progress animation second** — the countdown is a promise, the skip is a courtesy.

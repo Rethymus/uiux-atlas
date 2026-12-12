@@ -1,0 +1,72 @@
+import { entryUrl } from "@/lib/urls";
+
+## 结构与 DOM
+
+常驻菜单条是「**双层结构:常驻条 + 弹出子菜单**」——条本体是布局常驻件(嵌在应用窗口顶部,static flow,不是浮层),浮出来的子菜单才是浮层,锚在触发项的几何上。格定义「其弹出子菜单归 ②-①-①」说的就是这个分层:<a href={entryUrl("zh", "components/dropdown")}>下拉菜单</a> 的整格纪律(触发器锚 × 暂驻)被弹层整层继承,而条本身活在布局里:
+
+```html
+<div class="app-shell">                    <!-- 应用窗口布局:条嵌在这里,非浮层 -->
+  <div role="menubar" aria-orientation="horizontal" aria-label="应用菜单">
+    <button role="menuitem" aria-haspopup="menu" aria-expanded="false">文件 ▾</button>
+    <button role="menuitem" aria-haspopup="menu" aria-expanded="true">编辑 ▾</button>
+  </div>
+  <main>…应用画布(常驻条的主内容,不随开合消失)…</main>
+</div>
+<div class="popup" role="menu" aria-label="编辑">   <!-- 弹层:absolute,锚在触发项几何上 -->
+  <button role="menuitem" tabindex="-1">撤销 Undo</button>
+  <span role="separator"></span>            <!-- 分组:不可聚焦,只划分语义组 -->
+  <button role="menuitemcheckbox" aria-checked="false">网格 Grid</button>
+</div>
+```
+
+关键点:
+
+- **矩阵定位**:overlay ②-③-③ 格(O1=非模态 × O2=视口锚 × O3=持久可停靠),格定义「常驻菜单条(其弹出子菜单归 ②-①-①)」;与 ②-①-① 的 dropdown、②-②-① 的 <a href={entryUrl("zh", "components/context-menu")}>右键菜单</a> 的 O2/O3 双轴差见词汇血缘段;
+- **双层同体、O3 跨两值**:条持久(③)与层暂驻(①)同在一条竖直线上——这是 menubar 与 dropdown 最大的结构差,也是双挂词(broader 双亲 = overlay + window-panel)的几何根源;
+- **APG Menubar 纪律**:顶项 aria-haspopup="menu" + aria-expanded 随开合;条与层共用 roving tabindex(活动项 tabindex=0、其余 -1,分隔项不可聚焦);方向键主轴随 orientation 真实换轴(横向 ←/→ 漫游、纵向 ↑/↓ 漫游),开层键随之翻转(横向 ↓、纵向 →);
+- **role=tablist 语义对照**:同一根 roving 主干、同一套 Home/End——menubar 给 aria-expanded + 浮层 + light dismiss,<a href={entryUrl("zh", "components/tabs")}>页签</a> 给 aria-selected + 面板就地换内容;几何共享、语义分岔,demo 用 role 参数现场切换对照;
+- 非模态语义:条与层都不遮罩、不阻断下层输入,与 <a href={entryUrl("zh", "components/modal")}>模态对话框</a> 的全模态居中格分界在 O1。
+
+## 样式与参数
+
+六个参数:四枚举(orientation / submenuOpen / role / submenuFlip)+ 两数值(submenuDelay / itemCount),全部 JS 型(demo 订阅 store 后重绑定位与键盘引擎):
+
+```css
+.mb-bar { display: flex; padding: 4px; }         /* 常驻条:static flow,不 absolute、不随开合消失 */
+.mb-bar .mb-top { min-height: 44px; min-width: 44px; }  /* ≥44px 可点区是门禁不是建议 */
+.mb-popup { position: absolute; width: 180px; }  /* 弹层:absolute,锚触发项几何(触发器锚) */
+```
+
+数值出处:
+
+- **submenuDelay 官方默认 0**:antd Menu subMenuOpenDelay 默认 0、subMenuCloseDelay 默认 0.1s(antd 6.7.1 核对,out/design-study/06-antdesign.md §4.19);demo 默认 300ms 是**演示值**——放大到可感知,「驻留 → 展开」的因果才读得出来;键盘路径不受该延时(方向键/Enter 立即开层),延时是指针通道的防扫过装置;
+- **itemCount 上限 5 = 词表全长**(文件/编辑/查看/窗口/帮助):常驻条词表应收敛,顶项超过 ~7 个就该考虑命令面板收纳;「帮助」恒居右缘是 **demo 布局选择**(让弹层右溢出与翻转在默认词表下即可观察),不是规范要求;
+- 弹层宽 180px 为**演示值**(官方未规定);submenuFlip 是 ②-①-① placement 纪律的接力——条本体常驻、弹层防溢出照旧在岗(右溢出翻到触发项右对齐,越下缘垂直钳制)。
+
+## 动效与交互
+
+- **默认态双层可验**:常驻条永远在场;演示默认把「文件」层展开(读数如实标注「演示默认」)——mock 画布常驻在条下方,弹层浮在画布之上,「条常驻 + 层暂驻」的分层默认截图即可验;
+- **键盘纪律随朝向翻转**:横向主轴 ←/→、开层键 Enter/Space/↓;纵向主轴 ↑/↓、开层键 Enter/Space/→;层开时主轴键漫游并切换顶项(开其层);层内 ↑/↓ 漫游、Home/End 跳首尾;横向层内 ←/→ 切顶项并开其层,纵向 → 切下一顶项、← 回顶层焦点归父项;Tab 出条收层,Esc 收层焦点归还顶项;
+- **指针两速两段**:on-hover 档悬驻 submenuDelay 开层、移出条与层 ~160ms 归途宽限;on-click 档先点开后悬停(层已开场悬停别的顶项仍切换);**openPath 门控**:键盘或演示默认开的层不被指针路过收掉;点外/Esc/选中项关闭并经 role=status 播报原因;
+- **弹层防溢出真实**:「帮助」贴右缘时其弹层请求角越界——submenuFlip=on 当场翻到触发项右对齐(读数给「请求 → 实际」+ computed 坐标),off 按请求角直摆、越界部分被场地真实裁切(读数判「越界 ✗」);
+- **RM 下可见反馈**:prefers-reduced-motion 生效时开合过渡改立即显隐(transition: none)——翻转、边框与读数变化仍是可见反馈,不做 stage-no-change;
+- 条开着切 orientation/itemCount/submenuFlip:弹层立即重算锚定与翻转判定且保持打开(顶项被裁时层如实收起并播报)——参数是引擎的活输入,不是重开的开关。
+
+## 词汇血缘
+
+**矩阵定位:overlay ②-③-③(V19 词表,收录格)/ SKOS: concepts.json#menubar(prefLabel zh=菜单条、en=menubar;related = dropdown-menu / submenu / toolbar;broader 双亲 = overlay + window-panel 双挂词)——altLabel 方言照录:VS Code/桌面惯例 = Menu Bar(指针语料 D6)、WAI-ARIA = Menu and Menubar(OpenUI w3 词表机器面);relatedMatch = APG:menubar / OpenUI:menu。**
+
+②-③-③ 格的收录与同格行如实照录:本格四行——menubar(收录)、navigation drawer(persistent)(收录,Material token 工件 ✓)、standard bottom sheet(收录,惯例词待核对)、sticky announcement bar(收录,弱据,需 P1 社区语料复核)。**双挂词注记**:25a 全局注记 4 的双挂清单(knob/toast/menubar/tabs/command palette)中,menubar 的 SKOS broader 双亲 = overlay + window-panel,矩阵层保持单格归属 + crossRef;家族六导航 N1全局×N2条形 注记「menubar 属窗口家族工具构」,桌面端顶层条形由 nav menu 承担(站点导航用法见 <a href={entryUrl("zh", "components/nav-menu")}>导航菜单</a>)。**与 ②-①-①(dropdown)的 O2/O3 双轴差**:格定义原文「其弹出子菜单归 ②-①-①」——<a href={entryUrl("zh", "components/dropdown")}>下拉菜单</a> 是单浮层格(触发器锚 ① × 暂驻 ①),menubar 的条本体占 O2=视口锚 ③ × O3=持久 ③,而弹层整层继承触发器锚 + 暂驻纪律(submenuFlip 就是 placement 防溢出的接力)——**同一组件横跨 O3 两值、条持久与层暂驻同体**,这正是双挂词的几何根源。**与 ②-②-①(context menu)的 O2 轴差**:<a href={entryUrl("zh", "components/context-menu")}>右键菜单</a> 锚指针坐标(clientX/Y,无触发器可贴),menubar 弹层锚触发项几何(有元素可贴、placement 有意义)——同一份 role=menu 内核(roving tabindex、Esc/点外关闭),锚定几何不同。**role=tablist 对照的语义分界**:同一根条形几何 + 同一根 roving tabindex 主干 + 同一套 Home/End,menubar 的承诺是 aria-haspopup/aria-expanded(弹出暂驻层、light dismiss),<a href={entryUrl("zh", "components/tabs")}>页签</a> 的承诺是 aria-selected(面板就地换、无浮层无收层通道)——几何共享、语义分岔,选错语义等于给读屏用户错误承诺。**APG 对照**:30 模式清单有独立 Menubar 模式(title=Menu and Menubar,apg.json 工件 ✓;模式页实抓 200,2026-12-12)——与 context-menu 的「无独立模式、行为拆给 menu 族」不同,menubar 的角色与键盘纪律(方向键主轴、aria-orientation、roving tabindex)直接以该模式为准;负核验照录:base-ui 语料面有 Menubar 条目、shadcn registry 有 menubar(25a 未列,记注不增方言,SKOS relatedMatch 候选)。
+
+## 参数敏感度
+
+| 参数 | 调大会… | 调小会… |
+| --- | --- | --- |
+| `orientation` | — h/v 枚举;vertical 档方向键主轴真实换轴(↑/↓ 漫游、→ 开层、← 回顶层),弹层锚定换到触发项右侧 | horizontal 档是 menubar 默认形态;竖排条罕见,桌面侧栏工具构同构 |
+| `submenuOpen` | — 两档枚举;on-click 档两段式(无层必须点击才开,防扫过误触;层已开悬停仍切换) | on-hover 档悬驻即候,指针通道全程在岗,快但扫过即闪层 |
+| `submenuDelay` | 低频项收纳更稳,但指针等待变长;超过 ~500ms 开始像失灵 | 0 = 驻留即开,扫过顶项就闪出层,误触率升 |
+| `role` | — menubar/tablist 枚举;tablist 档无浮层语义,方位与延时读数如实标「不适用」 | menubar 档是本条本体;切档只为语义对照,不是形态仿真 |
+| `itemCount` | 条更宽,N=5 时「帮助」贴右缘、其弹层当场越界翻转(翻转判据最锐) | 条收敛(N=3 只剩文件/编辑/查看),翻转判据回到中部顶项 |
+| `submenuFlip` | on 档贴边必翻,「请求 → 实际」是翻转可复核的证据 | off 档按请求角直摆,帮助弹层被场地真实裁切(读数判「越界 ✗」) |
+
+经验:**常驻条是地图,不是唯一道路**——条让低频命令可发现(对比右键菜单闭合时的零可见性),但每个动作仍须另有快捷键或工具栏入口;**词表要收敛**——顶项超过 ~7 个、层深超过 1 层,就该交给命令面板或对话框;**语义对号入座**——弹命令层用 menubar、就地换面板用 tablist。上线前自问两句:**键盘用户的方向键主轴和条形朝向一致吗?「帮助」的弹层在窗口右缘还在界内吗?**两问都成立,常驻条才算过关。
