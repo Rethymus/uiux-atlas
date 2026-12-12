@@ -1791,7 +1791,7 @@ const SITE_CASES = [
   } },
   // ═══ S12:音效开启下中途 skip → 不播收尾、流水停、节点断开 ═══
   { id: "S12", async run(ctx) {
-      const { page, pour } = await openPourCase(ctx, { id: "S12" });
+      const { page, pour } = await openPourCase(ctx, { id: "S12", opts: { soundOn: true } });
       await actAtPourPlus400(page, pour.t, "skip");
       await new Promise((r) => setTimeout(r, 700)); // 流水淡出(140ms)+ 断连定时器裕量
       const s = await readSiteState(page);
@@ -1826,7 +1826,7 @@ const SITE_CASES = [
   } },
   // ═══ S13:页面进入后台 → 即时收尾 + 停声(lastStopReason=hidden)═══
   { id: "S13", async run(ctx) {
-      const { page, pour } = await openPourCase(ctx, { id: "S13" });
+      const { page, pour } = await openPourCase(ctx, { id: "S13", opts: { soundOn: true } });
       await actAtPourPlus400(page, pour.t, "hidden");
       await new Promise((r) => setTimeout(r, 700));
       const s = await readSiteState(page);
@@ -1964,7 +1964,7 @@ const SITE_CASES = [
         await p.evaluate(() => window.scrollTo(0, 200));
         await new Promise((r) => setTimeout(r, 400));
       };
-      const { darkRefS, lightRefS, btn: refBtnS } = await shootRefPair(ctx, {
+      const { darkRef: darkRefS, lightRef: lightRefS, btn: refBtnS } = await shootRefPair(ctx, {
         rel: SITE_PROBE_REL, opts: { noVT: true }, prep: scroll200, // sticky 页头:切换钮仍在视口顶部
         settleMs: 600, grabToggle: true,
       });
