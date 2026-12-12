@@ -1,0 +1,1 @@
+const n="/uiux-atlas",a=n.endsWith("/")?n:`${n}/`,t=e=>`${a}${e.replace(/^\/+/,"")}`,c=(e,s)=>t(e==="en"?`en/${s}/`:`${s}/`),$=(e,s)=>t(e==="en"?`en/recipes/${s}/`:`recipes/${s}/`),r=(e,s)=>t(e==="en"?`en/paths/${s}/`:`paths/${s}/`);export{c as e,r as p,$ as r,t as w};

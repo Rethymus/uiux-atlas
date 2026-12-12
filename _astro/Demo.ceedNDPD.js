@@ -1,0 +1,139 @@
+import{j as a}from"./jsx-runtime.D_zvdyIk.js";import{r as o}from"./index.DLkBFFtG.js";import{g as q}from"./shareLink.qrLZzbKf.js";import{D as T}from"./DemoStage.Cw_spzkB.js";const G=b=>{const x=b.match(/\d/);return x?x.at(0)??null:null},J=`
+.pin-stage {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 14px 16px;
+}
+.pin-field {
+  position: relative;
+  flex: 1 1 300px;
+  min-height: 360px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 22px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg-raised);
+  overflow: hidden;
+}
+.pin-caption {
+  margin: 0;
+  font-size: 12px;
+  color: var(--text-mute);
+}
+.pin-group {
+  display: flex;
+  align-items: center;
+  gap: var(--pin-gap, 8px);
+}
+.pin-slot {
+  width: var(--pin-size, 44px);
+  height: var(--pin-size, 44px);
+  border: 1.5px solid var(--border-strong);
+  border-radius: var(--pin-radius, 10px);
+  background: var(--bg);
+  color: var(--text);
+  font: 600 calc(var(--pin-size, 44px) * 0.42) / 1 var(--font-mono, ui-monospace, monospace);
+  text-align: center;
+  caret-color: var(--accent);
+  padding: 0;
+  transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+.pin-slot:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 32%, transparent);
+}
+/* 无限呼吸动画已移除(2026-12-12):常驻动画让舞台静置不下来(demo 门禁 stage-unstable),
+   焦点指示由静态聚焦环承担——可见反馈不依赖动画,RM/非 RM 同形 */
+.pin-slot[data-filled="true"] {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--border-strong));
+}
+.pin-actions {
+  display: flex;
+  gap: 10px;
+}
+.pin-btn {
+  min-width: 88px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  background: var(--bg-raised);
+  color: var(--text);
+  font-size: 13px;
+  cursor: pointer;
+}
+.pin-btn:hover { border-color: var(--accent); }
+.pin-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.pin-verified {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 16px;
+  border: 1px solid color-mix(in srgb, var(--ok, #3fae6a) 55%, transparent);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--ok, #3fae6a) 12%, transparent);
+  color: var(--text);
+  font-size: 13px;
+}
+.pin-verified .dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ok, #3fae6a);
+}
+.pin-panel {
+  flex: 0 0 300px;
+  min-height: 360px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg-raised);
+  padding: 12px 14px;
+  overflow: hidden;
+}
+.pin-panel-title {
+  margin: 0;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-mute);
+}
+.pin-log {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-y: auto;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.pin-log li {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-soft);
+  font-variant-numeric: tabular-nums;
+}
+.pin-log li[data-kind="event"] {
+  color: var(--accent);
+}
+.pin-status {
+  margin: 0;
+  font-size: 12px;
+  color: var(--text);
+  border-top: 1px solid var(--border);
+  padding-top: 8px;
+}
+`;function _({entryId:b,schema:x}){const d=q(b,x),v=()=>({digits:d.get("digits"),mask:d.get("mask"),size:d.get("size"),gap:d.get("gap"),radius:d.get("radius")}),[E,$]=o.useState(v);o.useEffect(()=>{const e=d.subscribe(()=>$(v()));return $(v()),e},[d]);const{digits:S,mask:j,size:O,gap:Q,radius:U}=E,n=Number(S),[w,m]=o.useState(()=>Array.from({length:n},()=>"")),[C,h]=o.useState(!1),[F,D]=o.useState("默认态:六格验证码组待输入 default idle"),[N,L]=o.useState([]),R=o.useRef(0),y=o.useRef(new Map),k=o.useRef(null),p=(e,t="path")=>{R.current+=1,L(r=>[...r.slice(-23),{id:R.current,text:e,kind:t}])},c=e=>{requestAnimationFrame(()=>{y.current.get(e)?.focus()})},z=o.useRef(!1);o.useEffect(()=>{if(!z.current){z.current=!0;return}m(e=>{const t=e.slice(0,n).map(s=>/\d/.test(s)?s:""),r=t.filter(Boolean).length;for(;t.length<n;)t.push("");p(`digits 重排为 ${n} 位 · 已填前缀保留 ${r} 位 · 焦点落首个空位`);const i=t.findIndex(s=>!s);return c(i===-1?n-1:i),t}),h(!1)},[n]),o.useEffect(()=>{k.current?.scrollTo({top:k.current.scrollHeight})},[N]);const A=e=>{h(!0),D(`onFinish: 序列已填满 (${e})`),p(`onFinish: 序列已填满 · 触发路径=${e}`,"event")},B=(e,t,r)=>{m(i=>{const s=!!i.at(e),l=i.map((u,V)=>V===e?t:u),f=e+1,g=l.every(u=>u!=="");return c(f<n?f:n-1),p(s?`第 ${e+1} 位覆盖为 ${t} · 焦点跳下一格 (${r})`:`第 ${e+1} 位回填 ${t} · 焦点自动跳格 (${r})`),f>=n&&g&&A(r),l})},M=(e,t)=>{const r=G(t);r&&B(e,r,"键入 typed")},P=(e,t)=>{if(t.key==="ArrowLeft"&&e>0){t.preventDefault(),c(e-1),p(`方向键 ← 移至第 ${e} 位`);return}if(t.key==="ArrowRight"&&e<n-1){t.preventDefault(),c(e+1),p(`方向键 → 移至第 ${e+2} 位`);return}if(t.key==="Home"){t.preventDefault(),c(0);return}if(t.key==="End"){t.preventDefault(),c(n-1);return}t.key==="Backspace"&&(t.preventDefault(),m(r=>r.at(e)??""?(h(!1),p(`退格 · 第 ${e+1} 位清位 · 焦点留原地`),r.map((s,l)=>l===e?"":s)):e>0?(h(!1),p(`退格 · 空位回跳至第 ${e} 位并清位`),c(e-1),r.map((s,l)=>l===e-1?"":s)):r))},I=(e,t)=>{const i=(t.clipboardData.getData("text").match(/\d/g)??[]).slice(0,n-e);i.length!==0&&(t.preventDefault(),m(s=>{const l=e+i.length-1,f=s.map((g,u)=>u>=e&&u<=l?i.at(u-e)??g:g);return c(l),p(`粘贴 ${i.length} 位 · 按位分发至第 ${e+1}–${l+1} 位 · 焦点落最后填充位`,"event"),f.every(g=>g!=="")&&A("粘贴 paste"),f}))},H=()=>{m(Array.from({length:n},()=>"")),h(!1),D("已清空重填 reset"),p("清空全部 · 焦点回首位"),c(0)},K=w.filter(Boolean).length;return a.jsxs(T,{entryId:b,schema:x,children:[a.jsx("style",{children:J}),a.jsxs("div",{className:"pin-stage",children:[a.jsxs("div",{className:"pin-field",children:[a.jsxs("p",{className:"pin-caption",children:["输入矩阵 序列×①×即时 · ",n," 位定长 · 已填 ",K,"/",n]}),a.jsx("div",{className:"pin-group",role:"group","aria-label":`验证码,${n} 位数字`,children:w.map((e,t)=>a.jsx("input",{ref:r=>{r?y.current.set(t,r):y.current.delete(t)},className:"pin-slot",type:"text",inputMode:"numeric",maxLength:1,autoComplete:t===0?"one-time-code":"off",value:j==="asterisk"&&e?"*":e,"data-filled":e?"true":"false","aria-label":`第 ${t+1} 位,共 ${n} 位${e?`,已填${j==="asterisk"?"(已掩码)":""}`:""}`,onChange:r=>M(t,r.target.value),onKeyDown:r=>P(t,r),onPaste:r=>I(t,r),onFocus:r=>{r.target.value&&r.target.select()}},t))}),a.jsx("div",{className:"pin-actions",children:a.jsx("button",{type:"button",className:"pin-btn",onClick:H,children:"清空重填"})}),C&&a.jsxs("div",{className:"pin-verified","data-verified":"true",children:[a.jsx("span",{className:"dot","aria-hidden":"true"}),"验证通过(占位) · onFinish 已触发"]})]}),a.jsxs("div",{className:"pin-panel","aria-label":"读数条 Readouts",children:[a.jsx("p",{className:"pin-panel-title",children:"读数条 Readouts"}),a.jsx("ul",{className:"pin-log",ref:k,children:N.map(e=>a.jsx("li",{"data-kind":e.kind,children:e.text},e.id))}),a.jsxs("p",{className:"pin-status",role:"status",children:["上次动作:",F]})]})]})]})}export{_ as default};
