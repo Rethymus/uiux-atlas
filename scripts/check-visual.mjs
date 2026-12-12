@@ -34,6 +34,14 @@
 // --hide-scrollbars 生效),修复后重证,再 --update。
 //
 // 基线刷新记录(非回归原因,含证据):
+//   2026-12-12(round32 第三波遗漏吸收):components-dark(2,918px = 0.225%)/
+//   graph-dark(5,101px = 0.394%)超阈。归因:round32 三新条目(popconfirm/menubar/
+//   interstitial)上站未随轮刷新基线——components 分类计数文案 60→63(★★★ 44→47、
+//   组件库 33→34、社区流派 8→9),graph +3 新节点力导向重排;皆意向内容变更。
+//   双跑稳定性证明:同构建连拍两次 20 张哈希逐字节一致。仅重建上述 2 张;
+//   首页 728/721px 级亚阈值计数漂移(255→258)按纪律不吸收。吸收后 20/20 全绿,
+//   同时证工作树 ParamPanel L3 重构像素零影响(含面板岛的 entry 样页在 L3 在树
+//   下逐字节一致 PASS)。
 //   2026-12-11(round31 第二波):home-dark-390(0.114%)/home-dark-360(0.103%)/
 //   motion-dark(5.51%)/components-dark(1.41%)/graph-dark(2.36%)超阈。
 //   归因:首页计数文案 252→255;components 分类 +3 新条目;motion 分类 +round30
