@@ -1,0 +1,156 @@
+{
+  "generatedAt": "2026-12-13",
+  "domain": "行为类不变量红绿探针(out/invariants.json category=行为,7 条:INV-55/56/57/58/59/60/68)",
+  "method": "每条探针 = scripts/probe/probe-<id>.mjs:先构造违反输入(夹具镜像树放 .scratch-report/,硬链接+改写,不碰真树)喂给门禁本体跑 RED(检测器必须报错并 exit 非 0),再对当前真实树跑 GREEN(exit 0)。门禁脚本本体零修改。",
+  "environment": {
+    "cwd": "uiux-atlas(仓库根)",
+    "edge": "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe(findEdgeExecutable 探测)",
+    "node": "v22.14.0"
+  },
+  "summary": { "probes": 7, "redCaught": 7, "greenPass": 7, "gaps": [] },
+  "probes": [
+    {
+      "id": "INV-55",
+      "statement": "演示可用性六断言(水合/舞台/面板/改值 600ms 内可见/Tab 焦点环/零 console error)",
+      "probe": "scripts/probe/probe-INV-55.mjs",
+      "red": {
+        "violatingInput": ".scratch-report/inv55/fakedist/styles/glassmorphism/index.html:自模拟水合的假 demo(astro-island 移除 ssr + .demo-stage),舞台挂 @keyframes probe-pulse 1s steps(1) infinite(ask 点名的 infinite animation 违例)",
+        "command": "node scripts/check-demos.mjs styles/glassmorphism --dist .scratch-report/inv55/fakedist --out .scratch-report/inv55/proof",
+        "exit": 1,
+        "evidence": "[1/1] FAIL styles/glassmorphism — stage-unstable; console-error … 滑杆「模糊 blur」20→100:改值前舞台静止不下来(等了 28090ms/2 个静置窗仍有 215910px 相邻帧差)(STAGE_QUIET_MAX_MS=25s,check-demos.mjs:159);证据帧落 .scratch-report/inv55/proof/styles/glassmorphism/{stage-rest,stage-after-change}.png"
+      },
+      "green": {
+        "command": "node scripts/check-demos.mjs styles/glassmorphism",
+        "exit": 0,
+        "evidence": "[1/1] PASS styles/glassmorphism · 水合 2ms · 舞台 842×561 · 面板控件 32 · 滑杆「模糊 blur」20→0 · 静置 3915ms · 首变 @95ms(帧时间戳,600ms 预算内) · Tab×25→button.param-reset"
+      },
+      "result": "红绿均咬合"
+    },
+    {
+      "id": "INV-56",
+      "statement": "MCP JSON-RPC 行为(未知 id 一律 isError;graph.json 缺失不静默降级,提示「请先 pnpm build」)",
+      "probe": "scripts/probe/probe-INV-56.mjs",
+      "red": {
+        "violatingInput": ".scratch-report/inv56/mcp/server.mjs 注入两个历史坑:① loadGraph 缺文件分支改为静默返回空图数据;② toolError 的 isError:true 改为 false(未知 id 错误被吞成正常响应)",
+        "command": "node .scratch-report/inv56/scripts/test-mcp-server.mjs(镜像 test-mcp-server.mjs,root=夹具)",
+        "exit": 1,
+        "evidence": "FAIL — 5 assertion(s) failed:断言 11(graph.json 缺失应 isError)、断言 11b(说明含「请先 pnpm build」)、断言 16a/16b/16c(未知 id isError)全部命中"
+      },
+      "green": {
+        "command": "node scripts/test-mcp-server.mjs",
+        "exit": 0,
+        "evidence": "test-mcp-server: PASS (39/39 assertions)"
+      },
+      "result": "红绿均咬合"
+    },
+    {
+      "id": "INV-57",
+      "statement": "palette 检索行为(index 形态拒绝 legacy 数组;bench pin ≤3 且重复 pin 无变异;值量化入域钳制等)",
+      "probe": "scripts/probe/probe-INV-57.mjs",
+      "red": {
+        "violatingInput": ".scratch-report/inv57/src/lib/palette-search.mjs 放行 legacy 数组形态(normalizePaletteIndex 只留 !index 判断)+ src/lib/specimen-bench.mjs 丢弃 MAX_PINS=3 钉数上限",
+        "command": "node .scratch-report/inv57/scripts/test-palette-search.mjs(镜像测试脚本)",
+        "exit": 1,
+        "evidence": "[FAIL] index shape rejects legacy arrays 与 [FAIL] bench pins at most three and ignores duplicates without mutation 双双命中"
+      },
+      "green": {
+        "command": "node scripts/test-palette-search.mjs",
+        "exit": 0,
+        "evidence": "test-palette-search: 11/11 checks passed"
+      },
+      "result": "红绿均咬合"
+    },
+    {
+      "id": "INV-58",
+      "statement": "graph 交互(DOM 节点/边数与 dist/registry/graph.json 一致、边端点指向真实节点、悬停/聚焦/筛选/Esc 行为)",
+      "probe": "scripts/probe/probe-INV-58.mjs",
+      "red": {
+        "violatingInput": ".scratch-report/inv58/dist/registry/graph.json 注入幽灵边 {source:\"styles/glassmorphism\", target:\"ghost/void-node\"}(target 不是任何节点 id)",
+        "command": "node .scratch-report/inv58/scripts/check-graph.mjs(镜像门禁 + 镜像 dist)",
+        "exit": 1,
+        "evidence": "check-graph:FAIL — 断言失败:边数(.graph-edge[data-source]) = 660,期望 661(期望值源 graph.json 与页面 DOM 脱钩即报错)"
+      },
+      "green": {
+        "command": "node scripts/check-graph.mjs",
+        "exit": 0,
+        "evidence": "check-graph:PASS — 37 项断言全部通过"
+      },
+      "result": "红绿均咬合"
+    },
+    {
+      "id": "INV-59",
+      "statement": "契约工作台行为(zh/en 各 266 行、9 tile、双语契约配对约束、分类筛选/搜索/移动端/零运行时错误)",
+      "probe": "scripts/probe/probe-INV-59.mjs",
+      "red": {
+        "violatingInput": ".scratch-report/inv59/src/content/entries/styles/glassmorphism/schema.json 的 interaction.character.zh 改为已撰写文案(en 保持「不适用」默认)——zh/en 原子配对(同为默认或同为撰写)被破坏",
+        "command": "node .scratch-report/inv59/scripts/check-contracts.mjs(镜像门禁 + 镜像 src/entries + 镜像 dist)",
+        "exit": 1,
+        "evidence": "[FAIL] contract-bilingual-pairing — 6916 bilingual field values … — 1: styles/glassmorphism.character"
+      },
+      "green": {
+        "command": "node scripts/check-contracts.mjs",
+        "exit": 0,
+        "evidence": "check-contracts: 35/35 checks passed"
+      },
+      "result": "红绿均咬合"
+    },
+    {
+      "id": "INV-60",
+      "statement": "specimen bench 确定性(recorder loop durationSteps=120、seed=17、clamped=119;双跑 trace 逐字节一致;共享控件恰 1 等)",
+      "probe": "scripts/probe/probe-INV-60.mjs",
+      "red": {
+        "violatingInput": ".scratch-report/inv60/dist/_astro/CommandPalette.C4lB_Rfg.js 的录制器种子 const Q=120,we=17; → we=18(种子漂移;压缩单行文件,注入不带注释)",
+        "command": "node .scratch-report/inv60/scripts/check-specimen-bench.mjs(镜像门禁 + 镜像 dist/docs 基线)",
+        "exit": 1,
+        "evidence": "[FAIL] V-03-recorder-loop — [{\"durationSteps\":120,\"seed\":18},{\"durationSteps\":120,\"seed\":18}](期望 seed=17,check-specimen-bench.mjs:407)"
+      },
+      "green": {
+        "command": "node scripts/check-specimen-bench.mjs",
+        "exit": 0,
+        "evidence": "check-specimen-bench: 42/42 checks passed"
+      },
+      "result": "红绿均咬合"
+    },
+    {
+      "id": "INV-68",
+      "statement": "演示测量的仪器纪律(600ms 预算由哨兵帧封口;仪器降级 WARN 计数不许静默;门禁自身故障绝不写入基线,退出码不得吞没)",
+      "probe": "scripts/probe/probe-INV-68.mjs",
+      "red": {
+        "violatingInputs": [
+          {
+            "phase": "A 基线吸收双跑一致",
+            "input": "stage-unstable 假 demo 夹具 dist(--all 只 1 条真实页面,其余 265 条 page-missing 秒回)",
+            "command": "node scripts/check-demos.mjs --all --dist …/fakedist --baseline …/baseline-a.json(删基线重跑两遍)",
+            "exit": "0 / 0",
+            "evidence": "两遍 failures 表逐字节一致(266 条 key,glassmorphism=[console-error, stage-unstable];generatedAt 为时间戳不在比对范围)"
+          },
+          {
+            "phase": "B 新增失败不得被基线吞没",
+            "input": "换 stage-no-change 变体(舞台永不变)再跑 --all,基线里只有 stage-unstable",
+            "command": "同上 --baseline baseline-a.json(未重建)",
+            "exit": 1,
+            "evidence": "[新增失败] styles/glassmorphism — 新增原因:stage-no-change;比对模式下基线文件未被改写"
+          },
+          {
+            "phase": "C harness-error 绝不入基线 + 退出码不得吞没",
+            "input": "页面脚本把 performance.now 拨快 5000ms → 刺激时刻页面时钟与门禁时钟差 5000ms > CLOCK_SANE_MS=300,测量作废(check-demos.mjs:752-757)",
+            "command": "node scripts/check-demos.mjs --all --dist …/fakedist(skew 变体)--baseline …/baseline-c.json(全新路径)",
+            "exit": 1,
+            "evidence": "输出点名 harness-error(⑤ 测量作废:环境时钟跳变)与「本次结果不可用作基线」;全新基线路径保持不存在(check-demos.mjs:1554 在写基线前 exit 1)"
+          }
+        ],
+        "exit": 1,
+        "evidence": "三条纪律全部咬合(基线双跑一致 / 新增失败 exit 1 / harness-error 不写基线且 exit 1)"
+      },
+      "green": {
+        "command": "node scripts/check-demos.mjs styles/glassmorphism --out .scratch-report/inv68/proof-green",
+        "exit": 0,
+        "evidence": "真实树六断言全过(exit 0)"
+      },
+      "result": "红绿均咬合"
+    }
+  ],
+  "gaps": [],
+  "gapNotes": "所有注入的违反输入均被对应门禁拦截并 exit 非 0,未发现防线缺口。探针开发中的两次失败均为探针自身缺陷(误跑真树门禁、注入注释吞掉压缩单行文件),修正后复跑,非门禁缺口。",
+  "cleanup": ".scratch-report/(inv55/56/57/58/59/60/68 夹具)用后已删除;真实树仅新增 scripts/probe/*.mjs 与本报告"
+}
