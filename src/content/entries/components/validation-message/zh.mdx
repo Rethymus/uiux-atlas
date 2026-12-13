@@ -1,0 +1,60 @@
+import { entryUrl } from "@/lib/urls";
+
+## 结构与 DOM
+
+validation-message 的立身之本是「**内联、紧邻字段、永不飘出**」:字段下方一条消息——图标(可关)+ 文案(含修正方向)+ 帮助行共存(antd help 方言);字段与消息靠 aria-invalid + aria-describedby 关联,聚焦字段即播报消息。结构上与 <a href={entryUrl("zh", "components/toast")}>轻提示</a> 的划界 = 文档流内驻留 vs 浮于内容之上:
+
+```html
+<label class="vm-label" for="vm-email">邮箱 Email</label>
+<input id="vm-email" aria-invalid="true" aria-describedby="vm-message-text" />
+<p id="vm-message-text" class="vm-message" data-verdict="invalid">
+  <span class="vm-icon" aria-hidden="true">!</span>
+  <span>地址需包含 @ 与域名,例如 name@example.com</span>
+</p>
+<p class="vm-help">邮箱用于登录与找回,不会公开</p>
+```
+
+关键点:
+
+- **矩阵定位**:反馈家族 F1=失败×F2=非阻断格,行原文「字段级/表单级校验失败的内联文本,渲染于页面流内、紧邻触发字段,非浮层;与浮层 banner/弹窗的划界 = 是否 overlay」;HTML 无专用校验消息元素(output 义为「计算输出值」,不作据,如实标注)、APG 无 validation 模式,均如实;方言面 **Ant Design=Form(validateStatus/help/hasFeedback)、MUI=TextField(error/helperText)、React Aria=FieldError、Base UI=FieldError 部件族、shadcn=field(回溯 Base UI)**(25a 逐库核到);SKOS 概念 validation-message:prefLabel zh=校验消息,broader=feedback,related=text-field / alert;
+- **与 <a href={entryUrl("zh", "components/input")}>输入框</a> 的双挂**:字段是输入家族的地盘,校验消息驻反馈家族——校验时机(提交时/即时)就是输入家族 I3 轴,双挂注记不另立格(demo 把这条轴做成可切参数);
+- **与 alert 的划界 = 字段级 vs 页面/区块级**:一条字段错误紧邻字段,整页提交失败的汇总归 alert/横幅——字段消息不越级承担汇总职责;
+- **关联先于播报**:input aria-invalid + aria-describedby 指向消息 id——聚焦字段即播报消息;消息区不做 load 时 role=alert(装载即喊是噪音),文本变更经读数 role=status 留档;
+- **文案伦理线 = 含修正方向**:「地址需包含 @ 与域名,例如 name@example.com」告诉用户怎么改——裸「格式错误」是本格反模式;颜色与图标不承载语义(色盲红线),文字才是语义本体;
+- **原生兜底**:input 的 pattern/required 原生约束在 JS 失效时兜底(浏览器原生气泡不可样式化但功能等价)——服务端必须重复全部校验,客户端校验是体验不是安全。
+
+## 样式与参数
+
+四个参数全是枚举:detail 文案详略 / icon 图标有无 / helpText 帮助行共存 / strategy 校验时机:
+
+```css
+.vm-input[aria-invalid="true"] { border-color: #d64545; }
+.vm-message[data-verdict="invalid"] { color: #d64545; }
+.vm-message[data-verdict="valid"] { color: #3fae6a; }
+```
+
+数值出处:
+
+- **detail 详略两档 = antd help 面与 MUI helperText 面的文案长度权衡**:detailed 含修正方向(告诉用户怎么改),concise 一句话——错误文案伦理写入参数;
+- **icon on/off = 图标不承载语义的对照样本**:on 档叹号/对勾先行(扫读一秒定位),off 档纯文字——图标 aria-hidden 本就不播报,文字才是语义本体;
+- **helpText on/off = antd help 共存方言**:错误出现时 help 让位不消失(灰色格式说明常驻)——共存 vs 让位是表单信息密度的小权衡;
+- **strategy 两档 = 输入家族 I3 轴的双挂演示**:提交时(默认 + 预填非法值 = 「已提交出错过」呈现态)与即时(逐键即判)——时机权衡当场对照;
+- 邮箱正则为教学级(非空、含 @、@ 后含域名点),不承担 RFC 全量语义。
+
+## 动效与交互
+
+- **无动画依赖**:消息增删即时完成(RM/非 RM 同形,不做 stage-no-change);aria-invalid 边色切换即时;
+- **两档时机真实可对照**:submit 档键入不判、点重新校验才判;instant 档逐键即判——修正为合法值后成功态当场出现;
+- **读数条逐条留档**:每次判定的结果与触发路径(重新校验钮/即时键入)——校验消息的全部状态路径可复核;
+- **字段可改**:预填非法值是「已提交出错过」的呈现态,用户改值即走真实校验路径。
+
+## 参数敏感度
+
+| 参数 | 调大会… | 调小会… |
+| --- | --- | --- |
+| `detail` | — 二档枚举:detailed 含修正方向 | concise 一句话:快但不含怎么改 |
+| `icon` | — 二档枚举:on 图标先行 | off 纯文字:图标本就不播报,语义在文字 |
+| `helpText` | — 二档枚举:on 帮助行共存 | off 只留消息:信息密度让位 |
+| `strategy` | — 二档枚举:submit 聚合晚知 / instant 逐键即判 | 即时档打断输入流的代价当场可感 |
+
+经验:**validation-message 是字段级反馈,不是错误汇总**——页面级失败归 alert/横幅,浮层化校验会遮住正在改的答案;客户端校验是体验不是安全(服务端重复全部校验);文案永远含修正方向。上线前先问三句:**消息紧邻字段吗(飘出去 = 浮层化反模式)?文案告诉用户怎么改了吗(裸「格式错误」= 反模式)?JS 失效后表单还会被静默提交吗(pattern/required 原生约束 + 服务端重复)?**三问有答案,这条消息才算立住了。

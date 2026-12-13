@@ -1,0 +1,60 @@
+import { entryUrl } from "@/lib/urls";
+
+## Structure & DOM
+
+The stat's founding principle is "**one glance, zero ambiguity**": a big number (tabular digits against layout jumps) + a unit suffix + a delta badge (arrow + text) + an embedded mini-trend companion — the ISA-101 numeric-readout instrument discipline: a critical number must answer 'what is this a number of' by itself. It is natively paired with the <a href={entryUrl("en", "dataviz/sparkline")}>sparkline</a> (the Grafana 'Big stat values & sparklines' — the big number is the body, the mini line the companion):
+
+```html
+<p class="st-number" aria-label="4,820 visits">
+  4,820<span class="suffix" aria-hidden="true">visits</span>
+</p>
+<p class="st-delta" data-dir="up">
+  <span class="arrow" aria-hidden="true">↑</span>
+  <span>12.4% vs yesterday</span>
+</p>
+<svg class="st-spark" aria-hidden="true"><!-- companion mini line --></svg>
+```
+
+Key points:
+
+- **Matrix placement**: the dial family, cell ②-④-①-①-①, the row reads '纯数字直读(Grafana stat ✓);ISA-101 numeric readout 同域依据词(公开概览)' (A bare-number readout (Grafana stat ✓); the ISA-101 numeric readout as the same-domain term (public overview)); the dialect face carries **Grafana=Stat (GA audited) and ISA-101=numeric readout (public-overview strength)**; the SKOS concept stat: prefLabel zh=数字直读, broader=dial-gauge, related=sparkline / ticker / segment-display;
+- **The relation to sparkline is a pairing, not a rivalry**: the Grafana 'Big stat values & sparklines' — stat is the big-number body, sparkline its inline companion (SKOS related mutual; the companion line embedded in this entry shares the <a href={entryUrl("en", "dataviz/sparkline")}>sparkline</a> entry's series); the boundary against gauge is no range mapping (no tick ring drawn — the value's semantics carried directly by digits and unit); against ticker it's a single-value snapshot vs a scrolling sequence;
+- **The ISA-101 zero-ambiguity three defenses**: thousands separators (Intl.NumberFormat), the unit suffix, precision matched to the business — 4820 without a unit has no semantics (visits? milliseconds? percent?); precision in excess is fake precision (integer source, two decimals shown);
+- **Delta semantics double-carried**: arrow + text together express the direction (the color-blind red line: beyond green-up/red-down there are always ↑/↓ symbols), same source as the Grafana reduceOptions (delta calculation) face;
+- **The tween is bounded and single-fire**: 400ms counting to the new value then sitting still (the stage-settling discipline); under RM the final value shows directly; role=status reports only the final value (per-frame intermediate announcements are noise);
+- **The number is text, not a graphic**: tabular-nums guard against layout jumps and screen readers get the full semantics for free (never draw a big number into a canvas).
+
+## Styling & Params
+
+Four params: one dimension (value) plus three enums (unit / decimals / deltaMode):
+
+```css
+.st-number { font-size: 44px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.st-number .suffix { font-size: 0.5em; color: var(--text-soft); }
+.st-delta[data-dir="up"] { color: #3fae6a; }
+```
+
+Where the numbers come from:
+
+- **value defaults to 4820**: the 0-9999 teaching range; a change triggers a 400ms bounded tween (thousands separators inserted on render); per the Grafana Stat value face (official doc page curl 200 this round; defaults not re-audited item by item, honestly left unmarked);
+- **the unit's three tiers = the first defense of 'what this number means'**: none as a pure count, percent as share semantics, millis as latency semantics — one number, three business readings;
+- **decimals 0-2 = precision matched to the business**: integer counts, two-decimal latency/share tiers; precision in excess is fake precision;
+- **deltaMode's three tiers = the reduceOptions face teaching**: percent (relative), absolute (the gap), none (no badge); the delta data is a fixed constant (4820 vs yesterday's 4238 = ↑582 = ↑12.4%, zero randomness).
+
+## Motion & Interaction
+
+- **The bounded tween**: a value change → 400ms counting (fast-then-slow cubic ease-out) → stillness; a new value interrupts by re-tweening from the current displayed value (cancellation-safe); under RM the final value shows directly (the tween is state-semantic motion, the direct display being the form swap — information never vanishes);
+- **role=status reports only finals**: intermediate tween values never enter announcements; the readout logs tweens and param changes line by line;
+- **stat+sparkline on one card**: the embedded companion shares the sparkline entry's series — a living sample of the 'Big stat values & sparklines' composition;
+- **Zero randomness**: the delta data is a fixed constant, every readout verifiable.
+
+## Param Sensitivity
+
+| Param | Larger… | Smaller… |
+| --- | --- | --- |
+| `value` | the 9999 ceiling tier: four digits + thousands-separator layout pressure | the 0 tier: a readout's 'empty state' is 0, never hidden |
+| `unit` | — a none/percent/millis enum | none = the pure-count ambiguity source (the first zero-ambiguity defense broken) |
+| `decimals` | 2 places: the latency/share tier | 0 places: the count tier; precision in excess = fake precision |
+| `deltaMode` | — a percent/absolute/none enum | none drops the trend-direction semantics |
+
+Takeaway: **a stat is an endpoint snapshot, not a process** — the process belongs to sparkline/timeseries (or the same-card pairing); precision always matches the business (excess = fabricating); the unit is always present (bare numbers = ambiguity). Before shipping, ask three questions: **Does the unit suffix describe THIS number (semantic match)? Is the precision no richer than the source (excess = fake precision)? Do the delta's text and color both tell the truth (the color-blind red line)?** With those answered, this number card stands.

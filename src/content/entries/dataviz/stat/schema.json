@@ -1,0 +1,301 @@
+{
+  "name": "Stat",
+  "nameZh": "数字直读",
+  "aliases": [
+    "大数字",
+    "关键指标卡",
+    "数字卡",
+    "统计值",
+    "Big number",
+    "Stat panel",
+    "numeric readout"
+  ],
+  "category": "dataviz",
+  "system": "community",
+  "star": 3,
+  "tagline": {
+    "zh": "纯数字直读(表盘矩阵 ②-④-①-①-① 格)——一个值 + 可选 delta 徽章 + 可选迷你趋势;ISA-101 numeric readout 同域依据词;Grafana「Big stat values & sparklines」配对面的大数字本体。",
+    "en": "A bare-number readout (dial matrix ②-④-①-①-① cell) — one value + an optional delta badge + an optional mini trend; the ISA-101 numeric readout as the same-domain term; the big-number body of the Grafana 'Big stat values & sparklines' pairing."
+  },
+  "origin": {
+    "zh": "词汇定位来自表盘家族矩阵 ②-④-①-①-① 格,行原文「纯数字直读(Grafana stat ✓);ISA-101 numeric readout 同域依据词(公开概览)」;方言面 Grafana=Stat(GA 核到)与 ISA-101=numeric readout(公开概览强度)两家在册;SKOS 概念 stat:prefLabel zh=数字直读 en=stat / big number,broader=dial-gauge,related=sparkline / ticker / segment-display。格间边界:与 sparkline 的关系是配对而非竞争(Grafana「Big stat values & sparklines」——stat 是大数字本体,sparkline 是其行内伴侣,SKOS related 互指);与 gauge 的划界 = 无量程映射(数字直读不画刻度环,值语义由数字与单位直接承载);与 ticker 的划界 = 单值快照 vs 滚动序列。A11y 面:大数字是真实文本(tabular-nums 等宽防跳动),delta 徽章语义由文字 + 箭头共同承载(色盲红线:绿涨红跌之外必须有 ↑/↓ 符号与文字),sparkline 伴侣图形 aria-hidden(装饰);数值动画为有界补间(400ms,RM 直显),播报用最终值;ISA-101 numeric readout 的仪表纪律照录:数字直读要「一眼可读、零歧义」,千分位分隔与单位后缀是歧义防线。实现参数参照 Grafana Stat 面的 value/unit/decimals 与 reduceOptions(delta 计算)面,以官方文档页为指针(https://grafana.com/docs/grafana/latest/panels-visualizations/visualizations/stat/,本轮 curl 200),默认值未逐项复核、如实不标;demo 的 value 域(0-9999)/unit(无/百分比/毫秒)/decimals(0-2)/deltaMode(百分比/绝对值/无)为教学域与枚举;delta 数据为固定常量(零随机,demo-clock 纪律)。demo 采用有界补间计数(400ms,RM 直显终值)+ delta 徽章 + 内嵌 sparkline 伴侣(与 sparkline 条目同源序列),均为 Web 标准多年基础能力。",
+    "en": "Vocabulary placement comes from the dial family matrix, cell ②-④-①-①-①, the row reads '纯数字直读(Grafana stat ✓);ISA-101 numeric readout 同域依据词(公开概览)' (A bare-number readout (Grafana stat ✓); the ISA-101 numeric readout as the same-domain term (public overview)); the dialect face carries two vendors on record: Grafana=Stat (GA audited) and ISA-101=numeric readout (public-overview strength); the SKOS concept stat carries prefLabel zh=数字直读 en=stat / big number, broader=dial-gauge, related=sparkline / ticker / segment-display. The cell boundary: the relation to sparkline is a pairing, not a rivalry (the Grafana 'Big stat values & sparklines' — stat is the big-number body, sparkline its inline companion, SKOS related mutual); the boundary against gauge is no range mapping (a number readout draws no tick ring — the value's semantics carried directly by the digits and unit); against ticker it's a single-value snapshot vs a scrolling sequence. A11y face: the big number is real text (tabular-nums guarding against digit jitter), the delta badge's semantics carried by text + arrow together (the color-blind red line: beyond green-up/red-down there must be ↑/↓ symbols and words), the sparkline companion graphic aria-hidden (decoration); the value animation is a bounded tween (400ms, RM shows the final value directly), announcements use the final value; the ISA-101 numeric-readout instrument discipline recorded as-is: a number readout must be 'readable at a glance, zero ambiguity' — thousands separators and unit suffixes are the ambiguity defenses. Implementation params follow the Grafana Stat face's value/unit/decimals and reduceOptions (delta calculation) faces, pointed at the official doc page (https://grafana.com/docs/grafana/latest/panels-visualizations/visualizations/stat/, curl 200 this round), defaults not re-audited item by item and honestly left unmarked; the demo's value range (0-9999) / unit (none/percent/millisecond) / decimals (0-2) / deltaMode (percent/absolute/none) are teaching ranges and enums; the delta data is a fixed constant (zero randomness, the demo-clock discipline). The demo uses a bounded tween count (400ms, RM showing the final value directly) + a delta badge + an embedded sparkline companion (the same series as the sparkline entry), all long-standing Web-standard capabilities."
+  },
+  "params": [
+    {
+      "type": "number",
+      "name": "value",
+      "unit": "",
+      "min": 0,
+      "max": 9999,
+      "step": 1,
+      "default": 4820,
+      "effect": {
+        "zh": "JS 型参数(demo 订阅后有界补间计数):直读数值本体。改变触发 400ms 补间(数字滚动到新值后静止——舞台静置纪律;RM 直显终值);千分位分隔随渲染插入;Grafana Stat 的 value 面为指针(官方文档页本轮 curl 200,默认值未逐项复核、如实不标);数值是本格的全部语义——单位与 delta 都是它的修饰。",
+        "en": "JS-type param (the demo counts via a bounded tween on change): the readout value itself. A change triggers a 400ms tween (digits roll to the new value then sit still — the stage-settling discipline; under RM the final value shows directly); thousands separators inserted on render; per the Grafana Stat value face (official doc page curl 200 this round; defaults not re-audited item by item, honestly left unmarked); the value IS this cell's entire semantics — unit and delta are its modifiers."
+      }
+    },
+    {
+      "type": "enum",
+      "name": "unit",
+      "options": [
+        {
+          "value": "none",
+          "label": {
+            "zh": "无单位(none)",
+            "en": "None"
+          }
+        },
+        {
+          "value": "percent",
+          "label": {
+            "zh": "百分比(%)",
+            "en": "Percent"
+          }
+        },
+        {
+          "value": "millis",
+          "label": {
+            "zh": "毫秒(ms)",
+            "en": "Milliseconds"
+          }
+        }
+      ],
+      "default": "none",
+      "effect": {
+        "zh": "JS 型参数(demo 订阅后换单位后缀):数值的单位语义。无单位 = 纯计数(访问量档);百分比 = 占比/利用率语义(值即百分数);毫秒 = 延迟语义(P95 延迟档)——同一数值三种业务语义,单位是「这个数字在说什么」的第一防线(ISA-101 numeric readout 的零歧义纪律)。",
+        "en": "JS-type param (the demo swaps the unit suffix on change): the value's unit semantic. none = a pure count (the visits tier); percent = share/utilization semantics (the value being a percentage); millis = latency semantics (the P95 tier) — one number, three business semantics; the unit is the first line of defense for 'what this number means' (the ISA-101 numeric-readout zero-ambiguity discipline)."
+      }
+    },
+    {
+      "type": "enum",
+      "name": "decimals",
+      "options": [
+        {
+          "value": "0",
+          "label": {
+            "zh": "整数(0)",
+            "en": "0 decimals"
+          }
+        },
+        {
+          "value": "1",
+          "label": {
+            "zh": "一位小数(1)",
+            "en": "1 decimal"
+          }
+        },
+        {
+          "value": "2",
+          "label": {
+            "zh": "两位小数(2)",
+            "en": "2 decimals"
+          }
+        }
+      ],
+      "default": "0",
+      "effect": {
+        "zh": "JS 型参数(demo 订阅后换小数位):数值精度档。整数档适合计数类(访问量),两位小数适合延迟/占比类(12.75ms / 98.50%)——精度与业务语义匹配;Grafana Stat decimals 面同源(精度过剩 = 假精度,如实不标数据源精度)。",
+        "en": "JS-type param (the demo swaps the decimal places on change): the value's precision tier. Integers suit counts (visits); two decimals suit latency/share classes (12.75ms / 98.50%) — precision matched to the business semantic; same source as the Grafana Stat decimals face (precision in excess of the data source = fake precision, recorded honestly)."
+      }
+    },
+    {
+      "type": "enum",
+      "name": "deltaMode",
+      "options": [
+        {
+          "value": "percent",
+          "label": {
+            "zh": "百分比变化(%)",
+            "en": "Percent delta"
+          }
+        },
+        {
+          "value": "absolute",
+          "label": {
+            "zh": "绝对差值(±N)",
+            "en": "Absolute delta"
+          }
+        },
+        {
+          "value": "none",
+          "label": {
+            "zh": "无徽章(none)",
+            "en": "No badge"
+          }
+        }
+      ],
+      "default": "percent",
+      "effect": {
+        "zh": "JS 型参数(demo 订阅后换徽章):delta 徽章的语义档。percent 档「↑ 12.4%」(相对变化),absolute 档「↑ 582」(绝对差),none 档无徽章;徽章语义由文字 + 箭头共同承载(色盲红线:绿涨红跌之外必有符号);Grafana reduceOptions(delta 计算)面同源;delta 数据为固定常量(零随机)。",
+        "en": "JS-type param (the demo swaps the badge on change): the delta badge's semantic tier. percent shows '↑ 12.4%' (relative change); absolute shows '↑ 582' (the absolute gap); none removes the badge; the badge's semantics carried by text + arrow together (the color-blind red line: beyond green-up/red-down there are always symbols); same source as the Grafana reduceOptions (delta calculation) face; the delta data is a fixed constant (zero randomness)."
+      }
+    }
+  ],
+  "browserSupport": {
+    "note": {
+      "zh": "demo 为纯 DOM 文本(等宽数字)+ SVG 伴侣图形 + requestAnimationFrame 有界补间(400ms,取消安全),均为 Web 标准多年基础能力,无版本门槛。数字直读无原生 HTML 对应物;补间为有界单发(结束即静止,舞台静置纪律;RM 直显终值跳过补间);千分位用 Intl.NumberFormat(原生 API);JS 失效时静态数值仍在(服务端渲染数值文本),补间与切换停止,如实降级。",
+      "en": "The demo is pure DOM text (tabular digits) + an SVG companion graphic + a requestAnimationFrame bounded tween (400ms, cancellation-safe), all long-standing Web-standard capabilities — no version floor. Number readouts have no native HTML counterpart; the tween is bounded and single-fire (sitting still at its end — the stage-settling discipline; under RM the final value shows directly, skipping the tween); thousands separators via Intl.NumberFormat (a native API); with JS dead the static value text remains (server-rendered), tweening and switching stop, degraded honestly."
+    }
+  },
+  "fallback": {
+    "zh": "补间与单位/精度切换依赖 JS:JS 失效时静态数值文本仍在(服务端渲染),动画与切换停止,读数降级「未采样」,如实标注。更根本的纪律:数值直读是「一眼零歧义」——千分位、单位后缀、精度三件事任何一件含糊,数字就会读错(4820 是访问量还是毫秒?);ISA-101 numeric readout 的仪表纪律:关键数字必须自答「这是什么数」;文本通道(真实文本 + aria-label)永远在场——数字是文本不是图形,读屏用户天然获得全部语义。",
+    "en": "The tween and unit/precision switching need JS: with JS dead the static value text remains (server-rendered) while animation and switching stop, readouts degrading honestly to 'not sampled'. The more fundamental discipline: a number readout is 'one-glance zero-ambiguity' — any vagueness in thousands separators, unit suffixes or precision misreads the number (is 4820 visits or milliseconds?); the ISA-101 numeric-readout instrument discipline: a critical number must answer 'what is this a number of' by itself; the text channel (real text + aria-label) is always present — a number is text, not a graphic, so screen-reader users get the full semantics for free."
+  },
+  "scenarios": {
+    "use": [
+      {
+        "zh": "仪表盘 KPI 卡:今日访问量、错误率、P95 延迟——一个大数字 + delta 徽章 + 迷你趋势(Grafana Stat 原生构图)",
+        "en": "Dashboard KPI cards: today's visits, error rate, P95 latency — one big number + a delta badge + a mini trend (the Grafana Stat native composition)"
+      },
+      {
+        "zh": "状态页关键指标:在线人数、队列深度、余量百分比——单位后缀消歧(无单位 = 纯计数歧义源)",
+        "en": "Status-page critical metrics: online users, queue depth, remaining percentage — the unit suffix disambiguates (no unit = the pure-count ambiguity source)"
+      },
+      {
+        "zh": "A/B 实验读数:转化率对比卡(百分比单位 + delta 徽章是实验语义的两件套)",
+        "en": "A/B experiment readouts: conversion comparison cards (the percent unit + a delta badge being the experiment semantics' pair)"
+      }
+    ],
+    "avoid": [
+      {
+        "zh": "需要看过程的数据:数字直读只有终点快照——过程归 sparkline/timeseries(或 stat+sparkline 同卡配对)",
+        "en": "Data where the process matters: a number readout is only an endpoint snapshot — the process belongs to sparkline/timeseries (or the stat+sparkline same-card pairing)"
+      },
+      {
+        "zh": "精度过剩:数据源只有整数却显示两位小数 = 假精度(如实不标源精度)——精度必须匹配业务语义",
+        "en": "Precision in excess: showing two decimals when the source has integers is fake precision (the source precision honestly unstated) — precision must match the business semantic"
+      },
+      {
+        "zh": "无单位的裸数字:4820 没有单位就没有语义(访问量?毫秒?百分比?)——ISA-101 零歧义纪律的第一条防线失守",
+        "en": "Bare numbers without units: 4820 without a unit has no semantics (visits? milliseconds? percent?) — the first defense of the ISA-101 zero-ambiguity discipline broken"
+      }
+    ]
+  },
+  "a11y": {
+    "zh": "大数字是真实文本(tabular-nums 等宽,位数变化不跳版),delta 徽章语义由文字 + 箭头共同承载(↑/↓ 符号在场,色盲红线);补间为有界 400ms 单发(结束即静止,RM 直显终值),role=status 播报最终值(补间中间值不进播报——逐帧播报是噪音);sparkline 伴侣 aria-hidden(装饰,趋势语义由 delta 徽章文字承载);单位后缀与数值同读(「4,820 次」一句话语义完整);全部控件 ≥44px 可点区,焦点环独立;RM 下补间直显终值,不做 stage-no-change。",
+    "en": "The big number is real text (tabular-nums so digit-count changes never jump the layout), the delta badge's semantics carried by text + arrow together (↑/↓ symbols present — the color-blind red line); the tween is a bounded 400ms single-fire (sitting still at its end, under RM the final value shows directly), with role=status announcing the final value (intermediate tween values never enter announcements — per-frame announcements are noise); the sparkline companion aria-hidden (decoration, the trend semantic carried by the delta badge's text); the unit suffix read together with the number ('4,820 visits' — one sentence, complete semantics); every control keeps a ≥44px hit area with independent focus rings; under RM the tween shows the final value directly — never stage-no-change."
+  },
+  "sources": [
+    "https://grafana.com/docs/grafana/latest/panels-visualizations/visualizations/stat/"
+  ],
+  "promptTemplate": {
+    "schemaVersion": 2,
+    "goal": {
+      "zh": "复刻 stat 数字直读:「今日访问量」卡——大数字 4,820(tabular-nums)+ 单位后缀 + delta 徽章「↑ 12.4%」绿 + 内嵌迷你趋势伴侣;拖 value 滑杆:400ms 有界补间计数到新值后静止(千分位随渲染),RM 直显终值;拨 unit 换 无/百分比/毫秒 后缀;拨 decimals 换 0-2 小数位;拨 deltaMode 换 百分比/绝对差/无徽章;读数条 role=status 播报最终值并逐条留档;颜色不承载语义(箭头 + 文字),RM 下不做 stage-no-change。",
+      "en": "Replicate the stat number readout: a 'today's visits' card — the big number 4,820 (tabular-nums) + a unit suffix + the delta badge '↑ 12.4%' in green + an embedded mini-trend companion; dragging the value slider counts via a bounded 400ms tween to the new value then sits still (thousands separators on render), under RM the final value shows directly; the unit flips none/percent/millis, decimals flips 0-2 places, deltaMode flips percent/absolute/none; the readout announces the final value via role=status and logs line by line; color carries no semantics (arrow + text), never stage-no-change under RM."
+    },
+    "scene": {
+      "zh": "数字直读演示:舞台中央「今日访问量」卡——大数字 4,820(等宽千分位)、绿徽章「↑ 12.4%」、下方迷你趋势伴侣;拖 value 到 9999:数字 400ms 补间滚动到 9,999 后静止(补间中间值不播报);拨 unit 到 百分比:后缀变「%」语义换占比;拨 decimals 到 2:两位小数精度;拨 deltaMode 到 absolute:徽章变「↑ 582」绝对差;拨到 none:徽章消失。读数条 role=status 播报最终值并留档;RM 下补间直显终值,不做 stage-no-change。",
+      "en": "A stat demo: a 'today's visits' card center stage — the big number 4,820 (tabular digits, thousands separated), a green delta badge '↑ 12.4%', a mini-trend companion line embedded below; dragging value to 9999: the digits tween over 400ms to 9,999 then sit still (intermediate values never announced); flipping unit to percent swaps the suffix to '%' and the semantics to share; flipping decimals to 2 gives two decimal places; flipping deltaMode to absolute swaps the badge to '↑ 582'; flipping to none removes it. The readout announces the final value via role=status and logs; under RM the tween shows the final value directly — never stage-no-change."
+    },
+    "acceptance": [
+      {
+        "zh": "默认态可见可验:「今日访问量」卡默认在场——大数字 4,820(千分位)+ 绿 delta 徽章「↑ 12.4%」+ 迷你趋势伴侣;数字为真实文本(tabular-nums)",
+        "en": "The default state is visible and verifiable: the card present by default — the big number 4,820 (thousands separated) + the green delta badge '↑ 12.4%' + the mini-trend companion; the number as real text (tabular-nums)"
+      },
+      {
+        "zh": "有界补间真实生效:拖 value 到 9999,数字 400ms 补间滚动后静止(舞台静置通过);RM 下直显终值跳过补间——补间中间值不进播报(role=status 只报终值)",
+        "en": "The bounded tween genuinely works: dragging value to 9999 rolls the digits over 400ms then sits still (the stage settles); under RM the final value shows directly skipping the tween — intermediate values never announced (role=status reports only the final)"
+      },
+      {
+        "zh": "四参数可辨:value 补间计数;unit 无/百分比/毫秒换单位语义;decimals 0-2 精度档;deltaMode 百分比/绝对差/无徽章——参数是数字语义的活输入",
+        "en": "Four params distinguishable: value tween-counting; unit none/percent/millis swapping the semantic; decimals 0-2 precision tiers; deltaMode percent/absolute/none — the params are live inputs to the number's semantics"
+      },
+      {
+        "zh": "ISA-101 零歧义纪律可辨:千分位分隔 + 单位后缀 + 精度三防线在场;delta 徽章箭头 + 文字共同承载语义(色盲红线);sparkline 伴侣 aria-hidden 装饰",
+        "en": "The ISA-101 zero-ambiguity discipline distinguishable: thousands separator + unit suffix + precision, three defenses present; the delta badge's arrow + text carrying semantics together (the color-blind red line); the sparkline companion aria-hidden decoration"
+      },
+      {
+        "zh": "stat+sparkline 配对可辨:内嵌迷你趋势与 sparkline 条目同源序列(Grafana「Big stat values & sparklines」配对);读数条 role=status 播报最终值并逐条留档;RM 下不做 stage-no-change",
+        "en": "The stat+sparkline pairing distinguishable: the embedded mini trend sharing the sparkline entry's series (the Grafana pairing); the readout announcing the final value via role=status and logging; never stage-no-change under RM"
+      }
+    ],
+    "interaction": {
+      "version": 1,
+      "trigger": {
+        "zh": "纯数字直读(表盘矩阵 ②-④-①-①-① 格),一个值 + 可选 delta 徽章 + 可选迷你趋势;ISA-101 numeric readout 同域。",
+        "en": "A bare-number readout (dial matrix ②-④-①-①-① cell), one value + an optional delta badge + an optional mini trend; the ISA-101 numeric readout same-domain."
+      },
+      "states": [
+        {
+          "zh": "默认态可见可验:大数字 4,820(千分位)+ delta 徽章 + 迷你趋势伴侣默认在场;数字为真实文本",
+          "en": "The default state visible and verifiable: the big number 4,820 (thousands separated) + delta badge + mini-trend companion present by default; the number as real text"
+        },
+        {
+          "zh": "有界补间真实生效:value 400ms 补间后静止;RM 直显终值;中间值不进播报",
+          "en": "The bounded tween genuinely works: value tweens over 400ms then sits still; under RM the final value shows directly; intermediates never announced"
+        },
+        {
+          "zh": "四参数可辨:value/unit/decimals/deltaMode 全部即时生效——单位与精度是数字语义的活输入",
+          "en": "Four params distinguishable: value/unit/decimals/deltaMode all live — unit and precision being live inputs to the number's semantics"
+        },
+        {
+          "zh": "零歧义三防线可辨:千分位分隔、单位后缀、精度匹配业务——ISA-101 numeric readout 纪律在舞台上直接可读",
+          "en": "The zero-ambiguity three defenses distinguishable: thousands separator, unit suffix, precision matching the business — the ISA-101 discipline directly readable on stage"
+        }
+      ],
+      "interruption": {
+        "zh": "补间可被新值打断(取当前显示值为起点重补间,取消安全);补间结束即静止(无循环动画);RM 直显终值;role=status 只报终值;不做 stage-no-change;全部控件 ≥44px 可点区。",
+        "en": "The tween can be interrupted by a new value (re-tweening from the current displayed value, cancellation-safe); the tween ends sitting still (no looping animation); under RM the final value shows directly; role=status reports only finals; never stage-no-change; every control keeps a ≥44px hit area."
+      },
+      "keyboard": {
+        "zh": "value 是面板滑杆(Tab 可达、方向键步进、有界补同);role=status 播报最终值;delta 徽章箭头 + 文字双承载;RM 直显终值,不做 stage-no-change;全部控件 ≥44px 可点区。",
+        "en": "value is a panel slider (Tab-reachable, arrow-key stepping, bounded tween); role=status announces the final value; the delta badge carried by arrow + text; under RM the final value shows directly — never stage-no-change; every control keeps a ≥44px hit area."
+      },
+      "pointerTouch": {
+        "zh": "触屏与指针同路径:拖 value 滑杆触发有界补间;delta 徽章为非交互区(无 hover 依赖);RM 下直显终值,不做 stage-no-change;全部控件 ≥44px 可点区。",
+        "en": "Touch and pointer share one path: dragging the value slider triggers the bounded tween; the delta badge is non-interactive (no hover dependency); under RM the final value shows directly — never stage-no-change; every control keeps a ≥44px hit area."
+      },
+      "focus": {
+        "zh": "焦点自然落在文档流(数字直读不抢焦点);面板滑杆焦点环独立;补间结束不移动焦点;读数区可经 Tab 到达;RM 直显终值;全部控件 ≥44px 可点区。",
+        "en": "Focus rests naturally in the flow (the number readout never steals it); the panel slider has an independent focus ring; the tween's end moves no focus; the readout Tab-reachable; the final value shows directly under RM; every control keeps a ≥44px hit area."
+      },
+      "feedback": {
+        "zh": "数值变化的后果即时可见:400ms 有界补间后静止(千分位随渲染),role=status 播报终值;unit/decimals/deltaMode 改动即时换后缀/精度/徽章;RM 直显终值,不做 stage-no-change;全部控件 ≥44px 可点区。",
+        "en": "The consequence of a value change visible on the spot: a bounded 400ms tween then stillness (thousands separators on render), role=status announcing the final; unit/decimals/deltaMode changes swap suffix/precision/badge live; under RM the final value shows directly — never stage-no-change; every control keeps a ≥44px hit area."
+      },
+      "motionProfile": "standard",
+      "reducedCalm": {
+        "zh": "不适用：数值补间是状态语义运动，Calm mode 不改变视觉结果。",
+        "en": "Not applicable: the value tween is state-semantic motion; Calm mode leaves the visual result unchanged."
+      },
+      "fallback": {
+        "zh": "补间与切换依赖 JS:JS 失效时静态数值文本仍在(服务端渲染),动画与切换停止,读数降级「未采样」,如实标注;千分位、单位后缀、精度三防线随静态渲染在场——零歧义纪律不因 JS 缺席而失守;文本通道(真实文本 + aria-label)永远在场。",
+        "en": "The tween and switching need JS: with JS dead the static value text remains (server-rendered) while animation and switching stop, readouts degrading honestly to 'not sampled'; the three defenses — thousands separator, unit suffix, precision — stay present with the static render, the zero-ambiguity discipline never lost to absent JS; the text channel (real text + aria-label) always present."
+      },
+      "character": {
+        "zh": "不适用：未声明角色层；不得为增加趣味而叠加角色。",
+        "en": "Not applicable: no character layer is declared; do not add a character merely for decoration."
+      },
+      "provenance": {
+        "source": "derived",
+        "review": "pending"
+      }
+    },
+    "interface": {
+      "zh": "栈与依赖:demo 为纯 DOM 文本(Intl.NumberFormat 千分位)+ SVG 伴侣图形 + requestAnimationFrame 有界补间(400ms,取消安全),均为 Web 标准多年基础能力,无版本门槛;数字直读无原生 HTML 对应物。实现参数参照 Grafana Stat 面的 value/unit/decimals 与 reduceOptions(delta)面,以官方文档页为指针(https://grafana.com/docs/grafana/latest/panels-visualizations/visualizations/stat/,本轮 curl 200,默认值未逐项复核、如实不标);demo 的 value 域/unit/decimals/deltaMode 为教学域与枚举;delta 数据为零随机常量(demo-clock 纪律)。ISA-101 零歧义三防线(千分位/单位/精度)在场;delta 语义箭头 + 文字双承载(色盲红线);补间有界单发、RM 直显终值;role=status 只报终值;不做 stage-no-change;全部控件 ≥44px 可点区。",
+      "en": "Stack & deps: the demo is pure DOM text (Intl.NumberFormat thousands) + an SVG companion graphic + a requestAnimationFrame bounded tween (400ms, cancellation-safe), all long-standing Web-standard capabilities — no version floor; number readouts have no native HTML counterpart. Implementation params follow the Grafana Stat face's value/unit/decimals and reduceOptions (delta) faces, pointed at the official doc page (https://grafana.com/docs/grafana/latest/panels-visualizations/visualizations/stat/, curl 200 this round; defaults not re-audited item by item, honestly left unmarked); the demo's value range/unit/decimals/deltaMode are teaching ranges and enums; the delta data is a zero-random constant (the demo-clock discipline). The ISA-101 zero-ambiguity three defenses (thousands/unit/precision) present; the delta semantics carried by arrow + text (the color-blind red line); the tween bounded and single-fire, under RM the final value shows directly; role=status reports only finals; never stage-no-change; every control keeps a ≥44px hit area."
+    },
+    "acceptanceEvidence": [
+      {
+        "id": "ev-v18-contract",
+        "checkIds": [
+          "contract-structure",
+          "site-mcp-parity",
+          "capture-manifest"
+        ],
+        "method": "hybrid",
+        "target": "dataviz/stat",
+        "threshold": {
+          "contractVersion": 1,
+          "captureMode": "static",
+          "siteMcpByteParity": true
+        },
+        "artifact": "evidence/components-contract.json",
+        "environment": "build + Chromium",
+        "required": true
+      }
+    ]
+  }
+}

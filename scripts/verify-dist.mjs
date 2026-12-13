@@ -82,6 +82,8 @@ const EXPECTED = {
     "popconfirm", "menubar", "interstitial",
     // round33 第四波:pin-input / minimap / tree-view / result-page
     "pin-input", "minimap", "tree-view", "result-page",
+    // round34 第五波:spinner / validation-message
+    "spinner", "validation-message",
   ],
   // 第八/第九分类 icons(图标体系,8+4=12 slug)与 dataviz(数据可视化,8+3+1=12 slug)——
   // icons 二批 b22(icon-font-vs-svg / icon-button / favicon-stack / icon-system-design)
@@ -101,6 +103,8 @@ const EXPECTED = {
     "small-multiples", "chart-animation", "chart-accessibility",
     // 公式批(b25-math):scale-functions 并入同一清单(与 verify-entries.mjs 同动作)。
     "scale-functions",
+    // round34 第五波:sparkline / stat
+    "sparkline", "stat",
   ],
   // 第十分类 principles(交互法则与无障碍,15+3+1=19 slug)——二批 b24
   // (aesthetic-usability / goal-gradient / pareto-principle)与公式批(b25-math)

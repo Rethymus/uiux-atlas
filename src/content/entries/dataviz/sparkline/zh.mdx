@@ -1,0 +1,59 @@
+import { entryUrl } from "@/lib/urls";
+
+## 结构与 DOM
+
+sparkline 的立身之本是「**形状即数据,轴刻度全让**」:一条 SVG 迷你趋势线(10 点确定性序列)+ 末端点标记 + 末端值标签——坐标轴、刻度、网格全部舍弃,换「行内密度」:几十条趋势一屏扫完。结构上与 <a href={entryUrl("zh", "components/toast")}>轻提示</a> 无缘、与 <a href={entryUrl("zh", "components/stat")}>数字直读</a> 是 Grafana 原生配对(「Big stat values & sparklines」——大数字 + 迷你趋势同卡):
+
+```html
+<svg class="sk-spark" viewBox="0 0 320 120" role="img"
+     aria-label="7 日访问量迷你趋势:整体上升,最新值 84">
+  <path class="area" d="…面积…" />
+  <path class="line" d="…趋势线…" />
+  <circle class="end-dot" cx="312" cy="36" r="4" />
+</svg>
+<p class="sk-endlabel">最新值 84 · 整体上升</p>
+```
+
+关键点:
+
+- **矩阵定位**:表盘家族 ③-①-①-①-① 格,行原文「迷你趋势线 + 末端点标记」(末端点 = 定点语义弱化,25a 注记 3 照录);方言面如实标注:**冻结语料仅 Grafana 一家在册**——Stat 描述逐字「Big stat values & sparklines」+ gauge.sparkline 字段(旁证),Tufte 原始词形为行业惯例词(公开常识,待 P2 补语料);SKOS 概念 sparkline:prefLabel zh=迷你趋势线,broader=dial-gauge,related=trend / stat;
+- **与 trend 的划界 = 同义互映**:SKOS 互为 related(Grafana trend 面 beta)——本格收录行取「迷你趋势线 + 末端点标记」形态,trend 格取无轴不带点的纯形状;两格共享词表;
+- **与 timeseries 的划界 = 无轴 vs 全轴**:sparkline 舍弃坐标轴刻度换行内密度——数值与轴交给伴随文本(末端值标签 + role=img 描述);要读精确值归 <a href={entryUrl("zh", "components/stat")}>数字直读</a> 或全轴面板;
+- **确定性纪律**:数据序列为固定常量(零随机)——同参数重渲逐字节同形,「同数据两线型对照」的基线因此成立(demo-clock 纪律的图表版);
+- **文本替代通道(A11y 红线)**:SVG role=img + aria-label 一句话趋势描述(「整体上升,最新值 84」)+ 末端值标签真实文本——趋势语义必须有文本替代,裸图形 = 读屏用户失去全部语义(可达性负债);
+- **颜色不承载语义**:上升/下降由 aria-label 文字说明,线色只是冗余通道(色盲红线)。
+
+## 样式与参数
+
+四个参数:一个 dimension(strokeWidth 线宽,走 CSS 变量)+ 三个枚举(fillArea 面积 / dotMode 点粒度 / smoothing 线型):
+
+```css
+.sk-spark .line { stroke-width: var(--sk-width, 2px); stroke: var(--accent); }
+.sk-spark .area { fill: color-mix(in srgb, var(--accent) 18%, transparent); }
+```
+
+数值出处:
+
+- **strokeWidth 默认 2px = 行内伴随主流档**:1px 低分屏断续、5px 形状挤成墨团——线宽与「行内密度」直接交换(Grafana Stat sparkline 的 lineWidth 面为指针,官方文档页本轮 curl 200,默认值未逐项复核、如实不标);
+- **fillArea area 档 = 体量感**:面积随值涨落读累积印象;line 档只留笔画极简;面积透明度过高浅色主题失形;
+- **dotMode endpoint = 本格收录形态**:末端点 = 「最新值在这里」的定点提示;all 逐点可读但形状让位;none 纯线;
+- **smoothing = Grafana trend 面 mode: smooth/line 同源**:curve 贝塞尔过渡柔和、straight 逐段诚实——线型影响「陡峭程度」读感,同数据当场对照;
+- 10 点确定性序列为演示值(零随机,重渲同形)。
+
+## 动效与交互
+
+- **零动画依赖**:参数切换即时重渲(RM/非 RM 同形,不做 stage-no-change)——迷你图是静态形状语言,无入场无循环;
+- **确定性重渲**:数据序列固定常量,同参数重渲逐字节同形——对照基线稳定;
+- **读数条留档**:当前参数组合 + 确定性声明——「两线型对照」的基线可复核;
+- **线型对照当场成立**:curve 与 straight 在同数据下并列——平滑可能夸大柔和感、直折线逐段诚实,差异一眼可读。
+
+## 参数敏感度
+
+| 参数 | 调大会… | 调小会… |
+| --- | --- | --- |
+| `strokeWidth` | 5px 形状醒目,但挤成墨团风险 | 1px 低分屏断续;2px 主流档 |
+| `fillArea` | — 二档枚举:area 体量感 / line 极简 | 面积透明度不足浅色失形 |
+| `dotMode` | — 三档枚举:endpoint 定点 / all 逐点 / none 纯线 | all 逐点可读但形状让位 |
+| `smoothing` | — 二档枚举:curve 柔和 / straight 诚实 | 直折线锯齿感强;线型影响陡峭读感 |
+
+经验:**sparkline 是行内伴侣,不是独立图表**——要读精确值归 stat/全轴面板,占半屏的「迷你图」自相矛盾;文本替代通道(role=img 描述 + 末端标签)不建设 = 读屏负债。上线前先问三句:**这个趋势需要读精确值吗(需要 = 全轴面板)?有文本替代吗(裸 SVG = 可达性负债)?形状答案「变好还是变坏」够用吗(不够 = 全轴)?**三问有答案,这条迷你线才算立住了。

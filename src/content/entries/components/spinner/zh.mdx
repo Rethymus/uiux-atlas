@@ -1,0 +1,59 @@
+import { entryUrl } from "@/lib/urls";
+
+## 结构与 DOM
+
+spinner 的立身之本是「**只表达忙,不表达量**」:一枚旋转图形 + 一句「加载中」副标——图形 aria-hidden(旋转不进播报),忙状态语义由文字与 role=status 承载;忙档才转、闲档静止。结构上与 <a href={entryUrl("zh", "components/toast")}>轻提示</a> 同属反馈家族但分工两界:toast 报结果,spinner 报过程;与 progress 的界 = 是否承载推进量:
+
+```html
+<div class="sp-card" aria-busy="true">
+  <div class="sp-indicator" data-variant="ring" aria-hidden="true"><!-- 圆环 --></div>
+  <p class="sp-subtitle">加载中</p>
+  <button class="sp-btn" disabled>重新加载</button>
+</div>
+<p class="sp-status" role="status">加载中</p>
+```
+
+关键点:
+
+- **矩阵定位**:反馈家族 F1=进行中×F2=非阻断格,行原文「仅表达『忙』的旋转指示件,不承载推进量——与 progress 的划界写在此句」;方言面 **17 厂商在册:Ant/Arco/Semi=Spin、TDesign=Loading、Chakra 双入口 Spinner/Loader、shadcn=spinner、Fluent=react-spinner、Carbon=Inline loading、Bootstrap/Atlaskit/Lightning=Spinners、Semantic/Evergreen/Stardust=Loader——四词碰撞(Spin/Loading/Spinner/Loader)如实照录**(25a 逐库核到);SKOS 概念 spinner:prefLabel zh=忙指示环,broader=feedback,related=progress / blocking-loading;
+- **与 progress 的划界 = 承载量与否**:有明确量(上传字节、分步流程)归 progress;「不知道要多久」时 spinner 是比假进度条诚实的表达——Spectrum 的 Progress ring 是可确定量的环形,恰是这条界的对面;
+- **与 <a href={entryUrl("zh", "components/toast")}>轻提示</a> 的分工**:spinner 伴随操作、随操作结束消失;结果回执(成功/失败)归 toast——忙指示不报结果,结果浮层不报过程;
+- **忙档才转(舞台静置纪律)**:空闲态指示件暂停在静止帧(无 animation 属性),进入忙档才挂旋转/轮闪/扫动动画——常驻动画会让舞台静置不下来(demo 门禁 stage-unstable 纪律);真实产品同理:没有操作就没有忙;
+- **RM 换形**:prefers-reduced-motion 下旋转改「加载中」文字直显——旋转是装饰性运动可换形,忙状态信息不消失(不做 stage-no-change);
+- **A11y 面**:APG 无 spinner 模式——语义按忙状态 region 承接:role=status + aria-live=polite 播报进入/完成,图形 aria-hidden;忙档按钮禁用 + aria-busy 如实(防双击重复提交)。
+
+## 样式与参数
+
+四个参数:三个 dimension(size 边长 / thickness 线宽 / speed 周期,全走 CSS 变量)+ 一个 enum(variant 三厂商词形):
+
+```css
+.sp-indicator { width: var(--sp-size, 24px); height: var(--sp-size, 24px); }
+.sp-indicator[data-variant="ring"] .ring { border: var(--sp-thickness, 3px) solid; border-top-color: var(--accent); border-radius: 50%; }
+.sp-busy .ring { animation: sp-rotate var(--sp-speed, 1000ms) linear infinite; }
+```
+
+数值出处:
+
+- **size 默认 24px = 行内伴随主流档**:按钮内 16、区块级 32-48;过大(64px)独占焦点与「非阻断」语义相抵(antd Spin size 面为指针,官方文档页本轮 curl 200,默认值未逐项复核、如实不标);
+- **thickness 与 size 的配比是体量语言**:粗而小读成阻塞块,细而大读成轻飘飘——失衡配比是本模式常见的视觉误读源;
+- **speed 默认 1000ms = 行业惯例周期**(演示值,官方未规定):400ms 读焦躁、2000ms 读卡死;速度只在忙档可辨(空闲态静止帧)——拖动后点加载即见;
+- **variant 三词形 = 三厂商方言对照**:ring(Ant Spin)/ dots(TDesign Loading)/ bar(Fluent 惯例)——同一语义三套词形;
+- **忙档 2s + 内容落位为演示构图**:真实时长由操作决定,≤1s 不出 spinner(闪现比等待更吵)。
+
+## 动效与交互
+
+- **忙档状态机**:点击 → 忙档(旋转 + 按钮禁用 + aria-busy)→ 计时 2s → 内容落位 + aria-busy 解除——三态迁移在读数条逐条留档(含忙时长);
+- **旋转用 CSS transform**(非 JS 逐帧):`animation: sp-rotate var(--sp-speed) linear infinite` 只挂在忙档类上——RM 下图形隐藏、「加载中」文字直显(信息不消失,运动换形);
+- **参数即时可辨**:size/thickness 拖动即改体量;variant 换词形;speed 忙档可辨(空闲态暂停、点加载即见);
+- **读数条逐条留档**:忙档开始(词形 + 周期)/ 忙档结束(时长)/ 参数变化——忙指示的全部状态路径可复核。
+
+## 参数敏感度
+
+| 参数 | 调大会… | 调小会… |
+| --- | --- | --- |
+| `size` | 64px 独占焦点,与「非阻断」相抵 | 16px 行内伴随档(按钮内) |
+| `thickness` | 8px 厚重区块级 | 2px 轻盈文字伴随档;粗而小 = 阻塞块误读 |
+| `variant` | — 三档枚举:ring/dots/bar | 词形换装不改状态机——方言对照样本 |
+| `speed` | 2000ms 读卡死 | 400ms 读焦躁;忙档才可辨(空闲静止帧) |
+
+经验:**spinner 是「不知道要多久」的诚实表达,不是等待的默认选项**——能确定量归 progress,能乐观更新直接更新,≤1s 直接给结果。上线前先问三句:**这个操作真的不知道进度吗(知道量 = progress)?忙档里用户能走吗(不能走 = blocking-loading)?超过几秒有取消或说明吗(等待伦理)?**三问有答案,这个忙指示环才算立住了。

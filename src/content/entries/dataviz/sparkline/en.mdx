@@ -1,0 +1,59 @@
+import { entryUrl } from "@/lib/urls";
+
+## Structure & DOM
+
+The sparkline's founding principle is "**shape is the data, axes entirely surrendered**": one SVG mini trend line (a 10-point deterministic series) + an end-point marker + the end-value label — coordinate axes, ticks and grids all traded away for 'inline density': dozens of trends scanned per screen. It has nothing to do with the <a href={entryUrl("en", "components/toast")}>toast</a> and is natively paired with the <a href={entryUrl("en", "components/stat")}>big number</a> (the Grafana 'Big stat values & sparklines' — big number + mini trend on one card):
+
+```html
+<svg class="sk-spark" viewBox="0 0 320 120" role="img"
+     aria-label="7-day visits mini trend: rising overall, latest 84">
+  <path class="area" d="…area…" />
+  <path class="line" d="…trend line…" />
+  <circle class="end-dot" cx="312" cy="36" r="4" />
+</svg>
+<p class="sk-endlabel">Latest 84 · rising overall</p>
+```
+
+Key points:
+
+- **Matrix placement**: the dial family, cell ③-①-①-①-①, the row reads '迷你趋势线 + 末端点标记' (A mini trend line + end-point marker; the end point being the softened spot semantic, note 3 of 25a recorded as-is); the dialect face recorded honestly: **the frozen corpus carries only Grafana** — the Stat description verbatim 'Big stat values & sparklines' plus the gauge.sparkline field (corroborating), with Tufte's original word form as the industry-convention term (public common knowledge, awaiting P2 corpus); the SKOS concept sparkline: prefLabel zh=迷你趋势线, broader=dial-gauge, related=trend / stat;
+- **The boundary against trend = synonymic mirroring**: SKOS mutual related (the Grafana trend face is beta) — this cell's row takes the 'mini trend line + end-point marker' form while the trend cell takes the pure axis-free unmarked shape; the two cells share one vocabulary;
+- **The boundary against timeseries = axis-free vs full-axis**: a sparkline trades axis ticks for inline density — values and axes delegated to the accompanying text (the end-value label + the role=img description); reading exact values belongs to the <a href={entryUrl("en", "components/stat")}>big number</a> or a full-axis panel;
+- **The determinism discipline**: the data series is a fixed constant (zero randomness) — the same params re-render byte-identically, which is what makes the 'same data two modes' comparison hold (the chart版 of the demo-clock discipline);
+- **The text-alternative channel (the a11y red line)**: the SVG role=img + an aria-label one-sentence description ('rising overall, latest 84') + the end-value label as real text — the trend semantic must keep a text alternative; a bare graphic leaves screen-reader users with zero semantics (the accessibility debt);
+- **Color carries no semantics**: rise/fall stated in the aria-label text, the line color being a redundant channel (the color-blind red line).
+
+## Styling & Params
+
+Four params: one dimension (strokeWidth, via a CSS variable) plus three enums (fillArea / dotMode / smoothing):
+
+```css
+.sk-spark .line { stroke-width: var(--sk-width, 2px); stroke: var(--accent); }
+.sk-spark .area { fill: color-mix(in srgb, var(--accent) 18%, transparent); }
+```
+
+Where the numbers come from:
+
+- **strokeWidth defaults to 2px = the inline-companion mainstream tier**: 1px breaks up on low-dpi screens, 5px crushes the shape into an ink blob — the stroke trades directly against 'inline density' (per the Grafana Stat sparkline's lineWidth face, official doc page curl 200 this round; defaults not re-audited item by item, honestly left unmarked);
+- **the fillArea area tier = volume feel**: the fill rises and falls with values, read as an accumulation impression; the line tier keeps only the stroke, minimal; too little area opacity loses the form on light themes;
+- **dotMode endpoint = this cell's recorded form**: the end point being the 'latest value is here' spot hint; all is per-point readable at the shape's expense; none is the pure line;
+- **smoothing = same source as the Grafana trend face's mode: smooth/line**: curve uses bezier transitions (soft, possibly exaggerating smoothness); straight connects honestly per segment (strongly jagged) — the line mode shapes how 'steep' reads, same data compared on the spot;
+- The 10-point deterministic series is a demo value (zero randomness, identical re-renders).
+
+## Motion & Interaction
+
+- **Zero animation dependency**: param switches re-render instantly (RM and not, identical — never stage-no-change); a mini chart is a static shape language, no entrance, no loop;
+- **Deterministic re-renders**: the series is a fixed constant; the same params re-render byte-identically — the comparison baseline stays stable;
+- **The readout logs**: the current param combination + the determinism statement — the 'two modes same data' baseline verifiable;
+- **The line-mode comparison holds on the spot**: curve and straight side by side on the same data — smoothing may exaggerate softness while the straight polyline is honest per segment, the difference readable at a glance.
+
+## Param Sensitivity
+
+| Param | Larger… | Smaller… |
+| --- | --- | --- |
+| `strokeWidth` | 5px bolder, at the ink-blob risk | 1px breaks up on low-dpi; 2px the mainstream |
+| `fillArea` | — an area/line enum: volume vs minimal | Too little area opacity loses the form on light themes |
+| `dotMode` | — endpoint/all/none: the spot hint, per-point readability, the pure line | all trades the shape for per-point readability |
+| `smoothing` | — a curve/straight enum: soft vs honest-per-segment | The straight polyline's jaggedness is strong; the mode shapes the steepness read |
+
+Takeaway: **a sparkline is an inline companion, not a standalone chart** — exact values go to stat/full-axis panels, and a half-screen 'mini chart' is self-contradictory; without the text-alternative channel (role=img description + end label) it's a screen-reader debt. Before shipping, ask three questions: **Does this trend need exact values (yes = a full-axis panel)? Is there a text alternative (bare SVG = the accessibility debt)? Is the shape's answer 'better or worse' enough (not enough = full axis)?** With those answered, this mini line stands.

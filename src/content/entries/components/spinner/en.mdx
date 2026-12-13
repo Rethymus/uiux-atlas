@@ -1,0 +1,59 @@
+import { entryUrl } from "@/lib/urls";
+
+## Structure & DOM
+
+The spinner's founding principle is "**expresses busy only, never quantity**": one rotating graphic + one 'loading' subtitle — the graphic aria-hidden (rotation never enters announcements), the busy-state semantics carried by text and role=status; it spins only while busy and sits still when idle. Structurally it shares the feedback family with the <a href={entryUrl("en", "components/toast")}>toast</a> but on different duties: toasts report results, spinners report process; the line against progress is whether advancement quantity is carried:
+
+```html
+<div class="sp-card" aria-busy="true">
+  <div class="sp-indicator" data-variant="ring" aria-hidden="true"><!-- ring --></div>
+  <p class="sp-subtitle">Loading</p>
+  <button class="sp-btn" disabled>Reload</button>
+</div>
+<p class="sp-status" role="status">Loading</p>
+```
+
+Key points:
+
+- **Matrix placement**: the feedback family, F1=in-progress × F2=non-blocking cell, the row reads '仅表达「忙」的旋转指示件,不承载推进量——与 progress 的划界写在此句' (A rotating busy indicator carrying no quantity — the boundary against progress is written in this very sentence); the dialect face spans **17 vendors on record: Ant/Arco/Semi=Spin, TDesign=Loading, Chakra dual-entry Spinner/Loader, shadcn=spinner, Fluent=react-spinner, Carbon=Inline loading, Bootstrap/Atlaskit/Lightning=Spinners, Semantic/Evergreen/Stardust=Loader — the four-word collision (Spin/Loading/Spinner/Loader) recorded honestly** (per-vendor audited in 25a); the SKOS concept spinner: prefLabel zh=忙指示环, broader=feedback, related=progress / blocking-loading;
+- **The boundary against progress is whether quantity is carried**: a real quantity (uploaded bytes, step flows) belongs to progress; when 'we don't know how long', a spinner is more honest than a fake progress bar — Spectrum's Progress ring is the quantity-carrying ring, the exact opposite side of this line;
+- **The division against the <a href={entryUrl("en", "components/toast")}>toast</a>**: the spinner accompanies an operation and vanishes when it ends; result receipts (success/failure) belong to toasts — the busy indicator never reports results, the result overlay never reports process;
+- **Spin-only-while-busy (the stage-settling discipline)**: at idle the indicator pauses on a still frame (no animation property), entering busy mounts the spin/flash/sweep — a constant animation keeps the stage from ever settling (the demo gate's stage-unstable discipline); real products work the same way: no operation, no busy;
+- **RM form-swap**: under prefers-reduced-motion the rotation swaps to the 'loading' text shown directly — rotation is decorative motion and may change form; the busy-state information never vanishes (never stage-no-change);
+- **The a11y face**: no spinner pattern in the APG — semantics ride a busy-status region: role=status + aria-live=polite announcing entry/completion, the graphic aria-hidden; the busy button disables with aria-busy honest (guarding double submits).
+
+## Styling & Params
+
+Four params: three dimensions (size / thickness / speed, all through CSS variables) plus one enum (variant, three vendor word forms):
+
+```css
+.sp-indicator { width: var(--sp-size, 24px); height: var(--sp-size, 24px); }
+.sp-indicator[data-variant="ring"] .ring { border: var(--sp-thickness, 3px) solid; border-top-color: var(--accent); border-radius: 50%; }
+.sp-busy .ring { animation: sp-rotate var(--sp-speed, 1000ms) linear infinite; }
+```
+
+Where the numbers come from:
+
+- **size defaults to 24px = the inline-companion mainstream tier**: 16 inside buttons, 32-48 for block level; too large (64px) monopolizes focus against the non-blocking semantics (per Ant Design Spin's size face, official doc page curl 200 this round; defaults not re-audited item by item, honestly left unmarked);
+- **the thickness-to-size ratio is body language**: thick-and-small reads as a blocking chunk, thin-and-large as weightless — mismatched ratios are this pattern's common visual misread;
+- **speed defaults to 1000ms = the industry convention period** (a demo value, no official number): 400ms reads anxious, 2000ms reads frozen; speed is legible only while busy (a still frame at idle) — drag then click reload to see it;
+- **the variant three word forms = a three-vendor dialect contrast**: ring (Ant Spin) / dots (TDesign Loading) / bar (Fluent convention) — one semantic, three word forms;
+- **the 2s busy tier + content landing is a demo composition**: real duration belongs to the operation, and under 1s shows no spinner (a flash is noisier than the wait).
+
+## Motion & Interaction
+
+- **The busy state machine**: click → busy (rotation + button disabled + aria-busy) → 2s timer → content lands + aria-busy released — all three transitions logged line by line in the readout (including busy duration);
+- **Rotation via CSS transform** (not JS per-frame): `animation: sp-rotate var(--sp-speed) linear infinite` mounts only on the busy class — under RM the graphic hides and the 'loading' text shows directly (information never vanishes, the motion changes form);
+- **Params legible on the spot**: size/thickness reshape the mass live; variant swaps word forms; speed is legible while busy (paused at idle, click reload to see);
+- **The readout logs every path**: busy start (word form + period) / busy end (duration) / param changes — every state path of the busy indicator verifiable.
+
+## Param Sensitivity
+
+| Param | Larger… | Smaller… |
+| --- | --- | --- |
+| `size` | 64px monopolizes focus, against 'non-blocking' | 16px the inline-companion tier (inside buttons) |
+| `thickness` | 8px heavy block-level | 2px light text-companion; thick-and-small = blocking-chunk misread |
+| `variant` | — a ring/dots/bar enum | A word-form swap changes no state machine — a dialect contrast sample |
+| `speed` | 2000ms reads frozen | 400ms reads anxious; legible only while busy (a still frame at idle) |
+
+Takeaway: **a spinner is the honest expression of 'unknown duration', not the default for every wait** — knowable quantity goes to progress, optimistically-updatable operations just update, and under 1s just deliver the result. Before shipping, ask three questions: **Is this operation truly unknowable in progress (known quantity = progress)? Can the user leave during the wait (they can't = blocking-loading)? Beyond a few seconds, is there a cancel or an explanation (the ethics of waiting)?** With those answered, this busy ring stands.

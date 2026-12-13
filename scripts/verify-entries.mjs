@@ -46,6 +46,8 @@ const COMPONENT_SLUGS = [
   "popconfirm", "menubar", "interstitial",
   // round33 第四波:pin-input / minimap / tree-view / result-page
   "pin-input", "minimap", "tree-view", "result-page",
+  // round34 第五波:spinner / validation-message
+  "spinner", "validation-message",
 ];
 
 // 第八/第九分类 icons(图标体系)与 dataviz(数据可视化)。
@@ -66,6 +68,8 @@ const DATAVIZ_SLUGS = [
   "dataviz-chart-selection", "dataviz-color-ordering",
   "small-multiples", "chart-animation", "chart-accessibility",
   "scale-functions",
+  // round34 第五波:sparkline / stat
+  "sparkline", "stat",
 ];
 
 // 第十分类 principles(交互法则与无障碍,15 slug)。

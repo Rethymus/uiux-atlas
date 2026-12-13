@@ -1,0 +1,284 @@
+import { useEffect, useRef, useState } from "react";
+import { getEntryStore } from "@/lib/store";
+import type { EntrySchema } from "@/lib/types";
+import DemoStage from "@/components/DemoStage";
+
+interface DemoProps {
+  entryId: string;
+  schema: EntrySchema;
+}
+
+type DetailTier = "detailed" | "concise";
+type IconMode = "on" | "off";
+type HelpMode = "on" | "off";
+type Strategy = "submit" | "instant";
+type Verdict = "invalid" | "valid";
+
+interface LogEntry {
+  id: number;
+  text: string;
+  kind: "path" | "event";
+}
+
+/** 邮箱正则(教学级:非空、含 @、@ 后含域名点) */
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+const COPY = {
+  invalid: {
+    detailed: "地址需包含 @ 与域名,例如 name@example.com",
+    concise: "邮箱格式不正确",
+  },
+  valid: {
+    detailed: "邮箱格式正确——可用于登录与找回",
+    concise: "邮箱格式正确",
+  },
+} as const;
+
+const HELP_TEXT = "邮箱用于登录与找回,不会公开";
+
+const css = `
+.vm-stage {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 14px 16px;
+}
+.vm-field {
+  position: relative;
+  flex: 1 1 320px;
+  min-height: 360px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg-raised);
+  overflow: hidden;
+}
+.vm-card {
+  width: min(360px, 88%);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 18px 20px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg);
+}
+.vm-label {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text);
+}
+.vm-input {
+  height: 44px;
+  padding: 0 12px;
+  border: 1.5px solid var(--border-strong);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 14px;
+}
+.vm-input:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 28%, transparent);
+}
+.vm-input[aria-invalid="true"] {
+  border-color: #d64545;
+}
+.vm-message {
+  margin: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+.vm-message[data-verdict="invalid"] {
+  color: #d64545;
+}
+.vm-message[data-verdict="valid"] {
+  color: #3fae6a;
+}
+.vm-message .vm-icon {
+  flex: none;
+  font-weight: 700;
+}
+.vm-help {
+  margin: 0;
+  font-size: 12px;
+  color: var(--text-mute);
+}
+.vm-btn {
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  background: var(--bg-raised);
+  color: var(--text);
+  font-size: 13px;
+  cursor: pointer;
+  align-self: flex-start;
+}
+.vm-btn:hover { border-color: var(--accent); }
+.vm-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.vm-panel {
+  flex: 0 0 300px;
+  min-height: 360px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg-raised);
+  padding: 12px 14px;
+  overflow: hidden;
+}
+.vm-panel-title {
+  margin: 0;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-mute);
+}
+.vm-log {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-y: auto;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.vm-log li {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-soft);
+  font-variant-numeric: tabular-nums;
+}
+.vm-status {
+  margin: 0;
+  font-size: 12px;
+  color: var(--text);
+  border-top: 1px solid var(--border);
+  padding-top: 8px;
+}
+`;
+
+export default function Demo({ entryId, schema }: DemoProps) {
+  const store = getEntryStore(entryId, schema);
+  const readParams = () => ({
+    detail: store.get("detail") as DetailTier,
+    icon: store.get("icon") as IconMode,
+    helpText: store.get("helpText") as HelpMode,
+    strategy: store.get("strategy") as Strategy,
+  });
+  const [params, setParams] = useState(readParams);
+  useEffect(() => {
+    const unsubscribe = store.subscribe(() => setParams(readParams()));
+    setParams(readParams());
+    return unsubscribe;
+  }, [store]);
+
+  const { detail, icon, helpText, strategy } = params;
+
+  // 默认态 = 「已提交出错过」的呈现态:预填非法值 + 判定为非法 + 消息内联可见
+  const [value, setValue] = useState("user@");
+  const [verdict, setVerdict] = useState<Verdict>("invalid");
+  const [lastAction, setLastAction] = useState("默认态:预填非法值 · 错误消息内联可见");
+  const [log, setLog] = useState<LogEntry[]>([]);
+  const logIdRef = useRef(0);
+  const logListRef = useRef<HTMLUListElement>(null);
+
+  const addLog = (text: string, kind: "path" | "event" = "path") => {
+    logIdRef.current += 1;
+    setLog((prev) => [...prev.slice(-23), { id: logIdRef.current, text, kind }]);
+  };
+
+  useEffect(() => {
+    logListRef.current?.scrollTo({ top: logListRef.current.scrollHeight });
+  }, [log]);
+
+  const judge = (raw: string, via: string): Verdict => {
+    const v: Verdict = EMAIL_RE.test(raw) ? "valid" : "invalid";
+    setVerdict(v);
+    setLastAction(`判定:${v === "valid" ? "合法" : "非法"}(${via})`);
+    addLog(`判定:${v === "valid" ? "合法 ✓" : "非法 ✗"} · 触发=${via}`, "event");
+    return v;
+  };
+
+  const handleChange = (raw: string) => {
+    setValue(raw);
+    // strategy = 输入家族 I3 轴双挂:instant 档逐键即判,submit 档只改值不判
+    if (strategy === "instant") judge(raw, "即时 keystroke");
+  };
+
+  const revalidate = () => {
+    judge(value, "重新校验按钮");
+  };
+
+  const copy = COPY[verdict][detail];
+  const msgId = "vm-message-text";
+
+  return (
+    <DemoStage entryId={entryId} schema={schema}>
+      <style>{css}</style>
+      <div className="vm-stage">
+        <div className="vm-field">
+          <div className="vm-card">
+            <label className="vm-label" htmlFor="vm-email">
+              邮箱 Email
+            </label>
+            <input
+              id="vm-email"
+              className="vm-input"
+              type="text"
+              value={value}
+              aria-invalid={verdict === "invalid" ? "true" : "false"}
+              aria-describedby={msgId}
+              onChange={(e) => handleChange(e.target.value)}
+            />
+            <p
+              id={msgId}
+              className="vm-message"
+              data-verdict={verdict}
+              data-icon={icon}
+            >
+              {icon === "on" && (
+                <span className="vm-icon" aria-hidden="true">
+                  {verdict === "invalid" ? "!" : "✓"}
+                </span>
+              )}
+              <span>{copy}</span>
+            </p>
+            {helpText === "on" && <p className="vm-help">{HELP_TEXT}</p>}
+            <button type="button" className="vm-btn" onClick={revalidate}>
+              重新校验
+            </button>
+          </div>
+        </div>
+        <div className="vm-panel" aria-label="读数条 Readouts">
+          <p className="vm-panel-title">读数条 Readouts</p>
+          <ul className="vm-log" ref={logListRef}>
+            {log.map((l) => (
+              <li key={l.id} data-kind={l.kind}>
+                {l.text}
+              </li>
+            ))}
+          </ul>
+          <p className="vm-status" role="status">
+            {lastAction}
+          </p>
+        </div>
+      </div>
+    </DemoStage>
+  );
+}

@@ -1,0 +1,60 @@
+import { entryUrl } from "@/lib/urls";
+
+## 结构与 DOM
+
+stat 的立身之本是「**一眼零歧义**」:一个大数字(等宽防跳版)+ 单位后缀 + delta 徽章(箭头 + 文字)+ 内嵌迷你趋势伴侣——ISA-101 numeric readout 的仪表纪律:关键数字必须自答「这是什么数」。与 <a href={entryUrl("zh", "dataviz/sparkline")}>迷你趋势线</a> 是 Grafana 原生配对(「Big stat values & sparklines」——大数字是本体,迷你线是伴侣):
+
+```html
+<p class="st-number" aria-label="4,820 次">
+  4,820<span class="suffix" aria-hidden="true">次</span>
+</p>
+<p class="st-delta" data-dir="up">
+  <span class="arrow" aria-hidden="true">↑</span>
+  <span>12.4% vs 昨日</span>
+</p>
+<svg class="st-spark" aria-hidden="true"><!-- 伴侣迷你线 --></svg>
+```
+
+关键点:
+
+- **矩阵定位**:表盘家族 ②-④-①-①-① 格,行原文「纯数字直读(Grafana stat ✓);ISA-101 numeric readout 同域依据词(公开概览)」;方言面 **Grafana=Stat(GA 核到)与 ISA-101=numeric readout(公开概览强度)**两家在册;SKOS 概念 stat:prefLabel zh=数字直读,broader=dial-gauge,related=sparkline / ticker / segment-display;
+- **与 sparkline 是配对不是竞争**:Grafana「Big stat values & sparklines」——stat 是大数字本体,sparkline 是其行内伴侣(SKOS related 互指;本条目内嵌的伴侣线与 <a href={entryUrl("zh", "dataviz/sparkline")}>迷你趋势线</a> 条目同源序列);与 gauge 的划界 = 无量程映射(不画刻度环,值语义由数字与单位直接承载);与 ticker 的划界 = 单值快照 vs 滚动序列;
+- **ISA-101 零歧义三防线**:千分位分隔(Intl.NumberFormat)、单位后缀、精度匹配业务——4820 没有单位就没有语义(访问量?毫秒?百分比?);精度过剩 = 假精度(数据源整数位却显示两位小数);
+- **delta 语义双承载**:箭头 + 文字共同表达涨跌(色盲红线:绿涨红跌之外必有 ↑/↓ 符号),Grafana reduceOptions(delta 计算)面同源;
+- **补间有界单发**:400ms 计数到新值后静止(舞台静置纪律);RM 直显终值;role=status 只报最终值(补间中间值不进播报——逐帧播报是噪音);
+- **数字是文本不是图形**:tabular-nums 等宽防跳版,读屏天然获得全部语义(大数字的可达性是免费的,别把它画进 canvas)。
+
+## 样式与参数
+
+四个参数:一个 dimension(value 数值)+ 三个 enum(unit 单位 / decimals 精度 / deltaMode 徽章):
+
+```css
+.st-number { font-size: 44px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.st-number .suffix { font-size: 0.5em; color: var(--text-soft); }
+.st-delta[data-dir="up"] { color: #3fae6a; }
+```
+
+数值出处:
+
+- **value 默认 4820**:0-9999 教学域;改变触发 400ms 有界补间(千分位随渲染插入);Grafana Stat value 面为指针(官方文档页本轮 curl 200,默认值未逐项复核、如实不标);
+- **unit 三档 = 「数字在说什么」第一防线**:无单位纯计数、百分比占比语义、毫秒延迟语义——同一数值三种业务读法;
+- **decimals 0-2 = 精度匹配业务**:整数计数档、两位延迟/占比档;精度过剩 = 假精度;
+- **deltaMode 三档 = reduceOptions 面教学**:百分比(相对)、绝对差、无徽章;delta 数据为固定常量(4820 vs 昨日 4238 = ↑582 = ↑12.4%,零随机)。
+
+## 动效与交互
+
+- **有界补间**:value 变更 → 400ms 计数(先快后慢三次缓出)→ 静止;新值打断时取当前显示值重补间(取消安全);RM 直显终值(补间是状态语义运动,直显即换形,信息不消失);
+- **role=status 只报终值**:补间中间值不进播报(逐帧播报是噪音);读数条逐条留档补间与参数变化;
+- **stat+sparkline 同卡**:内嵌伴侣线与 sparkline 条目同源序列——「Big stat values & sparklines」构图的活样本;
+- **零随机**:delta 数据固定常量,读数可复核。
+
+## 参数敏感度
+
+| 参数 | 调大会… | 调小会… |
+| --- | --- | --- |
+| `value` | 9999 上限档:四位数 + 千分位的排版压力 | 0 档:数字直读的「空态」就是 0,不是隐藏 |
+| `unit` | — 三档枚举:无/百分比/毫秒 | 无单位 = 纯计数歧义源(零歧义第一防线失守) |
+| `decimals` | 2 位小数:延迟/占比档 | 0 位计数档;精度过剩 = 假精度 |
+| `deltaMode` | — 三档枚举:percent/absolute/none | none 档丢掉趋势方向语义 |
+
+经验:**stat 是终点快照,不是过程**——过程归 sparkline/timeseries(或同卡配对);精度永远匹配业务(假精度 = 编造);单位永远在场(裸数字 = 歧义)。上线前先问三句:**单位后缀说的是这个数字吗(语义匹配)?精度和数据源一样多吗(过剩 = 假精度)?delta 的方向文字和颜色都说对了吗(色盲红线)?**三问有答案,这张数字卡才算立住了。

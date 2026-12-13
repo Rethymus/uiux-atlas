@@ -1,0 +1,60 @@
+import { entryUrl } from "@/lib/urls";
+
+## Structure & DOM
+
+The validation message's founding principle is "**inline, adjacent to the field, never drifting out**": one message under the field — an icon (toggleable) + copy (carrying the fix direction) + a coexisting help line (the antd help dialect); field and message associate via aria-invalid + aria-describedby, so focusing the field announces the message. The boundary against the <a href={entryUrl("en", "components/toast")}>toast</a> is resident-in-the-flow vs floating above content:
+
+```html
+<label class="vm-label" for="vm-email">Email</label>
+<input id="vm-email" aria-invalid="true" aria-describedby="vm-message-text" />
+<p id="vm-message-text" class="vm-message" data-verdict="invalid">
+  <span class="vm-icon" aria-hidden="true">!</span>
+  <span>The address needs @ and a domain, e.g. name@example.com</span>
+</p>
+<p class="vm-help">Your email is used for sign-in and recovery; it stays private</p>
+```
+
+Key points:
+
+- **Matrix placement**: the feedback family, F1=failure × F2=non-blocking cell, the row reads '字段级/表单级校验失败的内联文本,渲染于页面流内、紧邻触发字段,非浮层;与浮层 banner/弹窗的划界 = 是否 overlay' (Field-level/form-level validation-failure text inline in the page flow, adjacent to its field, never an overlay; the boundary against banners/dialogs is whether it overlays); HTML has no dedicated validation-message element (the output element means 'calculated output value' — not evidence, recorded honestly) and the APG has no validation pattern, recorded honestly; the dialect face spans **Ant Design=Form (validateStatus/help/hasFeedback), MUI=TextField (error/helperText), React Aria=FieldError, Base UI=FieldError part family, shadcn=field (traced to Base UI)** (per-vendor audited in 25a); the SKOS concept validation-message: prefLabel zh=校验消息, broader=feedback, related=text-field / alert;
+- **The dual-mount with the <a href={entryUrl("en", "components/input")}>text input</a>**: the field is the input family's territory, the message resides in feedback — validation timing (on-submit/instant) IS the input family's I3 axis, dual-mounted by note without a new cell (the demo makes that axis a switchable param);
+- **The boundary against alert = field-level vs page/section-level**: one field error sits beside its field; a whole-page failure digest belongs to alert/banners — field messages never step up to carry the digest;
+- **Association before announcement**: input aria-invalid + aria-describedby pointing at the message id — focusing the field announces it; the message region avoids a load-time role=alert (shouting on mount is noise); text changes log via the readout's role=status;
+- **The copy-ethics line = carrying the fix direction**: 'the address needs @ and a domain, e.g. name@example.com' tells the user how to fix it — a bare 'bad format' is this cell's anti-pattern; color and icon never carry semantics alone (the color-blind red line), text is the semantic body;
+- **The native fallback**: the input's pattern/required native constraints back things up when JS dies (the browser bubble is unstylable yet functionally equivalent) — the server must repeat every check; client validation is experience, not security.
+
+## Styling & Params
+
+Four params, all enums: detail copy tier / icon presence / helpText coexistence / strategy timing:
+
+```css
+.vm-input[aria-invalid="true"] { border-color: #d64545; }
+.vm-message[data-verdict="invalid"] { color: #d64545; }
+.vm-message[data-verdict="valid"] { color: #3fae6a; }
+```
+
+Where the numbers come from:
+
+- **detail's two tiers = the copy-length trade of the antd help face and MUI helperText face**: detailed carries the fix direction (telling the user how to fix it), concise is one sentence — the error-copy ethic written into a param;
+- **icon on/off = the contrast sample of icons carrying no semantics**: on leads with an exclamation/check (one-glance location while scanning); off is plain text — the icon is aria-hidden anyway, text is the semantic body;
+- **helpText on/off = the antd help coexistence dialect**: when the error appears, help yields without vanishing (the gray format note stays) — coexist vs yield is a small trade in form information density;
+- **strategy's two tiers = the dual-mounted demo of the input family's I3 axis**: on-submit (default + prefilled invalid = the 'already submitted and failed' state) and instant (judged per keystroke) — the timing trade comparable on the spot;
+- The email regex is teaching-grade (non-empty, contains @, a dot after it) and carries none of the full RFC semantics.
+
+## Motion & Interaction
+
+- **No animation dependency**: messages appear/disappear instantly (RM and not, identical — never stage-no-change); the aria-invalid border color flips live;
+- **The two timing tiers genuinely comparable**: submit judges only on the revalidate button; instant judges per keystroke — fix to a legal value and the success state appears on the spot;
+- **The readout logs every path**: each verdict with its trigger (revalidate button / instant keystroke) — every state path of the message verifiable;
+- **The field is editable**: the prefilled invalid value is the 'submitted and failed' presentation state; editing walks the real validation path.
+
+## Param Sensitivity
+
+| Param | Larger… | Smaller… |
+| --- | --- | --- |
+| `detail` | — a detailed/concise enum: detailed carries the fix direction | concise is one sentence — fast but says nothing about how |
+| `icon` | — an on/off enum: the icon leads while scanning | off is plain text — the icon never announced anyway |
+| `helpText` | — an on/off enum: the help line coexists | off yields the density to the message alone |
+| `strategy` | — an on-submit/instant enum: aggregated but late vs per-keystroke | instant's interruption of the typing flow is felt on the spot |
+
+Takeaway: **a validation message is field-level feedback, not an error digest** — page-level failures go to alert/banners, and floating validation covers the very answer being fixed; client validation is experience, not security (the server repeats every check); copy always carries the fix direction. Before shipping, ask three questions: **Is the message adjacent to the field (drifting out = the overlay anti-pattern)? Does the copy say how to fix it (bare 'bad format' = the anti-pattern)? Would the form be silently submitted if JS died (pattern/required + the server)?** With those answered, this message stands.
