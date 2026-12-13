@@ -1,0 +1,60 @@
+import { entryUrl } from "@/lib/urls";
+
+## 结构与 DOM
+
+tags-input 的立身之本是「**变长有序,键入即切**」:键盘输入+回车把文本切成标签药丸序列——每个药丸可删、粘贴多值可分发、容量可封顶。结构上与 <a href={entryUrl("zh", "components/pin-input")}>定长序列输入</a> 一格之差:那边是定长数字逐格,这边是变长文本药丸:
+
+```html
+<ul class="ti-list" role="list" aria-label="标签列表">
+  <li role="listitem" class="ti-pill">
+    <span>邮箱</span>
+    <button aria-label="删除 邮箱">×</button>
+  </li>
+  <!-- … -->
+</ul>
+<input aria-describedby="ti-hint-text" />
+```
+
+关键点:
+
+- **矩阵定位**:输入家族 I1=序列×I2=③×I3=即时格(文本+序列混合格——输入通道是文本,产出是序列),行原文「键盘输入+分隔符/回车即时把文本切成 token 序列的控件」;方言面 **七家在册:Arco=InputTag(tokenSeparators/validate/saveOnBlur)、Semi=TagInput(separator/split/addOnBlur)、TDesign=TagInput(max/minCollapsedNum/onEnter)、Chakra=TagsInput、React Aria=TokenField/TagGroup、Base UI=ComboboxChips、Evergreen=Tag Input**(25a 逐库核到);SKOS 概念 tags-input:broader=input,related=combobox / file-upload;
+- **与 pin-input(r33)的划界 = 变长标签 vs 定长数字**:定长封口有「满格即完成」契约;变长标签无封口、靠容量上限约束——两个序列格不同 token 形态,不硬套;
+- **与 combobox 的划界 = 自由创建 vs 枚举选择**:tags-input 允许任意新值,combobox 从固定列表选——混合格注记「输入通道是文本,产出是序列」;
+- **OpenUI Tag←7 厂商名为静态标签词**,与输入态 tags-input 区分(注记如实照录);
+- **容量约束真实生效**:满格时输入仍可打字但回车不再添加、读数标「已满」;删一后容量腾出、可再添加——容量动态可复核;
+- **后端永远接受逗号分隔原始字符串**:前端标签 UI 是体验增强,不是数据结构必要条件。
+
+## 样式与参数
+
+四个参数:一个 dimension(maxTags 容量)+ 三个 enum(pillShape 药丸形状 / separator 分隔符 / allowDuplicates 重复策略):
+
+```css
+.ti-pill[data-shape="pill"] { border-radius: 999px; }
+.ti-pill[data-shape="rounded"] { border-radius: 6px; }
+```
+
+数值出处:
+
+- **maxTags 默认 5**:TDesign TagInput 的 max 面为指针(官方文档页本轮 curl 200,默认值未逐项复核、如实不标);满格时输入仍可打字但回车不再添加、读数标「已满」;
+- **pillShape 两词形**:pill 全圆角(Chakra 惯例)vs rounded 小圆角(Arco 惯例)——形状是标签视觉身份的第一眼;
+- **separator 三档**:enter 回车添加(主流)/ comma 逗号切片(粘贴批量)/ space 空格切片(短标签);arco InputTag 的 tokenSeparators 面同源;
+- **allowDuplicates off 档**:重复被拒、输入不清空让用户改(Semi TagInput allowDuplicates 面同源)——去重是数据卫生,允许重复是灵活性的让步。
+
+## 动效与交互
+
+- **零动画依赖**:标签添加/删除即时完成(RM/非 RM 同形,不做 stage-no-change);药丸出现/消失不靠过渡——序列格是状态机器不是动画秀;
+- **键盘一等路径**:Enter 添加、Backspace 空输入回删(Chakra 方言)、标签 × 钮 Tab 可达且 aria-label 可读;粘贴经 paste 事件同一路径;
+- **粘贴分发真实生效**:多值按位分发、焦点留输入框、读数留档分发数量与超限拒绝——粘贴是序列格的标志性交互;
+- **容量约束动态可复核**:满格拒绝→删一→再添加,全程读数留档;
+- **去重拒绝不清空输入**:重复被拒时输入保留让用户改——「拒绝但不惩罚」的反馈纪律。
+
+## 参数敏感度
+
+| 参数 | 调大会… | 调小会… |
+| --- | --- | --- |
+| `maxTags` | 10 档容量大,但视觉拥挤 | 1 档只允许一个标签(退化為单选);满格拒绝读数可复核 |
+| `pillShape` | — 二档枚举:pill 全圆角 / rounded 小圆角 | 词形换装不改状态机——方言对照样本 |
+| `separator` | — 三档枚举:enter / comma / space | comma 档粘贴批量分发最强;space 档短标签场景 |
+| `allowDuplicates` | — 二档枚举:on 允许重复 / off 去重拒绝 | off 去重读数标「已存在」、输入保留让用户改 |
+
+经验:**tags-input 是变长序列,不是定长格子**——定长数字归 pin-input、富文本归富文本编辑器;后端永远接受逗号分隔原始字符串。上线前先问三句:**容量封口了吗(变长不等于无限)?去重策略定了吗(数据卫生)?粘贴分发测过了吗(批量场景最容易漏)?**三问有答案,这个标签输入才算立住了。

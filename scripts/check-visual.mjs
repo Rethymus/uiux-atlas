@@ -34,6 +34,11 @@
 // --hide-scrollbars 生效),修复后重证,再 --update。
 //
 // 基线刷新记录(非回归原因,含证据):
+//   2026-12-13(round35 第六波):home-dark-390(379px = 0.115%)超阈。归因:四新条目
+//   (blocking-loading/tags-input/canvas/node-graph)上站——首页计数文案 266→270,390px
+//   视口占比放大越线(round31/33/34 同因先例);皆意向内容变更。双跑稳定性证明:同构建
+//   连拍两次 20 张哈希逐字节一致。仅重建 1 张,其余 19 张保留。本轮吸收与条目上站同轮完成。
+
 //   2026-12-13(round34 第五波):graph-dark(88,163px = 6.803%)/
 //   home-dark-768(797px = 0.101%)/home-dark-360(314px = 0.118%)超阈。归因:四新条目
 //   (spinner/validation-message/sparkline/stat)上站——graph +4 新节点力导向重排;

@@ -1,0 +1,57 @@
+import { entryUrl } from "@/lib/urls";
+
+## 结构与 DOM
+
+blocking-loading 的立身之本是「**全屏接管+滚动锁**」:一层半透明遮罩盖上整个页面——body overflow hidden 锁滚动、焦点困在遮罩内、世界暂停。与 <a href={entryUrl("zh", "components/spinner")}>忙指示环</a> 一格之差:spinner 伴随局部操作、页面仍可浏览;本格把世界暂停——「阻断」不是形容词而是行为承诺:
+
+```html
+<div class="bl-overlay" role="status" aria-label="加载中,页面暂不可交互">
+  <div class="bl-ring" aria-hidden="true"></div>
+  <p class="bl-text">加载中</p>
+  <button class="bl-btn">取消等待</button>
+</div>
+```
+
+关键点:
+
+- **矩阵定位**:反馈家族 F1=进行中×F2=阻断 格,行原文「以全屏遮罩、页面级覆盖或滚动锁的方式暂停交互、直至操作完成的进行中反馈;阻断性判据=是否阻止用户继续输入」;阻断性以 props 机械证据定界(TDesign Loading 的 preventScrollThrough / showOverlay、Ant Spin 的 fullscreen);方言面 **Ant=Spin(fullscreen)/ TDesign=Loading(preventScrollThrough/showOverlay)/ Chakra=LoaderOverlay** 三家在册;Semi Spin 无 fullscreen、Arco Spin 无 fullscreen(block 为块级包裹非阻断)——**如实照录不作方言**;SKOS 概念 blocking-loading:broader=feedback,related=spinner / progress / dialog;
+- **与 spinner 一格之差 = 阻断 vs 非阻断**:<a href={entryUrl("zh", "components/spinner")}>忙指示环</a> 伴随局部操作页面仍可浏览;本格全屏接管把世界暂停——「阻断」不是形容词而是行为承诺;卡片重取数据用 spinner,支付防双击用本格;
+- **与 dialog 的划界 = 不带标题构/动作构**:纯等待覆盖归本格;带确认按钮的等待模态归浮层家族 dialog——「有没有出口」是分界线;
+- **等待伦理**:≤1s 不出遮罩(闪现比等待更吵)、超过 3s 必须给取消(等待伦理)、能确定量归 progress——阻断式加载是「页面级冻结」的最后手段而非默认选项;
+- **A11y 面**:全屏接管时焦点困在遮罩内(focusin 事件委托拉回逸出焦点)、滚动锁 body overflow hidden(页面不可滚动)、role=status 播报进入/完成、图形 aria-hidden、取消钮 ≥44px 且 Tab 可达;关闭后焦点归还触发钮;RM 下旋转改文字直显(信息不消失,不做 stage-no-change)。
+
+## 样式与参数
+
+四个参数:两个 dimension(overlayOpacity 遮罩透明度 / busyDuration 忙档时长)+ 两个 enum(showSpinner 旋转 / allowCancel 取消):
+
+```css
+.bl-overlay { background: rgba(0,0,0,var(--bl-opacity,0.7)); }
+.bl-ring { border: 3px solid; border-top-color: var(--accent); border-radius: 50%; }
+.sp-busy .bl-ring { animation: bl-rotate 1s linear infinite; }
+```
+
+数值出处:
+
+- **overlayOpacity 默认 0.7 = 标准遮罩档**:0.3 档页面残影可辨(轻阻断),1.0 完全接管(上下文丢失)——透明度是「阻断强度」的第一视觉旋钮;
+- **busyDuration 默认 2s**:1s 轻暂、5s 长等——时长决定用户被困多久;超过 3s 必须给取消(等待伦理);
+- **showSpinner on = Ant Spin fullscreen 惯例**:off 档纯文字「加载中」——两者语义等价,视觉重量不同;RM 下旋转改文字直显;
+- **allowCancel on = 等待伦理**:取消后遮罩解除、焦点归还触发钮、读数标「用户取消」——出口可以少但不可以无。
+
+## 动效与交互
+
+- **「忙档才转」纪律**:遮罩可见时旋转运转、取消或完成即停——常驻动画违反舞台静置纪律;RM 下旋转改文字直显(信息不消失);
+- **滚动锁真实生效**:遮罩可见时 body overflow hidden,页面不可滚;解除后滚动恢复——开/关在读数条逐条留档;
+- **焦点困真实生效**:Tab 尝试逸出被拉回遮罩内(focusin 委托);遮罩解除后焦点归还触发钮——焦点困/释放可复现;
+- **取消钮是唯一显式出口**:Esc 不做出口(阻断格纪律——取消钮才是显式出口,与浮层 dialog 的 Esc 出口划界);
+- **读数条逐条留档**:忙档开始/结束(含时长)、用户取消、滚动锁开/关——阻断行为的全部状态路径可复核。
+
+## 参数敏感度
+
+| 参数 | 调大会… | 调小会… |
+| --- | --- | --- |
+| `overlayOpacity` | 1.0 完全接管、上下文丢失 | 0.3 轻阻断、页面残影可辨 |
+| `showSpinner` | — 二档枚举:on 旋转 / off 纯文字 | off 档语义等价视觉更轻 |
+| `allowCancel` | — 二档枚举:on 可取消 / off 纯等待 | off 档用户被困(等待伦理红线) |
+| `busyDuration` | 5s 长等:超 3s 必须给取消 | 1s 轻暂可接受;时长决定阻断体感 |
+
+经验:**blocking-loading 是页面级冻结的最后手段**——局部刷新归 spinner、能确定量归 progress、≤1s 直接给结果。上线前先问三句:**这个操作真需要全屏冻结吗(局部忙 = spinner)?超过 3s 有取消吗(等待伦理)?JS 失效后页面还能用吗(遮罩不可出现 = 如实降级)?**三问有答案,这层遮罩才算立住了。

@@ -1,0 +1,57 @@
+import { entryUrl } from "@/lib/urls";
+
+## Structure & DOM
+
+Blocking loading's founding principle is "**fullscreen takeover + scroll lock**": a translucent mask covers the entire page — body overflow hidden locks scrolling, focus is trapped inside the overlay, the world pauses. One axis from the <a href={entryUrl("en", "components/spinner")}>spinner</a>: the spinner accompanies local operations while the page stays browsable; this cell pauses the world — 'blocking' is not an adjective but a behavioural promise:
+
+```html
+<div class="bl-overlay" role="status" aria-label="Loading, page temporarily uninteractive">
+  <div class="bl-ring" aria-hidden="true"></div>
+  <p class="bl-text">Loading</p>
+  <button class="bl-btn">Cancel</button>
+</div>
+```
+
+Key points:
+
+- **Matrix placement**: the feedback family, F1=in-progress × F2=blocking cell, the row reads 'A full-screen overlay, page-level takeover or scroll lock that pauses interaction until the operation completes; the blocking criterion is whether user input is prevented'; blocking proven by mechanical props evidence (TDesign Loading's preventScrollThrough / showOverlay, Ant Spin's fullscreen); dialects: **Ant=Spin(fullscreen) / TDesign=Loading(preventScrollThrough/showOverlay) / Chakra=LoaderOverlay** — three vendors on record; Semi Spin has no fullscreen and Arco Spin has no fullscreen (block wraps inline, not a blocking overlay) — **recorded honestly as non-dialects**; the SKOS concept blocking-loading: broader=feedback, related=spinner / progress / dialog;
+- **One axis from the spinner = blocking vs non-blocking**: the <a href={entryUrl("en", "components/spinner")}>spinner</a> accompanies local operations while the page stays browsable; this cell takes over fullscreen and pauses the world — 'blocking' is not an adjective but a behavioural promise; card refetches use a spinner, payment double-click guards use this cell;
+- **The boundary against dialog = no title/action structure**: pure waiting overlays belong here; confirmation-button waiting modals go to the overlay family's dialog — 'is there an exit' is the dividing line;
+- **The waiting ethic**: no overlay under 1s (a flash is noisier than the wait), always offer cancel beyond 3s, knowable quantities go to progress — blocking loading is the last resort of 'page-level freezing', never the default;
+- **The a11y face**: during fullscreen takeover focus is trapped inside the overlay (focusin delegation pulls escaping focus back), scroll locked via body overflow hidden, role=status announces entry/completion, the graphic is aria-hidden, the cancel button ≥44px and Tab-reachable; on close focus returns to the trigger; under RM rotation swaps to text (information never vanishes, never stage-no-change).
+
+## Styling & Params
+
+Four params: two dimensions (overlayOpacity / busyDuration) plus two enums (showSpinner / allowCancel):
+
+```css
+.bl-overlay { background: rgba(0,0,0,var(--bl-opacity,0.7)); }
+.bl-ring { border: 3px solid; border-top-color: var(--accent); border-radius: 50%; }
+.sp-busy .bl-ring { animation: bl-rotate 1s linear infinite; }
+```
+
+Where the numbers come from:
+
+- **overlayOpacity defaults to 0.7 = the standard mask tier**: 0.3 lets the page show through faintly (light blocking), 1.0 is fully opaque (context lost) — opacity is the first visual knob of 'blocking strength';
+- **busyDuration defaults to 2s**: 1s is a light pause, 5s is a long wait — duration decides how long the user is trapped; beyond 3s a cancel must appear (the waiting ethic);
+- **showSpinner on = the Ant Spin fullscreen convention**: off shows plain 'loading' text — semantically equivalent, visually lighter; under RM rotation swaps to text;
+- **allowCancel on = the waiting ethic**: canceling releases the overlay, returns focus to the trigger, and the readout tags 'user cancelled' — exits may shrink but never vanish.
+
+## Motion & Interaction
+
+- **The 'spin-only-while-busy' discipline**: the overlay shows rotation while busy; cancel or completion stops it — a constant animation violates the stage-settling discipline; under RM rotation swaps to text (information never vanishes);
+- **Scroll lock genuinely works**: body overflow hidden while the overlay is visible, the page cannot scroll; on release scrolling restores — on/off logged line by line;
+- **Focus trapping genuinely works**: Tab escape attempts are pulled back inside the overlay (focusin delegation); on release focus returns to the trigger — trap/release reproducible;
+- **The cancel button is the only explicit exit**: Esc is not an exit (the blocking-cell discipline — the cancel button is the explicit exit, contrasting with dialog's Esc);
+- **The readout logs every path**: busy start/end (with duration), user cancel, scroll lock on/off — every state path of blocking behaviour verifiable.
+
+## Param Sensitivity
+
+| Param | Larger… | Smaller… |
+| --- | --- | --- |
+| `overlayOpacity` | 1.0 complete takeover, context lost | 0.3 light blocking, page faintly visible |
+| `showSpinner` | — an on/off enum: rotation vs plain text | off is semantically equivalent, visually lighter |
+| `allowCancel` | — an on/off enum: cancellable vs pure waiting | off traps the user (the waiting-ethics red line) |
+| `busyDuration` | 5s long wait: beyond 3s a cancel must appear | 1s light pause, acceptable; duration shapes the blocking feel |
+
+Takeaway: **blocking loading is the last resort of page-level freezing** — partial refreshes go to the spinner, knowable quantities go to progress, sub-second operations just deliver. Before shipping, ask three questions: **Does this operation truly need a fullscreen freeze (partial busy = spinner)? Beyond 3s, is there a cancel (the waiting ethic)? With JS dead, is the page still usable (the overlay honestly cannot appear)?** With those answered, this mask stands.

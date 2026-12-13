@@ -1,0 +1,60 @@
+import { entryUrl } from "@/lib/urls";
+
+## Structure & DOM
+
+Tags-input's founding principle is "**variable-length ordered, type-to-slice**": keyboard input + Enter slices text into pill-tag tokens — each pill removable, pasted multi-values distributable, capacity sealable. One axis from <a href={entryUrl("en", "components/pin-input")}>pin-input</a>: fixed-length digits vs variable-length text tags:
+
+```html
+<ul class="ti-list" role="list" aria-label="Tag list">
+  <li role="listitem" class="ti-pill">
+    <span>email</span>
+    <button aria-label="remove email">×</button>
+  </li>
+  <!-- … -->
+</ul>
+<input aria-describedby="ti-hint-text" />
+```
+
+Key points:
+
+- **Matrix placement**: the input family, I1=sequence × I2=③ × I3=immediate cell (text + sequence hybrid — the input channel is text, the output is a sequence), the row reads '键盘输入+分隔符/回车即时把文本切成 token 序列的控件'; the dialect face spans **seven vendors on record: Arco=InputTag(tokenSeparators/validate/saveOnBlur), Semi=TagInput(separator/split/addOnBlur), TDesign=TagInput(max/minCollapsedNum/onEnter), Chakra=TagsInput, React Aria=TokenField/TagGroup, Base UI=ComboboxChips, Evergreen=Tag Input** (per-vendor audited in 25a); SKOS tags-input: broader=input, related=combobox / file-upload;
+- **The boundary against pin-input (r33)**: variable-length text tags vs fixed-length digit slots — both sequence cells but different token forms (pill tags vs digit boxes) and different length constraints (open-ended vs sealed); forcing tags onto a PIN loses auto-advance and the full-slot contract;
+- **The boundary against combobox**: free-form creation vs enumeration selection — tags-input allows any new value, combobox picks from a fixed list; the hybrid-cell note: the input channel is text, the output is a sequence;
+- **The OpenUI Tag←7 vendor names are static labels**, distinguished from the input state (the note recorded honestly);
+- **The capacity constraint genuinely works**: when full, typing still works but Enter no longer adds, the readout notes 'full'; removing one frees a slot and adding works again — dynamically verifiable;
+- **The backend always accepts raw comma-separated strings**: the front-end tag UI is an experience enhancement, not a data-structure requirement.
+
+## Styling & Params
+
+Four params: one dimension (maxTags capacity) plus three enums (pillShape / separator / allowDuplicates):
+
+```css
+.ti-pill[data-shape="pill"] { border-radius: 999px; }
+.ti-pill[data-shape="rounded"] { border-radius: 6px; }
+```
+
+Where the numbers come from:
+
+- **maxTags defaults to 5**: per TDesign TagInput's max face (official doc page curl 200 this round; defaults not re-audited item by item, honestly left unmarked); when full, typing still works but Enter no longer adds, the readout notes 'full';
+- **pillShape two word forms**: pill fully rounded (the Chakra convention) vs rounded small radius (the Arco convention) — shape is the tag's visual identity at first glance;
+- **separator three tiers**: enter (mainstream) / comma (bulk-paste slicing) / space (short-tag scenarios); the Arco InputTag tokenSeparators face is the same source;
+- **allowDuplicates off**: duplicates rejected, the input stays for editing (the Semi TagInput allowDuplicates face is the same source) — dedup is data hygiene; allowing duplicates trades rigidity for flexibility.
+
+## Motion & Interaction
+
+- **Zero animation dependency**: tag add/remove completes instantly (RM and not, identical — never stage-no-change); pills appear/disappear without transitions — a sequence cell is a state machine, not an animation show;
+- **The keyboard is a first-class path**: Enter adds, Backspace on empty removes the last (the Chakra dialect), tag × buttons Tab-reachable with readable aria-labels; paste shares the same distribution path via the paste event;
+- **Paste distribution genuinely works**: multi-values distribute per slot, focus stays in the input, the readout logs the distribution count and any limit rejections — paste is the sequence cell's signature interaction;
+- **The capacity constraint is dynamically verifiable**: full-reject → remove one → add again, all logged in the readout;
+- **Dedupe rejection without clearing**: duplicates rejected with the input kept for the user to edit — the 'reject without punishing' feedback discipline.
+
+## Param Sensitivity
+
+| Param | Larger… | Smaller… |
+| --- | --- | --- |
+| `maxTags` | 10 allows more capacity but visual crowding | 1 degenerates to single-select; the full-reject readout is verifiable |
+| `pillShape` | — a pill/rounded enum | A word-form swap changes no state machine — a dialect contrast sample |
+| `separator` | — enter/comma/space: mainstream, bulk-paste, short-tag scenarios | comma makes bulk-paste distribution strongest |
+| `allowDuplicates` | — a dedupe/allow enum | off rejects duplicates with the input preserved for editing |
+
+Takeaway: **tags-input is a variable-length sequence, not a fixed-length grid** — fixed-length digits belong to pin-input, rich text belongs to a rich-text editor; the backend always accepts raw comma-separated strings. Before shipping, ask three questions: **Is the capacity sealed (variable-length ≠ unlimited)? Is the dedup policy defined (data hygiene)? Has paste distribution been tested (bulk is the easiest to miss)?** With those answered, this tag input stands.

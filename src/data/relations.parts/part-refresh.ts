@@ -74,6 +74,16 @@ export const P_COMPONENTS_AI_ANSWER_STATES_SPINNER = "components/spinner\tpairs-
 export const P_COMPONENTS_LOGIN_FORM_MASCOT_VALIDATION = "components/validation-message\tpairs-with\t登录表单的验证后半程:login form 承载账号密码的提交语境,validation-message 承载字段级失败的内联呈现(格式错误、必填缺失)——登录场景是校验消息最高频的舞台,消息紧邻字段不飘出。\tThe back half of a login form's validation: the login form carries the account/password submission context while validation-message carries the field-level failure inline (bad format, missing required) — the login scenario being the validation message's highest-frequency stage, the message beside its field never drifting out.\taria-invalid + aria-describedby 关联,聚焦字段即播报消息";
 export const P_MOTION_DASHBOARD_DENSITY_SPARK = "dataviz/sparkline\tpairs-with\t密度单元的过程维:dashboard-density 讲整版信息的密度组织,sparkline 以最小面积承载一维趋势——密度预算内塞进「趋势语义」的最经济件,两者共享「少即是多」的排版纪律。\tThe process dimension of a density unit: dashboard-density organizes whole-board information density while sparkline carries a one-dimensional trend in minimal area — the most economical piece to fit 'trend semantics' inside a density budget, both sharing the 'less is more' layout discipline.\t形状即数据,轴刻度全让";
 export const P_MOTION_CHART_AXES_STAT = "dataviz/stat\tcontrasts\t有轴与无轴的对照:chart-axes 讲轴刻度/网格如何承载量语义,stat 舍弃轴后以千分位+单位+精度三防线自答「这是什么数」——同一数值两种承载,读精确值与扫一眼各取所需。\tThe axis-vs-no-axis contrast: chart-axes teaches how ticks and grids carry quantity while stat surrenders the axis and self-answers 'what is this number' with thousands + unit + precision — one value two carriers, exact reading and one-glance each their own.\t一眼零歧义";
+export const P_COMPONENTS_RESULT_PAGE_BLOCKING = "components/blocking-loading	pairs-with	操作终点与操作过程的对照课:result page 呈现操作终点(不可逆终态),blocking-loading 承载操作过程(可取消等待)——同一操作时间线的两端,终点是冻结的最后一帧,过程是可交互的进行时。	The operation endpoint and the operation process: result page presents the endpoint (an irreversible final state) while blocking-loading carries the process (a cancellable wait) — both on the same operation timeline, the endpoint being the frozen last frame and the process the interactive present.	最后手段";
+// ── round35 第六波(blocking-loading/tags-input)接线 ──
+export const P_COMPONENTS_BLOCKING_LOADING_1 = "components/spinner\tpairs-with\t阻断与非阻断一格之差:spinner 伴随局部操作页面仍可浏览(非阻断),blocking-loading 全屏接管把世界暂停(阻断)——同是忙指示,F2 轴决定用户能不能继续操作。\tOne axis apart: spinner accompanies local operations while the page stays browsable (non-blocking); blocking-loading takes over fullscreen and pauses the world (blocking) — same busy indicator, the F2 axis decides whether the user can continue.\t忙档才转、闲档静止";
+export const P_COMPONENTS_BLOCKING_LOADING_2 = "components/modal\tcontrasts\t纯等待与确认模态的分界:blocking-loading 不带标题构/动作构(纯等待覆盖),dialog 带确认动作(浮层家族)——有没有出口是分界线;阻断格取消钮是等待伦理的出口,dialog 的确认/取消是交互语义的出口。\tThe divide between pure waiting and confirmation modals: blocking-loading has no title/action structure (a pure waiting overlay) while dialog carries confirmation actions (the overlay family) — the presence of an exit is the dividing line.\t打开时遮罩盖住页面,对话框浮在遮罩上";
+export const P_COMPONENTS_TAGS_INPUT_1 = "components/pin-input\tpairs-with\t序列双形态的对照课:pin-input 定长数字逐格(满格即完成、自动跳格),tags-input 变长文本药丸(无封口、容量上限约束)——同为序列格,token 形态与长度约束决定交互范式。\tA sequence dual-form contrast: pin-input is fixed-length digit slots (full-slot completes, auto-advance) while tags-input is variable-length text pills (no seal, capacity cap constrains) — both sequence cells, token form and length constraint decide the interaction paradigm.\t满格即完成";
+export const P_COMPONENTS_TAGS_INPUT_2 = "components/input\tpairs-with\t输入通道的文本源:input 是变长自由文本(一框收一值),tags-input 把文本切成标签药丸(一框收多值)——文本是共同的起点,切片方式决定产出形态;combobox 从固定列表选则又一条分岔。\tThe text-source divide: input takes variable-length free text (one box, one value) while tags-input slices text into pill tags (one box, multiple values) — text is the shared starting point, the slicing method decides the output form.\t「label + 原生 textbox + 可选后缀」";
+export const P_COMPONENTS_AI_ANSWER_STATES_BLOCKING = "components/blocking-loading\tpairs-with\tAI 操作的阻断等待:ai-answer-states 承载 AI 结果的状态呈现(骨架/流式/结果),blocking-loading 承载页面级不可中断等待的全屏接管——两格都以「等待中」为语境,阻断与呈现是不同维度的反馈面。\tAI operations and their blocking waits: ai-answer-states covers the generation-in-progress presentations (skeleton/streaming/results) while blocking-loading takes over the page for uninterruptible waits — both share the 'waiting' context, blocking and presenting being different dimensions of feedback.\t覆盖生成回答的加载态";
+export const P_COMPONENTS_AI_ANSWER_STATES_TAGS = "components/tags-input\tpairs-with\tAI 回答结果的标签标注:ai-answer-states 呈现生成结果的状态,结果产出后用户可用 tags-input 添加标签分类——生成与标注在同一个使用流里。\tTagging AI-generated results: ai-answer-states presents the generated result's state, and after the result lands users use tags-input to add classification tags — generation and tagging in the same usage flow.\t标签药丸序列";
+
+export const P_COMPONENTS_VALIDATION_MESSAGE_RESULT = "components/result-page	pairs-with	校验失败与结果页的流程衔接:validation-message 在字段旁拦截错误(提交前阻止),result page 承载流程终点(提交后的终态)——同一流程的两个反馈阶段,字段级拦截减少到达结果页的失败。	The flow connection between validation failures and result pages: validation-message intercepts errors beside the field (blocking before submission) while result page carries the flow endpoint (the final state after submission) — two feedback stages of the same flow, field-level interception reducing the failures that reach the result page.	流程终点";
 export const partRefresh: Record<string, CuratedRelation[]> = expandCurated({
 // ── 互链(反向供货):既有条目 → 新条目 ──
   "motion/stagger-orchestration": [P_MOTION_STAGGER_ORCHESTRATION_1],
@@ -108,11 +118,18 @@ export const partRefresh: Record<string, CuratedRelation[]> = expandCurated({
   "principles/apg-patterns": [P_PRINCIPLES_APG_PATTERNS_TREE],
 // ── round34 第五波(spinner/validation-message/sparkline/stat)接线 ──
   "components/spinner": [P_COMPONENTS_SPINNER_1, P_COMPONENTS_SPINNER_2],
-  "components/validation-message": [P_COMPONENTS_VALIDATION_MESSAGE_1, P_COMPONENTS_VALIDATION_MESSAGE_2],
+  "components/result-page": [P_COMPONENTS_RESULT_PAGE_BLOCKING],
+  "components/validation-message": [P_COMPONENTS_VALIDATION_MESSAGE_1, P_COMPONENTS_VALIDATION_MESSAGE_2, P_COMPONENTS_VALIDATION_MESSAGE_RESULT],
   "dataviz/sparkline": [P_DATAVIZ_SPARKLINE_1, P_DATAVIZ_SPARKLINE_2],
   "dataviz/stat": [P_DATAVIZ_STAT_1, P_DATAVIZ_STAT_2],
   "components/ai-answer-states": [P_COMPONENTS_AI_ANSWER_STATES_SPINNER],
   "components/login-form-mascot": [P_COMPONENTS_LOGIN_FORM_MASCOT_PIN, P_COMPONENTS_LOGIN_FORM_MASCOT_VALIDATION],
   "dataviz/dataviz-dashboard-density": [P_MOTION_DASHBOARD_DENSITY_SPARK],
   "dataviz/dataviz-chart-axes": [P_MOTION_CHART_AXES_STAT],
+// ── round35 第六波(blocking-loading/tags-input)接线 ──
+  "components/blocking-loading": [P_COMPONENTS_BLOCKING_LOADING_1, P_COMPONENTS_BLOCKING_LOADING_2],
+  "components/tags-input": [P_COMPONENTS_TAGS_INPUT_1, P_COMPONENTS_TAGS_INPUT_2],
+  "components/spinner": [P_COMPONENTS_SPINNER_1, P_COMPONENTS_SPINNER_2],
+// ── round35 第六波(blocking-loading/tags-input)入向(反向供货)──
+  "components/ai-answer-states": [P_COMPONENTS_AI_ANSWER_STATES_SPINNER, P_COMPONENTS_AI_ANSWER_STATES_TAGS],
 });

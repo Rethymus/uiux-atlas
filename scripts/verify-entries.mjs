@@ -48,6 +48,8 @@ const COMPONENT_SLUGS = [
   "pin-input", "minimap", "tree-view", "result-page",
   // round34 第五波:spinner / validation-message
   "spinner", "validation-message",
+  // round35 第六波:blocking-loading / tags-input
+  "blocking-loading", "tags-input",
 ];
 
 // 第八/第九分类 icons(图标体系)与 dataviz(数据可视化)。
