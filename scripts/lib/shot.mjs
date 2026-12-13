@@ -231,7 +231,7 @@ export async function launchEdge(edgePath) {
  * 告警并把临时目录留给系统清理——清理失败不是门禁判据,绝不因此 FAIL。
  * (源自 check-demo-kit 的同款实现,归并为全仓唯一版本。)
  */
-export async function rmRfResilient(dir) {
+async function rmRfResilient(dir) {
   for (let attempt = 0; attempt < 6; attempt += 1) {
     try {
       rmSync(dir, { recursive: true, force: true });

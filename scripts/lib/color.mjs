@@ -7,7 +7,7 @@
  * sRGB 通道 → 线性值。WCAG 2.1 定义:阈值 WCAG 文本写 0.03928,IEC sRGB 标准写
  * 0.04045;两者在 8-bit 量化粒度内对所有可取值结果完全一致,取 WCAG 原文值。
  */
-export function channelLum(c) {
+function channelLum(c) {
   return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
 }
 

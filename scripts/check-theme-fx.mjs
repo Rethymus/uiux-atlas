@@ -758,16 +758,10 @@ export async function runPageCheck(browser, origin, pageDef, outDir) {
 //      流水再次停止且节点断开(flowDisconnects ≥ 2);主题属性再次翻转。
 // ═══════════════════════════════════════════════════════════════════════════
 
-export async function openLiquidModulePage(browser, origin, pageDef) {
-  const page = await browser.newPage();
-  await page.setViewport(VIEWPORT);
-  await page.emulateMediaFeatures([
-    { name: "prefers-reduced-motion", value: "no-preference" },
-    { name: "prefers-color-scheme", value: "dark" },
-  ]);
-  await page.evaluateOnNewDocument((t) => {
-    localStorage.setItem("atlas-theme", t);
-    // AudioContext 构造计数器(先于页面任何脚本;webkit 兜底一并计数)
+// AudioContext 构造计数器(浏览器侧源码体;先于页面任何脚本包一层计数,webkit 兜底一并计数)。
+// 唯一事实源:openLiquidModulePage(模块组,常开)与 openSitePage(参数组,cfg.countAudio 开)
+// 两处 evaluateOnNewDocument 共用同一份注入体(经 new Function 插值,序列化进文档脚本)。
+const AUDIO_COUNT_BODY = `
     window.__fxAudioCount = 0;
     const Native = window.AudioContext;
     if (Native) {
@@ -787,8 +781,21 @@ export async function openLiquidModulePage(browser, origin, pageDef) {
       };
       CountingWK.prototype = WK.prototype;
       window.webkitAudioContext = CountingWK;
-    }
-  }, "dark");
+    }`;
+
+export async function openLiquidModulePage(browser, origin, pageDef) {
+  const page = await browser.newPage();
+  await page.setViewport(VIEWPORT);
+  await page.emulateMediaFeatures([
+    { name: "prefers-reduced-motion", value: "no-preference" },
+    { name: "prefers-color-scheme", value: "dark" },
+  ]);
+  await page.evaluateOnNewDocument(
+    new Function("t", `localStorage.setItem("atlas-theme", t);
+    // AudioContext 构造计数器(先于页面任何脚本;webkit 兜底一并计数)
+${AUDIO_COUNT_BODY}`),
+    "dark",
+  );
   const url = `${origin}${BASE}${pageDef.rel.replace(/index\.html$/, "")}`;
   await gotoAndSettleClose(page, url);
   await page.waitForSelector("[data-fx-stage]", { visible: true, timeout: SELECTOR_TIMEOUT_MS });
@@ -1124,53 +1131,35 @@ async function openSitePage(browser, origin, rel, opts = {}) {
     { name: "prefers-color-scheme", value: "dark" },
   ]);
   await page.evaluateOnNewDocument(
-    (cfg) => {
-      if (cfg.theme !== null) localStorage.setItem("atlas-theme", cfg.theme);
-      if (cfg.soundOn !== null) {
-        localStorage.setItem("atlas-sound", JSON.stringify({ enabled: cfg.soundOn, volume: cfg.soundVolume }));
+    new Function(
+      "cfg",
+      `    if (cfg.theme !== null) localStorage.setItem("atlas-theme", cfg.theme);
+    if (cfg.soundOn !== null) {
+      localStorage.setItem("atlas-sound", JSON.stringify({ enabled: cfg.soundOn, volume: cfg.soundVolume }));
+    }
+    if (cfg.countAudio) {
+${AUDIO_COUNT_BODY}
+    }
+    if (cfg.killAudio) {
+      // AudioContext 不可用环境:构造器整体置空(降级用例;音频静默、切换照常)
+      try {
+        Object.defineProperty(window, "AudioContext", { value: undefined, configurable: true });
+        Object.defineProperty(window, "webkitAudioContext", { value: undefined, configurable: true });
+      } catch {
+        window.AudioContext = undefined;
+        window.webkitAudioContext = undefined;
       }
-      if (cfg.countAudio) {
-        window.__fxAudioCount = 0;
-        const Native = window.AudioContext;
-        if (Native) {
-          class CountingAudioContext extends Native {
-            constructor(...args) {
-              super(...args);
-              window.__fxAudioCount += 1;
-            }
-          }
-          window.AudioContext = CountingAudioContext;
-        }
-        const WK = window.webkitAudioContext;
-        if (WK) {
-          const CountingWK = function (...args) {
-            window.__fxAudioCount += 1;
-            return new WK(...args);
-          };
-          CountingWK.prototype = WK.prototype;
-          window.webkitAudioContext = CountingWK;
-        }
-      }
-      if (cfg.killAudio) {
-        // AudioContext 不可用环境:构造器整体置空(降级用例;音频静默、切换照常)
-        try {
-          Object.defineProperty(window, "AudioContext", { value: undefined, configurable: true });
-          Object.defineProperty(window, "webkitAudioContext", { value: undefined, configurable: true });
-        } catch {
-          window.AudioContext = undefined;
-          window.webkitAudioContext = undefined;
-        }
-      }
-      if (cfg.noVT) {
-        // 模块的「无 startViewTransition → 直切」文档化降级路径:参考页借此在
-        // no-preference 下直切——与动画页同媒体模式,逐像素比对才成立
-        // (reduce/no-preference 的 RM 设计变体是合法的渲染差异,跨模式比对无效)
-        Object.defineProperty(Document.prototype, "startViewTransition", {
-          value: undefined,
-          configurable: true,
-        });
-      }
-    },
+    }
+    if (cfg.noVT) {
+      // 模块的「无 startViewTransition → 直切」文档化降级路径:参考页借此在
+      // no-preference 下直切——与动画页同媒体模式,逐像素比对才成立
+      // (reduce/no-preference 的 RM 设计变体是合法的渲染差异,跨模式比对无效)
+      Object.defineProperty(Document.prototype, "startViewTransition", {
+        value: undefined,
+        configurable: true,
+      });
+    }`,
+    ),
     { theme, soundOn, soundVolume, countAudio, killAudio, noVT },
   );
   const url = `${origin}${BASE}${rel.replace(/index\.html$/, "")}`;

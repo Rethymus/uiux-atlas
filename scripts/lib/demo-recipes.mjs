@@ -48,7 +48,7 @@ async function clickStage(page, selector) {
 const simpleSlider = (label, verify) => ({ stimulusSpec: { kind: "slider", label }, verify });
 const simpleButton = (group, text, verify) => ({ stimulusSpec: { kind: "option-button", group, text }, verify });
 
-export const DEMO_RECIPES = {
+const DEMO_RECIPES = {
   "components/cascader": {
     stimulus: { kind: "recipe", label: "hover-drill" },
     async prepare(page) {
