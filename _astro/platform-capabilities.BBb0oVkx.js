@@ -1,0 +1,1 @@
+function t(){return document}function n(){return typeof Intl.Segmenter=="function"?Intl.Segmenter:void 0}function e(){if(!(typeof window>"u"))return window.AudioContext??window.webkitAudioContext}function o(){if(!(typeof window>"u"))return window.documentPictureInPicture}export{n as a,e as b,o as c,t as g};
