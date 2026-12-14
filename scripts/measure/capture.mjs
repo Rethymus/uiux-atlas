@@ -71,23 +71,46 @@ const sampleExpr = `
 
 let exitCode = 0;
 try {
-  // ① 正常导航与水合(真实时间);等待岛屿挂载
+  // ⓪ 时钟垫片于文档创建时注入:setInterval/setTimeout/performance.now 全部
+  //    改由 __vnow 驱动(rAF 泵检查到期)。必须在任何页面脚本前注册——
+  //    否则 mount 期创建的原生定时器逃逸垫片(实测教训:ai-streaming 的
+  //    逐字 interval 于 mount 创建,后装垫片拦不住,双跑漂移)。
+  await cdp.send("Page.addScriptToEvaluateOnNewDocument", {
+    source: `
+      window.__vnow = 0;
+      const __timers = new Map();
+      let __seq = 0;
+      const __proto = Object.getPrototypeOf(performance);
+      Object.defineProperty(__proto, "now", { value: () => window.__vnow, configurable: true, writable: true });
+      window.setInterval = (fn, iv, ...rest) => {
+        const id = ++__seq;
+        __timers.set(id, { fn: () => fn(...rest), iv: Math.max(1, Number(iv) || 1), next: window.__vnow + Math.max(1, Number(iv) || 1), once: false });
+        return id;
+      };
+      window.setTimeout = (fn, iv, ...rest) => {
+        const id = ++__seq;
+        __timers.set(id, { fn: () => fn(...rest), iv: Math.max(0, Number(iv) || 0), next: window.__vnow + Math.max(0, Number(iv) || 0), once: true });
+        return id;
+      };
+      window.clearInterval = (id) => __timers.delete(id);
+      window.clearTimeout = (id) => __timers.delete(id);
+      const __pump = () => {
+        for (const [id, t] of [...__timers]) {
+          while (window.__vnow >= t.next && __timers.has(id)) {
+            try { t.fn(); } catch {}
+            if (t.once) __timers.delete(id);
+            else t.next += t.iv;
+          }
+        }
+        requestAnimationFrame(__pump);
+      };
+      requestAnimationFrame(__pump);
+    `,
+  });
+
+  // ① 导航(__vnow 冻结于 0:页面加载,但定时器全部冻结不触发)+ 等岛屿挂载
   await page.goto(`${"http://127.0.0.1:" + port}${base}/${entry}/`, { waitUntil: "load", timeout: 60000 });
   if (watch[0]) await page.waitForSelector(watch[0], { timeout: 30000 });
-
-  // ② 时钟垫片:冻结动画源时钟(performance.now),触发后由台架手动推进。
-  //    依据:探针实测 motion 系动画不跟随 CDP 虚拟时间,只跟真实时钟——
-  //    垫片让动画看到的 dt 精确等于步长(rAF 真实节拍,时间值受控),JS 时钟动画通吃。
-  await page.evaluate(() => {
-    window.__vnow = performance.now();
-    const proto = Object.getPrototypeOf(performance);
-    Object.defineProperty(proto, "now", { value: () => window.__vnow, configurable: true, writable: true });
-    const dproto = Object.getPrototypeOf(Date.prototype) ? Date : null;
-    if (dproto) {
-      const realNow = Date.now;
-      Date.now = () => realNow() + (window.__vnow - realNow());
-    }
-  });
 
   // ③ t0 采样 + 注入触发(时钟冻结中,动画看不到时间流逝)
   const samples = [];
@@ -102,17 +125,16 @@ try {
     await page.evaluate(() => document.getAnimations().forEach((a) => a.pause()));
   }
 
-  // ④ 步进:手动推进时钟 → 等 2 帧 rAF → 采样;每 K 步截一帧
+  // ④ 步进:手动推进时钟 → 泵发到期定时器 → 等 2 帧 rAF → 采样;每 K 步截一帧
   const stepMs = Math.ceil(durationMs / steps);
   const every = Math.max(1, Math.round(steps / 24));
   for (let s = 1; s <= steps; s++) {
+    await page.evaluate((ms) => { window.__vnow += ms; }, stepMs);
     if (pauseAnim) {
       await page.evaluate((ms) => document.getAnimations().forEach((a) => {
         const ct = a.currentTime;
         if (ct !== null && Number.isFinite(+String(ct).replace("ms", ""))) a.currentTime += ms;
       }), stepMs);
-    } else {
-      await page.evaluate((ms) => { window.__vnow += ms; }, stepMs);
     }
     await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
     const r = await cdp.send("Runtime.evaluate", { expression: sampleExpr, returnByValue: true });

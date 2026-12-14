@@ -9,7 +9,10 @@ import { join } from "node:path";
 import { defineGate, runGates } from "./lib/gate-kit.mjs";
 
 // 捕获配方注册表(种子条目落地时登记):entry → { stimulus, durationMs, steps, watch[] }
-const STIMULI = [];
+const STIMULI = {
+  // 种子③(V20):流式落字全周期——重播点击→逐 token 落字→done 终态
+  "components/ai-streaming-response": { stimulus: "ai-streaming-response", durationMs: 4200, steps: 60, watch: [".srd-body"] },
+};
 
 const gate = defineGate({
   name: "check-frame-sequence",
@@ -17,7 +20,7 @@ const gate = defineGate({
   needs: {}, // 子进程自带伺服与 Edge;本门禁只编排与对拍
   async run(ctx) {
     const { check } = ctx;
-    check("frame-registry", true, `已登记捕获配方:${STIMULI.length} 条(其余条目跳过,如实计数)`);
+    check("frame-registry", true, `已登记捕获配方:${Object.keys(STIMULI).length} 条(其余条目跳过,如实计数)`);
 
     for (const [entry, cfg] of Object.entries(STIMULI)) {
       const outA = join(ctx.root, "out", "frame-seq", entry.replaceAll("/", "_") + "-a");

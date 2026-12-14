@@ -345,5 +345,120 @@
         "required": true
       }
     ]
+  },
+  "behavior": {
+    "states": [
+      {
+        "name": "streaming",
+        "enterCondition": "挂载即进入 / paused 继续(continue)/ done 或 paused 重播(replay,计数归零)",
+        "exitCondition": "complete(count≥units)/ pause / restart",
+        "interruptible": true,
+        "completion": "timer:smoothDelayMs×units"
+      },
+      {
+        "name": "paused",
+        "enterCondition": "streaming 中点停止(Stop)",
+        "exitCondition": "继续(continue→streaming)/ 重播(replay→streaming 计数归零)",
+        "interruptible": false
+      },
+      {
+        "name": "done",
+        "enterCondition": "complete(count≥units.length)",
+        "exitCondition": "重播(replay→streaming 计数归零)",
+        "interruptible": false,
+        "completion": "event:replay"
+      }
+    ],
+    "interruptions": {
+      "states": [
+        "streaming",
+        "paused",
+        "done"
+      ],
+      "events": [
+        "pause",
+        "continue",
+        "replay",
+        "complete",
+        "param-change",
+        "rm-toggle"
+      ],
+      "rows": [
+        {
+          "from": "streaming",
+          "on": "pause",
+          "to": "paused",
+          "note": "停止钮:定时器清除,已落字保留"
+        },
+        {
+          "from": "paused",
+          "on": "continue",
+          "to": "streaming",
+          "guard": "count<units",
+          "note": "继续钮:done 态禁用(原生 disabled)"
+        },
+        {
+          "from": "paused",
+          "on": "replay",
+          "to": "streaming",
+          "note": "重播钮:计数归零重新流式"
+        },
+        {
+          "from": "streaming",
+          "on": "complete",
+          "to": "done",
+          "guard": "count>=units",
+          "note": "自然完成:光标移除,已完成段落保持稳定"
+        },
+        {
+          "from": "done",
+          "on": "replay",
+          "to": "streaming",
+          "note": "重播是 done 的唯一出路"
+        },
+        {
+          "from": "streaming",
+          "on": "param-change",
+          "to": "streaming",
+          "guard": "preserve-progress: true",
+          "note": "smoothDelayMs 中途变更节拍即时生效,计数进度保持"
+        }
+      ],
+      "invariants": [
+        "终态不丢:done 后除 replay 外一切事件不改变状态",
+        "舞台可静置:done 后定时器清零,无残留节奏",
+        "进度保持:param-change 中途变更不重置计数(preserve-progress)",
+        "RM 覆盖:caretType 动画在 RM 下换文字直显,信息不消失"
+      ]
+    },
+    "timeline": {
+      "stimulus": "replay-click(重播钮→完整重流一遍)",
+      "durationMs": 4200,
+      "states": [
+        {
+          "name": "streaming",
+          "tStart": 0,
+          "tEnd": 3500,
+          "note": "smoothDelayMs=10ms/token × 340 tokens ≈ 3.4s 逐字落字"
+        },
+        {
+          "name": "done",
+          "tStart": 3500,
+          "tEnd": 4200,
+          "note": "完成终态:光标移除,板块稳定"
+        }
+      ]
+    },
+    "measuredCurves": [
+      {
+        "model": "linear-cadence",
+        "params": {
+          "msPerToken": 10
+        },
+        "provenance": "out/design-study/v20/measurements/components_ai-streaming-response/capture-session.json",
+        "rmse": 0,
+        "divergenceNote": "落字节奏为线性逐 token,无曲线拟合;台架帧序列验证每步推进与 smoothDelayMs 一致"
+      }
+    ]
   }
 }

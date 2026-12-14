@@ -306,7 +306,8 @@ export default function Demo({ entryId, schema }: DemoProps) {
 
   return (
     <DemoStage entryId={entryId} schema={schema}>
-      <div className="srd-wrap">
+      {/* 种子契约(V20):data-behavior-state 供打断模糊器逐行对拍状态机 */}
+      <div className="srd-wrap" data-behavior-state={run}>
         <div className="srd-tools" role="group" aria-label="流控制 Stream controls">
           <button type="button" onClick={replay}>重播 Replay</button>
           {streaming ? (
