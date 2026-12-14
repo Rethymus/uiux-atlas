@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { getEntryStore } from "@/lib/store";
+import { windowSlot, setWindowSlot } from "@/lib/window-mirror";
 import { getWordSegmenterCtor } from "@/lib/platform-capabilities";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
@@ -298,22 +299,25 @@ export default function Demo({ entryId, schema }: DemoProps) {
 
   // 录制模式(?rec):deterministic 播放契约——render(step) 为纯函数帧渲染
   // (count = ⌈step × tokens/steps⌉,零时钟依赖),供 recorder 门禁逐帧判定。
+  // 钩子挂载走 window-mirror 单源(证据镜像通道,零结构断言)。
   useEffect(() => {
     if (!new URLSearchParams(window.location.search).has("rec")) return;
     const steps = 420;
     const per = units.length / steps;
-    const w = window as unknown as { __READY?: boolean; __LOOP?: { step: number; durationSteps: number; seed: number }; __TRACE: unknown[]; __render: (step: number) => Promise<void> };
-    w.__READY = true;
-    w.__LOOP = { step: 0, durationSteps: steps, seed: 7 };
-    w.__TRACE = [];
-    w.__render = async (step: number) => {
+    setWindowSlot("__READY", true);
+    setWindowSlot("__LOOP", { step: 0, durationSteps: steps, seed: 7 });
+    setWindowSlot("__TRACE", [] as Array<Record<string, unknown>>);
+    setWindowSlot("__render", async (step: number) => {
       const clamped = Math.min(steps, Math.max(0, Math.round(step)));
-      setCount(Math.min(units.length, Math.ceil(clamped * per)));
+      const n = Math.min(units.length, Math.ceil(clamped * per));
+      setCount(n);
       setRun(clamped >= steps ? "done" : "streaming");
-      w.__LOOP = { step: clamped, durationSteps: steps, seed: 7 };
-      w.__TRACE = [...(w.__TRACE as Array<Record<string, unknown>>), { step: clamped, count: Math.min(units.length, Math.ceil(clamped * per)), t: clamped * 10 }];
+      setWindowSlot("__LOOP", { step: clamped, durationSteps: steps, seed: 7 });
+      const trace = windowSlot<Array<Record<string, unknown>>>("__TRACE") ?? [];
+      trace.push({ step: clamped, count: n, t: clamped * 10 });
+      setWindowSlot("__TRACE", trace);
       await new Promise((r) => setTimeout(r, 0));
-    };
+    });
   }, [units.length]);
 
   const lines = useMemo(() => parseBody(units.slice(0, count).join(""), repair === "on"), [units, count, repair]);
