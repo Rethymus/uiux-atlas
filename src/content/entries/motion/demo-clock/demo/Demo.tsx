@@ -220,13 +220,13 @@ export default function Demo({ entryId, schema }: DemoProps) {
   // 速度档(store enum "0.5"/"1"/"2")→ 引擎倍率
   useEffect(() => {
     clock.setSpeed(params.speed);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- clock 实例稳定;speed 是唯一意图依赖
+    // clock 实例稳定;speed 是唯一意图依赖
   }, [params.speed]);
 
   // 参数变化(seed/particles/ghosts/waves)→ 按当前 step 立即重绘(暂停中也生效)
   useEffect(() => {
     drawAt(clock.step);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- clock.step 是读值不是依赖意图
+    // clock.step 是读值不是依赖意图
   }, [drawAt]);
 
   // 尺寸/DPR 变化 → 重绘(ResizeObserver:门禁固定视口下只触发一次)
@@ -237,7 +237,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
     const ro = new ResizeObserver(() => drawRef.current(clock.step));
     ro.observe(canvas);
     return () => ro.disconnect();
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- 挂载期一次性订阅
+    // 挂载期一次性订阅
   }, []);
 
   return (

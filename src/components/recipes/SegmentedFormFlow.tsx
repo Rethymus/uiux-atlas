@@ -273,7 +273,6 @@ export default function SegmentedFormFlow({ locale }: { locale: Locale }) {
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [submitting, reduced]);
 
   /* ── 弹簧入场(k300/c25,半隐式欧拉积分;RM 走纯 fade)── */
@@ -338,7 +337,6 @@ export default function SegmentedFormFlow({ locale }: { locale: Locale }) {
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [toastLeaving, reduced]);
 
   /* ── lifetime 4000ms 自动消失;hover 暂停计时(条目口径:推荐增强)── */

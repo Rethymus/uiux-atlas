@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { getEntryStore } from "@/lib/store";
+import { getWordSegmenterCtor } from "@/lib/platform-capabilities";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
 
@@ -23,13 +24,8 @@ AI 回答按 **token 流**渐进到达,渲染层要在不完整语法下保持�
 /** 逐词分段:优先 Intl.Segmenter(word),回退正则——CJK 逐字、拉丁逐词 */
 const TOKEN_RE = /\n|[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]|[A-Za-z0-9][A-Za-z0-9'’\-]*|\s+|[^\s]/gu;
 
-interface SegmenterLike {
-  segment(s: string): Iterable<{ segment: string }>;
-}
-
 function segmentText(text: string): string[] {
-  const Seg = (Intl as unknown as { Segmenter?: new (locale: string, opts: { granularity: "word" }) => SegmenterLike })
-    .Segmenter;
+  const Seg = getWordSegmenterCtor();
   if (Seg) {
     return Array.from(new Seg("zh", { granularity: "word" }).segment(text), (s) => s.segment);
   }

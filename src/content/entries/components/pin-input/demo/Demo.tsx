@@ -226,7 +226,6 @@ export default function Demo({ entryId, schema }: DemoProps) {
     setVerified(false);
     // digits 变化时重排(挂载首跑不聚焦不留痕:常驻 caret 闪烁会让舞台静置不下来,
     // 门禁 stage-unstable——聚焦只在「用户已交互后的位数变更」时发生)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [n]);
 
   // 读数滚动到底

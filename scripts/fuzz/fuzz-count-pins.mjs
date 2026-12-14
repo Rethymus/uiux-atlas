@@ -4,11 +4,11 @@
 // ca683862(九处计数钉同步+registry 重生成 67)、2927acdc(计数钉 249)。
 // 防线锚点:
 //   · scripts/verify-registry.mjs:23 EXPECTED_COUNT;
-//   · scripts/check-contracts.mjs:86 contract-roster 266、:108 census 2/264、:111-117 ledger
+//   · scripts/check-contracts.mjs:86 contract-roster 272、:108 census 2/270、:111-117 ledger
 //     五钉 266、:183/:207 rows 266、:190 componentRows 69;
-//   · scripts/test-mcp-server.mjs:367-368(total 266 / components 69 / motion 49);
-//   · scripts/test-palette-search.mjs:73(index.entries.length 266);
-//   · scripts/verify-entries.mjs:25- COMPONENT_SLUGS 数组(69)。
+//   · scripts/test-mcp-server.mjs:367-368(total 272 / components 75 / motion 49);
+//   · scripts/test-palette-search.mjs:73(index.entries.length 272);
+//   · scripts/verify-entries.mjs:25- COMPONENT_SLUGS 数组(75)。
 // 性质:
 //   D1(确定,绿):五文件钉值全等 —— components 口径(69)互相一致、全站口径(266)互相一致。
 //   D2(确定,绿):当前树真实产物对钉 —— src/content/entries/components 三件齐全条目数 = 钉值。

@@ -294,7 +294,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
     };
     rafRef.current = requestAnimationFrame(tick);
     return stopRaf;
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- paintMorph/ease 依赖 params,以本 effect 为准
+    // paintMorph/ease 依赖 params,以本 effect 为准
   }, [theme, params.duration, params.bounce, reduced]);
 
   useEffect(() => stopRaf, []);

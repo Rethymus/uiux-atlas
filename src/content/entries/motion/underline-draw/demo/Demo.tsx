@@ -213,7 +213,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
       store.subscribe(() => {
         setParams(readParams());
       }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- readParams 只读 store
+    // readParams 只读 store
     [store],
   );
 
@@ -427,7 +427,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
     });
     for (const el of labelRefs.current) if (el) ro.observe(el);
     return () => ro.disconnect();
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- rebuild 只用 ref
+    // rebuild 只用 ref
   }, []);
 
   // 参数 / 引擎 / reduced 变化 → 重建并落定(当前项画满,其余未起笔);首次构建后描画一次
@@ -448,7 +448,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
       return () => cancelAnimationFrame(id);
     }
     return undefined;
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- 参数变化即重建
+    // 参数变化即重建
   }, [params, reduced]);
 
   useEffect(() => () => clearTimer(), []);

@@ -149,7 +149,6 @@ export default function Demo({ entryId, schema }: DemoProps) {
         setParams(next);
         setZetaInfo(computeZeta(next.stiffness, next.damping));
       }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     [store],
   );
 

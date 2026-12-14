@@ -258,7 +258,6 @@ export default function Demo({ entryId, schema }: DemoProps) {
     });
     return () => cancelAnimationFrame(raf);
     // params(store 快照,含 mode/seed/stagger/items)、runId 与 reduced 任一变化 → 整段重放重算
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [params, runId, reduced]);
 
   // 容器变体:只负责把错峰间隔下发给子项(staggerChildren 单位是秒;仅 sequence 档使用)

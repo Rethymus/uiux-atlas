@@ -229,7 +229,6 @@ export default function Demo({ entryId, schema }: DemoProps) {
       tweenRef.current = requestAnimationFrame(step);
       return cur;
     });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [value, rm]);
 
   const pts = SERIES.map((v, i) => `${px(i)},${py(v)}`).join(" ");

@@ -160,7 +160,6 @@ export default function Demo({ entryId, schema }: DemoProps) {
     setFilled(next);
     setUnlocked({});
     setClicks(0);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mode, fields]);
 
   const userRemaining = active.length - sysCount;

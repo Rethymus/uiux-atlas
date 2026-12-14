@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { getEntryStore } from "@/lib/store";
+import { windowSlot, setWindowSlot } from "@/lib/window-mirror";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
 import { useLiquidTheme } from "@/lib/liquid-theme";
@@ -33,11 +34,9 @@ const PHASES: Array<{ id: LiquidPhase; zh: string }> = [
  * AudioContext 构造计数由门禁侧 evaluateOnNewDocument 包一层计数器测得。
  */
 function installDebugMirror(): void {
-  const w = window as unknown as {
-    __liquidFx?: { events: unknown[]; progress: unknown[]; end: unknown[] };
-    __liquidSound?: unknown;
-  };
-  if (!w.__liquidFx) w.__liquidFx = { events: [], progress: [], end: [] };
+  if (!windowSlot<{ events: unknown[]; progress: unknown[]; end: unknown[] }>("__liquidFx")) {
+    setWindowSlot("__liquidFx", { events: [], progress: [], end: [] });
+  }
 }
 
 const css = `
@@ -193,16 +192,13 @@ export default function Demo({ entryId, schema }: DemoProps) {
     tuning: { sway: params.sway, waveAmp: params.waveAmp, droplets: params.droplets },
     hooks: {
       onPhase(phase, info) {
-        const w = window as unknown as { __liquidFx?: { events: unknown[] } };
-        w.__liquidFx?.events.push({ phase, runId: info.runId, instant: info.instant, t: performance.now() });
+        windowSlot<{ events: unknown[] }>("__liquidFx")?.events.push({ phase, runId: info.runId, instant: info.instant, t: performance.now() });
       },
       onProgress(progress, runId) {
-        const w = window as unknown as { __liquidFx?: { progress: unknown[] } };
-        w.__liquidFx?.progress.push({ progress, runId, t: performance.now() });
+        windowSlot<{ progress: unknown[] }>("__liquidFx")?.progress.push({ progress, runId, t: performance.now() });
       },
       onEnd(info) {
-        const w = window as unknown as { __liquidFx?: { end: unknown[] } };
-        w.__liquidFx?.end.push({ reason: info.reason, runId: info.runId, target: info.target, t: performance.now() });
+        windowSlot<{ end: unknown[] }>("__liquidFx")?.end.push({ reason: info.reason, runId: info.runId, target: info.target, t: performance.now() });
       },
     },
   });
@@ -210,14 +206,14 @@ export default function Demo({ entryId, schema }: DemoProps) {
 
   // 调试镜像:核心实例(getter 在 effect 执行时读,已是挂载后的实例)
   useEffect(() => {
-    (window as unknown as { __liquidReveal?: unknown }).__liquidReveal = liquid.reveal;
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- 仅挂载时镜像一次,实例稳定
+    setWindowSlot("__liquidReveal", liquid.reveal);
+    // 仅挂载时镜像一次,实例稳定
   }, []);
 
   // 音效 stats 镜像(同一引用,门禁实时读取:flowDisconnects/finishPlays 等)
   useEffect(() => {
     if (sound) {
-      (window as unknown as { __liquidSound?: unknown }).__liquidSound = sound.stats;
+      setWindowSlot("__liquidSound", sound.stats);
     }
     installDebugMirror();
   }, [sound]);
@@ -236,7 +232,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
       store.subscribe(() => {
         setParams(readParams());
       }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- 依赖 store 与 ref,以本 effect 为准
+    // 依赖 store 与 ref,以本 effect 为准
     [store],
   );
 

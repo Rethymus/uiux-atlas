@@ -113,7 +113,7 @@ export const GET: APIRoute = async () => {
   const recipes: GraphRecipe[] = publishedRecipes.map((r: PublishedRecipe) => {
     const components: RecipePromptComponent[] = r.combines.flatMap((c) => {
       const e = entries.find((x) => x.id === `${c.category}/${c.slug}`);
-      return e ? [{ slug: e.id, schema: e.data as unknown as EntrySchema }] : [];
+      return e ? [{ slug: e.id, schema: e.data as EntrySchema }] : [];
     });
     const seeds = {
       nameZh: r.nameZh,

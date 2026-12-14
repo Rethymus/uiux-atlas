@@ -10,7 +10,7 @@ export async function getStaticPaths() {
   return entries.flatMap((entry) => {
     const [category, slug] = entry.id.split("/");
     if (!slug || !CATEGORIES.some((c) => c.id === category)) return [];
-    return [{ params: { category, slug }, props: { entryId: entry.id, schema: entry.data as unknown as EntrySchema } }];
+    return [{ params: { category, slug }, props: { entryId: entry.id, schema: entry.data as EntrySchema } }];
   });
 }
 

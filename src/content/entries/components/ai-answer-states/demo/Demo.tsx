@@ -214,7 +214,6 @@ export default function Demo({ entryId, schema }: DemoProps) {
       }, 40);
     }
     return reset;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [scenario, partialLen]);
 
   useEffect(() => {

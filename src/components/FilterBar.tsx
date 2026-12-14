@@ -303,7 +303,6 @@ export default function FilterBar({ entries, locale }: FilterBarProps) {
     }
     void scope.offsetWidth; // 强制回流,让移除后的动画可重新触发
     for (const card of visible) card.classList.add("card-in");
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [system, star, technique, needle]);
 
   // ── 排序 DOM 重排(22 号报告 §7 R2-5):卡片由 .astro 直出,岛屿只移动节点。

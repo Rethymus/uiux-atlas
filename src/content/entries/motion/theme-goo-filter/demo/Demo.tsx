@@ -82,7 +82,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
       store.subscribe(() => {
         setParams(readParams());
       }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- readParams 依赖 store,以本 effect 为准
+    // readParams 依赖 store,以本 effect 为准
     [store],
   );
 

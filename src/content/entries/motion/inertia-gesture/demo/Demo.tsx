@@ -227,7 +227,6 @@ export default function Demo({ entryId, schema }: DemoProps) {
       return;
     }
     if (!dragRef.current && !reducedRef.current) release();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [params]);
 
   useMotionValueEvent(x, "change", () => {

@@ -46,7 +46,7 @@ export async function GET() {
       lines.push("(暂无条目 / No entries yet)");
     } else {
       for (const e of list) {
-        const s = e.data as unknown as EntrySchema;
+        const s = e.data as EntrySchema;
         const name = s.nameZh ? `${s.name} / ${s.nameZh}` : s.name;
         // 技法标注(22 号调研 §7 R2-3;可选):有则附 techniques 段(封闭词表 id,
         // 逗号分隔),缺失/为空整段省略——与既有行格式向后兼容

@@ -155,7 +155,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
       targetRef.current = limitRef.current;
     }
     launch(targetRef.current);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- launch 依赖 params/reduced,以本 effect 为准
+    // launch 依赖 params/reduced,以本 effect 为准
   }, [params, reduced]);
 
   const toggle = () => launch(targetRef.current > 0 ? 0 : limitRef.current || measure());

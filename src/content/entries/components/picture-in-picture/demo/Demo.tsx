@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent } from "react";
 import { getEntryStore } from "@/lib/store";
+import { getDocumentPictureInPicture } from "@/lib/platform-capabilities";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
 
@@ -14,11 +15,6 @@ type Aspect = "16:9" | "4:3" | "free";
 type Path = "auto" | "simulated";
 type OnTop = "force" | "auto";
 type Ret = "auto-return" | "ask";
-
-/** Document PiP API 的最小类型面(仅 demo 消费的形状;能力检测走 in-window 判定) */
-interface DpipApi {
-  requestWindow?: (opts: { width: number; height: number; disallowReturnToOpener?: boolean }) => Promise<Window>;
-}
 
 /** 档位宽度(演示值:规范未规定 PiP 档位) */
 const TIER_WIDTH: Record<string, number> = { small: 320, medium: 400, large: 480 };
@@ -168,7 +164,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
 
   // 能力检测:客户端判定,SSR 首帧不标注
   useEffect(() => {
-    const api = (window as unknown as { documentPictureInPicture?: DpipApi }).documentPictureInPicture;
+    const api = getDocumentPictureInPicture();
     setSupport(!!api && typeof api.requestWindow === "function");
     return () => {
       // 卸载时若真实 PiP 窗口仍开着,代为关闭
@@ -301,7 +297,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
     const h = aspectHeight(width, aspect);
     const forceSim = pipPath === "simulated";
     if (!forceSim && support) {
-      const api = (window as unknown as { documentPictureInPicture?: DpipApi }).documentPictureInPicture;
+      const api = getDocumentPictureInPicture();
       try {
         if (api?.requestWindow) {
           api

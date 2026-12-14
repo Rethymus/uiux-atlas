@@ -200,7 +200,6 @@ export default function Demo({ entryId, schema }: DemoProps) {
         setPattern(store.get("rulePattern") as string);
         measure();
       }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     [store],
   );
 

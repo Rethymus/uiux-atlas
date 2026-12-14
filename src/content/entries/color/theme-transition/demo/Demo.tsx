@@ -1,20 +1,13 @@
 import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
 import { flushSync } from "react-dom";
 import { getEntryStore, serializeParamValue } from "@/lib/store";
+import { getViewTransitionDocument } from "@/lib/platform-capabilities";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
 
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
-}
-
-/** 最小 startViewTransition 结构:经 unknown 断言,避免依赖特定 TS lib.dom 版本 */
-interface VTDocumentLike {
-  startViewTransition?: (updateCallback?: () => void | Promise<void>) => {
-    ready: Promise<void>;
-    finished: Promise<unknown>;
-  };
 }
 
 type Theme = "light" | "dark";
@@ -97,7 +90,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
   );
 
   useEffect(() => {
-    const docLike = document as unknown as VTDocumentLike;
+    const docLike = getViewTransitionDocument();
     setSupported(typeof docLike.startViewTransition === "function");
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
     setReduced(mq.matches);
@@ -130,7 +123,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
     };
   }, [params.reveal]);
 
-  const docLike = () => document as unknown as VTDocumentLike;
+  const docLike = () => getViewTransitionDocument();
   const hardCut = params.reveal === "direct" || supported === false || reduced;
 
   const toggle = (e: ReactMouseEvent<HTMLButtonElement>) => {

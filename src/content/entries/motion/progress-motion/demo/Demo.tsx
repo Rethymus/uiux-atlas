@@ -210,7 +210,6 @@ export default function Demo({ entryId, schema }: DemoProps) {
       cancelAnimationFrame(rafRef.current);
       if (cardRef.current) cardRef.current.setAttribute("aria-busy", "true");
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [runId, phaseParam, total]);
 
   const phaseLabel: Record<PhaseKey, string> = {

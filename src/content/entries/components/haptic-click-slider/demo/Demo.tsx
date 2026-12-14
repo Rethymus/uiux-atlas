@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { getEntryStore } from "@/lib/store";
+import { getAudioContextCtor } from "@/lib/platform-capabilities";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
 
@@ -219,9 +220,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
 
   const playClickTone = () => {
     try {
-      const Ctx =
-        window.AudioContext ||
-        (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      const Ctx = getAudioContextCtor();
       if (!Ctx) return;
       if (!audioCtxRef.current) audioCtxRef.current = new Ctx();
       const ctx = audioCtxRef.current;

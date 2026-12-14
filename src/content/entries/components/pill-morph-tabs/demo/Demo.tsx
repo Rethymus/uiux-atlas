@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import type { CSSProperties, KeyboardEvent } from "react";
 import { getEntryStore } from "@/lib/store";
+import { getViewTransitionDocument } from "@/lib/platform-capabilities";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
 
@@ -31,11 +32,6 @@ interface TabDef {
   en: string;
   body: { zh: string; en: string };
   rows: string[];
-}
-
-/** 最小 startViewTransition 结构:经 unknown 断言,避免依赖特定 TS lib.dom 版本 */
-interface VTDocumentLike {
-  startViewTransition?: (updateCallback?: () => void | Promise<void>) => { finished: Promise<unknown> };
 }
 
 /** M3 corner radius scale 的档位值(m3.material.io/styles/shape/corner-radius-scale;21e §A2 记载) */
@@ -219,7 +215,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
       store.subscribe(() => {
         setParams(readParams());
       }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- readParams 依赖 store,以本 effect 为准
+    // readParams 依赖 store,以本 effect 为准
     [store],
   );
 
@@ -230,7 +226,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
     mq.addEventListener("change", sync);
     const ok =
       typeof document !== "undefined" &&
-      typeof (document as unknown as VTDocumentLike).startViewTransition === "function";
+      typeof getViewTransitionDocument().startViewTransition === "function";
     setVtOk(ok);
     setMounted(true);
     const list = listRef.current;
@@ -244,7 +240,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
       ro?.disconnect();
       cancelMotion();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- 仅挂载时执行
+    // 仅挂载时执行
   }, []);
 
   /** 实际生效的引擎:无 startViewTransition 时 vt 自动降级 */
@@ -358,7 +354,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
     const first = eng === "vt" ? null : capture(base); // FLIP / transition 需要 First;VT 自己拍快照
     cancelMotion();
     if (eng === "vt") {
-      const doc = document as unknown as VTDocumentLike;
+      const doc = getViewTransitionDocument();
       // 唯一性纪律:任一时刻每枚名字只有一个持有者(单枚胶囊);回调只做同步 DOM 更新
       const vt = doc.startViewTransition!(() => flushSync(() => setActive(next)));
       vt.finished.catch(() => undefined); // 过渡被跳过(重复名 / 被新过渡顶掉)时拒绝,属预期

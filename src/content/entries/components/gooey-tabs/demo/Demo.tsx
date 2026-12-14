@@ -215,7 +215,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
       store.subscribe(() => {
         setParams(readParams());
       }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- readParams 依赖 store,以本 effect 为准
+    // readParams 依赖 store,以本 effect 为准
     [store],
   );
 
@@ -243,7 +243,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
       for (const a of animsRef.current) a.cancel();
       animsRef.current = [];
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- 仅挂载时执行
+    // 仅挂载时执行
   }, []);
 
   /** 标签盒(相对标签轴;offsetParent 即 .gt-list) */

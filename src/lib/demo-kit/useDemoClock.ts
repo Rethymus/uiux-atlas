@@ -87,7 +87,7 @@ export function useDemoClock(options: UseDemoClockOptions): UseDemoClockApi {
   // onStep 推进时同步 step 镜像(与引擎回调同路径,含 scrub)
   useEffect(() => {
     if (autoPlay) clock.play();
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- autoPlay 仅在挂载时生效,运行中切换请用 clock.play()/pause()
+    // autoPlay 仅在挂载时生效,运行中切换请用 clock.play()/pause()
   }, [clock]);
 
   useEffect(() => {

@@ -225,7 +225,6 @@ export default function Demo({ entryId, schema }: DemoProps) {
     setPhase("idle");
     setStats(null);
     setTrace(null);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pairId, reversal, nonce, reduced]);
 
   const stopRun = () => {

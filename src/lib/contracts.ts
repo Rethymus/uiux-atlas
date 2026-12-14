@@ -39,7 +39,7 @@ export async function listContractRows(locale: Locale): Promise<ContractRow[]> {
   const entries = await getCollection("entries");
   const reachable = reachableIds();
   return entries.map((entry) => {
-    const schema = entry.data as unknown as EntrySchema;
+    const schema = entry.data as EntrySchema;
     const [category] = entry.id.split("/");
     const cat = CATEGORIES.find((item) => item.id === category);
     return {

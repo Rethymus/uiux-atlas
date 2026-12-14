@@ -29,6 +29,7 @@ import { getCollection } from "astro:content";
 import { listEntryMetas } from "@/lib/metas";
 import { secondaryName } from "@/lib/displayName";
 import { buildRecipePrompt, type RecipePromptComponent } from "@/lib/recipePrompt";
+import { entrySchemaZod } from "@/lib/schema";
 import type { EntrySchema, Locale } from "@/lib/types";
 import { t } from "@/i18n/ui";
 import { entryUrl, pathUrl, recipeUrl, recipesUrl, resourcesUrl } from "@/lib/urls";
@@ -54,7 +55,7 @@ const combinedMetas = recipe.combines
   .filter((m): m is NonNullable<typeof m> => Boolean(m));
 const components: RecipePromptComponent[] = recipe.combines.flatMap((c) => {
   const e = entries.find((x) => x.id === `${c.category}/${c.slug}`);
-  return e ? [{ slug: e.id, schema: e.data as unknown as EntrySchema }] : [];
+  return e ? [{ slug: e.id, schema: entrySchemaZod.parse(e.data) as EntrySchema }] : [];
 });
 
 /* 组合式复刻 Prompt:构建期一次生成,整串传给导出岛屿(岛屿不携带 schema);

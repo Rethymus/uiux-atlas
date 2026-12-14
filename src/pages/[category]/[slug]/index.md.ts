@@ -18,7 +18,7 @@ export async function getStaticPaths() {
     return [
       {
         params: { category, slug },
-        props: { entryId: entry.id, schema: entry.data as unknown as EntrySchema },
+        props: { entryId: entry.id, schema: entry.data as EntrySchema },
       },
     ];
   });

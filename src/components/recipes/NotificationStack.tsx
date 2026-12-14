@@ -315,7 +315,6 @@ function StackToast({
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [item.id]);
 
   /* 悬停暂停计时(pauseOnHover 默认 true):离开时按剩余寿命续期 */
@@ -354,7 +353,6 @@ function StackToast({
     el.style.transform = `translateY(${startY}px)`;
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [item.id, reduced]);
 
   /* 出场:从哪条边来、回哪条边去(弹簧回程;RM 纯 fade) */
@@ -385,7 +383,6 @@ function StackToast({
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [item.leaving, item.id, reduced]);
 
   return (

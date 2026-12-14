@@ -236,7 +236,6 @@ export default function Demo({ entryId, schema }: DemoProps) {
     setBlocks(thumbBlocks());
     syncFromDoc("");
     // 首次布局 + 尺寸变化时重算缩略几何
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [renderMode]);
 
   // 文档滚动 → 视口框跟随(scroll 事件是唯一真源)

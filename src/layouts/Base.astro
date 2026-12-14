@@ -343,18 +343,19 @@ const ogLocaleAlt = locale === "zh" ? "en" : "zh_CN";
       // 受扰;HEAD 版本 A/B 实测复现/消除)。类型经 import type 引入,运行时零开销。
       import type { LiquidReveal, LiquidSoundEngine } from "@/lib/liquid-theme";
       import { initNavIndicator } from "@/lib/site-fx/nav-indicator";
+      import { setWindowSlot } from "@/lib/window-mirror";
       import type { PointerGuideController } from "@/lib/site-fx/pointer-guide";
       const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
       const root = document.documentElement;
       const nav = document.querySelector<HTMLElement>(".site-nav");
       const navFx = nav ? initNavIndicator(nav) : null;
-      (window as unknown as { __atlasNavFx?: unknown }).__atlasNavFx = navFx;
-      (window as unknown as { __atlasSiteFx?: unknown }).__atlasSiteFx = { pointerMoveListeners: 1 };
+      setWindowSlot("__atlasNavFx", navFx);
+      setWindowSlot("__atlasSiteFx", { pointerMoveListeners: 1 });
       const guideNode = document.querySelector<HTMLElement>("[data-pointer-guide]");
       let pointerGuide: PointerGuideController | null = null;
-      (window as unknown as { __atlasPointerFx?: unknown }).__atlasPointerFx = {
+      setWindowSlot("__atlasPointerFx", {
         getDiagnostics: () => pointerGuide?.getDiagnostics() ?? { enabled: false, visible: false, frozen: false, rafActive: false, expressionCount: 0, passive: true },
-      };
+      });
       if (guideNode && new URLSearchParams(location.search).get("guide") === "1") {
         void import("@/lib/site-fx/pointer-guide").then(({ initPointerGuide }) => {
           pointerGuide = initPointerGuide(guideNode);
@@ -455,10 +456,10 @@ const ogLocaleAlt = locale === "zh" ? "en" : "zh_CN";
               end: [] as Array<{ reason: string; runId: number; target: string; t: number }>,
               snapshots: [] as Array<{ event: "start" | "end"; runId: number; t: number }>,
               origins: liquidOrigins,
-              reveal: null as unknown as LiquidReveal,
+              reveal: null as LiquidReveal | null,
               sound: siteSound,
             };
-            (window as unknown as { __atlasLiquidFx?: unknown }).__atlasLiquidFx = fxMirror;
+            setWindowSlot("__atlasLiquidFx", fxMirror);
             const siteReveal = createLiquidReveal({
               themes: ["dark", "light"],
               duration: 1600,

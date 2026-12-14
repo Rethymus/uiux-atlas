@@ -214,7 +214,6 @@ export default function Demo({ entryId, schema }: DemoProps) {
       // 双 rAF:确保 Invert 的样式先上屏,Play 的过渡才成立
       requestAnimationFrame(() => requestAnimationFrame(() => playRef.current()));
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase]);
 
   const beginFlip = (id: number) => {

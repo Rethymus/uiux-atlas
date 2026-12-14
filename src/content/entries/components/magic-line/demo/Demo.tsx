@@ -193,7 +193,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
       store.subscribe(() => {
         setParams(readParams());
       }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- readParams 只读 store
+    // readParams 只读 store
     [store],
   );
 
@@ -368,13 +368,13 @@ export default function Demo({ entryId, schema }: DemoProps) {
     for (const el of tabRefs.current) if (el) ro.observe(el);
     if (lineRef.current) ro.observe(lineRef.current);
     return () => ro.disconnect();
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- snapToTarget 只用 ref
+    // snapToTarget 只用 ref
   }, []);
 
   useEffect(() => {
     snapToTarget();
     publish();
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- 参数变化即重摆
+    // 参数变化即重摆
   }, [params, reduced]);
 
   useEffect(() => () => stopRaf(), []);

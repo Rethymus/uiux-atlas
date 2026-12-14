@@ -287,7 +287,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
         }
         updateTicks();
       }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- 依赖 store 与 ref,以本 effect 为准
+    // 依赖 store 与 ref,以本 effect 为准
     [store],
   );
 
@@ -307,7 +307,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
     sync();
     mq.addEventListener("change", sync);
     return () => mq.removeEventListener("change", sync);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- commitTheme/drawFrame 依赖 ref,以本 effect 为准
+    // commitTheme/drawFrame 依赖 ref,以本 effect 为准
   }, []);
 
   // 常驻环境循环(reduced 时不跑):液位过渡与环境波形在同一循环里推进
@@ -334,7 +334,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
     };
     raf = requestAnimationFrame(frame);
     return () => cancelAnimationFrame(raf);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- drawFrame/commitTheme 依赖 ref,以本 effect 为准
+    // drawFrame/commitTheme 依赖 ref,以本 effect 为准
   }, [reduced]);
 
   // 挂载/卸载:量测落位 + 静态一帧;resize 重排
@@ -349,7 +349,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
     });
     ro.observe(stage);
     return () => ro.disconnect();
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- layoutStage/drawFrame 依赖 ref,以本 effect 为准
+    // layoutStage/drawFrame 依赖 ref,以本 effect 为准
   }, []);
 
   const clipId = `wfill-clip-${entryId.replace(/[^a-z0-9]+/gi, "-")}`;

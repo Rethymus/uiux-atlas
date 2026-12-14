@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { KeyboardEvent as ReactKeyboardEvent } from "react";
 import { getEntryStore } from "@/lib/store";
+import { getAudioContextCtor } from "@/lib/platform-capabilities";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
 
@@ -77,7 +78,7 @@ type Params = { decal: string; directLabel: string; longDesc: string };
 function playSonification(ctxRef: { current: AudioContext | null }, announce: (s: string) => void) {
   try {
     if (!ctxRef.current) {
-      const Ctx = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      const Ctx = getAudioContextCtor();
       if (!Ctx) throw new Error("no AudioContext");
       ctxRef.current = new Ctx();
     }

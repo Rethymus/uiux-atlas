@@ -155,7 +155,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
   // 参数/段数/reduced 变化 → 按当前选中槽重跑(弹簧从中断处速度接力)
   useEffect(() => {
     movePill(active);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- movePill 依赖 params/reduced,以本 effect 为准
+    // movePill 依赖 params/reduced,以本 effect 为准
   }, [params, reduced, active]);
 
   const select = (i: number) => {

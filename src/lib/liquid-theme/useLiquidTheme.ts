@@ -105,7 +105,7 @@ export function useLiquidTheme(options: UseLiquidThemeOptions): UseLiquidThemeRe
     const cfg = typeof options.sound === "object" ? options.sound : undefined;
     return createLiquidSound(cfg ?? {});
     // 仅以首次配置建实例;音量/开关走引擎 set*,实例必须稳定
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- 引擎实例稳定性优先
+    // 引擎实例稳定性优先
   }, [customAdapter]);
 
   useEffect(() => {
@@ -183,7 +183,7 @@ export function useLiquidTheme(options: UseLiquidThemeOptions): UseLiquidThemeRe
       revealRef.current = null;
     };
     // 实例只建一次;配置经 optsRef/getter 热读取
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- 引擎实例稳定性优先
+    // 引擎实例稳定性优先
   }, [customAdapter]);
 
   const start = (target: LiquidThemeName, origin?: Element | null): void => {

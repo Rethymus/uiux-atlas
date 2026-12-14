@@ -391,7 +391,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
         setParams(readParams());
         if (!runRef.current) draw();
       }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- readParams/draw 依赖 store 与 ref,以本 effect 为准
+    // readParams/draw 依赖 store 与 ref,以本 effect 为准
     [store],
   );
 
@@ -425,7 +425,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
       ro.disconnect();
       if (runRef.current) cancelAnimationFrame(runRef.current.raf);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- layoutStage/finishNow/draw 依赖 ref,以本 effect 为准
+    // layoutStage/finishNow/draw 依赖 ref,以本 effect 为准
   }, []);
 
   return (

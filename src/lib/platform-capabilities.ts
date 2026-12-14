@@ -1,0 +1,54 @@
+/**
+ * 平台能力探测器(单源):每个未入 TS lib(或入 lib 但旧运行时缺席)的平台面,
+ * 全仓只允许这一处结构断言;调用点拿类型化返回值,零 cast。
+ *
+ * 契约:探测器不做 SSR 保护——与调用点原来直接摸 document/window 的语义一致
+ * (全部在 effect/事件处理器里调用,客户端语境);不支持时返回 undefined 或
+ * 调用方以 typeof 守卫。本模块内的单跳结构断言是全仓唯二豁免点之一
+ * (check-comment-hygiene 禁一切双跳 unknown 断言与 any 断言)。
+ */
+
+/* ── View Transitions(document.startViewTransition;Safari 18 / Chrome 111+)── */
+
+export interface ViewTransitionLike {
+  /** 布局锁定结束、可安全改变 DOM 的时机(theme-transition 消费) */
+  ready: Promise<void>;
+  /** 过渡完成或被跳过;跳过(重复名/被顶掉)会 reject,属预期,调用方 catch */
+  finished: Promise<unknown>;
+}
+
+export interface ViewTransitionDocument {
+  startViewTransition?: (updateCallback?: () => void | Promise<void>) => ViewTransitionLike;
+}
+
+export function getViewTransitionDocument(): ViewTransitionDocument {
+  return document as ViewTransitionDocument;
+}
+
+/* ── Intl.Segmenter(ES2022+,旧运行时缺席;调用方自带正则回退)── */
+
+export function getWordSegmenterCtor(): typeof Intl.Segmenter | undefined {
+  return typeof Intl.Segmenter === "function" ? Intl.Segmenter : undefined;
+}
+
+/* ── WebAudio(webkitAudioContext 前缀是 Safari 14.1- 的旧词形,不在 TS lib)── */
+
+export function getAudioContextCtor(): typeof AudioContext | undefined {
+  if (typeof window === "undefined") return undefined;
+  return window.AudioContext ?? (window as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+}
+
+/* ── Document Picture-in-Picture(Chrome 116+,未入 TS lib)── */
+
+export interface DocumentPictureInPictureApi {
+  requestWindow?: (opts: {
+    width: number;
+    height: number;
+    disallowReturnToOpener?: boolean;
+  }) => Promise<Window>;
+}
+
+export function getDocumentPictureInPicture(): DocumentPictureInPictureApi | undefined {
+  if (typeof window === "undefined") return undefined;
+  return (window as { documentPictureInPicture?: DocumentPictureInPictureApi }).documentPictureInPicture;
+}

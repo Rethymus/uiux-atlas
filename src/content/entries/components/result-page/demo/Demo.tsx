@@ -291,7 +291,6 @@ export default function Demo({ entryId, schema }: DemoProps) {
     }
     announcedRef.current = line;
     setLastAction(line);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [status, errorCode, mismatch]);
 
   const act = (kind: string) => {

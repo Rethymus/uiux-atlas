@@ -142,8 +142,8 @@ export default function Demo({ entryId, schema }: DemoProps) {
                   <code>
                     {tile.fn
                       ? tile.id === "combo"
-                        ? /* 组合瓦片 = 链序四参数实时值(FIXME 历史:此前查 store.param("combo")
-                             抛 Unknown param 使整个 demo 岛屿水合即崩,舞台全空) */
+                        ? /* 组合瓦片 = 链序四参数实时值(直读 PARAM_ORDER,不经 store.get——
+                             参数名表之外的名字在水合期抛 Unknown param,岛屿全崩) */
                           PARAM_ORDER.map(fmt).join("+")
                         : fmt(tile.id === "hue" ? "hue-rotate" : tile.id)
                       : "—"}

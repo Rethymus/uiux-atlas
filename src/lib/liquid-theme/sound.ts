@@ -31,6 +31,7 @@ import type {
   LiquidSoundStats,
   LiquidSoundStopReason,
 } from "./types";
+import { getAudioContextCtor } from "../platform-capabilities";
 
 /** 站点级音效设置键(demo 与任何接入方共用同一份) */
 export const LIQUID_SOUND_STORAGE_KEY = "atlas-sound";
@@ -117,9 +118,7 @@ export function createLiquidSound(options: LiquidSoundOptions = {}): LiquidSound
     if (disposed) return null;
     if (ctx) return ctx;
     try {
-      const Ctor =
-        window.AudioContext ??
-        (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      const Ctor = getAudioContextCtor();
       if (!Ctor) return null;
       if (sharedCtx) {
         ctx = sharedCtx; // 其他引擎已建单例:直接复用,不重复创建

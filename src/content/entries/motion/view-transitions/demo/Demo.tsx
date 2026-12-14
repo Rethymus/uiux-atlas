@@ -2,17 +2,13 @@ import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { useReducedMotion } from "motion/react";
 import { getEntryStore, serializeParamValue } from "@/lib/store";
+import { getViewTransitionDocument } from "@/lib/platform-capabilities";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
 
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
-}
-
-/** 最小 startViewTransition 结构:经 unknown 断言,避免依赖特定 TS lib.dom 版本 */
-interface VTDocumentLike {
-  startViewTransition?: (updateCallback?: () => void | Promise<void>) => { finished: Promise<unknown> };
 }
 
 const CARDS = [
@@ -112,7 +108,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
   }, [store]);
 
   useEffect(() => {
-    setSupported(typeof (document as unknown as VTDocumentLike).startViewTransition === "function");
+    setSupported(typeof getViewTransitionDocument().startViewTransition === "function");
   }, []);
 
   // mode 切到 fade 时清掉所有遗留名(fade 全程不赋名)
@@ -123,7 +119,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
   }, [params.mode]);
 
   const canTransition = supported === true && !reduced;
-  const doc = () => document as unknown as VTDocumentLike;
+  const doc = () => getViewTransitionDocument();
 
   const open = (id: string) => {
     // 唯一性纪律:先清空所有旧名,再给被点卡片赋名(旧快照侧)

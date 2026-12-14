@@ -195,7 +195,6 @@ export default function Demo({ entryId, schema }: DemoProps) {
   // pace 切到 rhythm 或 reduced-motion 状态变化时自动回放一轮
   useEffect(() => {
     if (params.pace === "rhythm") runRhythm();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [params.pace, reduced]);
 
   // 「用户输入反馈」:pointerdown 同帧变色(transition:none),实测延迟应 ≪ 100ms 且两档一致

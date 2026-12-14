@@ -140,7 +140,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
   // 参数变化即重跑同目标;挂载首发一次
   useEffect(() => {
     launchRef.current();
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- launch 依赖 params/reduced,以本 effect 为准
+    // launch 依赖 params/reduced,以本 effect 为准
   }, [params, reduced]);
 
   useEffect(() => {

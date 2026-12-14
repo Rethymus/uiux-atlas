@@ -255,7 +255,6 @@ export default function CommandSurface({ locale }: { locale: Locale }) {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state]);
 
   /* 打开:输入框自动聚焦(输入框永久聚焦);关闭:150ms 出场后卸载并归还焦点 */

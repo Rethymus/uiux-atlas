@@ -319,7 +319,6 @@ export default function Demo({ entryId, schema }: DemoProps) {
         setOutset(store.get("outset") as number);
         measure();
       }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     [store],
   );
 
@@ -329,7 +328,6 @@ export default function Demo({ entryId, schema }: DemoProps) {
     const onResize = () => measure();
     window.addEventListener("resize", onResize, { passive: true });
     return () => window.removeEventListener("resize", onResize);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [form, size, count, duration, radius, reduceMotion]);
 
   const isBeam = form === "beam";
