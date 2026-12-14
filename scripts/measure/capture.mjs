@@ -145,7 +145,10 @@ try {
     }
   }
 
-  writeFileSync(join(outDir, "capture-session.json"), JSON.stringify({ entry, stimulus, durationMs, steps, stepMs, watch, base, clock: "shimmed performance.now + stepped __vnow", samples }, null, 1));
+  // t 归一为 t0 相对值:绝对时钟随加载相位漂移,归一后工件跨跑稳定(可提交)
+  const tBase = samples[0]?.t ?? 0;
+  for (const s of samples) s.t = Math.max(0, s.t - tBase);
+  writeFileSync(join(outDir, "capture-session.json"), JSON.stringify({ entry, stimulus, durationMs, steps, stepMs, watch, base, clock: "clock-shim v2(performance.now 冻结+定时器全劫持 __vnow 泵)", samples }, null, 1));
   console.log("CAPTURED", outDir, "samples:", samples.length, "steps:", steps);
 } catch (e) {
   console.error("CAPTURE_FAIL", String(e).slice(0, 300));
