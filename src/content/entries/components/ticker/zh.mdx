@@ -1,0 +1,61 @@
+import { entryUrl } from "@/lib/urls";
+
+## 结构与 DOM
+
+ticker 的立身之本是「**多件并行,流式更新,忙档才转**」:同一读数场里多标的报价并行、连续更新——但流式是**显式发起的有界忙档**(6 拍自动停),不是永不停的常驻滚动。结构上与 <a href={entryUrl("zh", "dataviz/stat")}>stat 单值直读</a> 一格之差:那边一个值的静态快照,这边多件并行连续刷新:
+
+```html
+<ul class="tk-list" aria-live="off" aria-label="行情快照">
+  <li class="tk-row" data-flash="false">
+    <span class="tk-sym">ALPHA</span>
+    <span class="tk-price">102.50</span>
+    <span class="tk-delta" data-dir="up">+0.85%</span>
+  </li>
+  <!-- … -->
+</ul>
+```
+
+关键点:
+
+- **矩阵定位**:表盘家族 ②-④-①-③-① 格(量值读出×无刻度×多件×流式×band-off),行原文「行情滚动数字条(金融惯例词,流式;25a 格示例词)」;方言面**金融惯例词,无库方言(不编造)**——各组件库无 ticker 组件面,词源承纸带行情机 ticker tape;SKOS 概念 ticker:broader=dial-gauge,related=stat;
+- **与 dataviz/stat 的划界 = 单值快照 vs 多件流式**:stat 直读一个值的当下快照(静态排版数字),本格同一读数场多件并行连续更新(G4=③流式)——G4 轴是表盘家族的更新语义轴,不是风格偏好;
+- **与 dataviz/sparkline 的划界 = 趋势形状 vs 即时报价**:sparkline 渲染一段时间序列的形状,本格只报「现在」的值+涨跌——要形状归 sparkline,要当下归 ticker;
+- **与 segment-display 的划界 = 流式多件 vs 静态定点**:同一读数意图,G4 轴决定更新纪律——本格忙档才转(有界自动停),segment 渲染后不变;
+- **忙档有界是硬纪律**:常驻滚动是体验毒药也是门禁毒药——流式必须显式发起、有界(6 拍)自动停,闲档必须静止;按钮在忙档进行中如实标注状态、可提前停;
+- **确定性游走**:价格变化是 f(tick, idx)=((tick×37+idx×53) mod 201−100)/100 纯函数——零随机,拍满复现逐帧一致(确定性门禁纪律)。
+
+## 样式与参数
+
+四个参数:两个 dimension(symbolCount 件数 / tickInterval 节拍)+ 两个 enum(deltaMode 涨跌承载 / flashMode 闪光):
+
+```css
+.tk-row[data-flash="true"] { background: color-mix(in srgb, var(--accent) 22%, var(--bg-raised)); }
+.tk-delta[data-dir="up"] { color: #2e9e5b; }
+.tk-delta[data-dir="down"] { color: #d64545; }
+```
+
+数值出处:
+
+- **涨跌三承载与 stat 的 delta 双承载同源**:sign(+/- 打印惯例)/ arrow(▲/▼ 行情屏惯例——形状即方向)/ color(纯色最省宽度)——承载不单独承载语义:价格文本永远在场,色弱用户靠符号兜底;
+- **闪光只在忙档存在**:变动行短暂闪光(行情屏惯例——哪行动了余光可辨),RM 下强制不做,闲档零动画;
+- **tickInterval 0.8-3s(默认 1.2)**:0.8 高频拍节奏紧迫,3s 低频拍从容扫读——改档即时生效于下一拍、不中断进行中的流式;demo 编辑性取值、如实不标官方出处;
+- **aria-live=off 是流式期的读屏防线**:逐拍播报是轰炸——增量入读数条 role=status,可暂停回读。
+
+## 动效与交互
+
+- **闲档静止,忙档才转**:默认态静态快照零动画;流式由显式按钮发起、有界 6 拍、拍满自动停(定时器清理干净,闲档零残留);
+- **价格更新是文本替换**:非 transform 动画——跨浏览器行为一致,RM 下文本更新照常(只停闪光);
+- **读数逐拍留档**:每拍记「价格游走 + 变动最大标的」,忙档结束标「拍满自动停」——流式全程可回读;
+- **焦点不迁移**:忙档开始/结束不移动焦点,按钮状态文本如实变化;
+- **提前停是显式出口**:忙档进行中按钮可点停——「有界」之外再给用户中断权。
+
+## 参数敏感度
+
+| 参数 | 调大会… | 调小会… |
+| --- | --- | --- |
+| `symbolCount` | 8 行满排,扫视宽度大 | 3 行窄条,精选——件数是本格的本体语义 |
+| `deltaMode` | — 三档枚举:sign / arrow / color | color 档最省宽度但色弱用户需符号兜底(sign/arrow) |
+| `flashMode` | — 二档枚举:on 变动行闪光 / off 纯文本 | off/RM 档闪光不做,文本更新照常——闪光纯装饰非语义 |
+| `tickInterval` | 3s 低频拍从容扫读 | 0.8s 高频拍节奏紧迫——节拍是流式格的呼吸频率 |
+
+经验:**ticker 是多件并行的流式读出,不是单值快照也不是常驻滚动条**——单值归 stat、趋势形状归 sparkline、静态定点归 segment-display。上线前先问三句:**忙档有界自动停了吗(常驻滚动零容忍)?涨跌承载撤掉后信息还在吗(价格文本永远在场)?流式期读屏防线在了吗(aria-live=off+增量入读数)?**三问有答案,这个行情条才算立住了。

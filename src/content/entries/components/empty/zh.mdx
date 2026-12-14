@@ -2,69 +2,60 @@ import { entryUrl } from "@/lib/urls";
 
 ## 结构与 DOM
 
-空状态是「替换者」而不是「填充物」:Carbon 的最佳实践是空态**替换**原元素——表格无数据时,连表头/页脚一起收起,只留空态卡;否则读屏用户要先听完整个表格结构,才听到「无内容」。
+empty 的立身之本是「**空状态是「替换者」而不是「填充物」**」:数据缺省时,空态卡**替换**容器内容(表格无数据时连表头一起收起)——否则读屏用户要先听完整个表格结构,才听到「无内容」。结构上与 <a href={entryUrl("zh", "components/blocking-loading")}>阻断式加载</a> 一格之差:那边全屏接管把世界暂停,这边内联驻留、页面其余部分照常可用:
 
 ```html
 <div class="table-region">
   <!-- 有数据:正常表格;无数据:整表被空态卡替换 -->
   <div class="empty-card" role="status">
     <svg class="empty-art" aria-hidden="true">…</svg>
-    <p class="empty-title">暂无数据</p>
-    <p class="empty-desc">建立第一条数据后,记录会展示在这里。</p>
+    <p class="empty-title">还没有数据</p>
+    <p class="empty-desc">建一条记录,这里就是它的家</p>
     <button class="empty-btn">新建数据</button>
   </div>
 </div>
 ```
 
-解剖结构(Carbon):可选插画 → 简短标题(尽量正向表述,如 "Start by adding data assets")→ 正文说明下一步 → 可选主操作按钮 → 可选次级链接。Carbon 建议文案左对齐成块;antd Empty 默认为居中布局——demo 采用 antd 的居中卡片形态,Carbon 文档场景可改左对齐,两者不冲突。
+关键点:
 
-与 <a href={entryUrl("zh", "components/table")}>数据表格</a> 的空态呼应:容器组件(Table/List/TreeSelect)在数据为空时通常内嵌 Empty 作为占位(antd 官方用法);表格条目展示的是表格本体的完整能力,本条目聚焦被内嵌的那张空态卡。
+- **矩阵定位**:反馈家族 F1=空态×F2=非阻断格,行原文「数据缺省时的占位呈现(说明文案+可选动作),内联非阻断」;方言面 **Ant=Empty、Arco=Empty、Semi=Empty、TDesign=Empty、Chakra=EmptyState、shadcn/ui=empty 六家组件级在册**,Base UI 部件级有 ComboboxEmpty(组合框空结果态),Atlaskit 经 OpenUI 词表录 Empty state;OpenUI 54 目录无 empty 概念条目(如实照录);SKOS 概念 empty-state:broader=feedback,related=result-page / skeleton;
+- **场景三分承 Carbon 空态模式**:no-data(无数据→「新建」引导)/ no-result(无结果→「清除筛选」出口)/ offline(断网→「重试」)——一个组件三种文案与动作配比,死胡同红线:任何档位都必须给出路;
+- **与 motion/skeleton-loading 的划界 = 加载中 vs 数据缺省**:骨架承诺「内容马上到」,空态承认「没有内容」——把空态当加载用是双重失信,用户对「等还是不等」失去判断;
+- **与 result-page 的划界 = 流程可继续 vs 流程已终结**:建一条数据就能回来的是空态,驳回/404/无权限回不来的是结果页——两者是「空」的两种语义,不共用;
+- **与 blocking-loading(r35)的划界 = 非阻断一格之差**:空态卡不抢焦点、不拦滚动,F2 轴决定「页面还能不能用」;
+- **替换而非嵌套**:空态出现时替换原容器结构(表格表头/页脚一并收起),读屏不必先听完表结构——嵌在表头之下是 Carbon 明确反例。
 
 ## 样式与参数
 
-两个开关对应 antd Empty 的两个关键形态决策:
+四个参数:三个 enum(emptyKind 场景 / imageMode 图形 / actionMode 动作)+ 一个 dimension(padding 留白):
 
 ```css
-.empty-card {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 12px;
-  padding: 40px 32px;
-  border-radius: 12px;
-}
-.empty-art { width: 121px; height: 116px; }   /* 默认档 = antd PRESENTED_IMAGE_DEFAULT 尺寸 */
-.empty-card[data-simple="on"] .empty-art {
-  width: 55px; height: 35px;                  /* 简洁档 = antd PRESENTED_IMAGE_SIMPLE 尺寸 */
-}
-.empty-title { font-size: 16px; font-weight: 600; color: rgba(0, 0, 0, 0.88); }
-.empty-desc  { font-size: 13px; color: rgba(0, 0, 0, 0.45); }
+.empty-card { padding: var(--es-pad, 24px); display: flex; flex-direction: column; align-items: center; }
+.empty-btn { min-height: 44px; border: 1px solid var(--border-strong); border-radius: 8px; }
 ```
 
 数值出处:
 
-- `image` 默认 **Empty.PRESENTED_IMAGE_DEFAULT(121×116)**,内置简洁档 **Empty.PRESENTED_IMAGE_SIMPLE(55×35)**;`description` 无显式默认值列,实际文案由 locale 提供「暂无数据」(antd 6.7.1 源码核对,06-antdesign §4.23;调研 §5.2-6 如实标注其为实现层默认);
-- Carbon 空态解剖:标题正向表述;多空态并存的仪表盘里 CTA 用 tertiary 按钮,避免一屏多个主按钮;
-- `footerAction` 不是官方 props:antd 是 children 可选插槽(`<Empty><Button>创建</Button></Empty>`),Carbon 将主操作列为可选——demo 默认 on 仅为展示完整解剖,已如实标注为编辑性选择。
+- **imageMode 三档对应 Ant Empty 的 image 面**:default(121×116 完整插画)/ simple(55×35 单色简图)/ 纯文字(信息密度最高、视觉重量最轻)——官方文档页本轮 curl 200,默认值未逐项复核、如实不标;demo 以中性几何示意两档比例、非官方素材;
+- **actionMode 的 dual 档承 Carbon 仪表盘建议**:多空态并存时次级样式避免多主钮;文案具体(「新建数据」优于「确定」);
+- **padding 三档 16/24/48px**:16 紧凑嵌入表格、24 标准、48 整页宽松——「这个空有多大」的视觉声明;demo 编辑性取值、如实不标官方出处;
+- **插画 aria-hidden 纯装饰**:标题+说明即文本通道,纯文字档信息不消失——读屏语义与视觉语义等价。
 
 ## 动效与交互
 
-- **入场**:空态卡淡入 + 8px 上移,只动 `opacity/transform` 合成器属性;`prefers-reduced-motion` 时取消。空态常出现在数据清空或加载结束的收尾时刻(峰终定律的高权重时刻),动效宜轻;
-- **出现时机**:数据加载结束才渲染空态——加载中用骨架屏/进度指示,不要让空态闪现(NN/g:任何动作立即给视觉反馈;循环动画只用于 2–10s 的等待);
-- **交互出口**:主操作按钮 hover/active 反馈即时;「搜索无结果」类空态必须提供「清除筛选/修改关键词」的次级出口(Carbon user-action 类的核心要求);
-- **反例演示**:demo 的「保留表框」开关展示 Carbon 反模式——表头/页脚仍在时空态卡被压在中间,读屏顺序错误,视觉上也像「坏掉的表格」而非有意为之的空态。
-
-## 真实产品案例
-
-- **GitHub 搜索无结果**:结果区居中显示插画 + "No results matched your search",并给出调整关键词或过滤条件的建议——典型的 user-action 类空态:说明原因 + 给出口;
-- **Gmail 清空收件箱**:"You're all caught up" 配一张轻量插画——把「空」表达为成就而非缺失,是 Carbon「正向表述」原则的教科书案例;
-- **Ant Design Table 无数据**:官方 Table 在 `dataSource` 为空时内嵌 Empty 组件,展示 locale 默认文案「暂无数据」——容器嵌空态的标准形态(antd 官方文档用法,调研 07§17)。
+- **零动画依赖**:kind/imageMode/actionMode 切换即时完成(RM/非 RM 同形,不做 stage-no-change)——空态是终态呈现,不是动画秀;
+- **动作钮是「出路」本体**:每个场景各给下一步(新建/清除筛选/重试),点击读数留档、≥44px 且 Tab 可达、Enter 触发;
+- **kind 切换经 role=status 播报**:新场景的标题随播报在场,读屏用户不需要重新扫描页面;
+- **焦点按文档流走**:空态卡不抢焦点、不拦滚动——非阻断格与阻断格的分界线;
+- **纯说明档的合法性边界**:actionMode none 只在确实无路可给时使用(如只读视图)——「无动作」不是「无出路」的借口。
 
 ## 参数敏感度
 
 | 参数 | 调大会… | 调小会… |
 | --- | --- | --- |
-| `simple` | on:插画缩至 55×35,卡片更紧凑,适合卡片内嵌与仪表盘多空态并存;情绪感染力下降,更依赖文字传达 | off:恢复 121×116 默认插画,首屏首次使用更有引导感;空间代价大,多空态并存时互相挤压 |
-| `footerAction` | on:多一条显式「下一步」出口,空态从死胡同变引导;但仪表盘多空态并存时会出现多个主按钮(Carbon 告诫场景) | off:只剩说明文字,页面更安静;用户没有显式出口,适合纯信息展示或页面级已有 CTA 的场景 |
+| `emptyKind` | — 三档枚举:no-data / no-result / offline | 场景换文案与动作配比联动,读数留档可复核 |
+| `imageMode` | illustration 视觉最重、引导感最强 | text 档信息密度最高、视觉最轻——图形递减而信息不递减 |
+| `actionMode` | dual 档双钮:主动作+低频次出口 | none 档纯说明——只在只读视图合法,否则是死胡同 |
+| `padding` | 48px 整页宽松,空显得「大」 | 16px 紧凑嵌入容器,空显得「轻」 |
 
-经验区间:插画两档(55×35 / 121×116)足够覆盖全部场景;标题约 16px、说明 13–14px、次级文案 12px;同一视图只保留一个主操作 CTA,其余出口用链接或次级按钮。
+经验:**empty 是内联终态,不是加载态也不是拦截态**——加载归骨架屏、失败归 result-page/alert、全屏接管归阻断格。上线前先问三句:**每个场景给出路了吗(死胡同红线)?插画 aria-hidden 了吗(文本通道在场)?空态替换而非嵌套了吗(读屏不必听完表结构)?**三问有答案,这个空态才算立住了。

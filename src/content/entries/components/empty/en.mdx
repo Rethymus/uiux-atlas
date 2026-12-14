@@ -2,69 +2,60 @@ import { entryUrl } from "@/lib/urls";
 
 ## Structure & DOM
 
-An empty state is a **replacement**, not a filler: Carbon's best practice is to have the empty state **replace** the original element — when a table has no data, collapse the header/footer entirely and show only the empty card; otherwise screen-reader users must listen to the whole table structure before hearing "no content".
+Empty's founding principle is "**the empty state is a replacement, not a filler**": when data is absent, the empty card **replaces** the container's content (a table with zero rows collapses its header entirely) — otherwise screen-reader users must listen to the whole table structure before hearing "no content". One axis from <a href={entryUrl("en", "components/blocking-loading")}>blocking loading</a>: that cell takes over fullscreen and pauses the world, this one stays inline while the rest of the page keeps working:
 
 ```html
 <div class="table-region">
   <!-- With data: a normal table; without data: the whole table is replaced by the empty card -->
   <div class="empty-card" role="status">
     <svg class="empty-art" aria-hidden="true">…</svg>
-    <p class="empty-title">No data</p>
-    <p class="empty-desc">Records will appear here once you add the first entry.</p>
-    <button class="empty-btn">Create data</button>
+    <p class="empty-title">No data yet</p>
+    <p class="empty-desc">Create a record and it will live here</p>
+    <button class="empty-btn">Create</button>
   </div>
 </div>
 ```
 
-Anatomy (Carbon): optional artwork → short title (phrased positively, e.g. "Start by adding data assets") → body copy stating the next step → optional primary action → optional secondary link. Carbon recommends left-aligned copy blocks; antd Empty is centered by default — the demo follows antd's centered card form, while Carbon document scenarios may left-align. The two are not in conflict.
+Key points:
 
-This entry echoes the <a href={entryUrl("en", "components/table")}>data table</a> empty state: container components (Table/List/TreeSelect) usually embed Empty as the no-data placeholder (official antd usage); the table entry covers the table itself, while this one focuses on the embedded empty card.
+- **Matrix placement**: the feedback family, F1=empty × F2=non-blocking cell (the placeholder presentation when data is absent — explanatory copy plus optional actions, inline and non-blocking); the dialect face spans **six component-level vendors on record: Ant=Empty, Arco=Empty, Semi=Empty, TDesign=Empty, Chakra=EmptyState, shadcn/ui=empty**, plus Base UI's part-level ComboboxEmpty (combobox empty-result state) and Atlaskit's Empty state recorded via the OpenUI vocabulary; OpenUI's 54-catalog has no empty concept entry (recorded as-is); SKOS empty-state: broader=feedback, related=result-page / skeleton;
+- **The scenario triad carries Carbon's empty-states pattern**: no-data (create guidance) / no-result (clear-filters exit) / offline (retry) — one component, three copy-and-action mixes; the dead-end red line: every tier must offer a way forward;
+- **The boundary against motion/skeleton-loading = loading vs data-absent**: the skeleton promises 'content is coming', the empty state admits 'there is no content' — using an empty state as a loader is a double breach of trust, robbing users of the wait-or-leave judgment;
+- **The boundary against result-page = flow-continues vs flow-ended**: creating one record brings you back (empty); rejection/404/forbidden does not (result page) — two semantics of 'empty', never shared;
+- **The boundary against blocking-loading (r35) = one non-blocking axis away**: the empty card never grabs focus and never intercepts scrolling — the F2 axis decides whether the page stays usable;
+- **Replace, don't nest**: the empty card replaces the container structure (table header/footer collapse too) so screen readers skip the table structure — nesting it under the header is an explicit Carbon anti-pattern.
 
-## Styling & Parameters
+## Styling & Params
 
-Two toggles map to the two key form decisions of antd Empty:
+Four params: three enums (emptyKind scenario / imageMode graphic / actionMode actions) plus one dimension (padding whitespace):
 
 ```css
-.empty-card {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 12px;
-  padding: 40px 32px;
-  border-radius: 12px;
-}
-.empty-art { width: 121px; height: 116px; }   /* default tier = antd PRESENTED_IMAGE_DEFAULT size */
-.empty-card[data-simple="on"] .empty-art {
-  width: 55px; height: 35px;                  /* simple tier = antd PRESENTED_IMAGE_SIMPLE size */
-}
-.empty-title { font-size: 16px; font-weight: 600; color: rgba(0, 0, 0, 0.88); }
-.empty-desc  { font-size: 13px; color: rgba(0, 0, 0, 0.45); }
+.empty-card { padding: var(--es-pad, 24px); display: flex; flex-direction: column; align-items: center; }
+.empty-btn { min-height: 44px; border: 1px solid var(--border-strong); border-radius: 8px; }
 ```
 
 Where the numbers come from:
 
-- `image` defaults to **Empty.PRESENTED_IMAGE_DEFAULT (121×116)**, with the built-in **Empty.PRESENTED_IMAGE_SIMPLE (55×35)** as the compact tier; `description` has no explicit default row — the actual copy comes from the locale ("暂无数据" / No data) (verified against antd 6.7.1 source, 06-antdesign §4.23; research §5.2-6 honestly flags this as an implementation-level default);
-- Carbon's empty-state anatomy: positive titles; on dashboards with several concurrent empty states, use tertiary CTAs to avoid multiple primary buttons in one view;
-- `footerAction` is not an official prop: antd uses an optional children slot (`<Empty><Button>Create</Button></Empty>`) and Carbon lists the primary action as optional — the demo defaults to on purely to show the full anatomy, honestly flagged as an editorial choice.
+- **imageMode's three tiers map Ant Empty's image face**: default (121×116 full artwork) / simple (55×35 monochrome glyph) / text-only (highest info density, lightest visual weight) — official doc pages curl 200 this round; defaults not re-audited item by item, honestly left unmarked; the demo draws neutral geometry for the two ratios, not official artwork;
+- **actionMode's dual tier carries Carbon's dashboard advice**: several concurrent empties use secondary CTAs to avoid multiple primaries; copy stays concrete ('Create data' beats 'OK');
+- **padding's three tiers 16/24/48px**: 16 compact in-table embedding, 24 standard, 48 full-page generous — the visual claim of 'how big is this emptiness'; demo editorial values, honestly left unattributed;
+- **The illustration is aria-hidden decoration**: title+description are the text channel, and the text-only tier loses no information — screen-reader semantics equal the visual semantics.
 
 ## Motion & Interaction
 
-- **Entrance**: fade in + 8px rise, animating only `opacity/transform` (compositor-friendly); disabled under `prefers-reduced-motion`. Empty states often land at the end of a data-clearing or loading flow — a high-weight moment of the peak-end rule — so keep motion light;
-- **Timing**: render the empty state only after loading finishes — use skeletons/progress indicators while loading so the empty state never flashes (NN/g: give immediate visual feedback for every action; spinner-class loops only for 2–10s waits);
-- **Interactive exit**: immediate hover/active feedback on the primary button; "no search results" empty states must offer a secondary exit such as "clear filters / revise keywords" (the core requirement of Carbon's user-action type);
-- **Anti-pattern demo**: the demo's "keep table frame" switch shows Carbon's anti-pattern — with the header/footer still present, the empty card looks like a broken table and screen readers read in the wrong order.
+- **Zero animation dependency**: kind/imageMode/actionMode swaps complete instantly (RM and not, identical — never stage-no-change); the empty state is a final-state presentation, not an animation show;
+- **Action buttons are the 'way forward' itself**: each scenario offers a next step (create / clear filters / retry), clicks logged, ≥44px, Tab-reachable, Enter-triggered;
+- **Kind swaps announce via role=status**: the new scenario's title is present in the announcement — screen-reader users never rescan the page;
+- **Focus follows document order**: the empty card never grabs focus and never intercepts scrolling — the dividing line between the non-blocking and blocking cells;
+- **The pure-description tier's legitimacy boundary**: actionMode none is only for cases with truly no path (read-only views) — 'no action' is not an excuse for 'no way out'.
 
-## Real-world examples
+## Param Sensitivity
 
-- **GitHub empty search results**: a centered illustration + "No results matched your search" plus suggestions to adjust keywords or filters — a textbook user-action empty state: explain why + offer an exit;
-- **Gmail empty inbox**: "You're all caught up" with a light illustration — framing emptiness as an achievement rather than a loss, a textbook case of Carbon's positive-copy principle;
-- **Ant Design Table with no data**: the official Table embeds the Empty component when `dataSource` is empty, showing the locale default "暂无数据" (No data) — the standard container-embeds-empty form (official antd docs, research 07 §17).
-
-## Parameter Sensitivity
-
-| Parameter | Turning it up… | Turning it down… |
+| Param | Larger… | Smaller… |
 | --- | --- | --- |
-| `simple` | on: artwork shrinks to 55×35, the card gets compact — fits embedded cards and dashboards with several empty states; less emotional pull, leans more on the text | off: back to the 121×116 default artwork — stronger first-use guidance; costly in space and crowding when multiple empty states coexist |
-| `footerAction` | on: one explicit "next step" exit, turning the dead end into guidance; but dashboards with several empty states end up with multiple primary buttons (Carbon's warning case) | off: copy only, a quieter page; no explicit exit — fits pure informational states or views that already carry a page-level CTA |
+| `emptyKind` | — a three-tier enum: no-data / no-result / offline | scenario swaps re-mix copy and actions together, logged and verifiable |
+| `imageMode` | illustration is visually heaviest, strongest guidance | text is densest and lightest — graphics descend while information never does |
+| `actionMode` | dual adds a secondary low-frequency exit | none is pure description — legitimate only in read-only views, otherwise a dead end |
+| `padding` | 48px full-page generous, the emptiness reads 'big' | 16px compact in-container, the emptiness reads 'light' |
 
-Working ranges: the two artwork tiers (55×35 / 121×116) cover every scenario; title ≈16px, description 13–14px, secondary copy 12px; keep exactly one primary CTA per view — other exits become links or secondary buttons.
+Takeaway: **the empty state is an inline final state, not a loader and not an interceptor** — loading goes to the skeleton, failures go to result-page/alert, fullscreen takeover goes to the blocking cell. Before shipping, ask three questions: **Does every scenario offer a way out (dead-end red line)? Is the illustration aria-hidden (text channel present)? Does the empty state replace rather than nest (screen readers skip the table)?** With those answered, this empty state stands.

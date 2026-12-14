@@ -1,0 +1,59 @@
+import { entryUrl } from "@/lib/urls";
+
+## 结构与 DOM
+
+search-field 的立身之本是「**键入即过滤,永不提交**」:输入通道是文本,产出是过滤视图——每一击键视图即时重算,没有提交钮、没有表单缓冲。结构与 <a href={entryUrl("zh", "components/input")}>文本输入</a> 一轴之差:那边的值进提交缓冲,这边的查询只驱动视图:
+
+```html
+<label for="sf-in">清单查找</label>
+<input id="sf-in" type="search" aria-describedby="sf-count" />
+<p id="sf-count" aria-live="polite">4 / 12 命中 · 子串</p>
+<ul aria-live="polite">
+  <li><mark>按</mark>钮设计</li>
+  <!-- … -->
+</ul>
+```
+
+关键点:
+
+- **矩阵定位**:输入家族 I1=文本×I2=③命令式×I3=即时格,行原文「以键盘输入为主要通道的即时过滤/执行入口(搜索框、命令面板输入侧)」;方言面 **react-spectrum=SearchField、chakra=Command、shadcn/ui=command、shadcn/ui=input-group、HTML=input[type=search] 在册**;SKOS 概念 search-field:broader=input,related=combobox / command-palette / text-field;
+- **crossRef 注记(词表原注照录)**:command palette 术语单格归属浮层家族(O1①-O2③-O3② 争议格),本格只收输入侧词、以 crossRef 指针相连不双格收录;cmdk 社区方言为待核对级引用(不编造);
+- **与 combobox 的划界 = 自由过滤 vs 枚举选择**:search-field 过滤自有数据集、无「选中一个值」语义;combobox 的查询是为了从固定列表挑一个值——查询的目的不同,交互契约就不同;
+- **与 text-field 的划界 = 过滤驱动 vs 提交值**:text-field 的值进表单缓冲等待提交,search-field 的查询永不入提交缓冲——demo 无提交钮即机械证据;
+- **与 command-palette 的划界 = 输入格内联驻留 vs 浮层捕获键盘**:同一「键入即执行」诉求,有没有浮层决定它活在哪个家族;
+- **零结果必须有出路**:建议行与 <a href={entryUrl("zh", "components/empty")}>空状态</a> 的 no-result 场景同源——死胡同红线,任何空视图必须给下一步。
+
+## 样式与参数
+
+四个参数:三个 enum(matchMode 匹配策略 / highlightMode 命中高亮 / emptySuggest 零结果建议)+ 一个 dimension(maxResults 结果上限):
+
+```css
+.sf-input[type="search"] { border: 1.5px solid var(--border-strong); border-radius: 8px; }
+.sf-list mark { background: color-mix(in srgb, var(--accent) 35%, transparent); }
+```
+
+数值出处:
+
+- **type=search 原生清除钮**:浏览器内建(桌面 Chrome/Edge/Safari 在册),部分移动浏览器不渲染——如实标注,不自绘替代;MDN input/search 页本轮 curl 200;
+- **maxResults 2-5 档(默认 4)**:默认查询命中 4 条,2 档折叠加「还有 N 条未显示」、5 档全量直出——结果上限是「扫视成本」的封口;demo 编辑性取值、如实不标官方出处;
+- **高亮 mark 纯视觉**:color-mix 强调命中子串,mark 外文本同在场——高亮不承载语义,读屏条目文本与视觉一致;
+- **计数行 aria-describedby 关联**:击键后读屏可闻「N / 12」,结果容器 aria-live=polite 播报计数(不逐条轰炸)。
+
+## 动效与交互
+
+- **零动画依赖**:击键即时重算(RM/非 RM 同形,不做 stage-no-change)——过滤是状态机器不是过渡秀;
+- **不自动聚焦**:舞台静置纪律——聚焦由点击发起,自动聚焦会让 caret 闪烁致舞台永不安定;
+- **Esc 清空查询**:type=search 惯例,键盘一等路径;
+- **零结果出路可点击**:建议行「清空关键词」一键回到全量——建议不是装饰,是可点击的出路;
+- **匹配策略即时切换**:substring/prefix 换谓词、命中集与计数行同步重算,读数逐条留档。
+
+## 参数敏感度
+
+| 参数 | 调大会… | 调小会… |
+| --- | --- | --- |
+| `matchMode` | — 二档枚举:substring 召回优先 / prefix 精度优先 | 同一查询「按」:子串 4 条、前缀 3 条——策略切换命中集即时重算 |
+| `highlightMode` | — 二档枚举:on 视线锚定 / off 纯文本 | off 撤 mark,信息不消失(mark 外文本同在场) |
+| `maxResults` | 5 档全量直出(默认查询 4 条全显) | 2 档折叠到 2 条加「还有 N 条」——扫视成本封口 |
+| `emptySuggest` | — 二档枚举:on 零结果给建议行 / off 纯留白 | off 为反例对照:死胡同红线不允许,只留作教学 |
+
+经验:**search-field 是过滤视图的驱动器,不是表单控件也不是全局入口**——选中值归 combobox、提交值归 text-field、浮层捕获归 command-palette。上线前先问三句:**查询有提交钮吗(不该有)?零结果给出路了吗(死胡同红线)?高亮撤掉后信息还在吗(文本通道等价)?**三问有答案,这个搜索框才算立住了。

@@ -1,0 +1,146 @@
+{
+  "name": "Ticker",
+  "nameZh": "行情数字条",
+  "aliases": ["行情滚动条", "报价条", "ticker tape", "quote bar", "streaming quotes"],
+  "category": "components",
+  "subgroup": "data",
+  "system": "component-lib",
+  "star": 3,
+  "tagline": {
+    "zh": "多标的流式报价读出(表盘矩阵 ②量值读出×④无刻度×①多件×③流式×①band-off 格)——同一读数场里多件并行、连续更新;忙档才转:流式是忙档,有界自动停,不做常驻滚动。",
+    "en": "A streaming multi-symbol quote readout (dial matrix: value-readout × no-scale × multi-element × streaming × band-off) — many elements in one readout field, continuously updated; spin-only-while-busy: streaming is a busy tier with a bounded auto-stop, never a constant scroll."
+  },
+  "origin": {
+    "zh": "词汇定位来自表盘家族矩阵 ②-④-①-③-① 格(量值读出×无刻度×多件指示×流式更新×band-off),行原文「行情滚动数字条(金融惯例词,流式;25a 格示例词)」;方言面**金融惯例词,无库方言(不编造)**——各组件库无 ticker 组件面,词源承纸带行情机(ticker tape,https://en.wikipedia.org/wiki/Ticker_tape ,本轮 curl 200);SKOS 概念 ticker:prefLabel zh=行情数字条 en=ticker,broader=dial-gauge,related=stat。格间边界:与 dataviz/stat 的划界 = 单值快照 vs 多件流式——stat 直读一个值的当下快照(静态排版数字),本格同一读数场多件并行连续更新(G4=③流式);与 dataviz/sparkline 的划界 = 趋势形状 vs 即时报价——sparkline 渲染一段时间序列的形状,本格只报「现在」的值+涨跌;与 segment-display 的划界 = 流式多件 vs 静态定点——同一读数意图,G4 轴(流式/静态)决定更新纪律:本格忙档才转(流式有界自动停),segment 渲染后不变。A11y 面:流式期间结果区 aria-live=off(读屏防逐拍轰炸),逐拍增量入读数条 role=status(可暂停回读);涨跌三承载(符号/箭头/色)不单独承载语义——价格数值文本永远在场;零常驻动画:默认态静态,流式是显式按钮发起的有界忙档(6 拍自动停)。",
+    "en": "Vocabulary placement from the dial family matrix, cell ②-④-①-③-① (value-readout × no-scale × multi-element × streaming × band-off): 'a streaming quote bar (a finance-convention word, streaming; the 25a cell's example word)'; the dialect face is **a finance-convention word with no library dialect (never invented)** — no component library carries a ticker face; the word's lineage runs to the paper tape machine (reference page curl 200 this round); SKOS ticker: broader=dial-gauge, related=stat. Boundaries: against dataviz/stat it is a single-value snapshot vs multi-element streaming — stat reads one value's current snapshot in static typeset digits, this cell runs many elements in one readout field with continuous updates (G4=streaming); against dataviz/sparkline it is a trend shape vs an instant quote — sparkline renders the shape of a time series, this cell reports only 'now' plus the delta; against segment-display it is streaming multi-element vs static fixed-point — the same readout intent, and the G4 axis (streaming/static) decides the update discipline: this cell spins only while busy (a bounded stream that auto-stops), segment stays unchanged after render. A11y: during the stream the results region is aria-live=off (no per-tick screen-reader bombardment), per-tick deltas land in the readout via role=status (pausable, re-readable); the delta's three carriers (sign/arrow/color) never carry semantics alone — the price text is always present; zero constant animation: the default state is static, and streaming is a bounded busy tier started by an explicit button (6 ticks, auto-stop)."
+  },
+  "params": [
+    {
+      "type": "dimension",
+      "name": "symbolCount",
+      "unit": "标的",
+      "min": 3,
+      "max": 8,
+      "step": 1,
+      "default": 5,
+      "effect": {
+        "zh": "JS 型参数(demo 订阅后增删标的行):读数场里的件数。3 档精选窄条,8 档面板满排——多件是本格的本体语义(G4=①多件指示):件数决定扫视宽度,行情条的价值就在「一眼扫过多个标的」;增删即时重排,读数留档。",
+        "en": "JS-type param (the demo adds/removes symbol rows): how many elements share the readout field. 3 is a narrow strip, 8 is a full panel — multi-element is this cell's core semantics: the count decides scanning width, and the quote bar's whole value is 'sweep several symbols in one glance'; adds/removes re-layout instantly and log."
+      }
+    },
+    {
+      "type": "enum",
+      "name": "deltaMode",
+      "options": [
+        { "value": "sign", "label": { "zh": "正负号(sign)", "en": "Sign" } },
+        { "value": "arrow", "label": { "zh": "箭头(arrow)", "en": "Arrow" } },
+        { "value": "color", "label": { "zh": "纯色(color)", "en": "Color only" } }
+      ],
+      "default": "sign",
+      "effect": {
+        "zh": "JS 型参数(demo 订阅后换涨跌承载):涨跌的三种词形。sign 档 +/- 前缀(打印惯例),arrow 档 ▲/▼(行情屏惯例——形状即方向),color 档仅着色无符号(红绿即语义,最省宽度)——三承载与 stat 的 delta 双承载同源;承载不单独承载语义:价格数值文本永远在场,色弱用户靠符号/箭头兜底。",
+        "en": "JS-type param (the demo swaps the delta carrier): three word forms of up/down. sign prefixes +/- (the print convention), arrow uses ▲/▼ (the quote-board convention — shape is direction), color drops the symbol and colors only (red/green is the meaning, the cheapest in width) — the same source as stat's dual delta carriers; a carrier never carries semantics alone: the price text is always present, and color-blind users fall back to sign/arrow."
+      }
+    },
+    {
+      "type": "enum",
+      "name": "flashMode",
+      "options": [
+        { "value": "on", "label": { "zh": "变动闪光(on)", "en": "Flash" } },
+        { "value": "off", "label": { "zh": "无闪光(off)", "en": "No flash" } }
+      ],
+      "default": "on",
+      "effect": {
+        "zh": "JS 型参数(demo 订阅后增删闪光):更新注意力。on 档逐拍变动的行短暂闪光(行情屏惯例——哪一行动了余光可辨),off 档纯文本更新(RM 下强制等价:闪光是纯装饰性运动,reduce 时不做);闪光只在忙档存在(流式进行中),闲档零动画。",
+        "en": "JS-type param (the demo adds/removes flashing): update attention. on briefly flashes the row that just changed (the quote-board convention — which row moved is readable in peripheral vision), off is pure text updates (RM-forced equivalent: flashing is purely decorative motion and never runs under reduce); flash exists only inside the busy tier (while streaming), zero animation when idle."
+      }
+    },
+    {
+      "type": "dimension",
+      "name": "tickInterval",
+      "unit": "s",
+      "min": 0.8,
+      "max": 3,
+      "step": 0.2,
+      "default": 1.2,
+      "effect": {
+        "zh": "JS 型参数(demo 订阅后改忙档节拍):流式逐拍间隔。0.8s 高频拍(节奏紧迫),3s 低频拍(从容扫读)——节拍是流式格的呼吸频率;改档即时生效于下一拍,不中断进行中的流式(参数切换保留当前忙档)。",
+        "en": "JS-type param (the demo swaps the busy-tier beat): the per-tick streaming interval. 0.8s is a high-frequency beat (urgent rhythm), 3s a low beat (unhurried scanning) — the beat is the streaming cell's breathing rate; changes apply from the next tick without interrupting an ongoing stream (param swaps preserve the busy tier)."
+      }
+    }
+  ],
+  "browserSupport": {
+    "note": {
+      "zh": "demo 为纯 DOM 报价行(ul/li + 文本)+ 定时器忙档(setInterval 有界 6 拍自动停),均为 Web 标准多年基础能力,无版本门槛;价格变化是文本替换而非 transform 动画,跨浏览器行为一致;闪光为 CSS 背景色切换(color-mix),RM 下不做;无原生 HTML 对应物;JS 失效时静态快照仍在(默认态文本通道),流式不可发起——如实降级。",
+      "en": "The demo is pure DOM quote rows (ul/li + text) + a timed busy tier (a bounded setInterval of 6 ticks with auto-stop), all long-standing Web-standard capabilities — no version floor; price changes are text replacements, not transform animations, behaving identically across browsers; flashing is a CSS background swap (color-mix), skipped under RM; no native HTML counterpart; with JS dead the static snapshot remains (the default-state text channel) while streaming cannot start — degraded honestly."
+    }
+  },
+  "fallback": {
+    "zh": "流式由 JS 定时器驱动:JS 失效时静态快照仍在(默认态文本通道不依赖 JS),流式按钮不可发起、读数降级「未采样」,如实标注。流式伦理:忙档有界(6 拍自动停——常驻滚动是体验毒药也是门禁毒药);涨跌三承载不单独承载语义(价格文本永远在场);流式期间 aria-live=off 防读屏轰炸,增量入读数可回读。",
+    "en": "Streaming is driven by a JS timer: with JS dead the static snapshot remains (the default-state text channel never depends on JS) while the stream button cannot start and readouts honestly to 'not sampled'. Streaming ethics: the busy tier is bounded (6 ticks then auto-stop — a constant scroll is poison to both experience and gates); the delta's three carriers never carry semantics alone (the price text is always present); during the stream aria-live=off prevents screen-reader bombardment, with deltas landing in the re-readable readout."
+  },
+  "scenarios": {
+    "use": [
+      { "zh": "行情/赛事/竞拍监控条:多标的并行报价+涨跌,一眼扫全场", "en": "Quote/sports/auction monitor bars: many symbols quoted in parallel with deltas, one glance sweeps all" },
+      { "zh": "运维状态墙:多服务实例的健康读数并行轮询(流式=轮询语义的时序轴)", "en": "Ops status walls: many service instances polled in parallel (streaming = the polling semantics on the time axis)" },
+      { "zh": "大屏轮播读数:展厅/指挥中心的读数条,低频节拍从容扫读(3s 档)", "en": "Big-screen rotating readouts: exhibit/command-center bars at a low-frequency beat for unhurried scanning (the 3s tier)" }
+    ],
+    "avoid": [
+      { "zh": "单值场景:只有一个读数时多件流式是浪费——单值快照归 stat(排版数字直读)", "en": "Single-value scenes: with one readout, multi-element streaming is waste — a single snapshot goes to stat (typeset digits)" },
+      { "zh": "需要趋势形状的场景:只报「现在」的值不够时要看序列形状——归 sparkline(时序形状渲染)", "en": "Scenarios needing trend shape: when 'now' alone is not enough, look at the series shape — that goes to sparkline (time-series shape rendering)" },
+      { "zh": "把流式当常驻装饰:页面挂着永不停的滚动条是忙档滥用——流式必须有界自动停或显式开关,闲档必须静止(忙档才转纪律)", "en": "Streaming as permanent decoration: a never-stopping scroll left on the page is busy-tier abuse — streaming must be bounded with auto-stop or an explicit switch, and idle must be still (the spin-only-while-busy discipline)" }
+    ]
+  },
+  "a11y": {
+    "zh": "流式期间结果区 aria-live=off(读屏防逐拍轰炸);逐拍增量经读数条 role=status 播报(可暂停回读);涨跌三承载(sign/arrow/color)不单独承载语义——价格数值文本永远在场,色弱用户靠符号兜底;流式按钮 ≥44px 且 Tab 可达 Enter 触发、忙档进行中按钮如实标注状态;闪光 RM 下强制不做;零常驻动画——默认态静态,流式是显式发起的有界忙档,不做 stage-no-change。",
+    "en": "During the stream the results region is aria-live=off (no per-tick screen-reader bombardment); per-tick deltas are announced via the readout's role=status (pausable, re-readable); the delta's three carriers (sign/arrow/color) never carry semantics alone — the price text is always present, and color-blind users fall back to signs; the stream button is ≥44px, Tab-reachable, Enter-triggered, and honestly labelled while the busy tier runs; flashing is force-disabled under RM; zero constant animation — the default state is static, streaming is an explicitly started bounded busy tier, never stage-no-change."
+  },
+  "sources": [
+    "https://en.wikipedia.org/wiki/Ticker_tape"
+  ],
+  "promptTemplate": {
+    "schemaVersion": 2,
+    "goal": {
+      "zh": "复刻 ticker 行情数字条:5 标的静态快照默认在场(价格+涨跌符号);点击「开启流式」进入有界忙档——6 拍、每拍 tickInterval 秒、确定性价格游走、变动行闪光、逐拍增量入读数,拍满自动停回静态;symbolCount 拖 3-8 增删标的行;deltaMode 切正负号/箭头/纯色三承载;flashMode 撤闪光;tickInterval 改节拍即时生效于下一拍;流式期间 aria-live=off;RM 下闪光不做;零常驻动画。",
+      "en": "Replicate the quote bar: a static 5-symbol snapshot visible by default (price + delta sign); clicking 'start stream' enters a bounded busy tier — 6 ticks at tickInterval seconds, deterministic price walk, flashing on changed rows, per-tick deltas into the readout, auto-stop back to static; symbolCount adds/removes rows 3-8; deltaMode swaps the sign/arrow/color carriers; flashMode drops flashing; tickInterval changes the beat applying from the next tick; aria-live=off during the stream; no flashing under RM; zero constant animation."
+    },
+    "scene": {
+      "zh": "行情数字条演示:舞台中央一列报价行(标的名+价格+涨跌),默认静态快照在场。点击「开启流式」:忙档开始——价格按确定性游走逐拍更新、变动行闪光、涨跌承载实时刷新、读数逐拍留档;6 拍后自动停,回到静态。拖 symbolCount 到 8:满排八行;拖到 3:窄条三行。拨 deltaMode 到 arrow:涨跌变▲/▼;拨到 color:只着色。拨 flashMode 到 off:闪光消失。拖 tickInterval 到 0.8:节拍变快(下一拍生效)。读数逐条留档。",
+      "en": "A quote-bar demo: a column of quote rows center stage (symbol + price + delta), a static snapshot by default. Click 'start stream': the busy tier begins — prices walk deterministically per tick, changed rows flash, delta carriers refresh live, the readout logs per tick; after 6 ticks it auto-stops back to static. Drag symbolCount to 8: a full eight rows; drag to 3: a narrow strip. Flip deltaMode to arrow: deltas become ▲/▼; flip to color: colored only. Flip flashMode to off: the flashing goes. Drag tickInterval to 0.8: the beat quickens (from the next tick). The readout logs line by line."
+    },
+    "acceptance": [
+      { "zh": "默认态可见可验:静态快照默认在场(标的+价格+涨跌);流式按钮显式发起忙档——「静态↔流式」两态默认可验", "en": "Default state visible and verifiable: the static snapshot is present by default (symbols + prices + deltas); the stream button starts the busy tier explicitly — both states verifiable by default" },
+      { "zh": "忙档有界自动停:流式 6 拍后自动停回静态(按钮状态如实标注);常驻滚动零容忍——忙档才转纪律机械可验", "en": "The busy tier is bounded with auto-stop: after 6 ticks the stream stops back to static (the button state honestly labelled); zero tolerance for constant scrolls — the spin-only-while-busy discipline mechanically verifiable" },
+      { "zh": "四参数可辨:symbolCount 3-8 增删行;deltaMode 三承载;flashMode 撤闪光;tickInterval 0.8-3 改节拍——参数是流式行为的活输入", "en": "Four params distinguishable: symbolCount reshapes rows 3-8; deltaMode three carriers; flashMode drops flashing; tickInterval changes the beat — the params are live inputs to streaming behaviour" },
+      { "zh": "确定性游走:价格变化是 f(tick, idx) 纯函数、零随机——拍满复现逐帧一致(确定性门禁纪律)", "en": "Deterministic walk: price changes are a pure f(tick, idx), zero randomness — replaying the ticks reproduces frames exactly (the determinism discipline)" },
+      { "zh": "读屏三防线:流式期间 aria-live=off 防轰炸;增量入读数 role=status 可回读;涨跌承载不单独承载语义(价格文本永远在场);全部控件 ≥44px", "en": "Three screen-reader defenses: aria-live=off during the stream prevents bombardment; deltas land in the role=status readout for re-reading; the delta carrier never carries semantics alone (the price text is always present); every control ≥44px" }
+    ],
+    "interaction": {
+      "version": 1,
+      "trigger": { "zh": "多标的流式报价读出(表盘矩阵 ②-④-①-③-① 格),多件并行、连续更新、忙档才转。", "en": "A streaming multi-symbol quote readout (dial matrix ②-④-①-③-① cell) — many elements in parallel, continuous updates, spinning only while busy." },
+      "states": [
+        { "zh": "静态态(闲档):快照在场,零动画——渲染后不变", "en": "Static (idle): the snapshot is present, zero animation — unchanged after render" },
+        { "zh": "流式态(忙档):显式按钮发起、6 拍有界、逐拍更新+闪光+读数留档、拍满自动停", "en": "Streaming (busy): started by an explicit button, bounded at 6 ticks, per-tick updates + flash + logged, auto-stops when done" },
+        { "zh": "涨跌三承载:sign 打印惯例 / arrow 行情屏惯例 / color 最省宽度——价格文本永远在场", "en": "Three delta carriers: sign (print convention) / arrow (quote-board convention) / color (cheapest in width) — the price text is always present" },
+        { "zh": "节拍即时生效:tickInterval 改档不中断进行中的流式,下一拍生效", "en": "The beat applies live: tickInterval swaps never interrupt an ongoing stream, applying from the next tick" }
+      ],
+      "interruption": { "zh": "拍满自动停(定时器清理干净,闲档零残留);再次点击可重新发起;参数切换保留当前忙/闲态;RM 下闪光强制不做;不做 stage-no-change;全部控件 ≥44px。", "en": "The stream auto-stops when done (timers cleaned, zero idle residue); clicking again restarts; param swaps preserve the busy/idle state; flashing force-disabled under RM; never stage-no-change; every control ≥44px." },
+      "keyboard": { "zh": "流式按钮 Tab 可达 Enter 触发;读数区可经 Tab 到达;焦点环独立;RM 下闪光不做、文本更新照常;≥44px。", "en": "The stream button is Tab-reachable and Enter-triggered; the readout is Tab-reachable; independent focus rings; under RM flashing is skipped while text updates continue; ≥44px." },
+      "pointerTouch": { "zh": "触屏与指针同路径:点按钮发起/等待流式;报价行非交互(纯读出);闪光对触屏同样生效(off 档/RM 除外);≥44px。", "en": "Touch and pointer share one path: tap the button to start; quote rows are non-interactive (pure readout); flashing works identically on touch (except off/RM); ≥44px." },
+      "focus": { "zh": "不自动抢占焦点;忙档开始/结束不移动焦点(按钮状态文本如实变化);焦点环独立;读数区可经 Tab 到达;≥44px。", "en": "Focus is never auto-seized; busy-tier start/end moves no focus (the button's state text changes honestly); independent focus rings; the readout is Tab-reachable; ≥44px." },
+      "feedback": { "zh": "流式期间每拍可见:价格替换、涨跌刷新、变动行闪光、读数逐拍留档;闲档零动画;RM 下闪光不做而文本更新照常;不做 stage-no-change;≥44px。", "en": "Every tick during the stream is visible: price swaps, delta refreshes, changed-row flash, per-tick readout; idle is animation-free; under RM flashing skips while text updates continue; never stage-no-change; ≥44px." },
+      "motionProfile": "standard",
+      "reducedCalm": { "zh": "不适用：价格更新是状态语义替换而非装饰运动，Calm mode 不改变更新表现；闪光（纯装饰）已单独受 RM 管控。", "en": "Not applicable: price updates are state-semantic replacement, not decorative motion; Calm mode leaves updates unchanged; flashing (purely decorative) is governed by RM separately." },
+      "fallback": { "zh": "流式由 JS 定时器驱动:JS 失效时静态快照仍在(默认态文本通道),流式不可发起、读数降级「未采样」;流式伦理:忙档有界自动停、涨跌承载不单独承载语义、aria-live=off 防轰炸。", "en": "Streaming is driven by a JS timer: with JS dead the static snapshot remains (the default-state text channel) while streaming cannot start and readouts honestly to 'not sampled'. Streaming ethics: the busy tier is bounded with auto-stop, the delta carrier never carries semantics alone, aria-live=off prevents bombardment." },
+      "character": { "zh": "不适用：未声明角色层；不得为增加趣味而叠加角色。", "en": "Not applicable: no character layer is declared; do not add a character merely for decoration." },
+      "provenance": { "source": "derived", "review": "pending" }
+    },
+    "interface": {
+      "zh": "栈与依赖:demo 为纯 DOM 报价行(ul/li + 文本)+ 有界定时器忙档(setInterval 6 拍自动停、清理干净),均为 Web 标准多年基础能力,无版本门槛;价格变化为文本替换非 transform 动画;闪光为 CSS 背景色切换,RM 下不做。词源依据:https://en.wikipedia.org/wiki/Ticker_tape (本轮 curl 200;金融惯例词,无库方言——不编造)。流式伦理:忙档有界自动停、确定性游走 f(tick, idx)、涨跌承载不单独承载语义。 零常驻动画、闲档静止、不做 stage-no-change;≥44px。",
+      "en": "Stack & deps: the demo is pure DOM quote rows (ul/li + text) + a bounded timer busy tier (a 6-tick setInterval with auto-stop and clean teardown), all long-standing Web-standard capabilities — no version floor; price changes are text replacements, not transform animations; flashing is a CSS background swap, skipped under RM. Word-lineage reference: https://en.wikipedia.org/wiki/Ticker_tape (curl 200 this round; a finance-convention word with no library dialect — never invented). Streaming ethics: the busy tier is bounded with auto-stop, the walk is a deterministic f(tick, idx), the delta carrier never carries semantics alone. Zero constant animation, idle stays still — never stage-no-change; ≥44px."
+    },
+    "acceptanceEvidence": [
+      { "id": "ev-v18-contract", "checkIds": ["contract-structure", "site-mcp-parity", "capture-manifest"], "method": "hybrid", "target": "components/ticker", "threshold": { "contractVersion": 1, "captureMode": "static", "siteMcpByteParity": true }, "artifact": "evidence/components-contract.json", "environment": "build + Chromium", "required": true }
+    ]
+  }
+}

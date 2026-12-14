@@ -1,242 +1,140 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
 
-interface DemoProps {
-  entryId: string;
-  schema: EntrySchema;
-}
+interface DemoProps { entryId: string; schema: EntrySchema; }
+type Kind = "no-data" | "no-result" | "offline";
+type ImageMode = "illustration" | "simple" | "text";
+type ActionMode = "none" | "primary" | "dual";
 
 const css = `
-.em-scene { position: absolute; inset: 0; display: grid; place-items: center; padding: 24px; }
-.em-panel {
-  position: relative;
-  width: min(520px, 100%);
-  max-height: 100%;
-  display: flex;
-  flex-direction: column;
-  background: #fff;
-  border: 1px solid rgba(15, 23, 42, 0.12);
-  border-radius: 12px;
-  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.08);
-  overflow: hidden;
-}
-.em-tablehead, .em-row {
-  display: grid;
-  grid-template-columns: 1.4fr 1fr 1fr;
-  gap: 12px;
-  padding: 10px 20px;
-  font-size: 12px;
-}
-.em-tablehead {
-  color: rgba(0, 0, 0, 0.45);
-  background: rgba(15, 23, 42, 0.04);
-  border-bottom: 1px solid rgba(15, 23, 42, 0.08);
-}
-.em-row { color: rgba(0, 0, 0, 0.73); border-bottom: 1px solid rgba(15, 23, 42, 0.05); }
-.em-row:last-child { border-bottom: 0; }
-.em-tablefoot {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
-  padding: 8px 20px;
-  border-top: 1px solid rgba(15, 23, 42, 0.08);
-  color: rgba(0, 0, 0, 0.45);
-  font-size: 12px;
-}
-.em-tablefoot i { font-style: normal; min-width: 20px; text-align: center; padding: 1px 4px; border-radius: 4px; background: rgba(15, 23, 42, 0.06); }
-.em-card {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-  padding: 40px 32px;
-  text-align: center;
-  animation: em-in 0.4s ease-out both;
-}
-.em-panel[data-keep-table="on"] .em-card { padding: 24px 28px; }
-.em-art { display: block; }
-.em-title { margin: 0; font-size: 16px; font-weight: 600; color: rgba(0, 0, 0, 0.88); }
-.em-title small { font-weight: 400; font-size: 13px; color: rgba(0, 0, 0, 0.45); }
-.em-desc { margin: 0; font-size: 13px; line-height: 1.6; color: rgba(0, 0, 0, 0.45); max-width: 300px; }
-.em-btn {
-  margin-top: 4px;
-  border: 0;
-  border-radius: 6px;
-  padding: 7px 18px;
-  font-size: 13px;
-  cursor: pointer;
-  color: #fff;
-  background: #2760d8;
-}
-.em-btn:hover { background: #1e4fb8; }
-.em-toolbar {
-  position: absolute;
-  right: 12px;
-  top: 12px;
-  display: flex;
-  gap: 2px;
-  padding: 3px;
-  border-radius: 999px;
-  background: rgba(0, 0, 0, 0.35);
-  z-index: 2;
-}
-@media (max-width: 480px) {
-  .em-toolbar { top: auto; bottom: 12px; left: 12px; right: auto; }
-}
-.em-toolbar button {
-  border: 0;
-  border-radius: 999px;
-  padding: 4px 12px;
-  font-size: 12px;
-  cursor: pointer;
-  color: rgba(255, 255, 255, 0.75);
-  background: transparent;
-}
-.em-toolbar button[aria-pressed="true"] { background: rgba(255, 255, 255, 0.25); color: #fff; }
-@keyframes em-in {
-  from { opacity: 0; translate: 0 8px; }
-  to { opacity: 1; translate: 0 0; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .em-card { animation: none; }
-}
+.es-stage { position: absolute; inset: 0; display: flex; flex-wrap: wrap; gap: 12px; padding: 14px 16px; }
+.es-field { position: relative; flex: 1 1 340px; min-height: 360px; display: flex; align-items: center; justify-content: center; border: 1px solid var(--border); border-radius: 12px; background: var(--bg); overflow: hidden; }
+.es-panel-chrome { width: min(400px, 92%); border: 1px solid var(--border); border-radius: 10px; background: var(--bg-raised); overflow: hidden; }
+.es-chrome-bar { display: flex; align-items: center; gap: 8px; padding: 8px 14px; border-bottom: 1px solid var(--border); font-size: 11px; color: var(--text-mute); letter-spacing: 0.06em; }
+.es-chrome-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--border-strong); }
+.es-card { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 10px; padding: var(--es-pad, 24px); }
+.es-art { color: var(--text-mute); }
+.es-art[data-mode="illustration"] { color: color-mix(in srgb, var(--accent) 55%, var(--text-mute)); }
+.es-title { margin: 0; font-size: 16px; font-weight: 600; color: var(--text); }
+.es-desc { margin: 0; font-size: 13px; color: var(--text-mute); }
+.es-actions { display: flex; gap: 10px; margin-top: 4px; }
+.es-btn { min-height: 44px; min-width: 108px; padding: 0 16px; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--bg-raised); color: var(--text); font-size: 13px; cursor: pointer; }
+.es-btn[data-primary="true"] { background: color-mix(in srgb, var(--accent) 16%, var(--bg-raised)); border-color: color-mix(in srgb, var(--accent) 55%, var(--border-strong)); }
+.es-btn:hover { border-color: var(--accent); }
+.es-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.es-panel { flex: 0 0 300px; min-height: 360px; display: flex; flex-direction: column; gap: 8px; border: 1px solid var(--border); border-radius: 12px; background: var(--bg-raised); padding: 12px 14px; overflow: hidden; }
+.es-panel-title { margin: 0; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-mute); }
+.es-log { margin: 0; padding: 0; list-style: none; overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 4px; }
+.es-log li { font-size: 12px; line-height: 1.5; color: var(--text-soft); font-variant-numeric: tabular-nums; }
+.es-log li[data-kind="event"] { color: var(--accent); }
+.es-status { margin: 0; font-size: 12px; color: var(--text); border-top: 1px solid var(--border); padding-top: 8px; }
 `;
 
-/** 中性几何插画,示意 antd PRESENTED_IMAGE_DEFAULT 的 121×116 比例(非官方素材) */
-function DefaultArt() {
-  return (
-    <svg className="em-art" viewBox="0 0 121 116" width="121" height="116" aria-hidden="true">
-      <rect x="24" y="14" width="73" height="56" rx="6" fill="#eef1f6" />
-      <circle cx="44" cy="36" r="9" fill="#d9dfe8" />
-      <rect x="60" y="28" width="26" height="5" rx="2.5" fill="#d9dfe8" />
-      <rect x="60" y="38" width="18" height="5" rx="2.5" fill="#e4e9f0" />
-      <rect x="34" y="80" width="53" height="6" rx="3" fill="#e4e9f0" />
-      <rect x="46" y="92" width="29" height="6" rx="3" fill="#eef1f6" />
-    </svg>
-  );
-}
+const KIND_COPY: Record<Kind, { title: string; desc: string; primary: string; secondary: string }> = {
+  "no-data": { title: "还没有数据", desc: "建一条记录,这里就是它的家", primary: "新建数据", secondary: "查看模板" },
+  "no-result": { title: "没有匹配的结果", desc: "换个关键词,或清除筛选回到全部", primary: "清除筛选", secondary: "改写关键词" },
+  "offline": { title: "网络连接中断", desc: "检查网络后重试,数据没有丢失", primary: "重试连接", secondary: "查看状态页" },
+};
 
-/** 简洁档插画,示意 antd PRESENTED_IMAGE_SIMPLE 的 55×35 比例(非官方素材) */
-function SimpleArt() {
-  return (
-    <svg className="em-art" viewBox="0 0 55 35" width="55" height="35" aria-hidden="true">
-      <rect x="6" y="4" width="43" height="21" rx="4" fill="#eef1f6" />
-      <circle cx="17" cy="14" r="4" fill="#d9dfe8" />
-      <rect x="25" y="10" width="16" height="3" rx="1.5" fill="#d9dfe8" />
-      <rect x="19" y="29" width="17" height="3" rx="1.5" fill="#e4e9f0" />
-    </svg>
-  );
-}
-
-const SAMPLE_ROWS = [
-  { name: "会员增长看板 Growth dashboard", owner: "张晓", updated: "11-18" },
-  { name: "风控规则配置 Risk rules", owner: "李成", updated: "11-19" },
-  { name: "客服工单归档 Tickets", owner: "王岚", updated: "11-20" },
-];
-
-/**
- * 空状态演示:表格无数据时的空态卡。
- * simple / footerAction 为 JS 型参数(enum,on/off)——订阅 store 后经 data-simple / 条件渲染消费;
- * 「示例数据」「保留表框(反例)」为 demo 本地状态,分别演示有数据形态与 Carbon 反模式。
- */
 export default function Demo({ entryId, schema }: DemoProps) {
   const store = getEntryStore(entryId, schema);
-  const [simple, setSimple] = useState(() => store.get("simple") as string);
-  const [footerAction, setFooterAction] = useState(() => store.get("footerAction") as string);
-  const [hasData, setHasData] = useState(false);
-  const [keepTable, setKeepTable] = useState(false);
+  const rp = () => ({
+    emptyKind: store.get("emptyKind") as Kind,
+    imageMode: store.get("imageMode") as ImageMode,
+    actionMode: store.get("actionMode") as ActionMode,
+  });
+  const [pm, setPm] = useState(rp);
+  useEffect(() => {
+    const u = store.subscribe(() => setPm(rp()));
+    setPm(rp());
+    return u;
+  }, [store]);
+  const { emptyKind, imageMode, actionMode } = pm;
 
-  useEffect(
-    () =>
-      store.subscribe(() => {
-        setSimple(store.get("simple") as string);
-        setFooterAction(store.get("footerAction") as string);
-      }),
-    [store],
-  );
+  const [last, setLast] = useState("默认态:无数据场景 · 插画 · 单主钮");
+  const [log, setLog] = useState<LogEntryTmp[]>([]);
+  const lid = useRef(0);
+  const logRef = useRef<HTMLUListElement>(null);
 
-  const tableHead = (
-    <div className="em-tablehead">
-      <span>名称 Name</span>
-      <span>负责人 Owner</span>
-      <span>更新 Updated</span>
-    </div>
-  );
+  interface LogEntryTmp { id: number; text: string; kind: "path" | "event" }
+
+  const addL = (text: string, kind: "path" | "event" = "path") => {
+    lid.current++;
+    setLog(p => [...p.slice(-23), { id: lid.current, text, kind }]);
+  };
+
+  useEffect(() => { logRef.current?.scrollTo({ top: logRef.current.scrollHeight }); }, [log]);
+
+  useEffect(() => {
+    setLast(`场景切换:${emptyKind} · ${KIND_COPY[emptyKind].title}`);
+    addL(`emptyKind → ${emptyKind} · 文案与动作联动`, "event");
+  }, [emptyKind]);
+
+  const copy = KIND_COPY[emptyKind];
 
   return (
     <DemoStage entryId={entryId} schema={schema}>
-      <div className="em-scene">
-        <div className="em-panel" data-keep-table={keepTable ? "on" : undefined}>
-          {hasData ? (
-            <div>
-              {tableHead}
-              {SAMPLE_ROWS.map((r) => (
-                <div key={r.name} className="em-row">
-                  <span>{r.name}</span>
-                  <span>{r.owner}</span>
-                  <span>{r.updated}</span>
-                </div>
-              ))}
+      <style>{css}</style>
+      <div className="es-stage">
+        <div className="es-field">
+          <div className="es-panel-chrome">
+            <div className="es-chrome-bar">
+              <span className="es-chrome-dot" /><span className="es-chrome-dot" /><span className="es-chrome-dot" />
+              数据面板 Data Panel
             </div>
-          ) : keepTable ? (
-            <>
-              {tableHead}
-              <div className="em-card" role="status">
-                {simple === "on" ? <SimpleArt /> : <DefaultArt />}
-                <p className="em-title">
-                  暂无数据 <small lang="en">No data</small>
-                </p>
-                <p className="em-desc">
-                  建立第一条数据后,记录将展示在这里。{" "}
-                  <span lang="en">Records will appear here once you add the first entry.</span>
-                </p>
-                {footerAction === "on" && (
-                  <button type="button" className="em-btn">
-                    新建数据 <span lang="en">Create Now</span>
+            <div className="es-card" aria-live="polite">
+              {imageMode !== "text" && (
+                <svg
+                  className="es-art" data-mode={imageMode} aria-hidden="true"
+                  width={imageMode === "illustration" ? 96 : 44}
+                  height={imageMode === "illustration" ? 72 : 30}
+                  viewBox={imageMode === "illustration" ? "0 0 96 72" : "0 0 44 30"}
+                  fill="none"
+                >
+                  {imageMode === "illustration" ? (
+                    <>
+                      <rect x="8" y="8" width="80" height="44" rx="4" stroke="currentColor" strokeWidth="2" />
+                      <path d="M8 36h22l6 8h24l6-8h22" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
+                      <circle cx="30" cy="20" r="5" stroke="currentColor" strokeWidth="2" />
+                      <path d="M20 30c3-4 17-4 20 0" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+                    </>
+                  ) : (
+                    <>
+                      <rect x="4" y="4" width="36" height="22" rx="3" stroke="currentColor" strokeWidth="2" />
+                      <path d="M4 17h10l4 5h8l4-5h10" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
+                    </>
+                  )}
+                </svg>
+              )}
+              <p className="es-title">{copy.title}</p>
+              <p className="es-desc">{copy.desc}</p>
+              {actionMode !== "none" && (
+                <div className="es-actions">
+                  <button type="button" className="es-btn" data-primary="true"
+                    onClick={() => { setLast(`主动作「${copy.primary}」 · 场景 ${emptyKind}`); addL(`点击「${copy.primary}」 · 出路可达`, "event"); }}>
+                    {copy.primary}
                   </button>
-                )}
-              </div>
-              <div className="em-tablefoot" aria-hidden="true">
-                <i>1</i>
-                <i>2</i>
-                <i>3</i>
-              </div>
-            </>
-          ) : (
-            <div className="em-card" role="status">
-              {simple === "on" ? <SimpleArt /> : <DefaultArt />}
-              <p className="em-title">
-                暂无数据 <small lang="en">No data</small>
-              </p>
-              <p className="em-desc">
-                建立第一条数据后,记录将展示在这里。{" "}
-                <span lang="en">Records will appear here once you add the first entry.</span>
-              </p>
-              {footerAction === "on" && (
-                <button type="button" className="em-btn">
-                  新建数据 <span lang="en">Create Now</span>
-                </button>
+                  {actionMode === "dual" && (
+                    <button type="button" className="es-btn"
+                      onClick={() => { setLast(`次动作「${copy.secondary}」`); addL(`点击「${copy.secondary}」 · 低频出口`, "event"); }}>
+                      {copy.secondary}
+                    </button>
+                  )}
+                </div>
               )}
             </div>
-          )}
+          </div>
         </div>
-        <div className="em-toolbar" role="group" aria-label="演示切换 Demo switches">
-          <button type="button" aria-pressed={hasData} title="Sample data" onClick={() => setHasData((v) => !v)}>
-            示例数据
-          </button>
-          <button
-            type="button"
-            aria-pressed={keepTable}
-            title="Keep table frame (anti-pattern)"
-            onClick={() => setKeepTable((v) => !v)}
-          >
-            保留表框(反例)
-          </button>
+        <div className="es-panel" aria-label="读数条 Readouts">
+          <p className="es-panel-title">读数条 Readouts</p>
+          <ul className="es-log" ref={logRef}>
+            {log.map(l => <li key={l.id} data-kind={l.kind}>{l.text}</li>)}
+          </ul>
+          <p className="es-status" role="status">{last}</p>
         </div>
       </div>
-      <style>{css}</style>
     </DemoStage>
   );
 }

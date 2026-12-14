@@ -1,0 +1,59 @@
+import { entryUrl } from "@/lib/urls";
+
+## Structure & DOM
+
+Search-field's founding principle is "**type to filter, never submit**": the input channel is text, the output is a filtered view — every keystroke recomputes the view instantly, with no submit button and no form buffer. One axis from <a href={entryUrl("en", "components/input")}>the text field</a>: that value enters the submit buffer, this query only drives the view:
+
+```html
+<label for="sf-in">Find in list</label>
+<input id="sf-in" type="search" aria-describedby="sf-count" />
+<p id="sf-count" aria-live="polite">4 of 12 hits · substring</p>
+<ul aria-live="polite">
+  <li><mark>q</mark>uery button</li>
+  <!-- … -->
+</ul>
+```
+
+Key points:
+
+- **Matrix placement**: the input family, I1=text × I2=command × I3=instant cell ('a keyboard-driven entry point for instant filtering or execution — search field, command-palette input side'); the dialect face spans **react-spectrum=SearchField, chakra=Command, shadcn/ui=command, shadcn/ui=input-group, HTML=input[type=search] on record**; SKOS search-field: broader=input, related=combobox / command-palette / text-field;
+- **The crossRef note (vocab note quoted as-is)**: the command palette term lives in the overlay family's single cell (the disputed O1①-O2③-O3② cell); this cell collects only the input-side word, linked by a crossRef pointer and never double-housed; the cmdk community dialect is a pending-verification reference, not invented;
+- **The boundary against combobox = free filtering vs enumeration picking**: search-field filters its own dataset with no 'pick one value' semantics; combobox queries in order to choose one value from a fixed list — a different query purpose means a different interaction contract;
+- **The boundary against text-field = filter-driving vs submitted value**: a text field's value enters the form buffer awaiting submission, a search field's query never enters a submit buffer — the demo's missing submit button is the mechanical evidence;
+- **The boundary against command-palette = inline residency vs keyboard capture**: the same 'type to act' need — the presence of an overlay decides the family;
+- **Zero results must offer an exit**: the suggestion line shares its source with <a href={entryUrl("en", "components/empty")}>the empty state</a>'s no-result scenario — the dead-end red line, every empty view must offer a next step.
+
+## Styling & Params
+
+Four params: three enums (matchMode strategy / highlightMode hit marking / emptySuggest zero-result suggestion) plus one dimension (maxResults cap):
+
+```css
+.sf-input[type="search"] { border: 1.5px solid var(--border-strong); border-radius: 8px; }
+.sf-list mark { background: color-mix(in srgb, var(--accent) 35%, transparent); }
+```
+
+Where the numbers come from:
+
+- **The native clear button of type=search**: browser-built (desktop Chrome/Edge/Safari on record); some mobile browsers render none — recorded as-is, no self-drawn substitute; the MDN input/search page curl 200 this round;
+- **maxResults tiers 2-5 (default 4)**: the default query hits 4 items; tier 2 folds with 'N more hidden', tier 5 shows all — the result cap seals 'scanning cost'; demo editorial values, honestly left unattributed;
+- **The highlight mark is purely visual**: color-mix accents the matched substring while text outside the mark stays present — highlighting carries no semantics, screen-reader item text equals the visual text;
+- **The count line is aria-describedby-linked**: screen readers hear 'N of 12' after each keystroke, and the results container announces counts via aria-live=polite (never item-by-item bombardment).
+
+## Motion & Interaction
+
+- **Zero animation dependency**: keystrokes recompute instantly (RM and not, identical — never stage-no-change); filtering is a state machine, not a transition show;
+- **No autofocus**: the stage-stillness discipline — focus starts from a click; autofocus makes the caret blink and the stage never settles;
+- **Esc clears the query**: the type=search convention, a first-class keyboard path;
+- **The zero-result exit is clickable**: the suggestion line's 'clear the query' returns to the full inventory in one click — the suggestion is not decoration, it is a clickable exit;
+- **Match strategy swaps instantly**: substring/prefix swaps the predicate with the hit set and count line recomputing together, logged line by line.
+
+## Param Sensitivity
+
+| Param | Larger… | Smaller… |
+| --- | --- | --- |
+| `matchMode` | — a two-tier enum: substring recall-first / prefix precision-first | the same query hits 4 as substring and 3 as prefix — strategy swaps recompute the hit set instantly |
+| `highlightMode` | — a two-tier enum: on anchors the eye / off plain text | off drops the marks, information never vanishes (text outside the mark stays present) |
+| `maxResults` | 5 shows all (the default query's 4 hits fully visible) | 2 folds to 2 plus 'N more hidden' — sealing scanning cost |
+| `emptySuggest` | — a two-tier enum: on gives the suggestion line / off blank | off is the teaching counter-example: the dead-end red line forbids it, kept only for contrast |
+
+Takeaway: **search-field drives a filtered view — not a form control and not a global entry** — value picking goes to combobox, submission goes to text-field, overlay capture goes to command-palette. Before shipping, ask three questions: **Does the query have a submit button (it should not)? Does zero results offer an exit (dead-end red line)? Does the information survive with the marks off (text-channel parity)?** With those answered, this search field stands.

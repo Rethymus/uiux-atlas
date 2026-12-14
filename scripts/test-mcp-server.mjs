@@ -364,8 +364,8 @@ async function main() {
   const categories = await request(14, "tools/call", { name: "list_categories", arguments: {} });
   const categoriesJson = JSON.parse((categories.result?.content ?? []).map((c) => c?.text ?? "").join("\n") || "{}");
   assert(
-    "断言 14 list_categories 实时计数 268 / components 71 / motion 49",
-    categoriesJson.total === 268 && categoriesJson.categories?.find((c) => c.id === "components")?.count === 71 && categoriesJson.categories?.find((c) => c.id === "motion")?.count === 49,
+    "断言 14 list_categories 实时计数 272 / components 75 / motion 49",
+    categoriesJson.total === 272 && categoriesJson.categories?.find((c) => c.id === "components")?.count === 75 && categoriesJson.categories?.find((c) => c.id === "motion")?.count === 49,
     `categories = ${JSON.stringify(categoriesJson)}`,
   );
   const selectionRecipe = await request(15, "tools/call", { name: "get_recipe", arguments: { id: "selection-lab", locale: "zh" } });

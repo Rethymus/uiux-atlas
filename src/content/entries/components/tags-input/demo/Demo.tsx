@@ -73,31 +73,31 @@ export default function Demo({ entryId, schema }: DemoProps) {
     const t = raw.trim();
     if (!t) return;
     if (allowDuplicates === "off" && tags.includes(t)) {
-      setLastAction(`「${t}」已存在 · 去重拒绝`);
+      setLast(`「${t}」已存在 · 去重拒绝`);
       addL(`去重拒绝「${t}」 · 输入保留`);
       return;
     }
     if (tags.length >= maxTags) {
-      setLastAction(`已满 ${maxTags} · 回车不再添加`);
+      setLast(`已满 ${maxTags} · 回车不再添加`);
       addL(`已满 ${maxTags} · 未添加`);
       return;
     }
     const next = [...tags, t];
     setTags(next);
-    setInput("");
-    setLastAction(`添加「${t}」 · ${next.length}/${maxTags}`);
+    setDraft("");
+    setLast(`添加「${t}」 · ${next.length}/${maxTags}`);
     addL(`添加「${t}」 · ${next.length}/${maxTags}`, "event");
   };
 
   const rmTag = (i: number) => {
     const t = tags[i] ?? "";
     setTags(prev => prev.filter((_, k) => k !== i));
-    setLastAction(`删除「${t}」`);
+    setLast(`删除「${t}」`);
     addL(`删除「${t}」`);
   };
 
   const onKey = (e: ReactKeyboardEvent<HTMLInputElement>) => {
-    if (e.key === "Enter") { e.preventDefault(); addTag(draft, "回车"); }
+    if (e.key === "Enter") { e.preventDefault(); addTag(draft); }
     else if (e.key === "Backspace" && !draft && tags.length > 0) {
       const last = tags.at(-1) ?? "";
       setTags(p => p.slice(0, -1));
@@ -105,7 +105,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
       addL(`Backspace 回删「${last}」`);
     } else if (separator !== "enter" && e.key === (separator === "comma" ? "," : " ")) {
       e.preventDefault();
-      addTag(draft, `分隔符 ${separator}`);
+      addTag(draft);
     }
   };
 

@@ -1,0 +1,58 @@
+import { entryUrl } from "@/lib/urls";
+
+## Structure & DOM
+
+Editable's founding principle is "**preview and edit swap in place, everything reversible until commit**": clicking the preview text swaps the same slot into an input — no page change, no modal, no layout shift; Enter/blur commits, Esc reverts at any time. One cell from <a href={entryUrl("en", "components/input")}>the text field</a>: that input lives permanently in the form flow, this one is occupied by a preview until editing starts:
+
+```html
+<!-- Preview mode: the text carries button semantics -->
+<p class="ed-preview" role="button" tabindex="0">Design System Workbench</p>
+<!-- Edit mode: same-slot swap, input + counter -->
+<input class="ed-input" maxlength="16" aria-describedby="ed-counter" />
+<p class="ed-counter" aria-live="polite">7 / 16</p>
+```
+
+Key points:
+
+- **Matrix placement**: the input family, I1=text × I2=direct-manipulation × I3=on-submit cell ('a click-to-edit control entering in-place edit mode and committing on Enter or blur'); the dialect face is a **single-vendor cell: only Chakra=Editable on record** (the submitOnBlur / cancelOnEscape word faces), and the shadcn registry has no editable entry (recorded honestly, not invented); SKOS editable: broader=input, related=text-field;
+- **The axis-compression note (vocab note quoted as-is)**: editable's manipulation is click-to-enter (not drag/rotate/pinch), housed in ② as an I2 granularity compromise (recorded as a known compression point); the commit-semantics field awaits Ark type-face backfill (pending verification) — what is 'directly manipulated' is the way you enter editing, not the commit timing;
+- **The boundary against text-field = in-place same-slot swap vs whole-form flow**: editable's preview and edit share one layout (the input appears only on click), while a text field's input lives permanently in the form flow — single-value small edits go in-place, multi-field structure goes to the form;
+- **The boundary against tags-input (r35) = single-value slot vs container slicing**: one slot holds one value, one container takes many — the value count decides the cell;
+- **The boundary against blocking-loading = the submit buffer stays present**: I3=on-submit means Enter/blur commits and Esc reverts — 'in-place' changes where you edit, never the commit discipline;
+- **contentEditable is deliberately unused**: its caret/paste behaviour is uncontrollable across browsers — a controlled input is more testable; edit mode is always an input.
+
+## Styling & Params
+
+Four params: three enums (submitOnBlur blur semantics / cancelOnEscape Esc path / previewStyle affordance) plus one dimension (maxLength budget):
+
+```css
+.ed-preview[data-style="hover-dashed"]:hover { border-bottom: 2px dashed var(--accent); }
+.ed-preview[data-style="solid"] { border-bottom: 2px solid var(--accent); }
+.ed-counter[data-warn="true"] { color: #d64545; }
+```
+
+Where the numbers come from:
+
+- **The submitOnBlur / cancelOnEscape word faces**: Chakra Editable's official props face (official page curl 200 this round); the two tiers are opposite semantics (commit-on-blur vs revert-on-blur) — the choice is the contract;
+- **maxLength 8-32 (default 16)**: sealed by the native input attribute, with the 'N / cap' counter present in edit mode turning warning-colored past 80%, and a standing 'budget: N chars' chip in preview — the budget is the on-submit cell's data hygiene, declared in preview so users never hit the wall at commit time; demo editorial values, honestly left unattributed;
+- **Three affordance tiers**: hover-dashed (low discovery cost, zero static noise) / solid (editability glanceable, constant noise) / none (zero discoverability — legitimate only when context clearly implies editability); touch has no hover — the hover-dashed tier degrades to no affordance on touch (recorded as-is);
+- **The counter is aria-live=polite**: count changes are audible to screen readers without stealing focus.
+
+## Motion & Interaction
+
+- **Zero animation dependency**: preview⇄edit swaps complete instantly (RM and not, identical — never stage-no-change); the same-slot swap is a state machine, not a transition show;
+- **Focus starts from a click or keypress**: entering edit moves focus to the input, exiting returns it to the preview — never auto-seized (the stage-stillness discipline);
+- **Commits are traceable**: after Enter both old and new values land in the readout; revert restores the original and announces 'reverted';
+- **Empty values never commit**: Enter on an empty draft keeps edit mode and the readout tags 'empty not committed' — the on-submit cell's data hygiene;
+- **The Esc path can be disabled**: the cancelOnEscape off tier makes Esc inert (logged) — cancel is a safety valve; disabling it needs an explicit reason.
+
+## Param Sensitivity
+
+| Param | Larger… | Smaller… |
+| --- | --- | --- |
+| `submitOnBlur` | — a two-tier enum: on commits on blur (pointer flow) / off reverts on blur (strict commit) | off means only Enter counts — accidental clicks never pollute data |
+| `cancelOnEscape` | — a two-tier enum: on keeps a way back / off makes Esc inert | off forces the commit/blur semantics — legitimate only when leaving is lossless |
+| `maxLength` | 32 gives long text freedom (counter present) | 8 seals compact, overlong typing natively blocked — the budget declared in preview |
+| `previewStyle` | — a three-tier enum: hover-dashed / solid / none | none has zero discoverability — legitimate only when context clearly implies editability |
+
+Takeaway: **editable is the in-place contract for single-value small edits — not a form replacement and not auto-save** — multi-field goes to the form, save-on-change is a different contract, long text goes to an editor. Before shipping, ask three questions: **Is everything reversible before commit (Esc / blur-revert tier)? Is the budget declared in preview (counter present)? Is the affordance tier touch-ready (hover tiers degrade)?** With those answered, this in-place editor stands.

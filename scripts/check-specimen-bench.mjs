@@ -152,13 +152,17 @@ const gate = defineGate({
     await sleep(100);
     check("B-12-first-pin", await page.$eval(".sp-actions .is-primary", (node) => node.disabled), await text(page, "[role='status']"));
     await clickButton(page, ".sp-back", "返回结果");
-    await search(page, "overlay");
+    // r36 勘误:泛词「overlay」在 blocking-loading(r35,别名 busy overlay)入库后命中
+    // 三条且首序不再保证 overlay-entrance(activeItem 无 specimenId → 工具钮缺席)——
+    // 改用唯一词形,测试意图(预览浮层入场标本)不变。
+    await search(page, "overlay-entrance");
     await page.waitForSelector("[data-specimen-id='motion/overlay-entrance']");
     await clickButton(page, ".cmdk-toolbar button", "预览标本");
     await page.waitForSelector("[data-bench-view='preview']");
     await clickButton(page, ".sp-actions button", "加入标本台");
     await clickButton(page, ".sp-back", "返回结果");
-    await search(page, "press");
+    // 同因:泛词「press」双命中(pointer-guide-expression)改唯一词形。
+    await search(page, "press-feedback");
     await page.waitForSelector("[data-specimen-id='motion/press-feedback']");
     await clickButton(page, ".cmdk-toolbar button", "预览标本");
     await page.waitForSelector("[data-bench-view='preview']");
@@ -365,7 +369,7 @@ const gate = defineGate({
     await reduced.emulateMediaFeatures([{ name: "prefers-reduced-motion", value: "reduce" }]);
     await reduced.goto(`${origin}${base}`, { waitUntil: "networkidle2" });
     await openPalette(reduced);
-    await search(reduced, "overlay");
+    await search(reduced, "overlay-entrance");
     await reduced.waitForSelector("[data-specimen-id='motion/overlay-entrance']");
     await clickButton(reduced, ".cmdk-toolbar button", "预览标本");
     await reduced.waitForSelector("[data-bench-view='preview']");

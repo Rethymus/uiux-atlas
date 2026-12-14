@@ -1,0 +1,58 @@
+import { entryUrl } from "@/lib/urls";
+
+## 结构与 DOM
+
+editable 的立身之本是「**预览与编辑同位替换,提交前一切可撤销**」:点击预览文本,同一块版面换成输入框——不换页、不弹窗、不换布局;Enter/失焦才提交、Esc 随时撤。结构上与 <a href={entryUrl("zh", "components/input")}>文本输入</a> 一格之差:那边输入框常驻表单流,这边预览态占位、编辑态才现身:
+
+```html
+<!-- 预览态:文本即按钮语义 -->
+<p class="ed-preview" role="button" tabindex="0">设计系统工作台</p>
+<!-- 编辑态:同位替换,input+计数器 -->
+<input class="ed-input" maxlength="16" aria-describedby="ed-counter" />
+<p class="ed-counter" aria-live="polite">7 / 16</p>
+```
+
+关键点:
+
+- **矩阵定位**:输入家族 I1=文本×I2=②直接操纵×I3=提交时格,行原文「点击文本就地进入编辑态,Enter/失焦提交的 click-to-edit 控件」;方言面**单方言格:仅 Chakra=Editable 在册**(submitOnBlur / cancelOnEscape 两词形面),shadcn registry 无 editable 条目(如实标注,不编造);SKOS 概念 editable:broader=input,related=text-field;
+- **轴压缩注记(词表原注照录)**:editable 的操纵=点击进入就地编辑(非 drag/rotate/pinch),归 ② 为 I2 取值粒度妥协(已记压缩点);提交语义字段待 Ark 类型面回填(待核对)——「直接操纵」的是进入编辑的方式,不是提交时机;
+- **与 text-field 的划界 = 就地同位替换 vs 表单整页流转**:editable 的预览与编辑共享同一块版面(点开才见输入框),text-field 的输入框常驻在表单流里——单值小改归就地,多字段结构化归表单;
+- **与 tags-input(r35)的划界 = 单值同位 vs 容器切片**:一个版面装一个值,一个容器收多个值——值的数量决定用哪个格;
+- **与 blocking-loading 的划界 = 提交缓冲依然在场**:I3=提交时格意味着 Enter/失焦才提交、Esc 随时撤——「就地」改的是编辑位置,不改提交纪律;
+- **contentEditable 刻意不用**:其光标/粘贴行为跨浏览器不可控——受控 input 更可测,编辑态一律 input。
+
+## 样式与参数
+
+四个参数:三个 enum(submitOnBlur 失焦语义 / cancelOnEscape Esc 路径 / previewStyle 预示)+ 一个 dimension(maxLength 字符预算):
+
+```css
+.ed-preview[data-style="hover-dashed"]:hover { border-bottom: 2px dashed var(--accent); }
+.ed-preview[data-style="solid"] { border-bottom: 2px solid var(--accent); }
+.ed-counter[data-warn="true"] { color: #d64545; }
+```
+
+数值出处:
+
+- **submitOnBlur / cancelOnEscape 两词形面**:Chakra Editable 官方 props 面(https://chakra-ui.com/docs/components/editable ,本轮 curl 200);两档语义相反(失焦提交 vs 失焦撤销),选择即契约;
+- **maxLength 8-32(默认 16)**:原生 input 属性收口,计数器「N / 上限」编辑态在场、超 80% 变警示色,预览态常显「预算上限 N 字」牌——预算是提交时格的数据卫生,预览态就声明、不让用户提交时才撞墙,demo 编辑性取值、如实不标官方出处;
+- **预示三档**:hover-dashed(发现成本低、静态零噪音)/ solid(可编辑性一眼可辨、噪音恒在)/ none(可发现性为零,仅上下文明确时合法);触屏无 hover——hover-dashed 档在触屏退化为无预示(如实标注);
+- **计数器 aria-live=polite**:字数变化读屏可闻,不抢焦点。
+
+## 动效与交互
+
+- **零动画依赖**:预览⇄编辑同位切换即时完成(RM/非 RM 同形,不做 stage-no-change)——同位替换是状态机器不是过渡秀;
+- **焦点由点击/键盘发起**:进入编辑态焦点落输入框、退出回预览——不自动抢占(舞台静置纪律);
+- **提交留痕可追溯**:Enter 提交后旧值与新值同入读数;撤销恢复原文并播报「已撤销」;
+- **空值不提交**:清空后 Enter 保留编辑态、读数标「空值不提交」——提交时格的数据卫生;
+- **Esc 路径可停用**:cancelOnEscape off 档 Esc 无效(读数留档)——撤销是安全阀,停用需显式理由。
+
+## 参数敏感度
+
+| 参数 | 调大会… | 调小会… |
+| --- | --- | --- |
+| `submitOnBlur` | — 二档枚举:on 失焦提交(鼠标流) / off 失焦撤销(严提交) | off 档只有 Enter 才算数——误触点开不污染数据 |
+| `cancelOnEscape` | — 二档枚举:on 编辑态永远有退路 / off Esc 无效 | off 强迫走提交/失焦语义,仅当退出无损时合法 |
+| `maxLength` | 32 档长文案自由(计数器在场) | 8 档收口紧凑,超限打字被原生拦截——预算预览态就声明 |
+| `previewStyle` | — 三档枚举:hover-dashed / solid / none | none 档可发现性为零——仅上下文明确暗示可编辑时合法 |
+
+经验:**editable 是单值小改的就地契约,不是表单替代也不是自动保存**——多字段归表单、改完即生效是另一契约、长文本归编辑器。上线前先问三句:**提交前可撤销吗(Esc/失焦撤销档)?预算预览态就声明了吗(计数器在场)?预示档位配触屏了吗(hover 档触屏退化)?**三问有答案,这个就地编辑才算立住了。

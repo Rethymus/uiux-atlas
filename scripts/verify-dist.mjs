@@ -86,6 +86,8 @@ const EXPECTED = {
     "spinner", "validation-message",
     // round35 第六波:blocking-loading / tags-input
     "blocking-loading", "tags-input",
+    // round36 第七波:search-field / editable / segment-display / ticker(empty 原位升格不计新条)
+    "search-field", "editable", "segment-display", "ticker",
   ],
   // 第八/第九分类 icons(图标体系,8+4=12 slug)与 dataviz(数据可视化,8+3+1=12 slug)——
   // icons 二批 b22(icon-font-vs-svg / icon-button / favicon-stack / icon-system-design)

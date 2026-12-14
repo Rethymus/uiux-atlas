@@ -82,6 +82,19 @@ export const P_COMPONENTS_TAGS_INPUT_1 = "components/pin-input\tpairs-with\t序�
 export const P_COMPONENTS_TAGS_INPUT_2 = "components/input\tpairs-with\t输入通道的文本源:input 是变长自由文本(一框收一值),tags-input 把文本切成标签药丸(一框收多值)——文本是共同的起点,切片方式决定产出形态;combobox 从固定列表选则又一条分岔。\tThe text-source divide: input takes variable-length free text (one box, one value) while tags-input slices text into pill tags (one box, multiple values) — text is the shared starting point, the slicing method decides the output form.\t「label + 原生 textbox + 可选后缀」";
 export const P_COMPONENTS_AI_ANSWER_STATES_BLOCKING = "components/blocking-loading\tpairs-with\tAI 操作的阻断等待:ai-answer-states 承载 AI 结果的状态呈现(骨架/流式/结果),blocking-loading 承载页面级不可中断等待的全屏接管——两格都以「等待中」为语境,阻断与呈现是不同维度的反馈面。\tAI operations and their blocking waits: ai-answer-states covers the generation-in-progress presentations (skeleton/streaming/results) while blocking-loading takes over the page for uninterruptible waits — both share the 'waiting' context, blocking and presenting being different dimensions of feedback.\t覆盖生成回答的加载态";
 export const P_COMPONENTS_AI_ANSWER_STATES_TAGS = "components/tags-input\tpairs-with\tAI 回答结果的标签标注:ai-answer-states 呈现生成结果的状态,结果产出后用户可用 tags-input 添加标签分类——生成与标注在同一个使用流里。\tTagging AI-generated results: ai-answer-states presents the generated result's state, and after the result lands users use tags-input to add classification tags — generation and tagging in the same usage flow.\t标签药丸序列";
+// ── round36 第七波(empty 升格/search-field/editable/segment-display/ticker)接线 ──
+export const P_COMPONENTS_SEARCH_FIELD_1 = "components/select\tcontrasts\tsearch-field 与 select 的划界 = 自由过滤 vs 枚举选择:search-field 过滤自有数据集、无「选中一个值」语义,select 从固定列表挑一个值——查询的目的不同,交互契约就不同。\tThe search-field vs select divide is free filtering vs enumeration picking: search-field filters its own dataset with no 'pick one value' semantics while select chooses one value from a fixed list — a different query purpose means a different interaction contract.\t「触发器 + 浮层列表」两层结构";
+export const P_COMPONENTS_SEARCH_FIELD_2 = "components/empty\tpairs-with\t零结果与空态的流程衔接:search-field 查询无命中时的建议行(清空关键词/换个词)就是 empty 的 no-result 场景——死胡同红线跨格通用,任何空视图必须给下一步。\tThe zero-result-to-empty-state connection: search-field's suggestion line at zero hits (clear the query / try another word) is exactly the empty state's no-result scenario — the dead-end red line crosses cells: every empty view must offer a next step.\tno-result(无结果→「清除筛选」出口)";
+export const P_COMPONENTS_EDITABLE_1 = "components/input\tcontrasts\t就地编辑与表单输入的划界 = 同位替换 vs 常驻输入:editable 的预览与编辑共享同一块版面(点开才见输入框),input 常驻在表单流里——单值小改归就地,多字段结构化归表单。\tThe in-place vs form-input divide is same-slot swap vs resident input: editable's preview and edit share one layout (the input appears only on click) while input lives permanently in the form flow — single-value small edits go in-place, multi-field structure goes to the form.\t「label + 原生 textbox + 可选后缀」";
+export const P_COMPONENTS_EDITABLE_2 = "components/validation-message\tpairs-with\t提交时格的校验衔接:editable 提交前用户在编辑态改值,validation-message 在字段旁拦截提交后的错误(格式/必填)——提交缓冲的两道闸:预算计数器拦在前,校验消息拦在后。\tThe on-submit validation connection: editable lets the user change the value in edit mode before commit, while validation-message intercepts post-submit errors beside the field (format/required) — two gates on the submit buffer: the budget counter in front, the validation message behind.\t字段级/表单级校验失败的内联文本";
+export const P_COMPONENTS_SEGMENT_DISPLAY_1 = "dataviz/stat\tcontrasts\t器件隐喻与排版直读的分界:segment-display 以七段分段点亮渲染(仪器感、定宽),stat 以排版数字直读一个值(轻、无隐喻)——同一读数意图,隐喻是场景选择不是装饰旋钮。\tThe device-metaphor vs typeset divide: segment-display renders with lit seven segments (instrument feel, fixed width) while stat reads one value in typeset digits (light, no metaphor) — the same readout intent; the metaphor is a scene choice, not a decoration knob.\t一个大数字(等宽防跳版)+ 单位后缀 + delta 徽章";
+export const P_COMPONENTS_SEGMENT_DISPLAY_2 = "components/ticker\tpairs-with\t同家族 G4 轴的两端:segment-display 静态定点(渲染后不变),ticker 流式多件(忙档才转、有界自动停)——同一读数意图,更新语义决定纪律:仪器读数归静态,行情扫读归流式。\tThe two ends of the family's G4 axis: segment-display is static fixed-point (unchanged after render) while ticker is streaming multi-element (spinning only while busy, bounded auto-stop) — the same readout intent; update semantics decide the discipline: instrument readings go static, quote scanning goes streaming.\t闲档静止,忙档才转";
+export const P_COMPONENTS_TICKER_1 = "dataviz/stat\tcontrasts\t单值快照与多件流式的分界:stat 直读一个值的当下快照(静态排版数字),ticker 同一读数场多件并行连续更新——G4 轴是表盘家族的更新语义轴,不是风格偏好。\tThe single-snapshot vs multi-stream divide: stat reads one value's current snapshot in static typeset digits while ticker runs many elements in one readout field with continuous updates — G4 is the dial family's update-semantics axis, not a style preference.\t单值快照 vs 滚动序列";
+export const P_COMPONENTS_TICKER_2 = "dataviz/sparkline\tcontrasts\t即时报价与趋势形状的分界:ticker 只报「现在」的值+涨跌(流式逐拍),sparkline 渲染一段时间序列的形状(无轴纯形)——要当下归 ticker,要形状归 sparkline。\tThe instant-quote vs trend-shape divide: ticker reports only 'now' plus the delta (streaming per tick) while sparkline renders the shape of a time series (axis-free pure form) — the present goes to ticker, the shape goes to sparkline.\t无轴不带点的纯形状";
+// ── round36 入向(反向供货,非镜像:来源理由独立于新条目出向理由)──
+export const P_COMPONENTS_COMMAND_PALETTE_SEARCH = "components/search-field\tpairs-with\t命令面板的输入侧词形:command palette 的浮层本体单格归属浮层家族(O1①-O2③-O3②),其查询输入侧的词形即 search-field(键入即过滤)——浮层有没有决定家族,输入侧词在册于本格。\tThe command palette's input-side word form: command palette's overlay itself lives in the overlay family's single cell (O1①-O2③-O3②), and its query input side is exactly search-field (type to filter) — the overlay's presence decides the family; the input-side word is housed in this cell.\t输入通道是文本,产出是过滤视图";
+export const P_PRINCIPLES_KEYBOARD_NAVIGATION_EDITABLE = "components/editable\tpairs-with\t键盘一等路径的就地编辑样本:editable 的 Enter 提交、Esc 撤销(on 档)、焦点进出编辑态不自动抢占——键盘导航纪律在 click-to-edit 控件上的完整落地样本。\tThe in-place editor as a keyboard-first sample: editable's Enter commits, Esc cancels (on tier), and focus enters/leaves edit mode without auto-seizure — the keyboard-navigation discipline landing completely on a click-to-edit control.\t进入编辑态焦点落输入框、退出回预览";
+export const P_MOTION_COUNT_UP_SEGMENT = "components/segment-display\tpairs-with\t数字滚动的静态对照:count-up 以补间动画呈现数值变化(动效语义),segment-display 采样即时替换不做补间(静态格纪律)——同一读数的两种更新纪律互为教学对照。\tThe static counterpoint to digit rolling: count-up presents value changes with tweened animation (motion semantics) while segment-display swaps instantly with no tweening (the static-cell discipline) — two update disciplines of one readout, each other's teaching contrast.\t采样即时替换不做数字滚动";
 
 export const P_COMPONENTS_VALIDATION_MESSAGE_RESULT = "components/result-page	pairs-with	校验失败与结果页的流程衔接:validation-message 在字段旁拦截错误(提交前阻止),result page 承载流程终点(提交后的终态)——同一流程的两个反馈阶段,字段级拦截减少到达结果页的失败。	The flow connection between validation failures and result pages: validation-message intercepts errors beside the field (blocking before submission) while result page carries the flow endpoint (the final state after submission) — two feedback stages of the same flow, field-level interception reducing the failures that reach the result page.	流程终点";
 export const partRefresh: Record<string, CuratedRelation[]> = expandCurated({
@@ -97,7 +110,7 @@ export const partRefresh: Record<string, CuratedRelation[]> = expandCurated({
   "components/popover": [P_COMPONENTS_POPOVER_1, P_COMPONENTS_POPOVER_2, P_COMPONENTS_POPOVER_3, P_COMPONENTS_POPOVER_4, P_COMPONENTS_POPOVER_MENUBAR],
   "components/picture-in-picture": [P_COMPONENTS_PICTURE_IN_PICTURE_1, P_COMPONENTS_PICTURE_IN_PICTURE_2],
   "components/notification": [P_COMPONENTS_NOTIFICATION_1, P_COMPONENTS_NOTIFICATION_2, P_COMPONENTS_SHEET_INTERSTITIAL],
-  "components/command-palette": [P_COMPONENTS_COMMAND_PALETTE_1],
+  "components/command-palette": [P_COMPONENTS_COMMAND_PALETTE_1, P_COMPONENTS_COMMAND_PALETTE_SEARCH],
   "layout/css-random": [P_LAYOUT_CSS_RANDOM_1, P_LAYOUT_CSS_RANDOM_2],
   "principles/reduced-motion-final-state": [P_PRINCIPLES_REDUCED_MOTION_FINAL_STATE_1, P_PRINCIPLES_REDUCED_MOTION_FINAL_STATE_2, P_PRINCIPLES_REDUCED_MOTION_FINAL_STATE_3],
 // ── round31 第二波(notification/lightbox/context-menu)接线 ──
@@ -113,23 +126,28 @@ export const partRefresh: Record<string, CuratedRelation[]> = expandCurated({
   "components/pin-input": [P_COMPONENTS_PIN_INPUT_1, P_COMPONENTS_PIN_INPUT_2],
   "components/minimap": [P_COMPONENTS_MINIMAP_1, P_COMPONENTS_MINIMAP_2],
   "components/tree-view": [P_COMPONENTS_TREE_VIEW_1, P_COMPONENTS_TREE_VIEW_2],
-  "components/result-page": [P_COMPONENTS_RESULT_PAGE_1, P_COMPONENTS_RESULT_PAGE_2],
   "motion/scroll-aware-nav": [P_MOTION_SCROLL_AWARE_NAV_MINIMAP],
   "principles/apg-patterns": [P_PRINCIPLES_APG_PATTERNS_TREE],
 // ── round34 第五波(spinner/validation-message/sparkline/stat)接线 ──
   "components/spinner": [P_COMPONENTS_SPINNER_1, P_COMPONENTS_SPINNER_2],
-  "components/result-page": [P_COMPONENTS_RESULT_PAGE_BLOCKING],
+  "components/result-page": [P_COMPONENTS_RESULT_PAGE_1, P_COMPONENTS_RESULT_PAGE_2, P_COMPONENTS_RESULT_PAGE_BLOCKING],
   "components/validation-message": [P_COMPONENTS_VALIDATION_MESSAGE_1, P_COMPONENTS_VALIDATION_MESSAGE_2, P_COMPONENTS_VALIDATION_MESSAGE_RESULT],
   "dataviz/sparkline": [P_DATAVIZ_SPARKLINE_1, P_DATAVIZ_SPARKLINE_2],
   "dataviz/stat": [P_DATAVIZ_STAT_1, P_DATAVIZ_STAT_2],
-  "components/ai-answer-states": [P_COMPONENTS_AI_ANSWER_STATES_SPINNER],
   "components/login-form-mascot": [P_COMPONENTS_LOGIN_FORM_MASCOT_PIN, P_COMPONENTS_LOGIN_FORM_MASCOT_VALIDATION],
   "dataviz/dataviz-dashboard-density": [P_MOTION_DASHBOARD_DENSITY_SPARK],
   "dataviz/dataviz-chart-axes": [P_MOTION_CHART_AXES_STAT],
 // ── round35 第六波(blocking-loading/tags-input)接线 ──
   "components/blocking-loading": [P_COMPONENTS_BLOCKING_LOADING_1, P_COMPONENTS_BLOCKING_LOADING_2],
   "components/tags-input": [P_COMPONENTS_TAGS_INPUT_1, P_COMPONENTS_TAGS_INPUT_2],
-  "components/spinner": [P_COMPONENTS_SPINNER_1, P_COMPONENTS_SPINNER_2],
 // ── round35 第六波(blocking-loading/tags-input)入向(反向供货)──
   "components/ai-answer-states": [P_COMPONENTS_AI_ANSWER_STATES_SPINNER, P_COMPONENTS_AI_ANSWER_STATES_TAGS],
+// ── round36 第七波(empty 升格/search-field/editable/segment-display/ticker)接线 ──
+  "components/search-field": [P_COMPONENTS_SEARCH_FIELD_1, P_COMPONENTS_SEARCH_FIELD_2],
+  "components/editable": [P_COMPONENTS_EDITABLE_1, P_COMPONENTS_EDITABLE_2],
+  "components/segment-display": [P_COMPONENTS_SEGMENT_DISPLAY_1, P_COMPONENTS_SEGMENT_DISPLAY_2],
+  "components/ticker": [P_COMPONENTS_TICKER_1, P_COMPONENTS_TICKER_2],
+// ── round36 入向(反向供货,来源理由独立于新条目出向理由)──
+  "principles/keyboard-navigation": [P_PRINCIPLES_KEYBOARD_NAVIGATION_EDITABLE],
+  "motion/count-up": [P_MOTION_COUNT_UP_SEGMENT],
 });

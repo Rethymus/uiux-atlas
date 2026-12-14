@@ -1,0 +1,146 @@
+{
+  "name": "Editable",
+  "nameZh": "就地编辑",
+  "aliases": ["点击编辑", "click-to-edit", "inline edit", "Editable Text"],
+  "category": "components",
+  "subgroup": "form",
+  "system": "component-lib",
+  "star": 3,
+  "tagline": {
+    "zh": "点击文本就地进入编辑态、Enter/失焦提交的 click-to-edit 控件(输入矩阵 I1=文本×I2=②直接操纵×I3=提交时格)——预览态与编辑态同位替换,提交前一切可撤销。",
+    "en": "A click-to-edit control that enters in-place edit mode and commits on Enter or blur (input matrix, text × direct-manipulation × on-submit cell) — preview and edit modes swap in place, everything reversible until commit."
+  },
+  "origin": {
+    "zh": "词汇定位来自输入家族矩阵 I1=文本×I2=②直接操纵×I3=提交时 格,行原文「点击文本就地进入编辑态,Enter/失焦提交的 click-to-edit 控件」;方言面**单方言格:仅 Chakra=Editable 在册**(submitOnBlur / cancelOnEscape 两个词形面),shadcn registry 无 editable 条目、如实标注不编造;轴压缩注记(词表原注照录):editable 的操纵=点击进入就地编辑(非 drag/rotate/pinch),归 ② 为 I2 取值粒度妥协(已记压缩点);提交语义字段待 Ark 类型面回填(待核对)(https://chakra-ui.com/docs/components/editable ,本轮 curl 200);SKOS 概念 editable:prefLabel zh=就地编辑 en=editable,broader=input,related=text-field。格间边界:与 text-field 的划界 = 就地同位替换 vs 表单整页流转——editable 的预览与编辑共享同一块版面(点开才见输入框),text-field 的输入框常驻在表单流里;与 input(r35 tags-input 对照)的划界 = 单值同位 vs 容器切切片——一个版面装一个值,一个容器收多个值;与 blocking-loading 的划界 = 提交时缓冲依然在场(I3=提交时格)——Enter/失焦才提交、Esc 随时撤销,「直接操纵」的是进入编辑的方式不是提交时机。A11y 面:预览态即按钮语义(click 进入)、编辑态 input 带 label 关联、Esc 撤销路径在册、提交/撤销经 role=status 播报;焦点环独立;零常驻动画。",
+    "en": "Vocabulary placement from the input family matrix, cell I1=text × I2=direct-manipulation × I3=on-submit: 'a click-to-edit control entering in-place edit mode and committing on Enter or blur'; the dialect face is a **single-vendor cell: only Chakra=Editable on record** (the submitOnBlur / cancelOnEscape word faces), and the shadcn registry has no editable entry — recorded honestly, not invented; the axis-compression note (vocab note quoted as-is): editable's manipulation is click-to-enter (not drag/rotate/pinch), housed in ② as an I2 granularity compromise (recorded as a known compression point); the commit-semantics field awaits Ark type-face backfill (pending verification) (official page curl 200 this round); SKOS editable: broader=input, related=text-field. Boundaries: against text-field it is in-place same-slot swap vs whole-form flow — editable's preview and edit share one layout (the input appears only on click), while a text field's input lives permanently in the form flow; against input (the r35 tags-input contrast) it is single-value-in-one-slot vs container-slicing — one slot holds one value, one container takes many; against blocking-loading it keeps the submit buffer present (the I3=on-submit cell) — Enter/blur commits and Esc cancels at any time; what is 'directly manipulated' is the way you enter editing, not the commit timing. A11y: the preview carries button semantics (click to enter), the edit input is label-linked, the Esc cancel path is on record, commit/cancel announced via role=status; independent focus rings; zero constant animation."
+  },
+  "params": [
+    {
+      "type": "enum",
+      "name": "submitOnBlur",
+      "options": [
+        { "value": "on", "label": { "zh": "失焦提交(on)", "en": "Commit on blur" } },
+        { "value": "off", "label": { "zh": "失焦撤销(off)", "en": "Revert on blur" } }
+      ],
+      "default": "on",
+      "effect": {
+        "zh": "JS 型参数(demo 订阅后改 blur 语义):失焦行为。on 档失焦=提交(Chakra Editable 的 submitOnBlur 面——鼠标流用户点别处即完成),off 档失焦=撤销(严提交纪律:只有 Enter 才算数,误触点开不污染数据);两档语义相反,选择即契约。",
+        "en": "JS-type param (the demo swaps blur semantics): the blur behavior. on commits on blur (Chakra Editable's submitOnBlur face — pointer users finish by clicking elsewhere), off reverts on blur (strict-commit discipline: only Enter counts, accidental clicks never pollute data); the two tiers are opposite semantics — the choice is the contract."
+      }
+    },
+    {
+      "type": "enum",
+      "name": "cancelOnEscape",
+      "options": [
+        { "value": "on", "label": { "zh": "Esc 撤销(on)", "en": "Esc cancels" } },
+        { "value": "off", "label": { "zh": "Esc 不撤销(off)", "en": "Esc inert" } }
+      ],
+      "default": "on",
+      "effect": {
+        "zh": "JS 型参数(demo 订阅后增删 Esc 路径):撤销出口。on 档 Esc 恢复编辑前文本并退出编辑态(Chakra 的 cancelOnEscape 面——编辑态永远有退路),off 档 Esc 无效(强迫走提交/失焦语义,仅当编辑态本身可无损失焦时合法);撤销是提交时格的安全阀。",
+        "en": "JS-type param (the demo adds/removes the Esc path): the cancel exit. on restores the pre-edit text and exits edit mode (Chakra's cancelOnEscape face — edit mode always has a way back), off makes Esc inert (forcing the commit/blur semantics; legitimate only when leaving edit mode is itself lossless); cancel is the safety valve of the on-submit cell."
+      }
+    },
+    {
+      "type": "dimension",
+      "name": "maxLength",
+      "unit": "字",
+      "min": 8,
+      "max": 32,
+      "step": 4,
+      "default": 16,
+      "effect": {
+        "zh": "JS 型参数(demo 订阅后改输入上限与计数器):字符预算。编辑态输入框 maxLength 同步收口、计数器「N / 上限」在场,超限打字被原生拦截——预算是提交时格的数据卫生:预览态就声明预算,不让用户提交时才撞墙;计数器超 80% 变警示色。",
+        "en": "JS-type param (the demo swaps the input cap and counter): the character budget. The edit-mode input's maxLength seals in sync and the 'N / cap' counter is present; typing past the cap is natively blocked — the budget is the on-submit cell's data hygiene: declare the budget in preview, never let users hit the wall at commit time; the counter turns warning-colored past 80%."
+      }
+    },
+    {
+      "type": "enum",
+      "name": "previewStyle",
+      "options": [
+        { "value": "hover-dashed", "label": { "zh": "悬停虚线(hover-dashed)", "en": "Hover dashed" } },
+        { "value": "solid", "label": { "zh": "常显下划线(solid)", "en": "Solid underline" } },
+        { "value": "none", "label": { "zh": "无预示(none)", "en": "None" } }
+      ],
+      "default": "hover-dashed",
+      "effect": {
+        "zh": "JS 型参数(demo 订阅后换预览态预示):可编辑性的视觉声明。hover-dashed 档悬停出现虚线下划线(发现成本低、静态零噪音),solid 档常显下划线(可编辑性一眼可辨、噪音恒在),none 档无预示(纯文本观感——可发现性为零,仅当上下文明确暗示可编辑时合法);预示是「这里可以点」的合同。",
+        "en": "JS-type param (the demo swaps the preview affordance): the visual claim of editability. hover-dashed shows a dashed underline on hover (low discovery cost, zero static noise), solid keeps a permanent underline (editability readable at a glance, constant noise), none is plain-text appearance (zero discoverability — legitimate only when context clearly implies editability); the affordance is the contract of 'this is clickable'."
+      }
+    }
+  ],
+  "browserSupport": {
+    "note": {
+      "zh": "demo 为纯 DOM 同位替换(span 预览 ⇄ input 编辑)+ role=status 播报,均为 Web 标准多年基础能力,无版本门槛;maxLength 为原生 input 属性;contentEditable 未使用(其光标/粘贴行为跨浏览器不可控,编辑态用受控 input 更可测);无原生 HTML 对应物(预览/编辑同位替换需 JS 状态机);JS 失效时预览文本仍在(静态文本通道),编辑入口不可用。",
+      "en": "The demo is a pure DOM same-slot swap (a span preview ⇄ an input edit) + role=status announcement, all long-standing Web-standard capabilities — no version floor; maxLength is a native input attribute; contentEditable is deliberately unused (its caret/paste behaviour is uncontrollable across browsers — a controlled input is more testable); no native HTML counterpart (the preview/edit same-slot swap needs a JS state machine); with JS dead the preview text remains (the static text channel) while the edit entry is unavailable."
+    }
+  },
+  "fallback": {
+    "zh": "编辑态由 JS 状态机驱动:JS 失效时预览文本仍在(静态文本通道不依赖 JS),点击进入编辑不可用、读数降级「未采样」,如实标注。提交伦理:提交前一切可撤销(Esc/失焦撤销档);超限在预览态就声明(maxLength 计数器在场),不让用户提交时才撞墙;提交后旧值入读数留档(可追溯)。",
+    "en": "Edit mode is a JS state machine: with JS dead the preview text remains (the static text channel never depends on JS) while click-to-edit is unavailable and readouts honestly to 'not sampled'. Commit ethics: everything is reversible before commit (Esc / blur-revert tier); the budget is declared in preview (the maxLength counter present), never letting users hit the wall at commit time; committed values land in the readout (traceable)."
+  },
+  "scenarios": {
+    "use": [
+      { "zh": "个人资料页的单值字段:名字/签名点击即改,省掉「打开设置→找到字段→保存」三步", "en": "Single-value profile fields: name/bio editable in place, saving the open-settings-find-field-save three-step" },
+      { "zh": "看板/表格里的标题单元格:标题是高频小改字段,就地编辑比弹窗表单轻一个量级", "en": "Board/table title cells: titles are high-frequency small edits — in-place beats a modal form by an order of magnitude" },
+      { "zh": "文档大纲的章节名:阅读态与编辑态同位切换,不打断阅读流", "en": "Document outline section names: reading and editing swap in place without breaking the reading flow" }
+    ],
+    "avoid": [
+      { "zh": "多字段结构化编辑:三个以上字段联动时,就地编辑失去上下文——整表单(text-field 领地)才能表达字段间关系", "en": "Multi-field structured editing: beyond three interlinked fields, in-place loses context — only a whole form (text-field territory) can express field relations" },
+      { "zh": "即时保存语义:自动保存(改完即生效)是另一契约——本格 I3=提交时,Enter/失焦才算数;混用会让「到底存没存」不可判", "en": "Auto-save semantics: save-on-change is a different contract — this cell is I3=on-submit, Enter/blur counts; mixing them makes 'did it save?' unanswerable" },
+      { "zh": "长文本编辑:一段以上的文案编辑需要换行/滚动/全宽输入——就地单行框装不下,交给表单或编辑器", "en": "Long-form editing: anything beyond a sentence needs wrapping/scroll/full-width input — a single-line in-place box cannot hold it; hand off to a form or editor" }
+    ]
+  },
+  "a11y": {
+    "zh": "预览态承载按钮语义(click 进入编辑,Tab 可达 Enter 触发);编辑态 input 与 label 关联、maxLength 原生收口;Esc 撤销路径在册(on 档);提交/撤销经 role=status 播报(「已提交新值 X」/「已撤销」);焦点环独立;编辑态失焦语义两档如实标注;零常驻动画——预览/编辑同位切换即时完成,不做 stage-no-change;全部控件 ≥44px。",
+    "en": "The preview carries button semantics (click to edit, Tab-reachable, Enter-triggered); the edit input is label-linked with native maxLength sealing; the Esc cancel path is on record (on tier); commit/cancel announced via role=status ('committed X' / 'reverted'); independent focus rings; both blur semantics honestly labelled; zero constant animation — preview/edit swaps complete instantly, never stage-no-change; every control ≥44px."
+  },
+  "sources": [
+    "https://chakra-ui.com/docs/components/editable"
+  ],
+  "promptTemplate": {
+    "schemaVersion": 2,
+    "goal": {
+      "zh": "复刻 editable 就地编辑:预览态文本「设计系统工作台」带悬停虚线预示,点击进入编辑态(同位替换成 input+计数器);Enter 提交(旧值入读数)、Esc 撤销(恢复原文)、失焦按 submitOnBlur 语义;maxLength 拖 8-32 计数器同步;previewStyle 换悬停虚线/常显下划线/无预示;submitOnBlur 切失焦提交/失焦撤销;cancelOnEscape 切 Esc 路径;提交与撤销经 role=status 播报;零常驻动画。",
+      "en": "Replicate in-place editing: the preview text with a hover-dashed affordance, clicking swaps it in place for an input + counter; Enter commits (old value logged), Esc reverts (original restored), blur follows the submitOnBlur semantics; maxLength drags 8-32 with the counter in sync; previewStyle swaps hover-dashed/solid/none; submitOnBlur swaps commit/revert on blur; cancelOnEscape toggles the Esc path; commit and cancel announced via role=status; zero constant animation."
+    },
+    "scene": {
+      "zh": "就地编辑演示:舞台中央一张资料卡,「名称」字段是预览文本(悬停现虚线预示)。点击文本:同位替换成输入框,计数器「7 / 16」在场。键入新词按 Enter:提交、旧值入读数、回到预览态。按 Esc:撤销、恢复原文、读数标「已撤销」。点击别处(失焦):按 submitOnBlur 档提交或撤销。拨 previewStyle 到 solid:下划线常显;拨到 none:预示消失。拖 maxLength 到 8:计数器收口、超限打字被拦。拨 submitOnBlur 到 off:失焦不再提交。拨 cancelOnEscape 到 off:Esc 失效。读数逐条留档。",
+      "en": "An in-place editing demo: a profile card center stage where the 'name' field is preview text (a dashed underline appears on hover). Click the text: it swaps in place for an input with a '7 / 16' counter. Type and press Enter: commit, old value logged, back to preview. Press Esc: revert, original restored, readout tags 'reverted'. Click elsewhere (blur): commits or reverts per the submitOnBlur tier. Flip previewStyle to solid: the underline stays; flip to none: the affordance disappears. Drag maxLength to 8: the counter seals and overlong typing is blocked. Flip submitOnBlur to off: blur no longer commits. Flip cancelOnEscape to off: Esc goes inert. The readout logs line by line."
+    },
+    "acceptance": [
+      { "zh": "默认态可见可验:预览文本+悬停预示默认在场;点击进入编辑态(同位替换+计数器)——「预览⇄编辑」周期默认可验", "en": "Default state visible and verifiable: preview text with hover affordance present by default; clicking enters edit mode (same-slot swap + counter) — the 'preview ⇄ edit' cycle verifiable by default" },
+      { "zh": "四参数可辨:submitOnBlur 换失焦语义;cancelOnEscape 增删 Esc 路径;maxLength 8-32 收口+计数器;previewStyle 三档预示——参数是编辑契约的活输入", "en": "Four params distinguishable: submitOnBlur swaps blur semantics; cancelOnEscape toggles the Esc path; maxLength seals 8-32 with the counter; previewStyle three affordance tiers — the params are live inputs to the editing contract" },
+      { "zh": "提交前一切可撤销:Esc 恢复原文(读数标「已撤销」)、失焦撤销档不污染数据——提交时格的安全阀机械可验", "en": "Everything reversible before commit: Esc restores the original (logged 'reverted'), the blur-revert tier never pollutes data — the on-submit cell's safety valve mechanically verifiable" },
+      { "zh": "提交留痕可追溯:Enter 提交后旧值与新值同入读数;计数器超 80% 变警示色、超限打字被原生拦截——数据卫生在场", "en": "Commits are traceable: after Enter both old and new values land in the readout; the counter turns warning past 80% and overlong typing is natively blocked — data hygiene present" },
+      { "zh": "文本通道在场:JS 失效时预览文本仍在;提交/撤销经 role=status 播报;预示三档不承载语义(none 档文本语义不消失);全部控件 ≥44px", "en": "Text channel present: the preview text survives JS failure; commit/cancel announced via role=status; the three affordance tiers carry no semantics (the none tier loses no text meaning); every control ≥44px" }
+    ],
+    "interaction": {
+      "version": 1,
+      "trigger": { "zh": "点击文本就地进入编辑态、Enter/失焦提交的 click-to-edit 控件(输入矩阵 I1=文本×I2=②×I3=提交时格)。", "en": "A click-to-edit control entering in-place edit mode and committing on Enter or blur (input matrix text × direct-manipulation × on-submit cell)." },
+      "states": [
+        { "zh": "预览态:文本+预示(悬停虚线/常显下划线/无),点击或 Enter 进入编辑态", "en": "Preview: text + affordance (hover-dashed / solid underline / none); click or Enter enters edit mode" },
+        { "zh": "编辑态:同位 input+计数器;Enter 提交、Esc 撤销(on 档)、失焦按 submitOnBlur 语义", "en": "Edit: same-slot input + counter; Enter commits, Esc cancels (on tier), blur follows the submitOnBlur semantics" },
+        { "zh": "提交留痕:旧值新值同入读数;撤销恢复原文并播报", "en": "Commit traceability: old and new values both land in the readout; revert restores the original and announces" },
+        { "zh": "预示三档:悬停虚线(低成本)/常显下划线(一眼可辨)/无(仅上下文明确时合法)", "en": "Three affordance tiers: hover-dashed (low cost) / solid (glanceable) / none (only when context is explicit)" }
+      ],
+      "interruption": { "zh": "Esc/失焦撤销中断编辑(计时器无、状态机干净退出);参数切换保留当前编辑态文本;零常驻动画——不做 stage-no-change;全部控件 ≥44px。", "en": "Esc/blur-revert interrupts editing (no timers, clean state-machine exit); param swaps preserve the current edit text; zero constant animation — never stage-no-change; every control ≥44px." },
+      "keyboard": { "zh": "预览 Tab 可达 Enter 触发;编辑态 Enter 提交、Esc 撤销(on 档)、Tab 走失焦语义;焦点环独立;读数区可经 Tab 到达;RM 下无动画依赖;≥44px。", "en": "The preview is Tab-reachable and Enter-triggered; in edit mode Enter commits, Esc cancels (on tier), Tab leaves via blur semantics; independent focus rings; the readout is Tab-reachable; no animation dependency under RM; ≥44px." },
+      "pointerTouch": { "zh": "触屏与指针同路径:点预览进入编辑、点别处走失焦语义;触屏无 hover——hover-dashed 档在触屏退化为无预示(如实标注,建议触屏场景用 solid 档);≥44px。", "en": "Touch and pointer share one path: tap the preview to edit, tap elsewhere for blur semantics; touch has no hover — the hover-dashed tier degrades to no affordance on touch (recorded as-is; solid is advised for touch scenarios); ≥44px." },
+      "focus": { "zh": "进入编辑态焦点落输入框(由点击/键盘发起,不自动抢占);退出编辑焦点回预览;焦点环独立;读数区可经 Tab 到达;≥44px。", "en": "Entering edit moves focus to the input (initiated by click/keyboard, never auto-seized); exiting returns focus to the preview; independent focus rings; the readout is Tab-reachable; ≥44px." },
+      "feedback": { "zh": "每次迁移即时可见:预览⇄编辑同位换、提交/撤销读数留档、计数器同步;RM 下无动画依赖;不做 stage-no-change;≥44px。", "en": "Every transition is visible on the spot: preview⇄edit swaps in place, commits/reverts logged, the counter in sync; no animation dependency under RM; never stage-no-change; ≥44px." },
+      "motionProfile": "standard",
+      "reducedCalm": { "zh": "不适用：同位替换无状态语义运动，Calm mode 不改变编辑表现。", "en": "Not applicable: the same-slot swap carries no state-semantic motion; Calm mode leaves the editing behaviour unchanged." },
+      "fallback": { "zh": "编辑态由 JS 状态机驱动:JS 失效时预览文本仍在(静态文本通道),点击编辑不可用、读数降级「未采样」;提交伦理:提交前一切可撤销、预算预览态就声明。", "en": "Edit mode is a JS state machine: with JS dead the preview text remains (the static text channel) while click-to-edit is unavailable and readouts honestly to 'not sampled'. Commit ethics: everything reversible before commit, the budget declared in preview." },
+      "character": { "zh": "不适用：未声明角色层；不得为增加趣味而叠加角色。", "en": "Not applicable: no character layer is declared; do not add a character merely for decoration." },
+      "provenance": { "source": "derived", "review": "pending" }
+    },
+    "interface": {
+      "zh": "栈与依赖:demo 为纯 DOM 同位替换(span 预览 ⇄ input 编辑)+ role=status 播报,均为 Web 标准多年基础能力,无版本门槛;maxLength 为原生 input 属性;contentEditable 未使用(跨浏览器光标/粘贴行为不可控,受控 input 更可测)。实现参数参照 Chakra Editable 的 submitOnBlur/cancelOnEscape 面(https://chakra-ui.com/docs/components/editable ,本轮 curl 200;提交语义字段待 Ark 类型面回填,如实不标)。提交伦理:提交前一切可撤销、预算预览态声明。 零常驻动画、同位切换即时完成、不做 stage-no-change;≥44px。",
+      "en": "Stack & deps: the demo is a pure DOM same-slot swap (span preview ⇄ input edit) + role=status announcement, all long-standing Web-standard capabilities — no version floor; maxLength is a native input attribute; contentEditable is deliberately unused (cross-browser caret/paste behaviour uncontrollable — a controlled input is more testable). Implementation params follow Chakra Editable's submitOnBlur/cancelOnEscape faces (official page curl 200 this round; commit-semantics field pending Ark type-face backfill, honestly left unmarked). Commit ethics: everything reversible before commit, the budget declared in preview. Zero constant animation, swaps complete instantly — never stage-no-change; ≥44px."
+    },
+    "acceptanceEvidence": [
+      { "id": "ev-v18-contract", "checkIds": ["contract-structure", "site-mcp-parity", "capture-manifest"], "method": "hybrid", "target": "components/editable", "threshold": { "contractVersion": 1, "captureMode": "static", "siteMcpByteParity": true }, "artifact": "evidence/components-contract.json", "environment": "build + Chromium", "required": true }
+    ]
+  }
+}

@@ -50,6 +50,8 @@ const COMPONENT_SLUGS = [
   "spinner", "validation-message",
   // round35 第六波:blocking-loading / tags-input
   "blocking-loading", "tags-input",
+  // round36 第七波:search-field / editable / segment-display / ticker(empty 原位升格不计新条)
+  "search-field", "editable", "segment-display", "ticker",
 ];
 
 // 第八/第九分类 icons(图标体系)与 dataviz(数据可视化)。

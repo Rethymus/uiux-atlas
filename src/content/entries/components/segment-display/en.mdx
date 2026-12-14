@@ -1,0 +1,59 @@
+import { entryUrl } from "@/lib/urls";
+
+## Structure & DOM
+
+Segment-display's founding principle is "**the device metaphor's segmented readout, static after render**": the value renders as lit segments on the seven-segment map (instrument feel, device-history semantics) and stays static once rendered — sampling swaps instantly, no digit rolling. One cell from <a href={entryUrl("en", "dataviz/stat")}>the stat readout</a>: that one reads a value in typeset digits (light, no metaphor), this one renders with the segmented device metaphor (fixed width, instrument feel):
+
+```html
+<div class="sg-row" role="img" aria-label="Reading 0042">
+  <span class="sg-visually-hidden">0042</span>
+  <!-- Each digit box: 7 positioned span segments, aria-hidden -->
+  <span class="sg-digit" aria-hidden="true">
+    <span class="sg-seg sg-a on"></span><span class="sg-seg sg-b on"></span>…
+  </span>
+</div>
+```
+
+Key points:
+
+- **Matrix placement**: the dial family, ②-③-①-①-① cell (value-readout × segment-scale × fixed-point × static × band-off), row text 'seven-segment display (the device-convention word family: 16-segment, nixie tube, flip counter)'; **the same cell's second word is odometer** (mechanical-wheel segmented counting shares this cell: fixed-point readout over ordered discrete positions); SKOS segment-display: broader=dial-gauge, related=stat / ticker;
+- **The dialect face honestly downgraded**: all three dialects are device-domain word forms (pending verification) — 16-segment display, nixie tube, flip counter; the frozen corpus has no machine face, degraded to pending by discipline, never invented; the gauge's segmentCount/segmentSpacing is the radial-segment machine-face dialect (recorded between ②-③ and the ②-① band-on radial cell, vocab note quoted as-is);
+- **The boundary against dataviz/stat = device-metaphor segmentation vs typeset numerals**: stat reads one value in typeset digits (light in data-dense scenes), this cell renders with the segmented device metaphor (the psychological claim of an instrument) — the metaphor is a scene choice, not a decoration knob;
+- **The boundary against ticker = static fixed-point vs streaming multi-element**: this cell is G4=static (unchanged after render), ticker is G4=streaming (continuous updates) — update semantics are a dial-family axis, not a style preference;
+- **The boundary against motion/count-up = static rendering vs tweened animation**: sampling swaps instantly with no digit rolling — 'unchanged after render' is the static cell's discipline; the demo's lack of rolling animation is the mechanical evidence;
+- **Dual text channel**: segments are aria-hidden decoration while the real value lives in both the readout and aria-label — screen readers get the value itself; the device metaphor carries no semantics.
+
+## Styling & Params
+
+Four params: two dimensions (digitCount / glowIntensity) plus two enums (leadingZero / decimalMode):
+
+```css
+.sg-seg.on { background: var(--accent); box-shadow: 0 0 12px color-mix(in srgb, var(--accent) calc(var(--sg-glow, 0.4) * 100%), transparent); }
+.sg-dp.on { background: var(--accent); }
+```
+
+Where the numbers come from:
+
+- **The seven-segment geometry (7 positioned spans per box)**: the classic a-g segment naming (universal in the device world), SEG_MAP lights per digit — pure geometric construction rendering consistently across browsers, no images or icon fonts;
+- **Three glow tiers via the --sg-glow CSS var**: 0 glow-free (flat LCD) / 0.4 light glow (instrument feel) / 1.0 full glow (the neon metaphor) — the nixie tube is a pending-verification device word form and the glow tier visualizes it, never semantics; the calc percentage is a modern Chromium/Safari/Firefox capability — legacy browsers degrade the glow to glow-free while segments keep working (honest degradation);
+- **Overflow truncates honestly**: at digitCount 2 the high places truncate visibly (padStart then slice) — truncation is not hiding, and it is logged;
+- **Both leading-zero tiers are legitimate device forms**: keep keeps the fixed-width readout field (the odometer convention — every place has mechanical presence) / blank becomes a value field (significant digits stand out) — the scenario picks, never a right-or-wrong question.
+
+## Motion & Interaction
+
+- **Zero animation dependency**: sampling swaps instantly and param swaps re-render instantly (RM and not, identical — never stage-no-change); a static cell is unchanged after render, not an animation show;
+- **A deterministic sequence**: the sampled value f(step)=(step×137+42) mod 10000 is a pure function — zero randomness, frame-exact reproducible (the determinism discipline);
+- **The sample button is ≥44px**: Tab-reachable, Enter-triggered, independent focus ring;
+- **Segments never steal focus**: role=img + aria-label carry the value semantics while focus follows document order;
+- **Overflow is logged**: when narrowed digit count truncates, the readout logs it — the other half of claiming a range is reporting its shortfall honestly.
+
+## Param Sensitivity
+
+| Param | Larger… | Smaller… |
+| --- | --- | --- |
+| `digitCount` | 6 digits: console-scale range, leading zeros padding | 2 digits holds two places, overflow truncates honestly — the range claim is verifiable |
+| `glowIntensity` | 1.0 full glow (neon look, distance-legible in dark) | 0 glow-free (flat LCD) — information never vanishes, glow is not semantics |
+| `leadingZero` | — a two-tier enum: keep fixed-width field / blank value field | blank reads '0042' as '42', significant digits stand out |
+| `decimalMode` | — a two-tier enum: one decimal (dp lit) | off reads integers — precision is the other half of range |
+
+Takeaway: **segment-display is the instrument scene's static readout — not a table number and not a rolling quote** — body values go to stat, streaming multi-element goes to ticker, digit rolling goes to count-up. Before shipping, ask three questions: **Is the dual text channel present (aria-hidden segments + value in two places)? Does overflow truncate honestly (truncation, not hiding)? Is glow doing semantic work (tier 0 must lose no information)?** With those answered, this segmented readout stands.

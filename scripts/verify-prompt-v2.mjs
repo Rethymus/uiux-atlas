@@ -51,7 +51,12 @@ const LEGACY_MCP_REF = "1390c3f";
  * 内容变更,需在此登记才放行——否则 note/fallback 被手改后模板失配、未签审的派生
  * interface 重新进入「接口」段时,无人察觉。
  */
-const HAND_AUTHORED_INTERFACE = [];
+const HAND_AUTHORED_INTERFACE = [
+  // components/empty:r36 原位升格(F1空态×F2非阻断格,一层旧条目→六波纪律)时人工撰写
+  // interface——栈面(纯 DOM 空态卡+内联 SVG+role=status)与空态伦理三问均为本轮新内容,
+  // 非迁移模板派生;登记放行。
+  "components/empty",
+];
 
 const scriptDir = dirname(fileURLToPath(import.meta.url));
 const root = resolve(scriptDir, "..");

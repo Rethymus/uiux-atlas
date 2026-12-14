@@ -1,0 +1,59 @@
+import { entryUrl } from "@/lib/urls";
+
+## 结构与 DOM
+
+segment-display 的立身之本是「**器件隐喻的分段读出,渲染后静态不变**」:数值按七段表点亮分段渲染(仪器感、器件史语义),渲染完成后静态驻留——采样即时替换、不做数字滚动。结构上与 <a href={entryUrl("zh", "dataviz/stat")}>stat 单值直读</a> 一格之差:那边排版数字直读(轻、无隐喻),这边分段器件隐喻(定宽、仪器感):
+
+```html
+<div class="sg-row" role="img" aria-label="读数 0042">
+  <span class="sg-visually-hidden">0042</span>
+  <!-- 每数码位 7 段 span 定位拼形,aria-hidden -->
+  <span class="sg-digit" aria-hidden="true">
+    <span class="sg-seg sg-a on"></span><span class="sg-seg sg-b on"></span>…
+  </span>
+</div>
+```
+
+关键点:
+
+- **矩阵定位**:表盘家族 ②-③-①-①-① 格(量值读出×分段刻度×定点×静态×band-off),行原文「七段数码显示(器件惯例词族:16-segment、辉光管、翻牌计数器)」;**同格第二词「里程计」**(机械轮分段计数与七段同格:有序离散位上的定点读出);SKOS 概念 segment-display:broader=dial-gauge,related=stat / ticker;
+- **方言面如实降级**:三方言均为器件域词形(待核对)——16-segment display、nixie tube(辉光管)、flip counter(翻牌计数器),冻结语料无机器面、按纪律降级待核对不编造;gauge 的 segmentCount/segmentSpacing 为径向分段机器面方言(记 ②-③ 与 ②-① band-on 径向格之间,词表原注照录);
+- **与 dataviz/stat 的划界 = 器件隐喻分段渲染 vs 排版数字直读**:stat 用排版数字读一个值(数据密集场景轻量),本格用分段器件隐喻(仪器场景的心理暗示)——隐喻不是装饰旋钮,是场景选择;
+- **与 ticker 的划界 = 静态定点 vs 流式多件**:本格 G4=①静态(渲染后不变),ticker G4=③流式(连续更新)——更新语义是表盘家族的轴,不是风格偏好;
+- **与 motion/count-up 的划界 = 静态渲染 vs 补间动画**:采样即时替换不做数字滚动——「渲染后不变」是静态格的纪律,demo 无滚动动画即机械证据;
+- **文本替代通道双在场**:分段 aria-hidden 纯装饰,真实数值读数条+aria-label 双通道——读屏拿到的就是数值本身,器件隐喻不承载语义。
+
+## 样式与参数
+
+四个参数:两个 dimension(digitCount 位数 / glowIntensity 辉光)+ 两个 enum(leadingZero 前导零 / decimalMode 小数):
+
+```css
+.sg-seg.on { background: var(--accent); box-shadow: 0 0 12px color-mix(in srgb, var(--accent) calc(var(--sg-glow, 0.4) * 100%), transparent); }
+.sg-dp.on { background: var(--accent); }
+```
+
+数值出处:
+
+- **七段几何(每位 7 span 定位拼形)**:经典 a-g 段位命名(器件界通用),SEG_MAP 按数字点亮——纯几何构造,跨浏览器渲染一致,不用图片/图标字体;
+- **辉光三档经 --sg-glow CSS 变量**:0 无光(LCD 平视)/ 0.4 轻辉光(仪器感)/ 1.0 全辉光(氖光隐喻)——nixie 辉光管是器件域待核对词形,辉光档是它的可视化而非语义;calc 百分比为现代 Chromium/Safari/Firefox 在册能力,老旧浏览器辉光退化无光、分段照常(如实降级);
+- **溢出如实截断**:digitCount 2 档时超出位数的高位截断显示(padStart 后 slice)——截断不是隐藏,读数留档;
+- **前导零两档都是器件正形**:keep 定宽读数场(里程计惯例:每位有机械存在感)/ blank 数值场(有效位凸显)——场景决定选档,不是对错题。
+
+## 动效与交互
+
+- **零动画依赖**:采样即时替换、参数切换即时重渲染(RM/非 RM 同形,不做 stage-no-change)——静态格渲染后不变,不是动画秀;
+- **确定性序列**:采样值 f(step)=(step×137+42) mod 10000 纯函数——零随机,场景可逐帧复现(确定性门禁纪律);
+- **采样按钮 ≥44px**:Tab 可达 Enter 触发,焦点环独立;
+- **分段不抢焦点**:role=img + aria-label 承载数值语义,焦点走文档流;
+- **溢出留档**:位数收窄导致截断时读数留档——量程声明的另一半是如实报告量程不足。
+
+## 参数敏感度
+
+| 参数 | 调大会… | 调小会… |
+| --- | --- | --- |
+| `digitCount` | 6 位台面量程大,前导零补位 | 2 位只够两位数,溢出如实截断——量程声明可复核 |
+| `glowIntensity` | 1.0 全辉光(氖光观感,暗环境远距可辨) | 0 无辉光(LCD 平视)——信息不丢失,辉光非语义 |
+| `leadingZero` | — 二档枚举:keep 定宽场 / blank 数值场 | blank 档「0042」读作「42」,有效位凸显 |
+| `decimalMode` | — 二档枚举:one 带一位小数(dp 点亮) | off 整数直读——精度是量程的另一半 |
+
+经验:**segment-display 是仪器场景的静态读出,不是数据表格数字也不是滚动行情**——正文数值归 stat、流式多件归 ticker、数字滚动归 count-up。上线前先问三句:**文本替代通道双在场了吗(分段 aria-hidden+数值双通道)?溢出如实截断了吗(截断不是隐藏)?辉光当语义用了吗(0 档信息必须不丢)?**三问有答案,这个数码读出才算立住了。

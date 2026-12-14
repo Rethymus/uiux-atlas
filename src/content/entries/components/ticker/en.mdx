@@ -1,0 +1,61 @@
+import { entryUrl } from "@/lib/urls";
+
+## Structure & DOM
+
+Ticker's founding principle is "**many elements in parallel, streaming updates, spinning only while busy**": multiple symbols quote in parallel in one readout field, continuously updated — but streaming is an **explicitly started bounded busy tier** (6 ticks, auto-stop), never a never-ending constant scroll. One cell from <a href={entryUrl("en", "dataviz/stat")}>the stat readout</a>: that is one value's static snapshot, this is many elements refreshing in parallel:
+
+```html
+<ul class="tk-list" aria-live="off" aria-label="Quote snapshot">
+  <li class="tk-row" data-flash="false">
+    <span class="tk-sym">ALPHA</span>
+    <span class="tk-price">102.50</span>
+    <span class="tk-delta" data-dir="up">+0.85%</span>
+  </li>
+  <!-- … -->
+</ul>
+```
+
+Key points:
+
+- **Matrix placement**: the dial family, ②-④-①-③-① cell (value-readout × no-scale × multi-element × streaming × band-off), row text 'a streaming quote bar (a finance-convention word, streaming; the 25a cell's example word)'; the dialect face is **a finance-convention word with no library dialect (never invented)** — no component library carries a ticker face; the word's lineage runs to the paper tape machine; SKOS ticker: broader=dial-gauge, related=stat;
+- **The boundary against dataviz/stat = a single-value snapshot vs multi-element streaming**: stat reads one value's current snapshot in static typeset digits, this cell runs many elements in one field with continuous updates (G4=streaming) — G4 is the dial family's update-semantics axis, not a style preference;
+- **The boundary against dataviz/sparkline = a trend shape vs an instant quote**: sparkline renders the shape of a time series, this cell reports only 'now' plus the delta — shape goes to sparkline, the present goes to ticker;
+- **The boundary against segment-display = streaming multi-element vs static fixed-point**: the same readout intent, and the G4 axis decides the update discipline — this cell spins only while busy (bounded, auto-stop), segment stays unchanged after render;
+- **Bounded busy tiers are a hard discipline**: a constant scroll is poison to both experience and gates — streaming must be explicitly started, bounded (6 ticks) with auto-stop, and idle must be still; the button honestly labels its state mid-stream and offers an early stop;
+- **A deterministic walk**: price changes are the pure function f(tick, idx)=((tick×37+idx×53) mod 201−100)/100 — zero randomness, replaying the ticks reproduces frames exactly (the determinism discipline).
+
+## Styling & Params
+
+Four params: two dimensions (symbolCount / tickInterval) plus two enums (deltaMode / flashMode):
+
+```css
+.tk-row[data-flash="true"] { background: color-mix(in srgb, var(--accent) 22%, var(--bg-raised)); }
+.tk-delta[data-dir="up"] { color: #2e9e5b; }
+.tk-delta[data-dir="down"] { color: #d64545; }
+```
+
+Where the numbers come from:
+
+- **The three delta carriers share their source with stat's dual carriers**: sign (+/-, the print convention) / arrow (▲/▼, the quote-board convention — shape is direction) / color (color only, cheapest in width) — a carrier never carries semantics alone: the price text is always present, and color-blind users fall back to signs;
+- **Flash exists only inside the busy tier**: the changed row flashes briefly (the quote-board convention — which row moved is readable in peripheral vision), force-disabled under RM, zero animation when idle;
+- **tickInterval 0.8-3s (default 1.2)**: 0.8s is an urgent high-frequency beat, 3s an unhurried low beat — changes apply from the next tick without interrupting an ongoing stream; demo editorial values, honestly left unattributed;
+- **aria-live=off is the streaming screen-reader defense**: per-tick announcements are bombardment — deltas land in the role=status readout, pausable and re-readable.
+
+## Motion & Interaction
+
+- **Idle stays still, busy spins**: the default state is a static snapshot with zero animation; streaming starts from an explicit button, bounded at 6 ticks, auto-stops when done (timers cleaned, zero idle residue);
+- **Price updates are text replacements**: not transform animations — identical across browsers, and under RM text updates continue (only the flashing stops);
+- **The readout logs per tick**: each tick records 'price walk + biggest mover', and the end is tagged 'auto-stopped at tick cap' — the whole stream is re-readable;
+- **Focus never migrates**: busy-tier start/end moves no focus; the button's state text changes honestly;
+- **Early stop is an explicit exit**: the button stops the stream mid-busy — beyond 'bounded', the user keeps an interrupt right.
+
+## Param Sensitivity
+
+| Param | Larger… | Smaller… |
+| --- | --- | --- |
+| `symbolCount` | 8 rows fill the panel, wide scanning | 3 rows narrow the strip — multi-element is this cell's core semantics |
+| `deltaMode` | — a three-tier enum: sign / arrow / color | color is cheapest in width but color-blind users need sign/arrow fallback |
+| `flashMode` | — a two-tier enum: on flashes changed rows / off pure text | off/RM skip the flashing while text updates continue — flash is decorative, never semantic |
+| `tickInterval` | 3s unhurried low beat | 0.8s urgent high-frequency beat — the beat is the streaming cell's breathing rate |
+
+Takeaway: **ticker is the multi-element streaming readout — not a single-value snapshot and not a permanent scroll** — single values go to stat, trend shapes go to sparkline, static fixed-points go to segment-display. Before shipping, ask three questions: **Is the busy tier bounded with auto-stop (zero tolerance for constant scrolls)? Does the information survive with the delta carrier off (the price text is always present)? Is the streaming screen-reader defense in place (aria-live=off + deltas in the readout)?** With those answered, this quote bar stands.

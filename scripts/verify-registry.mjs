@@ -20,7 +20,7 @@ const regDir = join(root, "public", "registry");
 // m3-navigation-pill / magic-line / dock-magnify)
 // (清单 mcp-registry-stale:三口径同步后与 verify-entries.mjs 的 COMPONENT_SLUGS 对齐;
 // 若部件清单增删,与 generate-registry.mjs、verify-entries.mjs 三处同步修订)
-const EXPECTED_COUNT = 71;
+const EXPECTED_COUNT = 75;
 
 const problems = [];
 const items = {}; // slug -> item(供 index 对账)
