@@ -105,7 +105,7 @@ check("workbench-label-split-rendered", !/\bsummaryV2\s*:/.test(uiSource) && !/\
 // The tile grid (src/styles/global.css) is laid out for 9 tiles: 3×3 on desktop, 2 columns with a full-width last tile on mobile.
 const tileCount = (workbenchSource.match(/<div><strong>\{summary\.[A-Za-z0-9]+\}<\/strong><span>\{copy\.[A-Za-z0-9]+\}<\/span><\/div>/g) ?? []).length;
 check("workbench-tile-grid", tileCount === 9 && zhUi.includes('summaryInteraction: "交互契约"') && enUi.includes('summaryInteraction: "Interaction contracts"'), `${tileCount} metric tiles (grid expects 9)`);
-check("workbench-label-census", contractGate.approved === 2 && contractGate.derivedPending === 270, `${contractGate.approved} 已签审 + ${contractGate.derivedPending} 派生待审 = ${contractGate.contracts}`);
+check("workbench-label-census", contractGate.approved === 3 && contractGate.derivedPending === 269, `${contractGate.approved} 已签审 + ${contractGate.derivedPending} 派生待审 = ${contractGate.contracts}`);
 
 const ledger = readJson("out/v18-debt-ledger.json");
 check("ledger-entries", ledger.metrics.entries === 272, String(ledger.metrics.entries));
@@ -175,7 +175,7 @@ const gate = defineGate({
     })));
     const splitTiles = (tiles, approvedLabel, derivedLabel) => tiles.length === 9
       && tiles.find((tile) => tile.label === approvedLabel)?.value === 2
-      && tiles.find((tile) => tile.label === derivedLabel)?.value === 270;
+      && tiles.find((tile) => tile.label === derivedLabel)?.value === 269;
     const splitDetail = (tiles) => `${tiles.length} tiles: ${tiles.map((tile) => `${tile.value} ${tile.label}`).join(" / ")}`;
 
     await zh.goto(`${ctx.origin}${ctx.base}contracts/`, { waitUntil: "networkidle2" });
