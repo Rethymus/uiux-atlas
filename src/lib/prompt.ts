@@ -354,6 +354,29 @@ function buildScenePrompt(
     lines.push("", ...techLines);
   }
 
+  // 行为契约(V20;可选):状态图 + 打断矩阵 + 实测曲线——缺失整段跳过
+  const behavior = schema.behavior;
+  if (behavior) {
+    lines.push("", zh ? "## 行为契约(Behavior Contract)" : "## Behavior Contract", "");
+    lines.push(zh ? "状态图:" : "States:");
+    for (const st of behavior.states) {
+      lines.push(`- ${st.name}:${zh ? "进入" : "enter"}=${st.enterCondition};${zh ? "退出" : "exit"}=${st.exitCondition}${st.completion ? `;${zh ? "完成判据" : "completion"}=${st.completion}` : ""}`);
+    }
+    lines.push(zh ? "打断矩阵(状态 × 事件 → 目标态):" : "Interruption matrix (state × event → target):");
+    for (const row of behavior.interruptions.rows) {
+      lines.push(`- ${row.from} --[${row.on}${row.guard ? ` | ${row.guard}` : ""}]--> ${row.to}${row.note ? `(${row.note})` : ""}`);
+    }
+    for (const inv of behavior.interruptions.invariants) {
+      lines.push(zh ? `- 不变量:${inv}` : `- Invariant: ${inv}`);
+    }
+    if (behavior.measuredCurves && behavior.measuredCurves.length > 0) {
+      lines.push(zh ? "实测曲线(以测量为准):" : "Measured curves (measurement wins):");
+      for (const c of behavior.measuredCurves) {
+        lines.push(`- ${c.model} ${JSON.stringify(c.params)} — ${c.provenance}${c.rmse !== undefined ? ` (rmse ${c.rmse})` : ""}${c.divergenceNote ? ` — ${c.divergenceNote}` : ""}`);
+      }
+    }
+  }
+
   // ④ 接口:显式 interface 字段优先,缺省从 browserSupport.note + RM 声明提炼
   const itfExplicit = pt.interface?.[locale]?.trim();
   lines.push("", zh ? "## 接口(Interface)" : "## Interface", "");

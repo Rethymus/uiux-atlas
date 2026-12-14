@@ -137,6 +137,70 @@ export type ParamValue = number | string | [number, number, number, number] | Sh
  * shadow→ShadowLayer[])。应用路径走 store.set 既有参数通道(WorkbenchPanel
  * 预设 chip 整组应用;色彩通道经 check-theme-contrast 同源 oklch 数学可校验)。
  */
+/* ── 行为契约(V20 行为层转型;模板与语义见 out/design-study/v20/phase0-打断矩阵模板.md)── */
+
+/** 状态图节点:进入/退出条件必填,完成判据(事件或时限)声明后才能被模糊器判定 */
+export interface BehaviorState {
+  name: string;
+  /** 进入条件(触发事件 + 守卫的自然语言与机器可核条件) */
+  enterCondition: string;
+  /** 退出条件 */
+  exitCondition: string;
+  /** 该状态下动画可被打断(打断矩阵行只对 interruptible 状态生效) */
+  interruptible?: boolean;
+  /** 完成判据:"animationend" | "timer:<ms>" | "event:<name>" 等 */
+  completion?: string;
+}
+
+/** 打断矩阵行:from 状态 × on 事件 → to 目标态(必须落状态枚举内) */
+export interface BehaviorInterruptionRow {
+  from: string;
+  on: string;
+  to: string;
+  /** 守卫(如 capacity-ok / preserve-progress: true) */
+  guard?: string;
+  note?: string;
+}
+
+/** 状态时间轴:timeline.states 按时间排布,驱动 DemoStage 时间轴播放头 */
+export interface BehaviorTimelineState {
+  name: string;
+  tStart: number;
+  tEnd: number;
+  note?: string;
+}
+
+/** 实测曲线:参数 + 出处(测量工件或一手 URL;每数值可溯源) */
+export interface BehaviorMeasuredCurve {
+  /** "spring" | "cubic-bezier" | … */
+  model: string;
+  params: Record<string, number>;
+  /** 出处:测量工件路径或一手 URL */
+  provenance: string;
+  /** 拟合残差(归一化进度单位) */
+  rmse?: number;
+  /** 与厂商声称值的分歧标注(以测量为准;无分歧可省) */
+  divergenceNote?: string;
+}
+
+/** 行为契约整体(EntrySchema.behavior;全部字段可选缺省跳过) */
+export interface BehaviorContract {
+  /** 标准状态枚举:idle/entering/entered/exiting/exited 为标准词,条目可增补 */
+  states: BehaviorState[];
+  /** 打断矩阵:states × events → to;模糊器逐行对拍 */
+  interruptions: {
+    states: string[];
+    events: string[];
+    rows: BehaviorInterruptionRow[];
+    /** 不变量(终态不丢/舞台可静置等),模糊器逐条断言 */
+    invariants: string[];
+  };
+  /** 状态时间轴(演示一段典型周期的状态排布;存在时 DemoStage 渲染时间轴) */
+  timeline?: { stimulus: string; durationMs: number; states: BehaviorTimelineState[] };
+  /** 实测曲线(测量台架产物的条目内引用) */
+  measuredCurves?: BehaviorMeasuredCurve[];
+}
+
 export interface EntryPreset {
   name: LocalizedText;
   values: Record<string, unknown>;
@@ -206,6 +270,14 @@ export interface EntrySchema {
    * prompt(默认 + 每预设)。本批为机制批,数据延后下一批。
    */
   presets?: EntryPreset[];
+  /**
+   * 行为契约(V20 行为层转型;可选,缺失合法):状态图 + 打断矩阵 + 状态时间轴
+   * + 实测曲线。存在时:prompt v2 追加「行为契约」段、DemoStage 渲染时间轴
+   * (timeline 存在时)、check-behavior-fuzzer / check-frame-sequence 两门禁
+   * 对其实施打断注入与帧序列判定;缺失时全部跳过(旧 schema 不炸)。
+   * 字段语义与模板见 out/design-study/v20/phase0-打断矩阵模板.md。
+   */
+  behavior?: BehaviorContract;
   system: SystemId;
   /** 参数化程度 1-3 */
   star: number;

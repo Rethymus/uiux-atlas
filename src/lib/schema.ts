@@ -122,6 +122,68 @@ export const entrySchemaZod = z.object({
       }),
     )
     .optional(),
+  /**
+   * 行为契约(V20;可选,缺失合法;语义见 src/lib/types.ts BehaviorContract):
+   * 存在时 prompt v2 追加行为契约段、DemoStage 渲染时间轴、两道行为门禁生效。
+   */
+  behavior: z
+    .object({
+      states: z
+        .array(
+          z.object({
+            name: z.string().min(1),
+            enterCondition: z.string().min(1),
+            exitCondition: z.string().min(1),
+            interruptible: z.boolean().optional(),
+            completion: z.string().optional(),
+          }),
+        )
+        .min(2),
+      interruptions: z.object({
+        states: z.array(z.string().min(1)).min(2),
+        events: z.array(z.string().min(1)).min(1),
+        rows: z
+          .array(
+            z.object({
+              from: z.string().min(1),
+              on: z.string().min(1),
+              to: z.string().min(1),
+              guard: z.string().optional(),
+              note: z.string().optional(),
+            }),
+          )
+          .min(1),
+        invariants: z.array(z.string().min(1)).min(1),
+      }),
+      timeline: z
+        .object({
+          stimulus: z.string().min(1),
+          durationMs: z.number().positive(),
+          states: z
+            .array(
+              z.object({
+                name: z.string().min(1),
+                tStart: z.number().nonnegative(),
+                tEnd: z.number().positive(),
+                note: z.string().optional(),
+              }),
+            )
+            .min(2),
+        })
+        .optional(),
+      measuredCurves: z
+        .array(
+          z.object({
+            model: z.string().min(1),
+            params: z.record(z.string(), z.number()),
+            provenance: z.string().min(1),
+            rmse: z.number().nonnegative().optional(),
+            divergenceNote: z.string().optional(),
+          }),
+        )
+        .optional(),
+    })
+    .optional(),
   system: systemIdSchema,
   star: z.number().int().min(1).max(3),
   tagline: localizedText,

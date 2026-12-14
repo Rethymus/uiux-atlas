@@ -5,6 +5,7 @@ import { getEntryTour } from "@/lib/demo-tour";
 import { applyShareHash } from "@/lib/shareLink";
 import type { EntrySchema } from "@/lib/types";
 import ContrastChecker from "@/components/ContrastChecker";
+import { BehaviorTimeline } from "@/components/BehaviorTimeline";
 
 interface DemoStageProps {
   entryId: string;
@@ -49,6 +50,7 @@ export default function DemoStage({ entryId, schema, children }: DemoStageProps)
   const store = getEntryStore(entryId, schema);
   const rootRef = useRef<HTMLDivElement>(null);
   const withChecker = entryId === "color/oklch-workflow" || entryId === "color/wcag-contrast";
+  const behavior = schema.behavior;
 
   const defaultVarsStyle = Object.fromEntries(
     schema.params
@@ -68,6 +70,9 @@ export default function DemoStage({ entryId, schema, children }: DemoStageProps)
     };
   }, [store, schema, entryId]);
 
+  const locale: "zh" | "en" =
+    typeof document !== "undefined" && document.documentElement.lang === "en" ? "en" : "zh";
+
   return (
     <div ref={rootRef} className="demo-stage" style={defaultVarsStyle}>
       <span className="stage-plate" aria-hidden="true">
@@ -76,6 +81,23 @@ export default function DemoStage({ entryId, schema, children }: DemoStageProps)
       </span>
       {children}
       {withChecker && <ContrastChecker entryId={entryId} schema={schema} />}
+      {behavior && behavior.timeline && (
+        <>
+          <style>{bhCss}</style>
+          <BehaviorTimeline behavior={behavior} locale={locale} />
+        </>
+      )}
     </div>
   );
 }
+
+const bhCss = `
+.bh-timeline { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 16px 4px; padding: 8px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg-raised); }
+.bh-btn { min-width: 40px; min-height: 40px; padding: 0 10px; border: 1px solid var(--border-strong); border-radius: 6px; background: var(--bg); color: var(--text); font-size: 14px; cursor: pointer; }
+.bh-btn:hover { border-color: var(--accent); }
+.bh-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.bh-scrub { flex: 1 1 160px; min-height: 40px; accent-color: var(--accent); }
+.bh-t { font-size: 12px; color: var(--text-mute); font-variant-numeric: tabular-nums; min-width: 56px; }
+.bh-state { flex: 1 1 100%; margin: 0; font-size: 12px; color: var(--text); }
+.visually-hidden-bh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+`;
