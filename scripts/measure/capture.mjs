@@ -48,6 +48,7 @@ const cdp = await page.createCDPSession();
 await cdp.send("Page.enable");
 await cdp.send("Runtime.enable");
 
+const pauseAnim = args.includes("--pause-anim");
 const sampleExpr = `
 (() => {
   const out = {};
@@ -58,7 +59,13 @@ const sampleExpr = `
     const cs = getComputedStyle(el);
     out[sel] = { x: +r.x.toFixed(2), y: +r.y.toFixed(2), w: +r.width.toFixed(2), h: +r.height.toFixed(2), opacity: +Number(cs.opacity).toFixed(3) };
   }
-  return JSON.stringify({ t: Math.round(performance.now()), elements: out });
+  const anims = document.getAnimations().map((a) => ({
+    id: a.id || a.constructor.name,
+    state: a.playState,
+    progress: a.effect?.getComputedTiming?.().progress ?? null,
+    ct: a.currentTime === null ? null : +String(a.currentTime).replace("ms", ""),
+  }));
+  return JSON.stringify({ t: Math.round(performance.now()), elements: out, anims });
 })()
 `;
 
@@ -89,12 +96,24 @@ try {
   const r0 = await cdp.send("Runtime.evaluate", { expression: sampleExpr, returnByValue: true });
   samples.push(JSON.parse(r0.result.value));
   await page.evaluate(trigger);
+  if (pauseAnim) {
+    // WAAPI 全谱暂停+scrub:文档时间线动画(如 View Transitions)不跟时钟垫片,
+    // 但 currentTime 可写——暂停后由台架逐步推进,确定性覆盖浏览器接管型动画。
+    await page.evaluate(() => document.getAnimations().forEach((a) => a.pause()));
+  }
 
   // ④ 步进:手动推进时钟 → 等 2 帧 rAF → 采样;每 K 步截一帧
   const stepMs = Math.ceil(durationMs / steps);
   const every = Math.max(1, Math.round(steps / 24));
   for (let s = 1; s <= steps; s++) {
-    await page.evaluate((ms) => { window.__vnow += ms; }, stepMs);
+    if (pauseAnim) {
+      await page.evaluate((ms) => document.getAnimations().forEach((a) => {
+        const ct = a.currentTime;
+        if (ct !== null && Number.isFinite(+String(ct).replace("ms", ""))) a.currentTime += ms;
+      }), stepMs);
+    } else {
+      await page.evaluate((ms) => { window.__vnow += ms; }, stepMs);
+    }
     await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
     const r = await cdp.send("Runtime.evaluate", { expression: sampleExpr, returnByValue: true });
     samples.push(JSON.parse(r.result.value));
