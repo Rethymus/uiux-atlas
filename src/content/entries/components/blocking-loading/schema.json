@@ -1,7 +1,14 @@
 {
   "name": "Blocking Loading",
   "nameZh": "阻断式加载",
-  "aliases": ["全屏加载", "阻断加载", "全屏遮罩加载", "Blocking Loading", "busy overlay", "fullscreen spin"],
+  "aliases": [
+    "全屏加载",
+    "阻断加载",
+    "全屏遮罩加载",
+    "Blocking Loading",
+    "busy overlay",
+    "fullscreen spin"
+  ],
   "category": "components",
   "subgroup": "feedback",
   "system": "component-lib",
@@ -33,8 +40,20 @@
       "type": "enum",
       "name": "showSpinner",
       "options": [
-        { "value": "on", "label": { "zh": "带旋转(on)", "en": "With spinner" } },
-        { "value": "off", "label": { "zh": "纯文字(off)", "en": "Text only" } }
+        {
+          "value": "on",
+          "label": {
+            "zh": "带旋转(on)",
+            "en": "With spinner"
+          }
+        },
+        {
+          "value": "off",
+          "label": {
+            "zh": "纯文字(off)",
+            "en": "Text only"
+          }
+        }
       ],
       "default": "on",
       "effect": {
@@ -46,8 +65,20 @@
       "type": "enum",
       "name": "allowCancel",
       "options": [
-        { "value": "on", "label": { "zh": "可取消(on)", "en": "Cancellable" } },
-        { "value": "off", "label": { "zh": "不可取消(off)", "en": "No cancel" } }
+        {
+          "value": "on",
+          "label": {
+            "zh": "可取消(on)",
+            "en": "Cancellable"
+          }
+        },
+        {
+          "value": "off",
+          "label": {
+            "zh": "不可取消(off)",
+            "en": "No cancel"
+          }
+        }
       ],
       "default": "on",
       "effect": {
@@ -81,19 +112,37 @@
   },
   "scenarios": {
     "use": [
-      { "zh": "全局数据迁移/初始化:页面级不可中断操作——所有数据依赖就绪前页面冻结", "en": "Global data migration/initialization: page-level uninterruptible operations — the page freezes until all data dependencies are ready" },
-      { "zh": "支付/提交防双击:全屏遮罩阻断一切交互直到服务端确认返回", "en": "Payment/submit double-click guard: a full-screen overlay blocks all interaction until the server confirms" },
-      { "zh": "权限切换/路由守卫:切角色或路由时全屏阻断防止中间态闪现", "en": "Permission switch / route guard: fullscreen blocking during role or route transitions prevents intermediate state flashes" }
+      {
+        "zh": "全局数据迁移/初始化:页面级不可中断操作——所有数据依赖就绪前页面冻结",
+        "en": "Global data migration/initialization: page-level uninterruptible operations — the page freezes until all data dependencies are ready"
+      },
+      {
+        "zh": "支付/提交防双击:全屏遮罩阻断一切交互直到服务端确认返回",
+        "en": "Payment/submit double-click guard: a full-screen overlay blocks all interaction until the server confirms"
+      },
+      {
+        "zh": "权限切换/路由守卫:切角色或路由时全屏阻断防止中间态闪现",
+        "en": "Permission switch / route guard: fullscreen blocking during role or route transitions prevents intermediate state flashes"
+      }
     ],
     "avoid": [
-      { "zh": "局部刷新:卡片重取数据用 spinner(非阻断),不需要全屏冻结", "en": "Partial refreshes: card refetches use a spinner (non-blocking); no need to freeze the full page" },
-      { "zh": "秒级操作:闪现的全屏遮罩比等待更吵——≤1s 直接给结果", "en": "Sub-second operations: a flashing fullscreen overlay is noisier than the wait — under 1s just deliver the result" },
-      { "zh": "需要用户看到上下文的等待:遮罩不透明度 1.0 完全接管时用户看不到页面——需保留上下文时降低不透明度或用 spinner", "en": "Waits where the user needs context: a fully opaque overlay hides the page — lower opacity or use a spinner if context matters" }
+      {
+        "zh": "局部刷新:卡片重取数据用 spinner(非阻断),不需要全屏冻结",
+        "en": "Partial refreshes: card refetches use a spinner (non-blocking); no need to freeze the full page"
+      },
+      {
+        "zh": "秒级操作:闪现的全屏遮罩比等待更吵——≤1s 直接给结果",
+        "en": "Sub-second operations: a flashing fullscreen overlay is noisier than the wait — under 1s just deliver the result"
+      },
+      {
+        "zh": "需要用户看到上下文的等待:遮罩不透明度 1.0 完全接管时用户看不到页面——需保留上下文时降低不透明度或用 spinner",
+        "en": "Waits where the user needs context: a fully opaque overlay hides the page — lower opacity or use a spinner if context matters"
+      }
     ]
   },
   "a11y": {
-    "zh": "全屏接管时焦点困在遮罩内(focusin 事件委托:焦点试图逸出时拉回遮罩);滚动锁 body overflow hidden(页面不可滚动);role=status 播报进入/完成;图形 aria-hidden;取消钮(如有)≥44px 且 Tab 可达;关闭后焦点归还触发钮;RM 下旋转改文字直显——状态信息在场,不做 stage-no-change。",
-    "en": "During fullscreen takeover focus is trapped inside the overlay (focusin delegation pulls escaping focus back); scroll locked via body overflow hidden (page unscrollable); role=status announces entry/completion; graphic aria-hidden; the cancel button (if present) is ≥44px and Tab-reachable; on close focus returns to the trigger; under RM rotation swaps to text — state information stays present, never stage-no-change."
+    "zh": "重载触发的接管期间焦点困在遮罩内(focusin 事件委托:焦点试图逸出时拉回遮罩);挂载即阻断的静置态不接管页面焦点,Tab 进取消钮后仍可 Tab 出去;遮罩撤除时,焦点在遮罩内则归还触发钮;滚动锁 body overflow hidden(遮罩在场时页面不可滚动);role=status 播报进入/完成;图形 aria-hidden;取消钮(如有)≥44px 且 Tab 可达;RM 下旋转改文字直显——状态信息在场,不做 stage-no-change。",
+    "en": "During a reload-triggered takeover focus is trapped inside the overlay (focusin delegation pulls escaping focus back); the resting pose at mount does not take over page focus — Tab into the cancel button and out again still works; when the overlay is dismissed, focus returns to the trigger if it was inside the overlay; scroll locked via body overflow hidden while the overlay is present; role=status announces entry/completion; graphic aria-hidden; the cancel button (if present) is ≥44px and Tab-reachable; under RM rotation swaps to text — state information stays present, never stage-no-change."
   },
   "sources": [
     "https://tdesign.tencent.com/components/loading",
@@ -110,38 +159,369 @@
       "en": "A blocking loading demo: a 'page content' card center stage with a translucent fullscreen overlay on top (0.7 dark), a 24px spinning ring + 'loading' text + a cancel button in the overlay center. Click cancel: the overlay releases, scroll restores, focus returns to the trigger, the readout logs 'user cancelled'. Click reload: the overlay reappears, the ring spins, scroll lock engages (page unscrollable), auto-releases after 2 seconds. Drag overlayOpacity to 1.0: fully opaque, complete takeover; drag to 0.3: the page shows through faintly. Flip showSpinner to off: text only. Flip allowCancel to off: the cancel button goes. The readout logs via role=status."
     },
     "acceptance": [
-      { "zh": "默认态可见可验:全屏遮罩默认可见(半透明 + 旋转 + 文字 + 取消钮);点击取消解除遮罩、滚动恢复、焦点归还——阻断性的「接管→释放」周期默认在场", "en": "The default state is visible and verifiable: the fullscreen overlay is visible by default (translucent + spinner + text + cancel); clicking cancel releases it, scroll restores, focus returns — the 'takeover → release' cycle present by default" },
-      { "zh": "滚动锁真实生效:遮罩可见时页面不可滚动(body overflow hidden);遮罩解除后滚动恢复——滚动锁的开/关在读数条逐条留档", "en": "Scroll lock genuinely works: with the overlay visible the page cannot scroll (body overflow hidden); on release scrolling restores — lock on/off logged in the readout" },
-      { "zh": "焦点困真实生效:遮罩可见时 Tab 尝试逸出被拉回遮罩内;遮罩解除后焦点归还触发钮——焦点困/释放可复现", "en": "Focus trapping genuinely works: with the overlay visible, Tab attempts to escape are pulled back inside; on release focus returns to the trigger — trap/release reproducible" },
-      { "zh": "四参数可辨:overlayOpacity 0.3-1.0 即时变透明度;showSpinner 旋转/纯文字;allowCancel 取消钮增删;busyDuration 改忙档时长——参数是阻断行为的活输入", "en": "Four params distinguishable: overlayOpacity reshapes transparency live; showSpinner rotation/text; allowCancel cancel button on/off; busyDuration changes the busy duration — the params are live inputs to blocking behaviour" },
-      { "zh": "RM 与等待伦理:RM 下旋转改文字直显(信息不消失);超过 3s 有取消钮(等待伦理);≤1s 不出遮罩;不做 stage-no-change;全部控件 ≥44px", "en": "RM and waiting ethics: under RM rotation swaps to text (information present); a cancel button appears beyond 3s; no overlay under 1s; never stage-no-change; every control ≥44px" }
+      {
+        "zh": "默认态可见可验:全屏遮罩默认可见(半透明 + 旋转 + 文字 + 取消钮);点击取消解除遮罩、滚动恢复、焦点归还——阻断性的「接管→释放」周期默认在场",
+        "en": "The default state is visible and verifiable: the fullscreen overlay is visible by default (translucent + spinner + text + cancel); clicking cancel releases it, scroll restores, focus returns — the 'takeover → release' cycle present by default"
+      },
+      {
+        "zh": "滚动锁真实生效:遮罩可见时页面不可滚动(body overflow hidden);遮罩解除后滚动恢复——滚动锁的开/关在读数条逐条留档",
+        "en": "Scroll lock genuinely works: with the overlay visible the page cannot scroll (body overflow hidden); on release scrolling restores — lock on/off logged in the readout"
+      },
+      {
+        "zh": "焦点困真实生效:遮罩可见时 Tab 尝试逸出被拉回遮罩内;遮罩解除后焦点归还触发钮——焦点困/释放可复现",
+        "en": "Focus trapping genuinely works: with the overlay visible, Tab attempts to escape are pulled back inside; on release focus returns to the trigger — trap/release reproducible"
+      },
+      {
+        "zh": "四参数可辨:overlayOpacity 0.3-1.0 即时变透明度;showSpinner 旋转/纯文字;allowCancel 取消钮增删;busyDuration 改忙档时长——参数是阻断行为的活输入",
+        "en": "Four params distinguishable: overlayOpacity reshapes transparency live; showSpinner rotation/text; allowCancel cancel button on/off; busyDuration changes the busy duration — the params are live inputs to blocking behaviour"
+      },
+      {
+        "zh": "RM 与等待伦理:RM 下旋转改文字直显(信息不消失);超过 3s 有取消钮(等待伦理);≤1s 不出遮罩;不做 stage-no-change;全部控件 ≥44px",
+        "en": "RM and waiting ethics: under RM rotation swaps to text (information present); a cancel button appears beyond 3s; no overlay under 1s; never stage-no-change; every control ≥44px"
+      }
     ],
     "interaction": {
       "version": 1,
-      "trigger": { "zh": "全屏接管+滚动锁的阻断等待(反馈矩阵 F1进行中×F2阻断格),与 spinner 非阻断一格之差。", "en": "A fullscreen takeover with scroll lock (feedback matrix in-progress × blocking cell), one axis from spinner's non-blocking." },
+      "trigger": {
+        "zh": "全屏接管+滚动锁的阻断等待(反馈矩阵 F1进行中×F2阻断格),与 spinner 非阻断一格之差。",
+        "en": "A fullscreen takeover with scroll lock (feedback matrix in-progress × blocking cell), one axis from spinner's non-blocking."
+      },
       "states": [
-        { "zh": "默认态可见可验:全屏遮罩默认可见(半透明+旋转+文字+取消钮);点击取消解除、滚动恢复、焦点归还——「接管→释放」周期默认在场", "en": "Default state visible and verifiable: the overlay is visible by default; cancel releases it, scroll restores, focus returns — the 'takeover → release' cycle present by default" },
-        { "zh": "滚动锁真实生效:遮罩可见时 body overflow hidden,页面不可滚;解除后恢复——开/关在读数条留档", "en": "Scroll lock genuinely works: body overflow hidden while visible, the page cannot scroll; on release it restores — on/off logged" },
-        { "zh": "焦点困真实生效:Tab 逸出被拉回遮罩内;解除后焦点归还触发钮——困/释放可复现", "en": "Focus trapping genuinely works: Tab escape attempts are pulled back; on release focus returns — trap/release reproducible" },
-        { "zh": "四参数可辨:overlayOpacity 透明度、showSpinner 词形、allowCancel 取消、busyDuration 时长——阻断行为的活输入", "en": "Four params distinguishable: opacity, word form, cancel, duration — live inputs to blocking behaviour" }
+        {
+          "zh": "挂载即阻断的手动态:遮罩默认可见(半透明+旋转+文字+取消钮),不设计时器,出路只有取消——「接管→释放」周期默认在场",
+          "en": "The manual pose at mount: the overlay is visible by default (translucent + rotation + text + cancel button), no timer is armed, cancel is the only way out — the 'takeover → release' cycle present by default"
+        },
+        {
+          "zh": "滚动锁真实生效:遮罩可见时 body overflow hidden,页面不可滚;解除后恢复——开/关在读数条留档",
+          "en": "Scroll lock genuinely works: body overflow hidden while visible, the page cannot scroll; on release it restores — on/off logged"
+        },
+        {
+          "zh": "重载触发忙档:遮罩重显、焦点移入遮罩、计时器按 busyDuration 秒武装,到点自然完成",
+          "en": "Reload triggers the busy tier: the overlay re-shows, focus moves into it, a timer is armed for busyDuration seconds and completes on its own"
+        },
+        {
+          "zh": "忙档中途改 busyDuration 不重置计时器:按武装时的时长完成(进度保持)",
+          "en": "Changing busyDuration mid-busy does not reset the timer: it completes on the duration armed at start (progress preserved)"
+        },
+        {
+          "zh": "手动态下关掉取消钮 → 自动武装忙档计时器:任何阻断态至少一条出路,不困死(读数条留档)",
+          "en": "Turning the cancel button off in the manual pose arms the busy timer: every blocked state keeps at least one way out, never a dead end (logged)"
+        },
+        {
+          "zh": "四参数可辨:overlayOpacity 透明度、showSpinner 词形、allowCancel 取消、busyDuration 时长——阻断行为的活输入",
+          "en": "Four params distinguishable: opacity, word form, cancel, duration — live inputs to blocking behaviour"
+        }
       ],
-      "interruption": { "zh": "取消钮中断忙档(计时器清除,遮罩解除);参数切换保留当前忙/闲状态;RM 下旋转改文字直显;不做 stage-no-change;全部控件 ≥44px。", "en": "The cancel button interrupts the busy tier (timer cleared, overlay released); param swaps preserve the current busy/idle state; under RM rotation swaps to text — never stage-no-change; every control ≥44px." },
-      "keyboard": { "zh": "Tab 在遮罩内循环(焦点困);取消钮 Tab 可达 Enter 触发;Esc 不做出口(阻断格纪律——取消钮才是显式出口);RM 下旋转改文字直显,不做 stage-no-change;≥44px。", "en": "Tab cycles within the overlay (focus trapped); the cancel button is Tab-reachable and Enter-triggered; Esc is not an exit (the blocking-cell discipline — the cancel button is the explicit exit); under RM rotation swaps to text — never stage-no-change; ≥44px." },
-      "pointerTouch": { "zh": "触屏与指针同路径:点取消解除遮罩,点重新加载重显;滚动锁对触屏滚动同样生效(body overflow hidden);RM 下无循环动画,不做 stage-no-change;≥44px。", "en": "Touch and pointer share one path: tap cancel to release, tap reload to re-show; the scroll lock affects touch scrolling too (body overflow hidden); under RM no looping animation — never stage-no-change; ≥44px." },
-      "focus": { "zh": "遮罩可见时焦点困在遮罩内(focusin 拉回);解除后焦点归还触发钮;焦点环独立;读数区可经 Tab 到达;RM 下无动画依赖;≥44px。", "en": "Focus is trapped inside the overlay when visible (focusin pulls it back); on release focus returns to the trigger; independent focus rings; the readout Tab-reachable; no animation dependency under RM; ≥44px." },
-      "feedback": { "zh": "每次状态迁移即时可见:遮罩出现/消失、旋转启/停、滚动锁开/关,读数条逐条留档;参数变化即时改遮罩外观;RM 下文字直显替代旋转;不做 stage-no-change;≥44px。", "en": "Every state transition is visible on the spot: overlay appears/disappears, rotation starts/stops, scroll lock engages/releases, logged line by line; param changes reshape the overlay live; under RM text replaces rotation — never stage-no-change; ≥44px." },
+      "interruption": {
+        "zh": "取消钮中断忙档(计时器清除、遮罩解除、滚动恢复);阻断期间重载无效(重载钮为原生 disabled);参数切换保留当前忙/闲状态;RM 下旋转改文字直显;不做 stage-no-change。",
+        "en": "The cancel button interrupts the busy tier (timer cleared, overlay released, scroll restored); reload is inert while blocked (native disabled); param changes preserve the current busy/idle state; under RM rotation swaps to text — never stage-no-change."
+      },
+      "keyboard": {
+        "zh": "取消钮 Tab 可达、Enter 触发;自重载接管焦点起 Tab 与 Shift+Tab 困在遮罩内,到遮罩撤除止;挂载手动态不接管页面焦点,Tab 进取消钮后仍可 Tab 出去;Esc 不做出口(阻断格纪律——取消钮才是显式出口);全部控件 ≥44px。",
+        "en": "The cancel button is Tab-reachable and Enter-triggered; from the reload takeover until the overlay is dismissed, Tab and Shift+Tab stay inside the overlay; the manual pose at mount does not take over page focus, so Tab into the cancel button and out again still works; Esc is not an exit (the blocking-cell discipline — the cancel button is the explicit exit); every control ≥44px."
+      },
+      "pointerTouch": {
+        "zh": "触屏与指针同路径:点取消解除遮罩,点重新加载重显;滚动锁对触屏滚动同样生效(body overflow hidden);RM 下无循环动画,不做 stage-no-change;≥44px。",
+        "en": "Touch and pointer share one path: tap cancel to release, tap reload to re-show; the scroll lock affects touch scrolling too (body overflow hidden); under RM no looping animation — never stage-no-change; ≥44px."
+      },
+      "focus": {
+        "zh": "重载触发即把焦点移入遮罩(有取消钮落取消钮,否则落遮罩本身);接管期间 focusin 委托把出逃焦点拉回;遮罩撤除时,焦点在遮罩内则归还触发钮(重载钮),不在则不动;焦点环独立;读数区可经 Tab 到达。",
+        "en": "Reload moves focus into the overlay at once (the cancel button when present, otherwise the overlay itself); during the takeover focusin delegation pulls escaping focus back; when the overlay is dismissed, focus returns to the trigger (the reload button) if it was inside the overlay, and is left alone otherwise; independent focus rings; the readout is Tab-reachable."
+      },
+      "feedback": {
+        "zh": "每次状态迁移即时可见:遮罩出现/消失、旋转启/停、滚动锁开/关,读数条逐条留档;参数变化即时改遮罩外观;手动态失去取消出路时读数条留档「自动武装忙档计时器」;RM 下文字直显替代旋转;不做 stage-no-change;≥44px。",
+        "en": "Every state transition is visible on the spot: overlay appears/disappears, rotation starts/stops, scroll lock engages/releases, logged line by line; param changes reshape the overlay live; when the manual pose loses its cancel exit the log records the auto-armed busy timer; under RM text replaces rotation — never stage-no-change; ≥44px."
+      },
       "motionProfile": "standard",
-      "reducedCalm": { "zh": "不适用：忙旋转是状态语义运动，Calm mode 不改变忙档表现。", "en": "Not applicable: busy rotation is state-semantic motion; Calm mode leaves the busy tier unchanged." },
-      "fallback": { "zh": "遮罩由 JS 状态机控制:JS 失效时遮罩不可出现也不可取消——场景退化为无反馈操作,读数降级「未采样」;等待伦理:≤1s 不出遮罩、超 3s 给取消、能量化归 progress——阻断式加载是最后手段。", "en": "The overlay is controlled by a JS state machine: with JS dead it cannot appear or be cancelled — degrading to a click with no feedback, readouts honestly to 'not sampled'. The waiting ethic: no overlay under 1s, cancel beyond 3s, known quantities to progress — blocking-loading is the last resort." },
-      "character": { "zh": "不适用：未声明角色层；不得为增加趣味而叠加角色。", "en": "Not applicable: no character layer is declared; do not add a character merely for decoration." },
-      "provenance": { "source": "derived", "review": "pending" }
+      "reducedCalm": {
+        "zh": "不适用：未声明非必要动效；Calm mode 不改变视觉结果。",
+        "en": "Not applicable: no nonessential motion is declared; Calm mode leaves the visual result unchanged."
+      },
+      "fallback": {
+        "zh": "遮罩由 JS 状态机控制:JS 失效时遮罩不可出现也不可取消——场景退化为无反馈操作,读数降级「未采样」;等待伦理:≤1s 不出遮罩、超 3s 给取消、能量化归 progress——阻断式加载是最后手段。",
+        "en": "The overlay is controlled by a JS state machine: with JS dead it cannot appear or be cancelled — degrading to a click with no feedback, readouts honestly to 'not sampled'. The waiting ethic: no overlay under 1s, cancel beyond 3s, known quantities to progress — blocking-loading is the last resort."
+      },
+      "character": {
+        "zh": "不适用：未声明角色层；不得为增加趣味而叠加角色。",
+        "en": "Not applicable: no character layer is declared; do not add a character merely for decoration."
+      },
+      "provenance": {
+        "source": "authored",
+        "review": "approved"
+      }
     },
     "interface": {
       "zh": "栈与依赖:demo 为纯 DOM 遮罩(position fixed + z-index)+ body overflow hidden 滚动锁 + focusin 焦点困 + role=status 播报,均为 Web 标准多年基础能力,无版本门槛;阻断加载无原生 HTML 对应物,焦点困需自实现。实现参数参照 TDesign Loading 的 fullscreen/preventScrollThrough/showOverlay 面与 Ant Spin 的 fullscreen 面(https://tdesign.tencent.com/components/loading、https://ant.design/components/spin-cn,本轮 curl 200,默认值未逐项复核、如实不标)。等待伦理:≤1s 不出遮罩、超 3s 给取消、能量化归 progress。 忙档才转、RM 改文字直显、不做 stage-no-change;≥44px。",
       "en": "Stack & deps: the demo is a pure DOM overlay (position fixed + z-index) + body overflow hidden scroll lock + focusin focus trap + role=status announcement, all long-standing Web-standard capabilities — no version floor; blocking loading has no native HTML counterpart, focus trapping needs self-implementation. Implementation params follow TDesign Loading's fullscreen/preventScrollThrough/showOverlay face and Ant Spin's fullscreen face (https://tdesign.tencent.com/components/loading, https://ant.design/components/spin-cn, curl 200 this round; defaults not re-audited item by item, honestly left unmarked). The waiting ethic: no overlay under 1s, cancel beyond 3s, known quantities to progress. Spin-only-while-busy, under RM rotation swaps to text — never stage-no-change; ≥44px."
     },
     "acceptanceEvidence": [
-      { "id": "ev-v18-contract", "checkIds": ["contract-structure", "site-mcp-parity", "capture-manifest"], "method": "hybrid", "target": "components/blocking-loading", "threshold": { "contractVersion": 1, "captureMode": "static", "siteMcpByteParity": true }, "artifact": "evidence/components-contract.json", "environment": "build + Chromium", "required": true }
+      {
+        "id": "ev-v18-contract",
+        "checkIds": [
+          "contract-structure",
+          "site-mcp-parity",
+          "capture-manifest"
+        ],
+        "method": "hybrid",
+        "target": "components/blocking-loading",
+        "threshold": {
+          "contractVersion": 1,
+          "captureMode": "static",
+          "siteMcpByteParity": true
+        },
+        "artifact": "evidence/components-contract.json",
+        "environment": "build + Chromium",
+        "required": true
+      }
+    ],
+    "captureManifest": {
+      "version": 1,
+      "mode": "deterministic",
+      "fps": 60,
+      "durationSteps": 360,
+      "seed": 11,
+      "checkpoints": [
+        0,
+        30,
+        60,
+        260,
+        290,
+        320,
+        359
+      ],
+      "viewports": [
+        "1440×900",
+        "360×740"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "settleRules": [
+        "document.fonts.ready",
+        ".bl-stage 已渲染(data-behavior-state 在场)",
+        "window.__READY === true"
+      ],
+      "forbiddenInputs": [
+        "Date.now",
+        "Math.random",
+        "timers armed in render path",
+        "network after ready"
+      ],
+      "artifacts": [
+        "screenshots",
+        "trace"
+      ],
+      "provenance": {
+        "source": "authored",
+        "review": "approved"
+      }
+    },
+    "recorder": {
+      "query": "?rec&seed=11&fps=60",
+      "readyHook": "window.__READY",
+      "renderHook": "window.__render(step): Promise<void>",
+      "loopHook": "window.__LOOP = {step, durationSteps, seed}",
+      "traceHook": "window.__TRACE",
+      "clock": "integer-step",
+      "fps": 60,
+      "durationSteps": 360,
+      "seed": 11,
+      "capture": "dom-screenshot-per-step",
+      "selectors": {
+        "root": "[data-behavior-state]",
+        "overlay": ".bl-overlay",
+        "ring": ".bl-ring",
+        "cancel": ".bl-overlay button",
+        "reload": ".bl-content .bl-btn"
+      },
+      "waitFor": [
+        "document.fonts.ready",
+        ".bl-stage 已渲染(data-behavior-state 在场)",
+        "window.__READY === true"
+      ],
+      "outputs": {
+        "screenshots": [
+          0,
+          30,
+          60,
+          260,
+          290,
+          320,
+          359
+        ],
+        "trace": "evidence/blocking-loading-trace.json"
+      },
+      "determinismRules": [
+        "No Math.random in render path",
+        "No Date.now in render path",
+        "No timer armed in render path (state is a pure function of step)",
+        "Ring rotation is set per step via --bl-angle in rec mode (no document timeline)",
+        "No network after ready",
+        "Same seed and step produce exact=0 pixel diff"
+      ]
+    }
+  },
+  "behavior": {
+    "states": [
+      {
+        "name": "blocked",
+        "enterCondition": "挂载即进入(手动态:不设计时器,静置可见,出路只有取消)/ idle 下点重载(遮罩重显、接管焦点、武装忙档计时器)",
+        "exitCondition": "cancel(取消钮)/ complete(计时器到点)/ unmount",
+        "interruptible": true,
+        "completion": "timer:busyDuration s(重载触发,或手动态失去取消出路后自动武装);手动态本身 manual,仅 cancel"
+      },
+      {
+        "name": "idle",
+        "enterCondition": "cancel / complete",
+        "exitCondition": "reload",
+        "interruptible": false,
+        "completion": "event:reload"
+      }
+    ],
+    "interruptions": {
+      "states": [
+        "blocked",
+        "idle"
+      ],
+      "events": [
+        "cancel",
+        "reload",
+        "complete",
+        "param-change",
+        "rm-toggle",
+        "focus-escape",
+        "unmount"
+      ],
+      "rows": [
+        {
+          "from": "blocked",
+          "on": "cancel",
+          "to": "idle",
+          "guard": "allowCancel=on",
+          "note": "取消钮:计时器清除、遮罩解除、滚动恢复;焦点在遮罩内时归还重载钮"
+        },
+        {
+          "from": "blocked",
+          "on": "complete",
+          "to": "idle",
+          "guard": "计时器已武装且到点",
+          "note": "忙档自然结束:按武装时的 busyDuration 计"
+        },
+        {
+          "from": "idle",
+          "on": "reload",
+          "to": "blocked",
+          "note": "重载钮:遮罩重显、接管焦点、武装计时器"
+        },
+        {
+          "from": "blocked",
+          "on": "reload",
+          "to": "blocked",
+          "guard": "rejected:重载钮原生 disabled",
+          "note": "阻断期间重入无效"
+        },
+        {
+          "from": "blocked",
+          "on": "param-change",
+          "to": "blocked",
+          "guard": "preserve-progress: true",
+          "note": "忙档中途改 busyDuration 不重置计时器;overlayOpacity / showSpinner 即时生效"
+        },
+        {
+          "from": "blocked",
+          "on": "param-change",
+          "to": "blocked",
+          "guard": "allowCancel→off 且无计时器",
+          "note": "手动态失去取消出路 → 自动武装计时器(不困死)"
+        },
+        {
+          "from": "idle",
+          "on": "param-change",
+          "to": "idle",
+          "note": "参数变更不触发阻断"
+        },
+        {
+          "from": "blocked",
+          "on": "rm-toggle",
+          "to": "blocked",
+          "note": "圆环隐藏、文字直显;状态与计时器不变"
+        },
+        {
+          "from": "blocked",
+          "on": "focus-escape",
+          "to": "blocked",
+          "guard": "焦点已被重载接管",
+          "note": "focusin 委托把出逃焦点拉回遮罩;静置态不接管"
+        },
+        {
+          "from": "blocked",
+          "on": "unmount",
+          "to": "idle",
+          "note": "卸载:计时器清零、body overflow 复原"
+        }
+      ],
+      "invariants": [
+        "计时器单源:任何时刻至多一个忙档计时器,cancel / complete / 卸载都清零",
+        "不困死:任何 blocked 态至少一条出路(取消钮在场,或计时器已武装)",
+        "阻断期间重入无效:blocked 下重载钮为原生 disabled",
+        "静置不接管:挂载手动态不移动页面焦点;焦点困住自重载接管起、到遮罩撤除止",
+        "舞台可静置:idle 后无残留计时器,body overflow 复原",
+        "RM 覆盖:圆环在 RM 下隐藏,『加载中』文字在场"
+      ]
+    },
+    "timeline": {
+      "stimulus": "cancel → reload(忙档 2s)→ complete → reload → cancel 全周期(时钟垫片 360 步 × 10ms)",
+      "durationMs": 3600,
+      "states": [
+        {
+          "name": "blocked",
+          "tStart": 0,
+          "tEnd": 300,
+          "note": "手动态:遮罩在场,无计时器"
+        },
+        {
+          "name": "idle",
+          "tStart": 300,
+          "tEnd": 600,
+          "note": "300ms 取消 → 遮罩撤除"
+        },
+        {
+          "name": "blocked",
+          "tStart": 600,
+          "tEnd": 2600,
+          "note": "600ms 重载 → 忙档 busyDuration=2s"
+        },
+        {
+          "name": "idle",
+          "tStart": 2600,
+          "tEnd": 2900,
+          "note": "计时器到点自然完成"
+        },
+        {
+          "name": "blocked",
+          "tStart": 2900,
+          "tEnd": 3200,
+          "note": "2900ms 重载 → 忙档"
+        },
+        {
+          "name": "idle",
+          "tStart": 3200,
+          "tEnd": 3600,
+          "note": "3200ms 取消(打断忙档)→ 静置到结束"
+        }
+      ]
+    },
+    "measuredCurves": [
+      {
+        "model": "timer-step",
+        "params": {
+          "busyDurationS": 2
+        },
+        "provenance": "out/design-study/v20/measurements/components_blocking-loading/capture-session.json",
+        "rmse": 0,
+        "divergenceNote": "忙档是定长计时,无曲线拟合;时钟垫片台架逐 10ms 采样,遮罩在场区间实测 blocked[0..290] idle[300..590] blocked[600..2590] idle[2600..2890] blocked[2900..3190] idle[3200..3600],与 timeline 逐段吻合"
+      }
     ]
   }
 }

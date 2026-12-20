@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { getEntryStore } from "@/lib/store";
+import { installRecorder } from "@/lib/demo-kit/deterministic-recorder";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
 
@@ -9,6 +10,45 @@ type CancelMode = "on" | "off";
 type LogKind = "path" | "event";
 interface LogEntry { id: number; text: string; kind: LogKind; }
 
+/** 状态与读数的全部文案(实时路径与录制台本同源) */
+const SAY = {
+  mount: "默认态:遮罩可见 · 滚动锁生效 overlay visible · scroll locked",
+  cancel: "用户取消 · 遮罩解除",
+  cancelLog: "用户取消 · 遮罩解除 · 焦点归还",
+  complete: "忙档结束 · 遮罩解除 · 滚动恢复 · 焦点归还触发钮",
+  reloadStart: (sec: number) => `阻断遮罩重显 · 忙档 ${sec}s`,
+  reloadLog: (sec: number) => `阻断遮罩重显 · 忙档 ${sec}s 开始`,
+  completeLog: (sec: number) => `忙档结束(${sec}s)· 遮罩解除 · 焦点归还触发钮`,
+  noExit: "取消钮关闭 · 手动态无出路 → 自动武装忙档计时器",
+};
+
+type RecEvent = "mount" | "cancel" | "reload" | "complete";
+/** 确定性录制台本(?rec):每步 10ms;与 schema.behavior.timeline 是同一张表 */
+const REC = { steps: 360, seed: 11, sec: 2, cues: [[0, "mount"], [30, "cancel"], [60, "reload"], [260, "complete"], [290, "reload"], [320, "cancel"]] as Array<[number, RecEvent]> };
+const BLOCKED_AFTER: Record<RecEvent, boolean> = { mount: true, cancel: false, reload: true, complete: false };
+
+/** 第 step 步的帧:状态是 step 的纯函数(不读时钟、不武装计时器);圆环角度 = 6° × step(1s 一圈 @60fps) */
+function recFrame(step: number): { blocked: boolean; event: RecEvent; status: string; angle: number; log: LogEntry[] } {
+  let event: RecEvent = "mount";
+  let status = SAY.mount;
+  const log: LogEntry[] = [];
+  for (const [at, ev] of REC.cues) {
+    if (at > step) break;
+    event = ev;
+    if (ev === "cancel") {
+      status = SAY.cancel;
+      log.push({ id: at + 1, text: SAY.cancelLog, kind: "event" });
+    } else if (ev === "reload") {
+      status = SAY.reloadStart(REC.sec);
+      log.push({ id: at + 1, text: SAY.reloadLog(REC.sec), kind: "event" });
+    } else if (ev === "complete") {
+      status = SAY.complete;
+      log.push({ id: at + 1, text: SAY.completeLog(REC.sec), kind: "event" });
+    }
+  }
+  return { blocked: BLOCKED_AFTER[event], event, status, angle: (step * 6) % 360, log };
+}
+
 const css = `
 .bl-stage { position: absolute; inset: 0; display: flex; flex-wrap: wrap; gap: 12px; padding: 14px 16px; }
 .bl-content { position: relative; flex: 1 1 340px; min-height: 360px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--bg); overflow: hidden; }
@@ -17,6 +57,8 @@ const css = `
 .bl-overlay:focus { outline: none; }
 .bl-ring { width: 32px; height: 32px; border: 3px solid color-mix(in srgb, var(--border-strong) 45%, transparent); border-top-color: var(--accent); border-radius: 50%; }
 .sp-busy .bl-ring { animation: bl-rotate 1s linear infinite; }
+/* 录制模式:圆环不走文档时间线,按步设角(角度是 step 的纯函数,同一步像素可复现) */
+html[data-rec="true"] .sp-busy .bl-ring { animation: none; transform: rotate(var(--bl-angle, 0deg)); }
 @keyframes bl-rotate { to { transform: rotate(360deg); } }
 .bl-text { margin: 0; font-size: 14px; color: var(--text); }
 .bl-btn { min-height: 44px; min-width: 128px; padding: 0 18px; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--bg-raised); color: var(--text); font-size: 13px; cursor: pointer; }
@@ -60,7 +102,8 @@ export default function Demo({ entryId, schema }: DemoProps) {
 
   const [blocked, setBlocked] = useState(true);
   const [rm, setRm] = useState(false);
-  const [lastAction, setLastAction] = useState("默认态:遮罩可见 · 滚动锁生效 overlay visible · scroll locked");
+  const [lastAction, setLastAction] = useState(SAY.mount);
+  const [recAngle, setRecAngle] = useState(0);
   const [log, setLog] = useState<LogEntry[]>([]);
   const logIdRef = useRef(0);
   const timerRef = useRef<number | undefined>(undefined);
@@ -121,11 +164,11 @@ export default function Demo({ entryId, schema }: DemoProps) {
       armedRef.current = false;
       setBlocked(false);
       if (why === "complete") {
-        setLastAction("忙档结束 · 遮罩解除 · 滚动恢复 · 焦点归还触发钮");
-        addLog(`忙档结束(${waitedSec}s)· 遮罩解除 · 焦点归还触发钮`, "event");
+        setLastAction(SAY.complete);
+        addLog(SAY.completeLog(waitedSec), "event");
       } else {
-        setLastAction("用户取消 · 遮罩解除");
-        addLog("用户取消 · 遮罩解除 · 焦点归还", "event");
+        setLastAction(SAY.cancel);
+        addLog(SAY.cancelLog, "event");
       }
       // 焦点归还:遮罩里的焦点随遮罩一起消失(接管过,或此刻就落在遮罩内,如点了取消钮);
       // 此刻重载钮仍是 disabled,记一笔,等重渲染后交回。焦点不在遮罩里(如用户在右栏调参)则不动
@@ -154,8 +197,8 @@ export default function Demo({ entryId, schema }: DemoProps) {
     if (blocked) return; // 重入保护:阻断期间重载钮是原生 disabled,这里再兜一道
     const sec = busyDurationRef.current;
     setBlocked(true);
-    setLastAction(`阻断遮罩重显 · 忙档 ${sec}s`);
-    addLog(`阻断遮罩重显 · 忙档 ${sec}s 开始`, "event");
+    setLastAction(SAY.reloadStart(sec));
+    addLog(SAY.reloadLog(sec), "event");
     arm();
     // 触发即接管焦点:下一帧移入遮罩(有取消钮落取消钮,否则落遮罩本身)
     focusInOverlayRef.current = true;
@@ -170,14 +213,36 @@ export default function Demo({ entryId, schema }: DemoProps) {
   // 不困死:手动阻断态(无计时器)下取消钮被参数关掉 → 自动武装忙档计时器,保证至少一条出路
   useEffect(() => {
     if (!blocked || armedRef.current || allowCancel !== "off") return;
-    addLog("取消钮关闭 · 手动态无出路 → 自动武装忙档计时器", "event");
+    addLog(SAY.noExit, "event");
     arm();
   }, [blocked, allowCancel, arm, addLog]);
+
+  // 确定性录制(?rec,demo-kit 共享录制面):render(step) 只按台本落状态,不武装任何计时器、不读时钟
+  useEffect(
+    () =>
+      installRecorder({
+        durationSteps: REC.steps,
+        seed: REC.seed,
+        render: async (step) => {
+          const f = recFrame(step);
+          setBlocked(f.blocked);
+          setLastAction(f.status);
+          setLog(f.log);
+          setRecAngle(f.angle);
+          return { step, state: f.blocked ? "blocked" : "idle", event: f.event };
+        },
+      }),
+    [],
+  );
 
   return (
     <DemoStage entryId={entryId} schema={schema}>
       <style>{css}</style>
-      <div className={"bl-stage" + (busy ? " sp-busy" : "")} style={{ "--bl-opacity": String(overlayOpacity) } as CSSProperties} data-behavior-state={blocked ? "blocked" : "idle"}>
+      <div
+        className={"bl-stage" + (busy ? " sp-busy" : "")}
+        style={{ "--bl-opacity": String(overlayOpacity), "--bl-angle": `${recAngle}deg` } as CSSProperties}
+        data-behavior-state={blocked ? "blocked" : "idle"}
+      >
         <div className="bl-content">
           <p className="bl-caption">页面内容 · 遮罩可见时滚动锁生效</p>
           <button type="button" className="bl-btn" onClick={reload} disabled={blocked} ref={reloadRef}>

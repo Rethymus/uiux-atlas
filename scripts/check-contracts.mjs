@@ -105,7 +105,7 @@ check("workbench-label-split-rendered", !/\bsummaryV2\s*:/.test(uiSource) && !/\
 // The tile grid (src/styles/global.css) is laid out for 9 tiles: 3×3 on desktop, 2 columns with a full-width last tile on mobile.
 const tileCount = (workbenchSource.match(/<div><strong>\{summary\.[A-Za-z0-9]+\}<\/strong><span>\{copy\.[A-Za-z0-9]+\}<\/span><\/div>/g) ?? []).length;
 check("workbench-tile-grid", tileCount === 9 && zhUi.includes('summaryInteraction: "交互契约"') && enUi.includes('summaryInteraction: "Interaction contracts"'), `${tileCount} metric tiles (grid expects 9)`);
-check("workbench-label-census", contractGate.approved === 3 && contractGate.derivedPending === 269, `${contractGate.approved} 已签审 + ${contractGate.derivedPending} 派生待审 = ${contractGate.contracts}`);
+check("workbench-label-census", contractGate.approved === 4 && contractGate.derivedPending === 268, `${contractGate.approved} 已签审 + ${contractGate.derivedPending} 派生待审 = ${contractGate.contracts}`);
 
 const ledger = readJson("out/v18-debt-ledger.json");
 check("ledger-entries", ledger.metrics.entries === 272, String(ledger.metrics.entries));
@@ -113,8 +113,12 @@ check("ledger-v2", ledger.metrics.promptV2Entries === 272, String(ledger.metrics
 check("ledger-interaction", ledger.metrics.interactionContracts === 272, String(ledger.metrics.interactionContracts));
 check("ledger-capture", ledger.metrics.captureManifests === 272, String(ledger.metrics.captureManifests));
 check("ledger-evidence", ledger.metrics.promptEvidenceEntries === 272, String(ledger.metrics.promptEvidenceEntries));
-check("ledger-notices", ledger.metrics.notices === 0, String(ledger.metrics.notices));
-check("ledger-deterministic", ledger.metrics.deterministicCaptures === 2, String(ledger.metrics.deterministicCaptures));
+// notices = 清单字数提示(5 条 promptTemplate.scene.zh 超出 50–130 词,来自 2026-12-14 的 69b04954,非致命;
+// 2026-12-20 重生成台账后如实钉 5——此前钉 0 对的是陈旧台账)
+check("ledger-notices", ledger.metrics.notices === 5, String(ledger.metrics.notices));
+// 台账须与源码同步(2026-12-20 实测教训:种子③落地后没重生成,这里拿陈旧值 2 对旧值 2 一直「通过」;
+// 改契约后先跑 node scripts/generate-v18-debt-ledger.mjs,再核对本钉)
+check("ledger-deterministic", ledger.metrics.deterministicCaptures === 4, String(ledger.metrics.deterministicCaptures));
 
 const promptReport = readJson("out/prompt-test/v2-report.json");
 // H1 Phase 2 split verify-prompt-v2's report from flat `v2Ids` (247) into `signedIds` (v2) + `unsignedIds`
@@ -174,8 +178,8 @@ const gate = defineGate({
       label: node.querySelector("span")?.textContent?.trim() ?? "",
     })));
     const splitTiles = (tiles, approvedLabel, derivedLabel) => tiles.length === 9
-      && tiles.find((tile) => tile.label === approvedLabel)?.value === 2
-      && tiles.find((tile) => tile.label === derivedLabel)?.value === 269;
+      && tiles.find((tile) => tile.label === approvedLabel)?.value === 4
+      && tiles.find((tile) => tile.label === derivedLabel)?.value === 268;
     const splitDetail = (tiles) => `${tiles.length} tiles: ${tiles.map((tile) => `${tile.value} ${tile.label}`).join(" / ")}`;
 
     await zh.goto(`${ctx.origin}${ctx.base}contracts/`, { waitUntil: "networkidle2" });
@@ -187,7 +191,7 @@ const gate = defineGate({
 
     await zh.select("select[name='category']", "前端部件");
     const componentRows = await zh.$$eval("[data-contract-row]", (nodes) => nodes.filter((node) => !node.hidden).length);
-    check("filter-category", componentRows === 71, String(componentRows));
+    check("filter-category", componentRows === 75, String(componentRows));
     await zh.select("select[name='category']", "");
     await zh.type("input[name='search']", "slider");
     const sliderRows = await zh.$$eval("[data-contract-row]", (nodes) => nodes.filter((node) => !node.hidden).length);

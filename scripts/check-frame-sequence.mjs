@@ -12,6 +12,8 @@ import { defineGate, runGates } from "./lib/gate-kit.mjs";
 const STIMULI = {
   // 种子③(V20):流式落字全周期——重播点击→逐 token 落字→done 终态
   "components/ai-streaming-response": { stimulus: "ai-streaming-response", durationMs: 4200, steps: 60, watch: [".srd-body"] },
+  // 种子①(V20):阻断式加载全周期——取消→重载(忙档 2s)→自然完成→重载→忙档中取消;360 步 × 10ms
+  "components/blocking-loading": { stimulus: "blocking-loading-interrupt", durationMs: 3600, steps: 360, watch: [".bl-overlay", ".bl-content .bl-btn"] },
 };
 
 const gate = defineGate({
