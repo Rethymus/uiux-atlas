@@ -175,7 +175,7 @@ pnpm install                        # 安装依赖
 | `node scripts/test-mcp-server.mjs`(或 `pnpm run test:mcp`) | MCP server 冒烟测试 | 49 条断言:initialize、八工具、条目/推荐/配方/路径、白板(三种入参、节点内嵌条目 Prompt 逐字包含、警告与错误路径)、未知 id 与 graph 缺失提示;本次 49/49 通过。 |
 | `pnpm run check:studio`(先 build) | 白板门禁(V21) | 静态 22 项:模板合法、固定 id 条目不做重复实例、颜色守门覆盖与注入拦截、编解码往返、恶意分享链接处置、节点高按舞台比例归一、双编译一致、参数命中率、完整模式逐字包含条目 Prompt、精简模式只裁验收段、布局与示意图不变量、纵向整理、条目备注与 demo 源码同步(生成物逐项比对:固定 id / 改全局 / 两两互扰)、模板内部零互扰、demo 不用白板前缀 `wb-`、demo 样式不含裸元素选择器、dist 与页脚入口;运行时 15 项(Edge):节点基准 = 条目页舞台实测 842×560、默认模板几何 = 模板、放宽容器下「适应画布」70%、条目库 272 条、默认态 6.7s 静止且无闲置导览、同条目两实例参数隔离、键盘移动、导出内容、分享链接往返、自动保存、360 宽无溢出、英文页、连切模板(同 id 换条目不崩、右栏未被 demo 样式改写)、样式互扰提示、控制台零错误。 |
 | `pnpm run check:relations`(先 build) | 关系推荐门禁 | 272 张条目页(含面板 272 张)、816 条推荐、稀疏 0;graph.json 750,297 字节(2026-12-20 实跑)。 |
-| `pnpm run check:live`(发布后) | 线上全量可达性巡检 | sitemap 驱动;本地 `--dist dist` 干跑 608 条全部通过。 |
+| `pnpm run check:live`(发布后) | 线上全量可达性巡检 | sitemap 驱动;本地 `--dist dist` 干跑 610 条全部通过;2026-12-20 线上巡检 610/610、0 失败。 |
 
 液态主题切换模块(页头切换钮 + 页脚音效区 + motion/theme-* 十条条目的可复用引擎)的接入说明见 **[docs/liquid-theme.md](docs/liquid-theme.md)**:模块分层与核心 API(`createLiquidReveal` / `createLiquidSound` / `useLiquidTheme`)、站点接入点(含懒加载与重复点击语义)、双层渲染机制与支持范围、降级链与已知限制,并附本地运行方式(`pnpm dev` / `pnpm run build && pnpm run preview` / `node scripts/check-theme-fx.mjs`)。
 
