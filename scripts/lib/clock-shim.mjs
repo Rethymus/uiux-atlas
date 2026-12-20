@@ -2,8 +2,9 @@
 // 于文档创建时注入:setInterval / setTimeout / performance.now 全部改由 __vnow 驱动
 // (rAF 泵检查到期定时器)。必须在任何页面脚本前注册——否则 mount 期创建的原生定时器
 // 逃逸垫片(实测教训:ai-streaming 的逐字 interval 于 mount 创建,后装垫片拦不住,双跑漂移)。
-// 消费方:scripts/measure/capture.mjs(帧序列捕获)、scripts/check-behavior-fuzzer.mjs(时钟冻结态注入)。
+// 消费方:scripts/measure/capture.mjs(帧序列捕获)、scripts/lib/behavior-runtime.mjs(时钟冻结态注入)。
 // window.__timers 对台架可见:驱动据此读周期定时器的下一次到期(周期节拍的期限计算不靠建模)。
+// 台架标志:installClockShim 在垫片之前先置 window.__ATLAS_BENCH__,站点级自主行为(闲置导览)据此不武装。
 
 /** 注入脚本原文(与 2026-12-19 起捕获轨使用的垫片逐字同源;改动 = 两处同时变) */
 export const CLOCK_SHIM_SOURCE = `
@@ -38,8 +39,14 @@ export const CLOCK_SHIM_SOURCE = `
       requestAnimationFrame(__pump);
     `;
 
-/** 在 CDP 会话上注册垫片(须在导航之前) */
+/** 台架标志(先于任何页面脚本):站点级自主行为据此关闭——src/lib/demo-tour.ts 的 attach 见到它即不巡游。
+ *  导览的闲置倒计时(4s)在虚拟时钟下会照常到期并自改参数,成了台架注入之外的未建模事件。
+ *  不用「按时长摘定时器」:demo 自己的 4000ms 计时器(阻断式加载 busyDuration=4s)会被误摘(实测踩过)。 */
+const BENCH_FLAG_SOURCE = "window.__ATLAS_BENCH__ = true;";
+
+/** 在 CDP 会话上注册台架标志与时钟垫片(须在导航之前) */
 export async function installClockShim(cdp) {
+  await cdp.send("Page.addScriptToEvaluateOnNewDocument", { source: BENCH_FLAG_SOURCE });
   await cdp.send("Page.addScriptToEvaluateOnNewDocument", { source: CLOCK_SHIM_SOURCE });
 }
 
@@ -72,22 +79,11 @@ export async function stepClock(page, ms) {
   await settle(page);
 }
 
-/**
- * 站点级自主行为的定时器(闲置导览:挂载后 4s 无交互开始自动改参数)。
- * 台架推进的是虚拟时钟,这类定时器会照常到期——于是页面在台架不知情时自己改了参数,
- * 成了打断注入之外的未建模事件。台架在每一步推进前把它们摘掉:会话里只剩台架注入的事件。
- */
-export const SITE_IDLE_TIMERS = [4000];
-
-/** 推进一步虚拟时钟,顺手摘掉站点级自主行为的定时器(与 bump 合并在一次 evaluate 里) */
+/** 推进一步虚拟时钟(不沉降;逐步观测的调用方自己 settle) */
 export const bumpClock = (page, ms) =>
-  page.evaluate(
-    ({ d, idle }) => {
-      window.__vnow += d;
-      for (const [id, t] of window.__timers ?? []) if (t.once && idle.includes(t.iv)) window.__timers.delete(id);
-    },
-    { d: ms, idle: SITE_IDLE_TIMERS },
-  );
+  page.evaluate((d) => {
+    window.__vnow += d;
+  }, ms);
 
 /** 推进一大段虚拟时间(不逐步观测;需要中途读数的调用方用 stepClock 自己循环) */
 export async function advanceClock(page, ms, stepMs = 40) {

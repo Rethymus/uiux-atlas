@@ -54,3 +54,15 @@ export function getDocumentPictureInPicture(): DocumentPictureInPictureApi | und
   if (typeof window === "undefined") return undefined;
   return (window as { documentPictureInPicture?: DocumentPictureInPictureApi }).documentPictureInPicture;
 }
+
+/* ── 测量台架标志(window.__ATLAS_BENCH__;由 scripts/lib/clock-shim.mjs 于文档创建前注入,不在 TS lib)── */
+
+export interface AtlasBenchWindow {
+  /** 真 = 页面正被自动化台架驱动(时钟冻结、只注入台架自己的事件);站点级自主行为据此不启动 */
+  __ATLAS_BENCH__?: boolean;
+}
+
+/** 是否运行在测量台架下;SSR 一律 false */
+export function isAtlasBench(): boolean {
+  return typeof window !== "undefined" && (window as AtlasBenchWindow).__ATLAS_BENCH__ === true;
+}

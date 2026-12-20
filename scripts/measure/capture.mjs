@@ -4,13 +4,15 @@
 //     --stimulus blocking-loading --duration 3000 --steps 60 \
 //     --watch ".bl-overlay" --watch ".bl-ring" \
 //     --out out/design-study/v20/measurements/blocking-loading
+//   --page-url <url>:不测 dist 里的条目页,改测任意 URL 的页面(盲复刻门禁测复刻件,file:// 简报页);
+//   每个采样另记根元素的 data-behavior-state(状态时间线;复刻件与原件按它逐采样对拍)。
 // 虚拟时间协议:导航前 pause → load 后放行 2s 水合预算 → 采样 t0 → 注入触发 →
 // 逐 budget 放行(duration/steps),每步到期先采样再续期(Emulation.virtualTimeBudgetExpired)。
 // 确定性纪律:双跑几何时间线与帧哈希逐条一致;随加载相位漂移的读数不入档(见文末)。
 // --pause-anim:文档时间线也由台架接管(时间线垫片把视图过渡冻结于 0,逐步 scrub、到终点才 finish),
 // 伪元素几何经 getComputedStyle(html, "::view-transition-*") 可读——视图过渡的全谱确定性测量。
 import { mkdirSync, writeFileSync, readFileSync } from "node:fs";
-import { join, resolve, dirname } from "node:path";
+import { join, resolve, dirname, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { startStaticServer, launchEdge, findEdgeExecutable } from "../lib/shot.mjs";
 import { bumpClock, installClockShim } from "../lib/clock-shim.mjs";
@@ -74,9 +76,20 @@ const sampleExpr = `
   }
   // document.getAnimations() 的返回顺序跨跑不稳定:按伪元素名、时刻排序后再入档
   const vt = (window.__tl?.held ?? []).map((a) => ({ p: a.effect.pseudoElement, ct: a.currentTime, end: a.effect.getComputedTiming().endTime, progress: +(a.effect.getComputedTiming().progress ?? 0).toFixed(4) })).sort((x, y) => (x.p < y.p ? -1 : x.p > y.p ? 1 : x.ct - y.ct));
-  return JSON.stringify({ t: Math.round(performance.now()), elements: out, ...(window.__tl ? { vt } : {}) });
+  // 状态时间线:根元素的 data-behavior-state(与几何分开记——几何属于实现,状态属于契约)
+  const state = document.querySelector("[data-behavior-state]")?.getAttribute("data-behavior-state") ?? null;
+  return JSON.stringify({ t: Math.round(performance.now()), state, elements: out, ...(window.__tl ? { vt } : {}) });
 })()
 `;
+/** 工件里不落机器相关的绝对路径:仓库内的 file:// 地址记成相对路径(入库证据须跨机器逐字节稳定) */
+const relPageUrl = (url) => {
+  try {
+    const rel = relative(root, fileURLToPath(url)).replaceAll("\\", "/");
+    return rel.startsWith("..") ? url : rel;
+  } catch {
+    return url;
+  }
+};
 const nextFrames = () => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
 
 let exitCode = 0;
@@ -91,7 +104,8 @@ try {
   if (pauseAnim) await installTimelineShim(cdp);
 
   // ① 导航(__vnow 冻结于 0:页面加载,但定时器全部冻结不触发)+ 等岛屿挂载
-  await page.goto(`${"http://127.0.0.1:" + port}${base}/${entry}/`, { waitUntil: "load", timeout: 60000 });
+  const pageUrl = arg("page-url") ?? `${"http://127.0.0.1:" + port}${base}/${entry}/`;
+  await page.goto(pageUrl, { waitUntil: "load", timeout: 60000 });
   if (watch[0]) await page.waitForSelector(watch[0], { timeout: 30000 });
 
   // ③ t0 采样 + 注入触发(时钟冻结中,动画看不到时间流逝)
@@ -106,7 +120,7 @@ try {
   const stepMs = Math.ceil(durationMs / steps);
   const every = Math.max(1, Math.round(steps / 24));
   for (let s = 1; s <= steps; s++) {
-    // JS 时钟与文档时间线同步前进:前者泵发触发序列的定时器(顺手摘掉站点级自主行为的定时器),后者只在 --pause-anim 时由台架 scrub
+    // JS 时钟与文档时间线同步前进:前者泵发触发序列的定时器(站点级自主行为已由台架标志关闭),后者只在 --pause-anim 时由台架 scrub
     await bumpClock(page, stepMs);
     const finished = pauseAnim ? await advanceTimeline(page, stepMs) : false;
     await nextFrames();
@@ -123,7 +137,7 @@ try {
   // 随加载相位漂移的读数(未接管的文档时间线动画)不入档——实测同轮 a/b 都不一致,不是证据
   const tBase = samples[0]?.t ?? 0;
   for (const s of samples) s.t = Math.max(0, s.t - tBase);
-  writeFileSync(join(outDir, "capture-session.json"), JSON.stringify({ entry, stimulus, durationMs, steps, stepMs, watch, base, clock: pauseAnim ? "clock-shim(JS 时钟冻结)+ timeline-shim(视图过渡冻结于 0,scrub 轨推进,到终点才 finish)" : "clock-shim v2(performance.now 冻结+定时器全劫持 __vnow 泵)", samples }, null, 1));
+  writeFileSync(join(outDir, "capture-session.json"), JSON.stringify({ entry, stimulus, durationMs, steps, stepMs, watch, base, ...(arg("page-url") ? { pageUrl: relPageUrl(arg("page-url")) } : {}), clock: pauseAnim ? "clock-shim(JS 时钟冻结)+ timeline-shim(视图过渡冻结于 0,scrub 轨推进,到终点才 finish)" : "clock-shim v2(performance.now 冻结+定时器全劫持 __vnow 泵)", samples }, null, 1));
   console.log("CAPTURED", outDir, "samples:", samples.length, "steps:", steps);
 } catch (e) {
   console.error("CAPTURE_FAIL", String(e).slice(0, 300));

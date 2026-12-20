@@ -166,6 +166,8 @@ const SITE_GENERATOR = [
   '// 四层渲染器读取的全部输入(interface 除外:它由 unsigned-derived-interface-masked 单独守)',
   'const inputs = (s) => { const pt = s.promptTemplate ?? {}; return JSON.stringify([pt.goal, pt.acceptance, pt.scene, pt.visualChecks ?? null, s.a11y, s.fallback, s.techniques ?? null, s.browserSupport?.note ?? null, s.params.map((p) => [p.name, p.type, p.unit ?? null, p.effect, p.cssVar ?? null, p.default])]); };',
   'const V2_ONLY = ["scene", "schemaVersion", "creativeDirection", "referenceHierarchy", "specContract", "antiDefaults", "motionChoreography", "characterPerformance", "acceptanceEvidence", "recorder", "interaction", "captureManifest"];',
+  '// V20 行为契约段与行为验收接口是有意增量:剥离后须与修复前(1390c3f)渲染器逐字节一致',
+  'const dropBehavior = (text) => text.replace(/## (行为契约\\(Behavior Contract\\)|Behavior Contract)\\n[\\s\\S]*?\\n\\n(?=## )/, "").replace(/### (行为验收接口\\(Behavior harness interface\\)|Behavior harness interface)\\n[\\s\\S]*?\\n\\n(?=\\n### |\\n- Done when)/, "");',
   'const out = {};',
   'for (const id of JSON.parse(idsJson)) {',
   '  const schema = JSON.parse(readFileSync(entriesRoot + "/" + id + "/schema.json", "utf8"));',
@@ -183,7 +185,7 @@ const SITE_GENERATOR = [
   '    legacyMasked,',
   '    legacyBase: baseSchema && inputsUnchanged ? legacyBuild(baseSchema, snap(baseSchema), locale, source) : null,',
   '    siteParity: next === legacyMasked,',
-  '    signedStable: signed ? next === prefixBuild(schema, snapshot, locale, source) : null,',
+  '    signedStable: signed ? dropBehavior(next) === prefixBuild(schema, snapshot, locale, source) : null,',
   '    noSceneParity: legacyBuild(noScene, snapshot, locale, source) === buildPrompt(noScene, snapshot, locale, source),',
   '    inputsUnchanged,',
   '    signed,',
@@ -275,8 +277,14 @@ const pilotSections = {
 };
 /** 只可能由 v2 渲染产生的段头(四层 / 旧版渲染不会输出):未签审条目一个都不许出现 */
 const v2OnlySections = {
-  zh: ["## 目标(Goal)", "## 规格(Spec)", "### 参数快照", "## 验收(Checks)", "### 结果验收", "### 视觉验收", "## 交互契约(Interaction Contract)", "## 捕获清单(Capture Manifest)", "### 验收证据", "### 非参数规格", "### 反默认约束", "### 动效编排", "### 角色表演", "### 确定性录制契约"],
-  en: ["## Spec", "### Parameter snapshot", "## Checks", "### Outcome criteria", "### Visual checks", "## Interaction Contract", "## Capture Manifest", "### Acceptance evidence", "### Non-parameter contract", "### Anti-default constraints", "### Motion choreography", "### Character performance", "### Deterministic recorder contract"],
+  zh: ["## 目标(Goal)", "## 规格(Spec)", "### 参数快照", "## 验收(Checks)", "### 结果验收", "### 视觉验收", "## 交互契约(Interaction Contract)", "## 捕获清单(Capture Manifest)", "### 验收证据", "### 非参数规格", "### 反默认约束", "### 动效编排", "### 角色表演", "### 确定性录制契约", "## 行为契约(Behavior Contract)", "### 行为验收接口(Behavior harness interface)"],
+  en: ["## Spec", "### Parameter snapshot", "## Checks", "### Outcome criteria", "### Visual checks", "## Interaction Contract", "## Capture Manifest", "### Acceptance evidence", "### Non-parameter contract", "### Anti-default constraints", "### Motion choreography", "### Character performance", "### Deterministic recorder contract", "## Behavior Contract", "### Behavior harness interface"],
+};
+
+/** 行为契约段头(zh|en;携带 schema.behavior 的已签审条目才有,V20 阶段 4) */
+const behaviorHeadings = {
+  zh: "## 行为契约(Behavior Contract)|### 行为验收接口(Behavior harness interface)",
+  en: "## Behavior Contract|### Behavior harness interface",
 };
 
 async function main() {
@@ -337,6 +345,15 @@ async function main() {
         if (pilotIds.includes(id)) {
           for (const section of pilotSections[locale]) assert(`v2-pilot-section ${locale} ${id} ${section}`, text.includes(section));
         }
+        // 行为契约段(V20):携带 behavior 的条目须整块进 Prompt(站点与 MCP 同源);不携带的一律不得出现
+        const behavior = schemas.get(id).behavior;
+        assert(
+          `v2-behavior-section ${locale} ${id}`,
+          behavior
+            ? behaviorHeadings[locale].split("|").every((section) => text.includes(section)) && text.includes(JSON.stringify(behavior, null, 2))
+            : !behaviorHeadings[locale].split("|").some((section) => text.includes(section)),
+          behavior ? `${JSON.stringify(behavior).length} 字符整块入档` : "无 behavior,无行为契约段",
+        );
         assert(`site-mcp-parity ${locale} ${id}`, text === mcp[locale].next[id], `site=${bytes(text)}B mcp=${bytes(mcp[locale].next[id])}B`);
         assert(`v2-source ${locale} ${id}`, text.includes(sourceFor(id)));
         assert(`signed-v2-byte-stable ${locale} ${id}`, site[locale][id].signedStable === true, `修复前(1390c3f)渲染器在同一 schema 上的产物与当前不同`);

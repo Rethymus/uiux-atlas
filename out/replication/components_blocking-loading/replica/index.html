@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>blocking-loading 复刻件(只凭简报重建)</title>
+<!--
+  盲复刻件(V20 阶段 4):仅凭 out/replication/components_blocking-loading/brief.md 重建,不依赖站点代码。
+  简报给到的接口:根元素 data-behavior-state;selectors = .bl-overlay / .bl-ring / .bl-overlay button(取消)/ .bl-content .bl-btn(重载);
+  参数钩子 window.__atlasParam(name, value) / window.__atlasParams()。
+-->
+<style>
+  :root { color-scheme: light dark; --bl-opacity: 0.7; --bl-bg: #f6f7f9; --bl-fg: #1b1f27; --bl-muted: #5b6472; --bl-line: #d5dae2; }
+  @media (prefers-color-scheme: dark) { :root { --bl-bg: #0f1218; --bl-fg: #e8ecf2; --bl-muted: #a3adbb; --bl-line: #2a3140; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 220vh; background: var(--bl-bg); color: var(--bl-fg); font: 16px/1.6 system-ui, "Noto Sans SC", sans-serif; }
+  .bl-page { max-width: 1100px; margin: 0 auto; padding: 24px; display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 20px; }
+
+  /* 舞台 = 行为契约的根(data-behavior-state) */
+  .bl-stage { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 14px; min-height: 420px; }
+  .bl-content { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; min-height: 360px; padding: 24px; border: 1px solid var(--bl-line); border-radius: 12px; background: var(--bl-bg); }
+  .bl-content h2 { margin: 0; font-size: 20px; }
+  .bl-content p { margin: 0; max-width: 34em; color: var(--bl-muted); text-align: center; }
+  .bl-btn { min-width: 44px; min-height: 44px; padding: 0 18px; border: 1px solid var(--bl-line); border-radius: 8px; background: var(--bl-fg); color: var(--bl-bg); font: inherit; font-weight: 600; cursor: pointer; }
+  .bl-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .bl-panel { display: flex; flex-direction: column; gap: 8px; min-height: 360px; padding: 12px 14px; border: 1px solid var(--bl-line); border-radius: 12px; }
+  .bl-panel h3 { margin: 0; font-size: 14px; color: var(--bl-muted); }
+  .bl-log { flex: 1; margin: 0; padding: 0; list-style: none; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-variant-numeric: tabular-nums; }
+
+  /* 遮罩:position fixed + z-index;背景不透明度直接消费 --bl-opacity */
+  .bl-overlay { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; background: rgb(11 14 19 / var(--bl-opacity)); }
+  .bl-box { display: flex; flex-direction: column; align-items: center; gap: 14px; color: #fff; font-size: 16px; }
+  .bl-ring { width: 32px; height: 32px; border-radius: 50%; border: 3px solid rgb(255 255 255 / 0.25); border-top-color: #fff; animation: bl-spin 0.8s linear infinite; }
+  .bl-overlay button { min-width: 44px; min-height: 44px; padding: 0 18px; border: 1px solid rgb(255 255 255 / 0.6); border-radius: 8px; background: transparent; color: #fff; font: inherit; cursor: pointer; }
+  .bl-overlay p { margin: 0; }
+  .bl-ring[hidden] { display: none; }
+  @media (prefers-reduced-motion: reduce) { .bl-ring { animation: none; } }
+
+  /* 焦点环独立:不靠 outline-offset 之外的任何装饰 */
+  :focus-visible { outline: 3px solid #2f6fed; outline-offset: 3px; }
+
+  /* 参数控件:与 __atlasParam 走同一条代码路径 */
+  .bl-params { display: flex; flex-direction: column; gap: 14px; padding: 14px; border: 1px solid var(--bl-line); border-radius: 12px; font-size: 14px; }
+  .bl-params label { display: flex; flex-direction: column; gap: 6px; }
+  .bl-params input[type="range"] { min-height: 44px; }
+  .bl-seg { display: flex; min-height: 44px; }
+  .bl-seg button { flex: 1; min-height: 44px; border: 1px solid var(--bl-line); background: transparent; color: inherit; font: inherit; cursor: pointer; }
+  .bl-seg button[aria-pressed="true"] { background: var(--bl-fg); color: var(--bl-bg); }
+</style>
+</head>
+<body>
+<main class="bl-page">
+  <section class="bl-stage" data-behavior-state="blocked" aria-label="阻断式加载演示">
+    <div class="bl-content">
+      <h2>页面内容</h2>
+      <p>这张卡片代表被遮罩接管的页面:阻断期间滚动锁生效、键盘焦点困在遮罩内。重载触发忙档,到点自然完成;取消钮随时可打断。</p>
+      <button type="button" class="bl-btn">重新加载</button>
+    </div>
+    <div class="bl-panel">
+      <h3>读数条</h3>
+      <!-- 读数区可经 Tab 到达 -->
+      <ul class="bl-log" role="log" aria-label="状态迁移读数" tabindex="0"></ul>
+    </div>
+  </section>
+  <aside class="bl-params" aria-label="参数">
+    <label>overlayOpacity <span data-unit="overlayOpacity">x</span><input type="range" name="overlayOpacity" min="0.3" max="1" step="0.05"></label>
+    <label>busyDuration <span data-unit="busyDuration">s</span><input type="range" name="busyDuration" min="1" max="5" step="1"></label>
+    <label>showSpinner<span class="bl-seg" data-enum="showSpinner"></span></label>
+    <label>allowCancel<span class="bl-seg" data-enum="allowCancel"></span></label>
+  </aside>
+</main>
+<script>
+  (() => {
+    "use strict";
+    const stage = document.querySelector(".bl-stage");
+    const reloadBtn = document.querySelector(".bl-content .bl-btn");
+    const logList = document.querySelector(".bl-log");
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+    // 参数(schema 原生值):缺省 = 简报参数快照;取值范围见简报「场景」段
+    const ENUMS = { showSpinner: ["on", "off"], allowCancel: ["on", "off"] };
+    const RANGES = { overlayOpacity: { min: 0.3, max: 1, step: 0.05 }, busyDuration: { min: 1, max: 5, step: 1 } };
+    const params = { overlayOpacity: 0.7, busyDuration: 2, showSpinner: "on", allowCancel: "on" };
+
+    // 状态机:blocked(遮罩在场)/ idle。timer = 忙档计时器(单源),null = 未武装(手动态)
+    let state = "blocked";
+    let timer = null;
+    let tookOver = false; // 焦点困住自「重载接管」起、到遮罩撤除止;挂载手动态不接管
+    let overlay = null;
+    let cancelBtn = null;
+
+    const setState = (next) => {
+      state = next;
+      stage.setAttribute("data-behavior-state", next);
+    };
+    const log = (text) => {
+      const li = document.createElement("li");
+      li.textContent = text;
+      logList.append(li);
+      logList.scrollTop = logList.scrollHeight;
+    };
+
+    /* ── 计时器:单源 ── */
+    const clearTimer = () => {
+      if (timer !== null) window.clearTimeout(timer);
+      timer = null;
+    };
+    // 按武装时的时长计:忙档中途改 busyDuration 不重置计时器(进度保持)
+    const armTimer = () => {
+      clearTimer();
+      const sec = params.busyDuration;
+      timer = window.setTimeout(() => {
+        timer = null;
+        release("complete", sec);
+      }, sec * 1000);
+    };
+
+    /* ── 遮罩 ── */
+    const focusTarget = () => cancelBtn ?? overlay;
+    const showOverlay = () => {
+      overlay = document.createElement("div");
+      overlay.className = "bl-overlay";
+      overlay.tabIndex = -1;
+      overlay.innerHTML = '<div class="bl-box"><span class="bl-ring" aria-hidden="true"></span><p class="bl-text" role="status">加载中…</p></div>';
+      stage.append(overlay);
+      cancelBtn = null;
+    };
+    // 撤除遮罩:计时器清除、滚动恢复;焦点在遮罩内则归还触发钮(重载钮),不在则不动
+    const release = (reason, armedSec) => {
+      clearTimer();
+      const hadFocus = !!overlay && overlay.contains(document.activeElement);
+      if (overlay) overlay.remove();
+      overlay = null;
+      cancelBtn = null;
+      tookOver = false;
+      setState("idle");
+      render();
+      if (hadFocus) reloadBtn.focus();
+      log(reason === "cancel" ? "用户取消 · 遮罩解除 · 滚动恢复" : `完成 · 忙档 ${armedSec}s 到点 · 滚动恢复`);
+    };
+    const startBusy = () => {
+      showOverlay();
+      setState("blocked");
+      tookOver = true;
+      render();
+      focusTarget().focus();
+      armTimer();
+      log(`重载 → 忙档 ${params.busyDuration}s · 滚动锁生效 · 焦点移入遮罩`);
+    };
+
+    /* ── 焦点困:focusin 委托,接管期间出逃被拉回 ── */
+    const onFocusIn = (event) => {
+      if (tookOver && overlay && !overlay.contains(event.target)) focusTarget().focus();
+    };
+    document.addEventListener("focusin", onFocusIn);
+
+    /* ── 参数:用户改控件与 __atlasParam 走同一条代码路径 ── */
+    const setParam = (name, value) => {
+      if (!(name in params)) return false;
+      if (name in ENUMS) {
+        if (!ENUMS[name].includes(value)) return false;
+      } else {
+        const range = RANGES[name];
+        if (typeof value !== "number" || !Number.isFinite(value)) return false;
+        value = Math.min(range.max, Math.max(range.min, value));
+      }
+      if (params[name] === value) return true;
+      params[name] = value;
+      render();
+      // 手动态失去取消出路 → 自动武装忙档计时器(任何 blocked 态至少一条出路)
+      if (name === "allowCancel" && value === "off" && state === "blocked" && timer === null) {
+        armTimer();
+        log("取消出路移除 · 自动武装忙档计时器");
+      }
+      return true;
+    };
+
+    /* ── 渲染:状态与参数落到 DOM(与状态变更同步) ── */
+    function render() {
+      stage.style.setProperty("--bl-opacity", String(params.overlayOpacity));
+      reloadBtn.disabled = state === "blocked";
+      document.body.style.overflow = overlay ? "hidden" : "";
+      for (const input of document.querySelectorAll(".bl-params input[type=range]")) {
+        input.value = String(params[input.name]);
+        const unit = document.querySelector(`[data-unit="${input.name}"]`);
+        if (unit) unit.textContent = `${params[input.name]}${unit.textContent.replace(/^[\d.]+/, "")}`;
+      }
+      for (const seg of document.querySelectorAll(".bl-seg")) {
+        for (const button of seg.querySelectorAll("button")) button.setAttribute("aria-pressed", String(params[seg.dataset.enum] === button.dataset.value));
+      }
+      if (!overlay) return;
+      // RM 覆盖:圆环隐藏、『加载中』文字在场;showSpinner=off 为纯文字
+      overlay.querySelector(".bl-ring").hidden = params.showSpinner === "off" || mq.matches;
+      if (params.allowCancel === "on" && !cancelBtn) {
+        cancelBtn = document.createElement("button");
+        cancelBtn.type = "button";
+        cancelBtn.textContent = "取消等待";
+        cancelBtn.addEventListener("click", () => release("cancel"));
+        overlay.querySelector(".bl-box").append(cancelBtn);
+      } else if (params.allowCancel === "off" && cancelBtn) {
+        cancelBtn.remove();
+        cancelBtn = null;
+      }
+    }
+
+    /* ── 参数控件 ── */
+    for (const input of document.querySelectorAll(".bl-params input[type=range]")) {
+      input.addEventListener("input", () => setParam(input.name, Number(input.value)));
+    }
+    for (const seg of document.querySelectorAll(".bl-seg")) {
+      for (const value of ENUMS[seg.dataset.enum]) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.dataset.value = value;
+        button.textContent = value;
+        button.addEventListener("click", () => setParam(seg.dataset.enum, value));
+        seg.append(button);
+      }
+    }
+
+    /* ── 事件 ── */
+    reloadBtn.addEventListener("click", () => {
+      if (state !== "idle") return; // 阻断期间重入无效(钮本身是原生 disabled)
+      startBusy();
+    });
+    mq.addEventListener("change", render);
+    window.addEventListener("pagehide", () => {
+      // 卸载:计时器清零、body overflow 复原
+      clearTimer();
+      document.body.style.overflow = "";
+    });
+
+    /* ── 行为验收接口 ── */
+    window.__atlasParam = setParam;
+    window.__atlasParams = () => ({ ...params });
+
+    /* ── 挂载:手动态——遮罩默认可见,不设计时器,不接管页面焦点 ── */
+    showOverlay();
+    setState("blocked");
+    render();
+    log("挂载 · 手动态:遮罩可见,无计时器");
+  })();
+</script>
+</body>
+</html>

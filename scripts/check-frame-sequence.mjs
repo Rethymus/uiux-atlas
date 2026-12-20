@@ -52,6 +52,27 @@ const gate = defineGate({
         // 工件整份入档即证据:逐字节一致才成立(随加载相位漂移的字段不得入档,否则每链必脏)
         const sameArtifact = readFileSync(join(outA, "capture-session.json"), "utf8") === readFileSync(join(outB, "capture-session.json"), "utf8");
         check(`${entry} artifact-stable`, sameArtifact, sameArtifact ? "capture-session.json 双跑逐字节一致(可入库作证据)" : "工件含跨跑漂移字段——只许入档台架接管的读数");
+        // 状态时间线对拍契约:捕获到的 data-behavior-state 逐采样落在 schema.behavior.timeline 的区间里。
+        // 契约时间轴声称「台架实测」——实测变了契约就得跟着改(流式落字的段界曾与实测不符,由本断言逮住)
+        const timeline = JSON.parse(readFileSync(join(ctx.root, "src", "content", "entries", ...entry.split("/"), "schema.json"), "utf8")).behavior?.timeline;
+        const sampled = JSON.parse(readFileSync(join(outA, "capture-session.json"), "utf8")).samples;
+        const base = sampled[0]?.t ?? 0;
+        // 区间左闭右开;末段右端闭(最后一个采样恰落在 durationMs 上,取终态)
+        const expectedAt = (t) => timeline?.states.find((seg) => (t >= seg.tStart && t < seg.tEnd) || (seg === timeline.states.at(-1) && t === seg.tEnd))?.name ?? null;
+        const off = timeline ? sampled.findIndex((s) => (s.state ?? null) !== expectedAt(s.t - base)) : -1;
+        const measured = [];
+        for (const [i, s] of sampled.entries()) {
+          const last = measured[measured.length - 1];
+          if (last && last.state === (s.state ?? null)) last.tEnd = s.t - base;
+          else measured.push({ state: s.state ?? null, tStart: s.t - base, tEnd: s.t - base });
+        }
+        check(
+          `${entry} contract-timeline`,
+          timeline ? off === -1 : true,
+          !timeline ? "契约无时间轴,跳过"
+            : off === -1 ? `${sampled.length} 个采样的状态逐段吻合契约时间轴:${measured.map((seg) => `${seg.state}[${seg.tStart}..${seg.tEnd}]`).join(" ")}`
+            : `第 ${off + 1} 个采样(t=${sampled[off].t - base}ms)实测 ${sampled[off].state},契约 ${expectedAt(sampled[off].t - base)};实测区间:${measured.map((seg) => `${seg.state}[${seg.tStart}..${seg.tEnd}]`).join(" ")}`,
+        );
       } catch (e) {
         check(`${entry} frame-sequence`, false, String(e).slice(0, 160));
       }

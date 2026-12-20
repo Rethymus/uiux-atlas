@@ -75,6 +75,14 @@ export const blockingLoadingDriver = {
     ["idle", "param-change"],
     ["idle", "rm-toggle"],
   ],
+  paths: [
+    // 4000ms 忙档:与站点闲置导览同长的计时器不得被台架误摘(台架以 __ATLAS_BENCH__ 关导览,不按时长摘定时器)
+    [{ inject: "cancel" }, { inject: "param-change", with: { param: "busyDuration", value: 4 } }, { inject: "reload" }, { complete: true }],
+    // 不困死:手动态失去取消出路 → 自动武装忙档计时器(随机种子撞不到,变异测试漏网后补的确定性路径)
+    [{ inject: "param-change", with: { param: "allowCancel", value: "off" } }, { complete: true }],
+    // 期限保持:忙档中途改时长不重置计时器,仍按武装时的 2s 完成
+    [{ inject: "cancel" }, { inject: "reload" }, { inject: "param-change", with: { param: "busyDuration", value: 5 } }, { complete: true }],
+  ],
   async probe(page) {
     return page.evaluate(() => {
       const root = document.querySelector("[data-behavior-state]");
@@ -121,11 +129,11 @@ export const blockingLoadingDriver = {
       }
       return { applied: true, info: {} };
     }
-    // param-change:三个参数轮着来,取随机一个
-    const which = ["showSpinner", "allowCancel", "busyDuration"][Math.floor(ctx.rng() * 3)];
+    // param-change:三个参数轮着来,取随机一个(覆盖路径可点名参数与取值)
+    const which = ctx.with?.param ?? ["showSpinner", "allowCancel", "busyDuration"][Math.floor(ctx.rng() * 3)];
     if (which === "busyDuration") {
       const next = 1 + Math.floor(ctx.rng() * 5);
-      const value = next === ctx.probe.busyDurationS ? (next % 5) + 1 : next;
+      const value = ctx.with?.value ?? (next === ctx.probe.busyDurationS ? (next % 5) + 1 : next);
       return { applied: await setRange(page, "1", "5", value), info: { param: which, value } };
     }
     return { applied: await toggleEnum(page, which), info: { param: which, value: ctx.probe[which] === "on" ? "off" : "on" } };

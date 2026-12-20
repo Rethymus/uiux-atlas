@@ -1,6 +1,7 @@
 import { getEntryStore } from "./store";
 import type { ParamStore } from "./store";
 import { isInstanceKey } from "./board.mjs";
+import { isAtlasBench } from "./platform-capabilities";
 import type { DimensionParam, EntrySchema, NumberParam, ParamValue } from "./types";
 
 /**
@@ -132,6 +133,9 @@ export class DemoTour {
     // 白板实例键("entry@node",V21):永不巡游——板上的参数就是用户的存档,
     // 闲置 4 秒后自动改值等于悄悄改坏已保存的板。实例的 state 恒为 idle。
     if (isInstanceKey(this.store.entryId)) return;
+    // 台架开关:测量台架在文档创建前置 window.__ATLAS_BENCH__(scripts/lib/clock-shim.mjs)——
+    // 台架冻结时钟、只注入自己的事件;闲置 4s 倒计时在虚拟时钟下会照常到期并自改参数,成了未建模事件。永不巡游。
+    if (isAtlasBench()) return;
     this.attached = true;
 
     // ① 交互击杀(pointerdown / keydown / focus;capture:focus 不冒泡,

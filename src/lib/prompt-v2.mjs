@@ -106,6 +106,44 @@ function techniquesSection(schema, locale, techniqueName) {
   return items.length ? [locale === "zh" ? "## 技法清单(Techniques)" : "## Techniques", "", ...items] : [];
 }
 
+/**
+ * 行为契约段(V20):条目携带 schema.behavior 才输出——状态机 / 打断矩阵 / 不变量 / 状态时间轴 / 实测曲线。
+ * 复刻代理据此重建行为;门禁(check-behavior-fuzzer / check-replication)拿同一份数据逐行对拍,简报与验收同源。
+ */
+function behaviorSection(schema, locale) {
+  const zh = locale === "zh";
+  if (!schema.behavior) return [];
+  return [
+    zh ? "## 行为契约(Behavior Contract)" : "## Behavior Contract",
+    "",
+    zh
+      ? "状态机与打断矩阵,机器可验:复刻件的每一次状态转移都须命中 `interruptions.rows` 的某一行(`from --on--> to`;`guard` 是该行的生效条件,`reduced-motion` 由门禁求值,其余为说明);`states[].completion` 给出计时器语义;`timeline` 是给定刺激下台架实测的状态区间,`measuredCurves` 是实测曲线与出处。"
+      : "State machine and interruption matrix, machine-verifiable: every state transition of the replica must match a row of `interruptions.rows` (`from --on--> to`; `guard` is the row's precondition; `reduced-motion` guards are evaluated by the gate, anything else is a note); `states[].completion` gives the timer semantics; `timeline` is the state intervals the bench measured under the given stimulus, and `measuredCurves` the measured curves with provenance. Notes inside the JSON are written in Chinese.",
+    "",
+    "```json",
+    JSON.stringify(schema.behavior, null, 2),
+    "```",
+    "",
+  ];
+}
+
+/**
+ * 行为验收接口(V20):自动化验收台驱动复刻件的约定,与实现栈无关;真实产品可删。
+ * 验收台只观测简报里定义过的东西——这里多一个钩子,门禁就多一分「凭简报可验」的把握。
+ */
+function behaviorHarnessSection(schema, locale) {
+  const zh = locale === "zh";
+  if (!schema.behavior) return [];
+  return [
+    zh ? "### 行为验收接口(Behavior harness interface)" : "### Behavior harness interface",
+    "",
+    zh
+      ? "自动化验收台(本仓库 `check:behavior` / `check:replication`)按下列接口驱动复刻件,与实现栈无关:根元素携带 `data-behavior-state=\"<当前状态>\"`,取值即行为契约的 `states`,状态一变属性同步变;`window.__atlasParam(name, value)` 注入一次参数变更(`name` = 参数名,`value` = schema 原生值:数值型为 number、枚举型为字符串),须与用户改控件走同一条代码路径;`window.__atlasParams()` 返回当前全部参数的原生值对象;控件选择器见「确定性录制契约」的 `selectors`。交付真实产品时这几个钩子可删。"
+      : "The automated bench in this repository (`check:behavior` / `check:replication`) drives the replica through the following stack-independent interface: the root element carries `data-behavior-state=\"<current state>\"`, its value being one of the behavior contract's `states`, updated in the same tick as the state; `window.__atlasParam(name, value)` injects one parameter change (`name` = parameter name, `value` = the schema-native value: number for numeric params, string for enums) and must take the same code path as a user editing a control; `window.__atlasParams()` returns the native values of all current parameters; control selectors are listed under `selectors` in the deterministic recorder contract. These hooks may be removed when shipping a real product.",
+    "",
+  ];
+}
+
 export function buildV2Prompt(schema, snapshot, locale, entryUrl, techniqueName) {
   const zh = locale === "zh";
   const pt = schema.promptTemplate;
@@ -135,6 +173,7 @@ export function buildV2Prompt(schema, snapshot, locale, entryUrl, techniqueName)
   if (pt.motionChoreography) lines.push(zh ? "### 动效编排" : "### Motion choreography", "", pt.motionChoreography[locale], "");
   if (pt.characterPerformance) lines.push(zh ? "### 角色表演" : "### Character performance", "", pt.characterPerformance[locale], "");
   if (pt.interaction) lines.push(zh ? "## 交互契约(Interaction Contract)" : "## Interaction Contract", "", "```json", JSON.stringify(pt.interaction, null, 2), "```", "");
+  if (schema.behavior) lines.push(...behaviorSection(schema, locale));
   if (pt.captureManifest) lines.push(zh ? "## 捕获清单(Capture Manifest)" : "## Capture Manifest", "", "```json", JSON.stringify(pt.captureManifest, null, 2), "```", "");
 
   lines.push(zh ? "## 验收(Checks)" : "## Checks", "", zh ? "### 结果验收" : "### Outcome criteria", "");
@@ -154,6 +193,7 @@ export function buildV2Prompt(schema, snapshot, locale, entryUrl, techniqueName)
     if (note) lines.push(`- ${zh ? "栈与依赖" : "Stack & deps"}: ${firstSentence(note)}`);
     if (rm) lines.push(`- Reduced motion: ${rm}`);
   }
+  if (schema.behavior) lines.push(...behaviorHarnessSection(schema, locale));
   if (pt.recorder) lines.push("", zh ? "### 确定性录制契约" : "### Deterministic recorder contract", "", "```json", JSON.stringify(pt.recorder, null, 2), "```");
   lines.push("", doneWhenLine(locale));
 
