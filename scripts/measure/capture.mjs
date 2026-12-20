@@ -107,6 +107,9 @@ try {
   const pageUrl = arg("page-url") ?? `${"http://127.0.0.1:" + port}${base}/${entry}/`;
   await page.goto(pageUrl, { waitUntil: "load", timeout: 60000 });
   if (watch[0]) await page.waitForSelector(watch[0], { timeout: 30000 });
+  // 字体是真实网络加载(不走虚拟时钟):取 t0 前等 document.fonts.ready——否则回退字体的字形宽度不同,
+  // 工件跨构建漂移(实测:流式落字正文字宽 253.7 ↔ 195.86,同一次门禁的双跑一致、换个构建就变)
+  await page.evaluate(() => document.fonts.ready);
 
   // ③ t0 采样 + 注入触发(时钟冻结中,动画看不到时间流逝)
   const samples = [];
