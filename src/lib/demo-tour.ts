@@ -1,5 +1,6 @@
 import { getEntryStore } from "./store";
 import type { ParamStore } from "./store";
+import { isInstanceKey } from "./board.mjs";
 import type { DimensionParam, EntrySchema, NumberParam, ParamValue } from "./types";
 
 /**
@@ -128,6 +129,9 @@ export class DemoTour {
 
   attach(stage: HTMLElement | null): void {
     if (this.attached || typeof window === "undefined" || typeof document === "undefined") return;
+    // 白板实例键("entry@node",V21):永不巡游——板上的参数就是用户的存档,
+    // 闲置 4 秒后自动改值等于悄悄改坏已保存的板。实例的 state 恒为 idle。
+    if (isInstanceKey(this.store.entryId)) return;
     this.attached = true;
 
     // ① 交互击杀(pointerdown / keydown / focus;capture:focus 不冒泡,

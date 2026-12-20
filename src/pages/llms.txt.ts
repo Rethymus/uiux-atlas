@@ -2,7 +2,7 @@ import { getCollection } from "astro:content";
 import { CATEGORIES, type EntrySchema } from "@/lib/types";
 import { RECIPES, isPublished } from "@/data/recipes";
 import { PATHS, isPublishedPath } from "@/data/paths";
-import { entryUrl, graphUrl, pathUrl, pathsUrl, recipeUrl, recipesUrl, withBase } from "@/lib/urls";
+import { entryUrl, graphUrl, pathUrl, pathsUrl, recipeUrl, recipesUrl, studioUrl, withBase } from "@/lib/urls";
 
 /** entryId 形如 "styles/glassmorphism" → 对应条目 .md 端点路径(带部署子路径) */
 const mdUrl = (entryId: string): string => withBase(`${entryId}/index.md`);
@@ -102,6 +102,19 @@ export async function GET() {
   lines.push("");
   lines.push(
     `- [${"知识图谱 / Knowledge graph"}](${graphUrl("zh")}) — ${entries.length} 个条目的站内关系网络:十分类簇 + 配方/路径资源外节点,静态 SVG 构建期生成 | en: ${graphUrl("en")}`,
+  );
+  lines.push("");
+
+  /* ── 白板章节(V21):用户在浏览器里把条目拖上画布拼页面,导出板文件 / 分享链接,
+      agent 经 MCP 工具 build_board_prompt 取整板复刻 Prompt。板数据留在用户侧,
+      站点无服务端状态——这里只给出入口与数据形状。 ── */
+  lines.push(`## studio 白板 / Studio`);
+  lines.push("");
+  lines.push(
+    `- [${"白板 / Studio"}](${studioUrl("zh")}) — 把既有条目拖上画布、摆位、逐节点调参,导出整板一比一复刻 Prompt | en: ${studioUrl("en")}`,
+  );
+  lines.push(
+    `- Agent 取用:用户下载的板文件(*.atlas-board.json,形状 { type: "uiux-atlas-board", v, savedAt, board })或分享链接(#b= 之后为 base64url 的板 JSON)交给 MCP 工具 build_board_prompt({ path | url }),返回板规格 JSON + 复刻 Prompt(每个节点逐字内嵌其条目 Prompt)。`,
   );
   lines.push("");
 

@@ -1,4 +1,10 @@
-import type { EntrySchema, Param, ParamValue, ShadowLayer, SnapshotItem } from "./types";
+import type { EntrySchema, Param, ParamValue, SnapshotItem } from "./types";
+import { serializeParamValue } from "./param-value.mjs";
+
+// 序列化单一源(V21 白板批抽出):板书编译器要同时跑在浏览器、MCP 与门禁三处,
+// 裸 Node 导入不了 TS,故实现下沉到 param-value.mjs;语义与此前逐字一致,
+// 这里保留原导出名(全站既有 import 路径不变)。
+export { serializeParamValue };
 
 type Listener = () => void;
 
@@ -95,27 +101,6 @@ export class ParamStore {
     const p = this.param(name);
     if (!p.cssVar || !this.root) return;
     this.root.style.setProperty(p.cssVar, serializeParamValue(p, this.get(name)));
-  }
-}
-
-/** 把参数值序列化为 CSS 可直接消费的字符串 */
-export function serializeParamValue(p: Param, v: ParamValue): string {
-  switch (p.type) {
-    case "dimension":
-      return `${v}${p.unit}`;
-    case "number":
-      return p.unit ? `${v}${p.unit}` : String(v);
-    case "color":
-    case "enum":
-      return String(v);
-    case "cubicBezier": {
-      const [x1, y1, x2, y2] = v as [number, number, number, number];
-      return `cubic-bezier(${x1}, ${y1}, ${x2}, ${y2})`;
-    }
-    case "shadow":
-      return (v as ShadowLayer[])
-        .map((l) => `${l.x}px ${l.y}px ${l.blur}px ${l.spread}px ${l.color}`)
-        .join(", ");
   }
 }
 

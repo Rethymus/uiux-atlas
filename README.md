@@ -92,10 +92,11 @@ uiux-atlas 把现代前端的 UI/UX 设计知识点拆成 **247 个条目 × 10 
 | 参数面板(V13b 全 8 项滑杆与无障碍升级) | ✅ | 由条目 `schema.json` 的 params 契约自动生成控件(滑杆 / OKLCH 四轴 / 贝塞尔曲线编辑器 / 分段按钮 / 阴影逐层,附「复位官方默认」与单参数 ↺ 复位),V13b 对 `.param-panel` 内滑杆实施**全 8 项升级**(`src/components/ParamPanel.tsx` + `src/styles/global.css:3119-3941, 6073-6100`;作用范围严限 `.param-panel` 内,全站其余滑杆 `DemoControlBar`/页脚音量零回归)。**数值出处**:M3 v0.192 官方滑杆 token(`components/m3-slider-spec`,溯源 `material-web/tokens/versions/v0_192/_md-comp-slider.scss`,Apache-2.0:轨道 `4px` / 拇指 `20×20px` / state-layer `40px`(hover `8%`、active·focus `12%`)/ value label `28px` / 刻度 `2px @ 0.38` / 交叠描边 `1px`)、WinUI 官方刻度阈值(`≤10` snap 点显刻度)、Scrub Zoom(`1–1.6×` 速度缩放、`150ms` 弹回)、WAI-ARIA APG Slider / Multi-Thumb Slider / Disclosure 与 WCAG 2.5.5(`44px`)/ WCAG 2.5.8(`24px`)/ WCAG 2.5.3(Label-in-Name)。**全 8 项升级**:**① `--val` / `--fill-percent` 归一化填充注入**(React 内联注入,WebKit 走 `linear-gradient` / Firefox 走 `::-moz-range-progress`,供应商伪元素分块书写,Reset 程序化改值即时刷新);**② `accent-color` 跟随条目主色**(零 schema 改动,按主色优先级解析 color 参数并经 `parseColorInput` + `srgbToOklch` 复核 α≥0.7 / c≥0.04 / 0.25≤L≤0.88,合格注入 `--pp-accent`/`--pp-on-accent`,无主色或低对比回退全站 `var(--accent)`);**③ step 刻度点**(WinUI ≤10 snap 点渲染 M3 `2px @ 0.38` 刻度并末点对齐 max,`NumberBox` 键入亦统一 `snapToStep` 吸附);**④ 触屏目标补足**(主行滑杆 `height: 44px; margin: -6px 0` 对齐 WCAG 2.5.5 44px 且布局占位维持 32px,色轴与阴影轴 `height: 40px` 对齐 M3 state-layer ≥ WCAG 2.5.8 24px、行距 8px 零重叠);**⑤ 无障碍增强**(`paramAriaValueText` 由 `serializeParamValue` 带单位值 + `param.effect` 首句自动生成 `aria-valuetext`,双语 `aria-label` 满足 WCAG 2.5.3 Label-in-Name,并支持 APG `PageUp`/`PageDown` 约 10% 量程对齐 step 大步进);**⑥ 拖拽数值放大**(拖拽/聚焦显 M3 `28px` 数值气泡 `.pp-bubble` + `tabular-nums`,拖拽速度驱动 `1–1.6×` Scrub Zoom、松手/停顿 `150ms` 弹回);**⑦ `prefers-reduced-motion: reduce` 前庭安全降级**(MDN 同特异性靠后源序规则,取消拇指缩放/刻度脉冲/气泡放大缩放,改为 `opacity: 0.82` / `0.65` 透明度反馈);**⑧ `params ≥ 6` 可选双柄范围过滤**(面板头 WAI-ARIA Disclosure 钮 `aria-expanded`/`aria-controls` 默认关闭,展开 `DualParamFilter` 按 APG Multi-Thumb Slider 规范实现:两柄 DOM/Tab 序恒定、互不越过、`aria-valuemin`/`aria-valuemax` 动态同步、交叠显 M3 `1px` 描边且最右端重叠提 min 柄 z-index 防死锁,仅过滤浏览视图不改 store 值) |
 | 一键复刻 Prompt | ✅ | 按签审状态路由:仅 2 条已签审契约(`components/login-form-mascot`、`motion/pointer-guide-expression`)输出 Prompt v2(`schemaVersion: 2`,含创意方向、参考层级、反默认、动效编排、角色表演、验收证据与确定性 recorder);其余 245 条未签审契约**不改变面向用户的输出**——保持四层 Scene/Spec/Checks/Interface,站点与 MCP 输出逐字节等于旧版。`verify:prompt-v2` 3,841 项断言(双语段落、站内/MCP 精确 parity、相对旧版字节一致;旧版基准固定提交 f9f7338);`verify-prompt-test` 四夹具 4/4 满分,247 条中 4 verified / 243 unverified。 |
 | AI agent 通道(llms.txt + 条目 .md + DTCG + Skill) | ✅ | `dist/llms.txt` 313 行,含十分类、9 份配方、6 条路径与图谱清单;每条目提供 `index.md` 与 `tokens.json`。Agent Skill 源文件与静态发布副本同文。 |
-| MCP server(七工具) | ✅ | 零依赖 stdio JSON-RPC,协议 2025-03-26;七工具 = `search_entries` / `get_entry` / `build_prompt` / `list_categories` / `get_recommendations` / `get_recipe` / `get_path`。v2 `build_prompt` 与站内共用 `src/lib/prompt-v2.mjs`;`get_entry` 返回 DTCG 地址。`test:mcp` 39/39 通过。 |
-| shadcn registry(54 件) | ✅ | 54 条 components demo 发布为 registry item + index(`public/registry/`,54 item + index.json 共 55 个文件);范围 = 既有 48 + V14 角色登录 1 + V13c 导航/标签 5。`verify:registry` `{"expected":54,"items":54,"problems":0}`。 |
+| MCP server(八工具) | ✅ | 零依赖 stdio JSON-RPC,协议 2025-03-26;八工具 = `search_entries` / `get_entry` / `build_prompt` / `list_categories` / `get_recommendations` / `get_recipe` / `get_path` / `build_board_prompt`。v2 `build_prompt` 与站内共用 `src/lib/prompt-v2.mjs`;`get_entry` 返回 DTCG 地址;`build_board_prompt`(V21 白板)把板文件 / 分享链接 / 内联板 JSON 编译成整板复刻 Prompt,节点内嵌的条目 Prompt 与 `build_prompt` 逐字相同。`test:mcp` 49/49 通过。 |
+| shadcn registry(75 件) | ✅ | components 分类 75 条 demo 全部发布为 registry item + index(`public/registry/`,75 item + index.json 共 76 个文件;范围随 components 分类增长同步发布)。`verify:registry` `{"expected":75,"items":75,"problems":0}`(2026-12-20 实跑)。 |
 | Open in v0 | ✅ | 条目页「在 v0 打开」次级按钮(`src/components/PromptExport.tsx`):把当前复刻 Prompt `encodeURIComponent` 进 `https://v0.dev/chat?q=…` 新窗口打开并自动预填;编码后的链接超过 7,000 字符(`src/lib/prompt.ts` 的 `V0_URL_MAX_LENGTH`)时不再生成外链,改为不可聚焦的说明态(复制 / 查看 / 下载三种出口保留)。URL 方案来源:官方 URL 参数文档已下线(现行 v0.app/docs 与 vercel.com/docs/v0 均无 URL 参数文档),方案按 2026-11-21 curl 行为实测核验(307 跳转链 `v0.dev/chat → v0.app` 一路保留 `q`,终页 RSC payload 含预填 prompt),属**官方未背书、行为验证**方案,失效时回退「复制 Prompt + 打开 v0 首页」(证据链见该文件头注)。收口实跑分布(`verify:prompt-v2`,2026-12-09):四层 Prompt 编码后超过阈值即降级为不可聚焦说明态,复制 / 查看 / 下载三出口与主按钮「复制复刻 Prompt」文案逐字不变;zh 241 条说明态 / 4 条保留外链,en 196 条保留外链 / 49 条说明态 |
 | 参数快照分享链接 | ✅ | `src/lib/shareLink.ts` 把当前参数快照序列化为 `#s=name=value&…` 追加到当前地址;「分享参数链接」按钮一键复制完整链接(`src/components/PromptExport.tsx`);打开链接时 `DemoStage` 挂载解析恢复——仅恢复 schema 中存在的参数,非法值过滤、数值按 min/max 收敛 |
+| 白板 Studio(V21) | ✅ | `/studio/` 与 `/en/studio/`(`src/components/studio/`):把既有条目拖上画布、摆位、逐节点调参,再导出整板一比一复刻 Prompt。**272 个 Demo 一行不改即可上板**:节点把实例键 `条目id@节点id` 当 entryId 传给 Demo,`ParamStore` 按这个字符串建表,同一条目的多个节点各有一份参数(`check:studio` 运行时断言两实例隔离);实例键永不触发闲置导览(`demo-tour.ts`)。节点 = 条目页演示舞台(842×560,门禁对条目页实测核对)的等比缩略:宽 432 时高恒为 318,创建与导入按同一式归一、不量内容;四张内置模板是 960×716 自由画布上的 2×2 等大网格;白板页容器放宽到 1760,「适应画布」在 1440×900 下整板 70% 可见。数据形状与编译器单源 `src/lib/board.mjs`(站点岛屿、MCP、门禁三处共用):稀疏参数覆盖表、行聚类布局编译、ASCII 示意图、双语 Prompt、分享链接编解码(`#b=`);外部输入过 `color-guard`(只收 hex / oklch,108 个 schema 颜色值零误伤、注入串全拦)。导出两种模式:完整 = 每个节点逐字内嵌条目页「复制复刻 Prompt」全文(门禁断言逐字包含),精简 = 只留目标 / 场景 / 规格段。板留在用户侧:浏览器自动保存、命名保存、`*.atlas-board.json` 板文件、分享链接;站点无服务端状态。已知边界(如实):① 画布上摆的是条目页同款交互标本(带说明行),不是去壳成品组件;② 44 个条目的 demo 用了写死 DOM id,同板放两个副本会 id 重复(调色板打「固定 id」标);③ demo 的 `<style>` 是全局的,272 个 demo 两两之间有 107 对条目存在同名类(或 @keyframes)而规则体不同,同板时画布预览互相覆盖——`src/data/studio-entry-notes.mjs`(`node scripts/gen-studio-entry-notes.mjs` 生成)列全 172 条,右栏只在板上真出现时提示,四张内置模板零互扰,导出的 Prompt 由条目参数编译、不受影响。`pnpm run check:studio` 静态 22 项 + 运行时 15 项;`scripts/measure/studio-entries.mjs` 全条目上板体检。 |
 | 内嵌对比度校验组件 | ✅ | `src/components/ContrastChecker.tsx` 附加面板渲染于 color 分类两条目(`color/oklch-workflow` / `color/wcag-contrast`)的演示舞台内(`src/components/DemoStage.tsx`):前景/背景实时实算 WCAG 对比度比值(`src/lib/color.ts` `contrastRatio`,与 wcag-contrast 条目同一实现) |
 | @property 类型约束 | ✅ | `src/styles/global.css` 为示范条目 styles/glassmorphism 的参数变量声明 `@property` 类型(`--glass-blur` / `--glass-fill` / `--glass-border` / `--glass-radius`),变量未设也有类型化回退、不支持的浏览器整条自然跳过;count-up 条目的 `--num` 同法 |
 | 明暗双主题 | ✅ | 默认深色、浅色一等公民(语义层不变、值分主题);`localStorage("atlas-theme")` 持久化 + head 防闪烁脚本 + `theme-color` 双 meta;两套 token 对比度门禁 12/12 实算达标 |
@@ -143,7 +144,7 @@ pnpm install                        # 安装依赖
 | `pnpm dev` | 开发服务器(`http://localhost:4321/uiux-atlas/`,含 base 子路径) | — |
 | `pnpm run build` | 全站静态构建到 `dist/` | 内容集合 zod 校验;2026-12-09 收口实跑 559 页(49.42s)。 |
 | `pnpm run check`(`astro check`) | 类型检查 | 2026-12-09 收口实跑 448 files,0 errors / 0 warnings + 33 hints。 |
-| `pnpm run check:all` | 全量验证链 | 2026-12-09 交接收口实跑:**check:all 26 道全绿**——448 files 类型检查 0 errors、559 页构建、清单(notices 0)/产物 556 页/Agent 面 2,600 项/对比度 12/12/性能 46 项/布局 73 项/静态无障碍 559 页/主题动效 10 页/导航 15 项/Precision Lab 模型 13 项/搜索标本台逻辑 11 项/浏览器标本台 42 项/V14 recorder 17 项/V14 无障碍 91 项/Prompt 三态 4 verified/Prompt v2 parity 3,841 项/MCP 39/39/registry 54/54/关系 741 推荐/图谱 37 项/视觉 20/20/README 截图 9/9/全站演示 **247/247 通过、0 失败、0 harnessErrors**;链外三道 `check:contracts`(35 项)/`check:demo-kit`/`check:demo-tour` 同日实跑亦全过——**合计 29 道全绿**。 |
+| `pnpm run check:all` | 全量验证链 | 2026-12-20 V21 白板收口实跑:**check:all 31 道全绿**(退出码 0)——507 files 类型检查 0 errors、611 页构建、清单 272/272(notices 5:均为 `promptTemplate.scene.zh` 字数超出 50–130 的提示,来自 2026-12-14 的 `69b04954`,非白板波引入)/产物 608 页 missing 0/注释卫生 508 文件 0 命中/白板门禁 静态 22 + 运行时 15/对比度 12/12/性能 46 项 0 失败/布局 73/73/静态无障碍 0 违规/主题动效 10 页/导航 15 项/Precision Lab 模型 13 项/搜索逻辑 11 项/Selection Lab 37 项/浏览器标本台 42 项/V14 recorder 17 项/V14 无障碍 91 项/Prompt 三态 4 verified/Prompt v2 parity 4,033 项/词表 50 项/关系 816 推荐/图谱 37 项/视觉 20/20/README 截图 9/9/MCP 49/49/registry 75/75/全站演示 **272/272 通过、0 失败、0 harnessErrors**。链外三道 `check:contracts` / `check:demo-kit` / `check:demo-tour` 本次未跑(上一条 2026-12-09 记录:29 道全绿)。 |
 | `pnpm run check:contrast` | 双主题 WCAG 对比度门禁(`scripts/check-theme-contrast.mjs`) | 文本 ≥4.5:1、UI 组件 ≥3:1,共 12 组配对,任一不达标 `exit 1`;本次实测 12/12 达标 |
 | `pnpm run check:perf`(先 build) | dist 关键页面性能门禁 | 六关键页 46 项断言:HTML 字节预算、island 上限、照片策略、子路径、字体 preload 与 Selection Lab 静态/岛屿边界;本次 0 失败。 |
 | `pnpm run check:a11y`(先 build) | dist 全量 HTML 无障碍静态门禁 | 四断言:img alt、图标钮具名、恰一 h1、html lang;2026-12-09 收口实跑 559 页逐页通过,0 违规。 |
@@ -169,8 +170,9 @@ pnpm install                        # 安装依赖
 | `node scripts/verify-agent-surface.mjs` | Agent 消费面门禁 | 247 份 DTCG 令牌形状、Skill 源/公开/构建副本同文、llms 与条目 .md 发现链接;本次 2600 项 0 失败。 |
 | V14–V17 冻结证据归档(无活动门禁) | 历史交付归档说明(`verify:vNN-archive` 四脚本已随 round31 退役) | V14–V17 各轮交付证据冻结于 `out/`(证据本体在 `out/vNN-*` 各目录);SHA-256 manifest 见各 `out/vNN-evidence-manifest.json`,收口时全部 0 失败。manifest 随证据一并冻结,如需复核可从 git 历史取回退役脚本,用 `--write` 重建 manifest 与在档版本对拍。 |
 | `pnpm run generate:registry` → `pnpm run verify:registry` | shadcn registry 发布件门禁 | 54 item JSON 可解析、必填字段完整、index 一致;本次 `{"expected":54,"items":54,"problems":0}`。 |
-| `node scripts/test-mcp-server.mjs`(或 `pnpm run test:mcp`) | MCP server 冒烟测试 | 39 条断言:initialize、七工具、条目/推荐/配方/路径、未知 id 与 graph 缺失提示;本次 39/39 通过。 |
-| `pnpm run check:relations`(先 build) | 关系推荐门禁 | 247 张条目页、741 条推荐、稀疏 0;graph.json 685,209 字节。 |
+| `node scripts/test-mcp-server.mjs`(或 `pnpm run test:mcp`) | MCP server 冒烟测试 | 49 条断言:initialize、八工具、条目/推荐/配方/路径、白板(三种入参、节点内嵌条目 Prompt 逐字包含、警告与错误路径)、未知 id 与 graph 缺失提示;本次 49/49 通过。 |
+| `pnpm run check:studio`(先 build) | 白板门禁(V21) | 静态 22 项:模板合法、固定 id 条目不做重复实例、颜色守门覆盖与注入拦截、编解码往返、恶意分享链接处置、节点高按舞台比例归一、双编译一致、参数命中率、完整模式逐字包含条目 Prompt、精简模式只裁验收段、布局与示意图不变量、纵向整理、条目备注与 demo 源码同步(生成物逐项比对:固定 id / 改全局 / 两两互扰)、模板内部零互扰、demo 不用白板前缀 `wb-`、demo 样式不含裸元素选择器、dist 与页脚入口;运行时 15 项(Edge):节点基准 = 条目页舞台实测 842×560、默认模板几何 = 模板、放宽容器下「适应画布」70%、条目库 272 条、默认态 6.7s 静止且无闲置导览、同条目两实例参数隔离、键盘移动、导出内容、分享链接往返、自动保存、360 宽无溢出、英文页、连切模板(同 id 换条目不崩、右栏未被 demo 样式改写)、样式互扰提示、控制台零错误。 |
+| `pnpm run check:relations`(先 build) | 关系推荐门禁 | 272 张条目页(含面板 272 张)、816 条推荐、稀疏 0;graph.json 750,297 字节(2026-12-20 实跑)。 |
 | `pnpm run check:live`(发布后) | 线上全量可达性巡检 | sitemap 驱动;本地 `--dist dist` 干跑 556 条全部通过。 |
 
 液态主题切换模块(页头切换钮 + 页脚音效区 + motion/theme-* 十条条目的可复用引擎)的接入说明见 **[docs/liquid-theme.md](docs/liquid-theme.md)**:模块分层与核心 API(`createLiquidReveal` / `createLiquidSound` / `useLiquidTheme`)、站点接入点(含懒加载与重复点击语义)、双层渲染机制与支持范围、降级链与已知限制,并附本地运行方式(`pnpm dev` / `pnpm run build && pnpm run preview` / `node scripts/check-theme-fx.mjs`)。
@@ -216,7 +218,7 @@ pnpm run check:live             # 门禁:全量巡检线上可达性,sitemap 驱
 
 ### Registry 用法(Agent 消费)
 
-> MCP server(Claude Desktop / Cursor)接入配置、七工具一览与三分钟验证:**[docs/mcp-setup.md](docs/mcp-setup.md)**。
+> MCP server(Claude Desktop / Cursor)接入配置、八工具一览与三分钟验证:**[docs/mcp-setup.md](docs/mcp-setup.md)**。
 
 54 条「前端部件」的 demo 另发布为 shadcn registry 格式,`pnpm run build` 后随 `dist/registry/` 静态发布:
 
@@ -273,7 +275,7 @@ pnpm run check:live             # 门禁:全量巡检线上可达性,sitemap 驱
 
 **V2**
 
-- [x] MCP server——已落地:`mcp/server.mjs` 零依赖 stdio JSON-RPC(协议依据 MCP spec 2025-03-26),七工具 = 条目四工具 `search_entries` / `get_entry` / `build_prompt` / `list_categories` + 关系三工具 `get_recommendations` / `get_recipe` / `get_path`(读构建产出的 `dist/registry/graph.json`,V10 前半并入),门禁 `test:mcp` 本次实测 39/39(接入方式见「快速开始」命令表)
+- [x] MCP server——已落地:`mcp/server.mjs` 零依赖 stdio JSON-RPC(协议依据 MCP spec 2025-03-26),八工具 = 条目四工具 `search_entries` / `get_entry` / `build_prompt` / `list_categories` + 关系三工具 `get_recommendations` / `get_recipe` / `get_path`(读构建产出的 `dist/registry/graph.json`,V10 前半并入)+ 白板工具 `build_board_prompt`(V21:板文件 / 分享链接 / 内联板 JSON → 整板复刻 Prompt),门禁 `test:mcp` 本次实测 49/49(接入方式见「快速开始」命令表)
 - [x] shadcn registry 发布——已落地:`public/registry/`(index.json + 54 item,`generate:registry` 生成 / `verify:registry` 门禁,build 随 dist 发布;用法见「部署 → Registry 用法(Agent 消费)」)
 - [x] "Open in v0"——已落地:条目页「在 v0 打开」,复刻 Prompt 经 `?q=` 新窗口预填;URL 方案无官方文档背书,按 2026-11-21 curl 行为实测核验(证据链见 `src/components/PromptExport.tsx` 头注)
 - [x] 趋势追踪页——已落地:`/trends/` 双语页(2023–2026 兴起/退潮时点快照,数据提炼自 `out/research/03-visual-style-trends.md` §二,文件 `src/data/trends.ts`)
@@ -304,7 +306,7 @@ uiux-atlas/
 ├── tsconfig.json               # astro/tsconfigs/strict + react-jsx + @/* 路径别名
 ├── docs/
 │   ├── design-spec.md          # 设计语言规范 v2.7.0(单一事实来源;五张页面蓝图 + §2.8 材质层)
-│   ├── mcp-setup.md            # MCP server 接入指南(Claude Desktop / Cursor;配置片段 + 七工具表 + 三分钟验证 + FAQ)
+│   ├── mcp-setup.md            # MCP server 接入指南(Claude Desktop / Cursor;配置片段 + 八工具表 + 三分钟验证 + FAQ)
 │   ├── liquid-theme.md         # 液态主题切换模块接入说明(模块分层与 API / 站点接入 / 双层渲染与支持范围 / 降级链 / 本地运行)
 │   ├── visual-baseline/        # check:visual 基线截图(二十张样页 + specimen-bench/ 七张交互状态;--update 重建,双跑 diff=0 证明后才可落盘)
 │   └── screenshots/            # 九张真实运行截图(确定性配方重拍,V13b 同步重拍受影响 4 张,check:readme-shots 门禁守护;audit/ 与 audit-r2/ … audit-r5/ 另有评审截图,audit-r5-after/ 为第五轮视觉批判修后复拍)
@@ -338,12 +340,14 @@ uiux-atlas/
 │   ├── generate-registry.mjs     # 54 条部件 demo → shadcn registry item + index
 │   ├── verify-registry.mjs       # registry 发布件门禁(可解析/必填字段/index 数一致)
 │   ├── check-relations.mjs       # 关系推荐门禁(面板 1–3 条/来源五域/理由非空 + 稀疏哨兵 + graph.json 数据出口;--gaps)
-│   ├── test-mcp-server.mjs       # MCP server 冒烟测试(initialize → tools/list → tools/call,39 断言 · 七工具)
+│   ├── test-mcp-server.mjs       # MCP server 冒烟测试(initialize → tools/list → tools/call,49 断言 · 八工具)
+│   ├── check-studio.mjs          # 白板门禁(V21;静态 22 项 + 运行时 15 项)
+│   ├── gen-studio-entry-notes.mjs # 生成白板条目备注(改全局 / 固定 id / 两两样式互扰;口径 = scripts/lib/demo-css-scan.mjs)
 │   ├── deploy-gh-pages.mjs       # 本地一键发布(构建 → gh-pages 孤儿提交强推;--dry-run / --skip-build)
 │   ├── integration-font-preload.mjs # astro:build:done 注入 LCP 字体 preload(幂等)
 │   ├── refresh-trends.mjs        # 趋势数据季度刷新脚手架(打印操作手册;lastReviewed >90 天 exit 1)
 ├── mcp/
-│   └── server.mjs               # MCP server(零依赖 stdio JSON-RPC;七工具,见「快速开始」test:mcp 行)
+│   └── server.mjs               # MCP server(零依赖 stdio JSON-RPC;八工具,见「快速开始」test:mcp 行)
 ├── public/photos/              # 条目照片素材(Unsplash,见致谢)
 ├── public/registry/            # shadcn registry 发布件(index.json + 54 item)
 └── src/
@@ -358,6 +362,7 @@ uiux-atlas/
     │   ├── CommandPalette.tsx  # 全站 Ctrl+K 命令面板(零依赖;APG combobox 语义;亦是 command-palette 条目本体)
     │   ├── PromptExport.tsx    # 「复制复刻 Prompt」导出 + 「分享参数链接」+「在 v0 打开」+ 复刻验证三态徽章(已验证/验证中/未验证)
     │   ├── ContrastChecker.tsx # 内嵌对比度校验(color 分类两条目舞台内)
+    │   ├── studio/              # 白板(V21):Studio 编排 + StudioPalette/Canvas/Inspector/Export + 条目 schema 与 demo 懒加载
     │   ├── WorkbenchPanel.tsx  # 右栏组合(ParamPanel + PromptExport)
     │   ├── BreakdownTabs.tsx   # MDX 四节的客户端 Tabs(渐进增强,无 JS 纵排)
     │   ├── FilterBar.tsx       # 列表页过滤(关键词 × 体系 × 星级 × 按技法 + 排序,带计数)
@@ -388,6 +393,9 @@ uiux-atlas/
     │   │                       #   dtcg.ts(DTCG 2025.10 风格导出)/ deterministic-recorder.ts(V14 recorder 表面)/
     │   │                       #   selection-lab/(确定性场景与运行时)/ site-fx/(导航指示器与指针 guide)/
     │   │                       #   schema.ts(zod 契约)/ shareLink.ts(#s= 分享链接)/
+    │   │                       #   board.mjs(白板数据形状 + 布局编译 + Prompt 编译 + 分享编解码;岛屿 / MCP / 门禁单源)/
+    │   │                       #   param-value.mjs(参数序列化与校验单源)/ color-guard.mjs(不可信颜色值守门)/ clipboard.ts/
+    │   ├── data/                 # 白板纯数据:studio-templates.mjs(四张 2×2 模板)/ studio-entry-notes.mjs(条目备注,生成文件)
     │   │                       #   paletteData.ts(命令面板条目索引,构建时注入)/
     │   │                       #   color.ts(WCAG 对比度实算)/ types.ts / metas.ts(列表卡微元数据)/
     │   │                       #   presets.ts(参数皮肤预设机制,纯机制零依赖)/ demo-tour.ts(闲置自动导览共享机制)/

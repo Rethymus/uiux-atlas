@@ -18,12 +18,18 @@
  * (由 src/pages/registry/graph.json.ts 静态端点产出;环境变量 ATLAS_GRAPH_JSON 可覆盖
  * 路径;文件缺失时返回 isError 的说明「请先 pnpm build」,不静默降级)。
  * 条目 id 形如 "styles/glassmorphism"(与 src/lib/urls.ts 的 entryUrl 注释同源)。
+ *
+ * build_board_prompt(V21 白板):把用户在 /studio/ 拼出的板(板文件 / 分享链接 / 内联 JSON)
+ * 编译成整板复刻 Prompt。编译器与站点白板是同一份(src/lib/board.mjs);每个节点内嵌的
+ * 条目 Prompt 与 build_prompt 的产物逐字相同(renderEntryPrompt 两个工具共用)。
  */
 import { createInterface } from "node:readline";
 import { readdirSync, readFileSync, existsSync } from "node:fs";
 import { join, resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildV2Prompt, isSignedV2Contract, maskUnsignedContract } from "../src/lib/prompt-v2.mjs";
+import { serializeParamValue } from "../src/lib/param-value.mjs";
+import { boardSpec, buildBoardPrompt, decodeBoardShare, fromBoardFile, validateBoard } from "../src/lib/board.mjs";
 
 const SERVER_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const ENTRIES_ROOT = join(SERVER_ROOT, "src", "content", "entries");
@@ -259,34 +265,11 @@ function pageUrl(nodesById, id, zh) {
   const node = nodesById.get(id) ?? nodesById.get(`recipe:${id}`) ?? nodesById.get(`path:${id}`);
   if (node) return siteUrl(zh ? node.hrefZh : node.hrefEn);
   const seg = id.includes("/") ? id : id.startsWith("path-") ? `paths/${id}` : `recipes/${id}`;
-  return siteUrl(`${SITE_BASE}${zh ? "" : "en/"}${seg}/`);
+    return siteUrl(`${SITE_BASE}${zh ? "" : "en/"}${seg}/`);
 }
 
-// ---------------------------------------------------------------------------
-// 参数值序列化 —— 与 src/lib/store.ts 的 serializeParamValue 同源(same origin):
-// dimension 带单位 / number 可带单位 / color·enum 原样 / cubic-bezier(...) /
-// shadow 多层 "xpx ypx blurpx spreadpx color" 以 ", " 拼接。
-// ---------------------------------------------------------------------------
-
-function serializeParamValue(p, v = p.default) {
-  switch (p.type) {
-    case "dimension":
-      return `${v}${p.unit}`;
-    case "number":
-      return p.unit ? `${v}${p.unit}` : String(v);
-    case "color":
-    case "enum":
-      return String(v);
-    case "cubicBezier": {
-      const [x1, y1, x2, y2] = v;
-      return `cubic-bezier(${x1}, ${y1}, ${x2}, ${y2})`;
-    }
-    case "shadow":
-      return v.map((l) => `${l.x}px ${l.y}px ${l.blur}px ${l.spread}px ${l.color}`).join(", ");
-    default:
-      return String(v);
-  }
-}
+// 参数值序列化已下沉到 src/lib/param-value.mjs 单一源(V21 白板批:站点、MCP 与
+// 板书编译器三处同用一份实现),本文件顶部直接 import。
 
 let techniqueNamesCache;
 function techniqueName(id, locale) {
@@ -448,6 +431,15 @@ function toolBuildPrompt(args) {
     name: p.name,
     value: serializeParamValue(p, Object.hasOwn(overrides, p.name) ? overrides[p.name] : p.default),
   }));
+  return toolText(renderEntryPrompt(found, snapshot, locale));
+}
+
+/**
+ * 条目 → 复刻 Prompt 文本(build_prompt 与 build_board_prompt 共用:白板里每个节点
+ * 内嵌的就是这一段,逐字相同)。snapshot = 已序列化的参数快照。
+ */
+function renderEntryPrompt(found, snapshot, locale) {
+  const s = found.schema;
   const snapshotJson = JSON.stringify(snapshot, null, 2);
   const bulletLines = snapshot.map((it) => `- ${it.name} ${it.value}`).join("\n");
   const cssVarHints = s.params.filter((p) => p.cssVar).map((p) => `- ${p.name} → ${p.cssVar}`);
@@ -458,7 +450,7 @@ function toolBuildPrompt(args) {
   // 仅 interaction 与 captureManifest 双双 authored + approved(已签审)才输出 v2;
   // 其余条目(含全部 derived/pending)走下方内联渲染,与切换到 v2 之前逐字节一致。
   if (isSignedV2Contract(s)) {
-    return toolText(buildV2Prompt(s, snapshot, locale, source, techniqueName));
+    return buildV2Prompt(s, snapshot, locale, source, techniqueName);
   }
 
   // 未签审条目:屏蔽迁移脚本由未签审契约派生的 interface(未签审内容不进产物),
@@ -486,7 +478,89 @@ function toolBuildPrompt(args) {
   if (pt.interface) lines.push("", zh ? "## 接口(Interface)" : "## Interface", "", pt.interface[locale]);
   if (s.fallback) lines.push("", zh ? "## 兼容性回退" : "## Fallback", "", s.fallback[locale]);
   lines.push("", zh ? "## 出处" : "## Source", "", source);
-  return toolText(lines.join("\n"));
+  return lines.join("\n");
+}
+
+/**
+ * build_board_prompt({ path? , url?, board?, locale?, mode? }) — 白板 → 复刻 Prompt(V21)。
+ *  · path:本地板文件(.atlas-board.json,/studio/ 「下载板文件」的产物);
+ *  · url:白板分享链接(板数据 base64url 编码在 #b= 之后,本地解码,不联网);
+ *  · board:直接传板 JSON 对象。三者给且只给一个。
+ * 编译器与站点白板是同一份(src/lib/board.mjs);每个节点内嵌的条目 Prompt 与
+ * build_prompt 的产物逐字相同(同一 renderEntryPrompt)。返回:板规格 JSON +
+ * 警告(越界几何 / 非法参数被自动修正的项)+ Prompt 全文(在末尾,逐字可截取)。
+ */
+function toolBuildBoardPrompt(args) {
+  const { path, url, board } = args;
+  const localeCheck = checkLocale(args.locale ?? "zh");
+  if (localeCheck.error) return toolError(localeCheck.error);
+  const locale = args.locale ?? "zh";
+  const mode = args.mode ?? "full";
+  if (mode !== "full" && mode !== "compact") {
+    return toolError(`mode must be "full" or "compact", got ${JSON.stringify(args.mode)}`);
+  }
+  const given = [path, url, board].filter((v) => v !== undefined);
+  if (given.length !== 1) {
+    return toolError("provide exactly one of path (board file), url (share link) or board (JSON object)");
+  }
+  const schemaOf = (id) => {
+    const found = resolveEntry(id);
+    return found.error ? null : found.schema;
+  };
+  let verdict;
+  if (path !== undefined) {
+    if (typeof path !== "string" || path.trim() === "") {
+      return toolError(`path must be a non-empty string, got ${JSON.stringify(path)}`);
+    }
+    const abs = resolve(path);
+    let text;
+    try {
+      text = readFileSync(abs, "utf8");
+    } catch (e) {
+      return toolError(`cannot read board file: ${abs} (${e.message})`);
+    }
+    verdict = fromBoardFile(text, schemaOf);
+  } else if (url !== undefined) {
+    if (typeof url !== "string" || url.trim() === "") {
+      return toolError(`url must be a non-empty string, got ${JSON.stringify(url)}`);
+    }
+    verdict = decodeBoardShare(url, schemaOf);
+  } else {
+    verdict = validateBoard(board, schemaOf);
+  }
+  if (!verdict.board) {
+    return toolError(`invalid board:\n- ${verdict.errors.join("\n- ")}`);
+  }
+
+  const entryUrl = (id, l) => siteUrl(`${SITE_BASE}${l === "en" ? "en/" : ""}${id}/`);
+  const prompt = buildBoardPrompt(verdict.board, {
+    locale,
+    mode,
+    resolveEntry: schemaOf,
+    entryUrl,
+    renderNode: (schema, snapshot, l, _url, entryId) => {
+      const found = resolveEntry(entryId);
+      return found.error ? "" : renderEntryPrompt(found, snapshot, l);
+    },
+    sourceUrl: siteUrl(`${SITE_BASE}${locale === "en" ? "en/" : ""}studio/`),
+  });
+  const spec = boardSpec(verdict.board, { locale, resolveEntry: schemaOf, entryUrl });
+  const head = [
+    `# Board: ${verdict.board.name || (locale === "zh" ? "未命名" : "Untitled")} (${verdict.board.nodes.length} nodes)`,
+    "",
+    ...(verdict.warnings.length > 0
+      ? [`Warnings (${verdict.warnings.length}; values corrected on import):`, ...verdict.warnings.map((w) => `- ${w}`), ""]
+      : []),
+    "## Spec",
+    "",
+    "```json",
+    JSON.stringify(spec, null, 2),
+    "```",
+    "",
+    `## Replication prompt (${mode} / ${locale})`,
+    "",
+  ];
+  return toolText(`${head.join("\n")}${prompt}`);
 }
 
 /** list_categories() — 十分类与计数 */
@@ -780,6 +854,23 @@ const TOOLS = [
     },
     handler: (args) => toolGetPath(args ?? {}),
   },
+  {
+    name: "build_board_prompt",
+    description:
+      "把白板(/studio/,用户拖拽图集条目拼出的页面)变成一比一复刻 Prompt。三种入参给且只给一个:path = 本地板文件路径(.atlas-board.json,白板页「下载板文件」的产物,建议绝对路径);url = 白板分享链接(板数据编码在 #b= 之后,本地解码、不联网);board = 直接传板 JSON 对象。返回:结构化板规格(画布 / 内边距 / 行布局 / 逐节点覆盖参数与条目地址)+ 导入时被自动修正的警告 + Prompt 全文(在末尾)。locale 控制叙述语言;mode = full(默认,每个节点逐字内嵌其条目复刻 Prompt,与 build_prompt 产物相同)| compact(只留目标 / 场景 / 规格段,附条目地址)。",
+    inputSchema: {
+      type: "object",
+      properties: {
+        path: { type: "string", description: '板文件路径,如 "F:/work/login.atlas-board.json"' },
+        url: { type: "string", description: '白板分享链接,形如 "https://<site>/uiux-atlas/studio/#b=…"' },
+        board: { type: "object", description: "板 JSON 对象(v / name / frame / bg / nodes)", additionalProperties: true },
+        locale: { type: "string", enum: ["zh", "en"], description: "叙述语言,默认 zh" },
+        mode: { type: "string", enum: ["full", "compact"], description: "full(默认)= 节点内嵌条目 Prompt 全文;compact = 只留目标 / 场景 / 规格" },
+      },
+      additionalProperties: false,
+    },
+    handler: (args) => toolBuildBoardPrompt(args ?? {}),
+  },
 ];
 
 // ---------------------------------------------------------------------------
@@ -823,7 +914,7 @@ function handleMessage(msg) {
         protocolVersion: negotiated,
         capabilities: { tools: { listChanged: false } }, // 仅 tools 能力;prompts/resources 不提供
         serverInfo: SERVER_INFO,
-        instructions: `uiux-atlas 设计图集:十分类 ${loadEntries().length} 条目(${CATEGORIES.map((c) => `${c.id} ${c.zh}`).join(" / ")})。list_categories 看分类计数 → search_entries 检索 → get_entry 看详情与参数 → build_prompt 生成一比一复刻 prompt;关系层(需先 pnpm build 产出 dist/registry/graph.json):get_recommendations 看条目关系推荐(含全部关系)、get_recipe 看设计配方、get_path 看学习路径。端到端话术示例:①「复刻 slot-spring 的卡片弹簧」→ 先 get_entry({ "id": "motion/slot-spring" }) 看参数与默认值,再 build_prompt({ "id": "motion/slot-spring", "params": { "stiffness": 300, "damping": 25 } }) 得一比一复刻 prompt;②「毛玻璃再模糊一点」→ search_entries({ "query": "毛玻璃" }) 定位 styles/glassmorphism → build_prompt({ "id": "styles/glassmorphism", "params": { "blur": 30 } });③「学玻璃拟态该按什么顺序」→ get_path({ "id": "path-zero-to-glass" }) 拿路径步骤并沿途 get_entry,再用 get_recommendations({ "id": "styles/glassmorphism" }) 看下一步推荐。`,
+        instructions: `uiux-atlas 设计图集:十分类 ${loadEntries().length} 条目(${CATEGORIES.map((c) => `${c.id} ${c.zh}`).join(" / ")})。list_categories 看分类计数 → search_entries 检索 → get_entry 看详情与参数 → build_prompt 生成一比一复刻 prompt;关系层(需先 pnpm build 产出 dist/registry/graph.json):get_recommendations 看条目关系推荐(含全部关系)、get_recipe 看设计配方、get_path 看学习路径;白板(V21):用户在 /studio/ 把条目拖上画布拼出页面后,把板文件路径或分享链接交给 build_board_prompt({ "path" } 或 { "url" }),得到整板的一比一复刻 Prompt(每个节点逐字内嵌其条目 Prompt)。端到端话术示例:①「复刻 slot-spring 的卡片弹簧」→ 先 get_entry({ "id": "motion/slot-spring" }) 看参数与默认值,再 build_prompt({ "id": "motion/slot-spring", "params": { "stiffness": 300, "damping": 25 } }) 得一比一复刻 prompt;②「毛玻璃再模糊一点」→ search_entries({ "query": "毛玻璃" }) 定位 styles/glassmorphism → build_prompt({ "id": "styles/glassmorphism", "params": { "blur": 30 } });③「学玻璃拟态该按什么顺序」→ get_path({ "id": "path-zero-to-glass" }) 拿路径步骤并沿途 get_entry,再用 get_recommendations({ "id": "styles/glassmorphism" }) 看下一步推荐。`,
       },
     };
   }

@@ -1,6 +1,6 @@
 ---
 name: uiux-atlas
-description: Use uiux-atlas as a structured, source-backed UI/UX design context for frontend work. Search design entries, inspect parameter contracts, export DTCG tokens, build replication prompts, and verify accessibility and motion behavior before shipping.
+description: Use uiux-atlas as a structured, source-backed UI/UX design context for frontend work. Search design entries, inspect parameter contracts, export DTCG tokens, build replication prompts, replicate Studio boards, and verify accessibility and motion behavior before shipping.
 ---
 
 # UI/UX Atlas
@@ -18,9 +18,17 @@ Use this skill when a task involves frontend visual design, interaction motion, 
 7. **Implement with native semantics**: links for navigation, buttons for actions, APG tabs for peer panels, native range + number inputs for precise values. Keep decorative layers `aria-hidden` and `pointer-events:none`.
 8. **Verify before shipping**: run typecheck, build, keyboard walkthrough, contrast, reduced-motion, touch, responsive overflow, visual diff and deterministic replay where applicable.
 
+## Studio boards
+
+When the user hands you a board from the site's Studio (`/studio/`: entries dragged onto a canvas, positioned and tuned per node), read it with `build_board_prompt`:
+
+- Input is exactly one of `path` (a downloaded `*.atlas-board.json` file), `url` (a Studio share link whose payload sits after `#b=`) or `board` (the JSON object).
+- The result holds a spec (canvas, padding, row layout, per-node parameter overrides and entry URLs), any import warnings, and the whole-board replication prompt at the end.
+- Build each node from its embedded entry prompt first, then place it by the "Canvas & layout" section: positions, row membership, stacking order and gaps are locked numbers. Do not retune values the user set, and keep multiple instances of one entry independent.
+
 ## Non-negotiables
 
-- No backend, account, tracking or new storage key is required by the atlas itself.
+- No backend, account or tracking. The site stores only theme and sound preferences plus, in the Studio, the user's own boards in `localStorage`; nothing leaves the browser.
 - No remote autoplay video, audio or decorative loop without a visible pause/stop control.
 - No hover-only, drag-only or precision-pointer-only essential interaction.
 - No information conveyed only by color or motion.
@@ -49,3 +57,4 @@ A complete V2 replication prompt should state:
 - `/{category}/{slug}/tokens.json`: DTCG token group.
 - `/registry/graph.json`: entries, relations, recipes and paths.
 - `/registry/index.json`: shadcn-compatible component registry index.
+- `/studio/`: the Studio whiteboard (boards are exported as files or share links, not stored on the site).

@@ -2,11 +2,14 @@
 // 门禁:全部断言通过 exit 0;任一断言失败打印明细并 exit 1。
 // 用法: node uiux-atlas/scripts/test-mcp-server.mjs  (或 pnpm -C uiux-atlas run test:mcp)
 import { spawn } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createInterface } from "node:readline";
+import { tmpdir } from "node:os";
 import { join, resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { readConfigBase } from "./lib/shot.mjs";
+import { buildShareUrl, toBoardFile } from "../src/lib/board.mjs";
+import { STUDIO_TEMPLATES } from "../src/data/studio-templates.mjs";
 
 const scriptDir = dirname(fileURLToPath(import.meta.url));
 const root = resolve(scriptDir, "..");
@@ -375,6 +378,78 @@ async function main() {
     selectionRecipe.result?.isError !== true && selectionRecipeText.includes("selection-lab") && selectionRecipeText.includes("components/tabs") && selectionRecipeText.includes("components/slider-fill") && selectionRecipeText.includes("motion/theme-liquid-reveal") && selectionRecipeText.includes("motion/pointer-guide-expression"),
     `text 前 500 字: ${JSON.stringify(selectionRecipeText.slice(0, 500))}`,
   );
+
+  // ── 30) build_board_prompt(V21 白板):三种入参 + 节点内嵌条目 Prompt 逐字包含 + 错误路径 ──
+  const boardText = async (id, args) => {
+    const res = await request(id, "tools/call", { name: "build_board_prompt", arguments: args });
+    return { res, text: (res.result?.content ?? []).map((c) => c?.text ?? "").join("\n") };
+  };
+  assert("断言 30a tools/list 含 build_board_prompt", names.includes("build_board_prompt"), `tools = ${JSON.stringify(names)}`);
+  const loginBoard = STUDIO_TEMPLATES[0].board;
+  const boardFile = join(tmpdir(), `uiux-atlas-mcp-test-${process.pid}.atlas-board.json`);
+  writeFileSync(boardFile, toBoardFile(loginBoard));
+  const byPath = await boardText(30, { path: boardFile });
+  assert(
+    "断言 30b build_board_prompt(path) 未报错,含板规格段、ASCII 示意图与逐节点小节",
+    byPath.res.result?.isError !== true && byPath.text.includes("## Spec") && byPath.text.includes("+----") && byPath.text.includes("### 1. n1") && byPath.text.includes("## Replication prompt (full / zh)"),
+    `text 前 400 字: ${JSON.stringify(byPath.text.slice(0, 400))}`,
+  );
+  const byDup = await boardText(38, {
+    board: {
+      v: 1,
+      name: "dup",
+      frame: { id: "free", w: 960, h: 640 },
+      bg: "transparent",
+      nodes: [
+        { id: "n1", entry: "components/button", x: 32, y: 32, w: 416, h: 240, params: { variant: "primary" } },
+        { id: "n2", entry: "components/button", x: 512, y: 32, w: 416, h: 240, params: { variant: "text" } },
+      ],
+    },
+  });
+  assert(
+    "断言 30c 同条目多实例提示(两枚按钮 = components/button 出现 2 次)",
+    byDup.res.result?.isError !== true && byDup.text.includes("同一组件在本板出现 2 次(n1, n2)"),
+    `未找到多实例提示;text 长 ${byDup.text.length}`,
+  );
+  const nodePrompt = await request(31, "tools/call", { name: "build_prompt", arguments: { id: "components/input", params: { size: "lg", clearable: "on" } } });
+  const nodePromptText = (nodePrompt.result?.content ?? []).map((c) => c?.text ?? "").join("\n");
+  assert(
+    "断言 30d 板 Prompt 逐字包含节点条目的 build_prompt 产物(n2 = input,size lg + clearable on)",
+    nodePromptText.length > 200 && byPath.text.includes(nodePromptText),
+    `build_prompt 长 ${nodePromptText.length};包含 = ${byPath.text.includes(nodePromptText)}`,
+  );
+  const byUrl = await boardText(32, { url: buildShareUrl("https://example.github.io/uiux-atlas/studio/", loginBoard), locale: "en", mode: "compact" });
+  const compactBody = byUrl.text.split("## Replication prompt (compact / en)")[1] ?? "";
+  assert(
+    "断言 30e build_board_prompt(url, en, compact):英文叙述、示意图在、节点验收段已裁掉、出处段保留",
+    byUrl.res.result?.isError !== true && compactBody.includes("Canvas: free") && compactBody.includes("+----") && !compactBody.includes("## Acceptance Criteria") && compactBody.includes("components/checkbox/"),
+    `compact 体前 300 字: ${JSON.stringify(compactBody.slice(0, 300))}`,
+  );
+  const byInline = await boardText(33, {
+    board: { v: 1, name: "x", frame: { id: "phone", w: 390, h: 844 }, bg: "transparent", nodes: [{ id: "n1", entry: "components/ai-streaming-response", x: 24, y: 24, w: 300, h: 200 }] },
+  });
+  assert(
+    "断言 30f build_board_prompt(board 内联):已签审条目走 v2 渲染(含规格段与行为契约)",
+    byInline.res.result?.isError !== true && byInline.text.includes("## 规格(Spec)") && byInline.text.includes("## 交互契约(Interaction Contract)"),
+    `text 片段: ${JSON.stringify(byInline.text.slice(byInline.text.indexOf("## Replication prompt"), byInline.text.indexOf("## Replication prompt") + 300))}`,
+  );
+  const byWarn = await boardText(34, {
+    board: { v: 1, name: "w", frame: { id: "phone", w: 390, h: 844 }, bg: "url(https://invalid)", nodes: [{ id: "n1", entry: "components/switch", x: 9999, y: -5, w: 20, h: 10, params: { bogus: 1 } }] },
+  });
+  assert(
+    "断言 30g 越界几何 / 非法背景 / 未知参数 → 不报错但逐条列入 Warnings(宽钳到下限 48,x 钳到 390−48 = 342)",
+    byWarn.res.result?.isError !== true && byWarn.text.includes("Warnings (3;") && byWarn.text.includes('"x": 342') && byWarn.text.includes('"w": 48') && byWarn.text.includes('"y": 0') && byWarn.text.includes("bogus"),
+    `text 前 500 字: ${JSON.stringify(byWarn.text.slice(0, 500))}`,
+  );
+  for (const [idx, args] of [
+    { path: `${boardFile}.missing` },
+    { path: boardFile, url: "x" },
+    { board: { v: 9 } },
+  ].entries()) {
+    const bad = await boardText(35 + idx, args);
+    assert(`断言 30h${["a", "b", "c"][idx]} 入参不合法(缺文件 / 多入参 / 版本不符)返回 isError`, bad.res.result?.isError === true, `result = ${JSON.stringify(bad.res.result)?.slice(0, 200)}`);
+  }
+  rmSync(boardFile, { force: true });
 
   // ── 16) 未知 id:三个工具一律 isError ──
   for (const [idx, call] of [

@@ -11,7 +11,7 @@ import "@fontsource/noto-sans-sc/700.css";
 import "@/styles/global.css";
 import { t } from "@/i18n/ui";
 import { CATEGORIES, type Locale } from "@/lib/types";
-import { categoryUrl, contractsUrl, graphUrl, homeUrl, pathsUrl, recipesUrl, resourcesUrl, trendsUrl, withBase } from "@/lib/urls";
+import { categoryUrl, contractsUrl, graphUrl, homeUrl, pathsUrl, recipesUrl, resourcesUrl, studioUrl, trendsUrl, withBase } from "@/lib/urls";
 import CommandPalette from "@/components/CommandPalette";
 
 interface Props {
@@ -25,9 +25,11 @@ interface Props {
   activeNav?: "resources" | "recipes" | "paths";
   /** OG 类型:条目页 = article(清单 og-twitter-missing),其余默认 website */
   ogType?: "website" | "article";
+  /** 工具页(白板):页眉 / 主区 / 页脚三段容器一并放宽(画布要宽度,见 global.css .shell-wide) */
+  wide?: boolean;
 }
 
-const { locale, title, description, altUrl, activeCategory, activeNav, ogType } = Astro.props;
+const { locale, title, description, altUrl, activeCategory, activeNav, ogType, wide } = Astro.props;
 const dict = t(locale);
 const catPath = (id: string) => categoryUrl(locale, id);
 
@@ -49,7 +51,7 @@ const ogLocaleAlt = locale === "zh" ? "en" : "zh_CN";
 ---
 
 <!doctype html>
-<html lang={locale === "zh" ? "zh-CN" : "en"}>
+<html lang={locale === "zh" ? "zh-CN" : "en"} class:list={[{ "shell-wide": wide }]}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -274,6 +276,8 @@ const ogLocaleAlt = locale === "zh" ? "en" : "zh_CN";
                   .site-nav 不加——hg-01 + check-layout vd01 门禁把页头导航锁在
                   11 枚链接(十分类+资源);图谱页可达性由本页脚列与首页入口行承载 */}
               <li><a href={graphUrl(locale)}>{dict.graph.navLabel}</a></li>
+              {/* 白板入口(V21):同在页脚列——页头导航被 check-layout vd01 锁在 11 枚 */}
+              <li><a href={studioUrl(locale)} data-nav-studio>{dict.studio.navLabel}</a></li>
               <li><a href={contractsUrl(locale)}>{dict.contracts.title}</a></li>
             </ul>
           </nav>

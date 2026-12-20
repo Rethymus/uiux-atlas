@@ -216,6 +216,22 @@ checkPage(
   ["data-next-panel"],
 );
 
+// 白板页 ×2(V21;/studio/ 与 /en/studio/,不入 EXPECTED —— 条目清单与总数不变):
+// 整页交互在 client:only 岛屿里,静态外壳只有 h1 + 简介 + noscript 提示 + 页脚入口。
+// zh 标记 =「白板」与 noscript 文案首词,en = "Studio" 与 "needs JavaScript"。
+checkPage(
+  join("studio", "index.html"),
+  ["白板", "需要启用 JavaScript", 'href="' + BASE_SLASH + 'studio/"'],
+  "zh studio",
+  ["data-next-panel"],
+);
+checkPage(
+  join("en", "studio", "index.html"),
+  ["Studio", "needs JavaScript", 'href="' + BASE_SLASH + 'en/studio/"'],
+  "en studio",
+  ["data-next-panel"],
+);
+
 // 分类列表页 ×2 ×9(zh 标记见 CATEGORY_ZH_MARKERS,缺省回退分类 id,与既有分类同法;
 // 每页同时检站内搜索钮标记 data-palette-open——全站页头搜索钮随 Base.astro 全站产出)
 for (const cat of Object.keys(EXPECTED)) {
