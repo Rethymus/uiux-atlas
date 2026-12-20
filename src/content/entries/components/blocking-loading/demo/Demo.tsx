@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
@@ -6,12 +6,15 @@ import DemoStage from "@/components/DemoStage";
 interface DemoProps { entryId: string; schema: EntrySchema; }
 type SpinnerMode = "on" | "off";
 type CancelMode = "on" | "off";
+type LogKind = "path" | "event";
+interface LogEntry { id: number; text: string; kind: LogKind; }
 
 const css = `
 .bl-stage { position: absolute; inset: 0; display: flex; flex-wrap: wrap; gap: 12px; padding: 14px 16px; }
 .bl-content { position: relative; flex: 1 1 340px; min-height: 360px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--bg); overflow: hidden; }
 .bl-caption { margin: 0; font-size: 12px; color: var(--text-mute); }
 .bl-overlay { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; background: rgba(0,0,0,var(--bl-opacity,0.7)); z-index: 10; }
+.bl-overlay:focus { outline: none; }
 .bl-ring { width: 32px; height: 32px; border: 3px solid color-mix(in srgb, var(--border-strong) 45%, transparent); border-top-color: var(--accent); border-radius: 50%; }
 .sp-busy .bl-ring { animation: bl-rotate 1s linear infinite; }
 @keyframes bl-rotate { to { transform: rotate(360deg); } }
@@ -28,12 +31,20 @@ const css = `
 .bl-status { margin: 0; font-size: 12px; color: var(--text); border-top: 1px solid var(--border); padding-top: 8px; }
 `;
 
+/**
+ * 阻断式加载的状态机(V20 种子①;契约 = schema.behavior,打断模糊器按 data-behavior-state 逐行对拍)。
+ * 两个状态:blocked(遮罩在场:滚动锁、焦点困在遮罩内)/ idle(遮罩撤除:滚动恢复、焦点归还触发钮)。
+ * blocked 有两个来处——挂载即阻断的手动态(不设计时器,静置可见;出路只有取消)与重载触发的忙档
+ * (计时器 = busyDuration 秒,到点自然完成)。不变量:计时器单源、任何 blocked 态至少一条出路
+ * (手动态下关掉取消钮 → 自动武装计时器,不困死)、阻断期间重载无效。
+ */
 export default function Demo({ entryId, schema }: DemoProps) {
   const store = getEntryStore(entryId, schema);
   const readParams = () => ({
     overlayOpacity: store.get("overlayOpacity") as number,
     showSpinner: store.get("showSpinner") as SpinnerMode,
     allowCancel: store.get("allowCancel") as CancelMode,
+    busyDuration: store.get("busyDuration") as number,
   });
   const [params, setParams] = useState(readParams);
   useEffect(() => {
@@ -42,23 +53,28 @@ export default function Demo({ entryId, schema }: DemoProps) {
     return unsub;
   }, [store]);
 
-  const { overlayOpacity, showSpinner, allowCancel } = params;
+  const { overlayOpacity, showSpinner, allowCancel, busyDuration } = params;
   const busy = showSpinner === "on";
+  const busyDurationRef = useRef(busyDuration);
+  busyDurationRef.current = busyDuration;
 
   const [blocked, setBlocked] = useState(true);
   const [rm, setRm] = useState(false);
   const [lastAction, setLastAction] = useState("默认态:遮罩可见 · 滚动锁生效 overlay visible · scroll locked");
-  const [log, setLog] = useState<LogEntryTmp[]>([]);
+  const [log, setLog] = useState<LogEntry[]>([]);
   const logIdRef = useRef(0);
   const timerRef = useRef<number | undefined>(undefined);
+  const armedRef = useRef(false);
+  const focusInOverlayRef = useRef(false);
+  const returnFocusRef = useRef(false);
+  const reloadRef = useRef<HTMLButtonElement>(null);
+  const overlayRef = useRef<HTMLDivElement>(null);
   const logListRef = useRef<HTMLUListElement>(null);
 
-  interface LogEntryTmp { id: number; text: string; kind: "path" | "event" }
-
-  const addLog = (text: string, kind: "path" | "event" = "path") => {
+  const addLog = useCallback((text: string, kind: LogKind = "path") => {
     logIdRef.current += 1;
     setLog((prev) => [...prev.slice(-23), { id: logIdRef.current, text, kind }]);
-  };
+  }, []);
 
   useEffect(() => { logListRef.current?.scrollTo({ top: logListRef.current.scrollHeight }); }, [log]);
 
@@ -70,8 +86,6 @@ export default function Demo({ entryId, schema }: DemoProps) {
     return () => mq.removeEventListener("change", onChange);
   }, []);
 
-  useEffect(() => () => window.clearTimeout(timerRef.current), []);
-
   // 滚动锁:遮罩可见时 body overflow hidden
   useEffect(() => {
     if (blocked) {
@@ -81,38 +95,97 @@ export default function Demo({ entryId, schema }: DemoProps) {
       document.body.style.overflow = "";
     }
     return () => { document.body.style.overflow = ""; };
+  }, [blocked, addLog]);
+
+  // 焦点困在遮罩内(focusin 事件委托):自「重载」触发接管焦点起,到遮罩撤除止,焦点出逃即被拉回。
+  // 挂载即阻断的静置态不接管页面焦点——键盘用户 Tab 进取消钮仍可 Tab 出去(实测教训:静置态也困的话,
+  // 条目页上的键盘用户会被标本永久困住,全站演示门禁的 Tab 走查也到不了参数面板)。
+  useEffect(() => {
+    if (!blocked) return;
+    const onFocusIn = (e: FocusEvent) => {
+      const overlay = overlayRef.current;
+      if (!overlay || overlay.contains(e.target as Node) || !focusInOverlayRef.current) return;
+      (overlay.querySelector<HTMLElement>("button") ?? overlay).focus();
+    };
+    document.addEventListener("focusin", onFocusIn);
+    return () => document.removeEventListener("focusin", onFocusIn);
   }, [blocked]);
 
-  const reload = () => {
-    setBlocked(true);
-    setLastAction(`阻断遮罩重显 · 忙档 2s`);
-    addLog(`阻断遮罩重显 · 忙档 ${2}s 开始`, "event");
-    timerRef.current = window.setTimeout(() => {
+  // 计时器单源:任何时刻至多一个忙档计时器;解除与卸载都清零(idle 后舞台可静置)
+  useEffect(() => () => window.clearTimeout(timerRef.current), []);
+
+  const release = useCallback(
+    (why: "complete" | "cancel", waitedSec: number) => {
+      window.clearTimeout(timerRef.current);
+      timerRef.current = undefined;
+      armedRef.current = false;
       setBlocked(false);
-      setLastAction("忙档结束 · 遮罩解除 · 滚动恢复 · 焦点归还");
-      addLog("忙档结束(2.0s)· 遮罩解除 · 焦点归还触发钮", "event");
-    }, 2000);
+      if (why === "complete") {
+        setLastAction("忙档结束 · 遮罩解除 · 滚动恢复 · 焦点归还触发钮");
+        addLog(`忙档结束(${waitedSec}s)· 遮罩解除 · 焦点归还触发钮`, "event");
+      } else {
+        setLastAction("用户取消 · 遮罩解除");
+        addLog("用户取消 · 遮罩解除 · 焦点归还", "event");
+      }
+      // 焦点归还:遮罩里的焦点随遮罩一起消失(接管过,或此刻就落在遮罩内,如点了取消钮);
+      // 此刻重载钮仍是 disabled,记一笔,等重渲染后交回。焦点不在遮罩里(如用户在右栏调参)则不动
+      if (focusInOverlayRef.current || overlayRef.current?.contains(document.activeElement)) {
+        focusInOverlayRef.current = false;
+        returnFocusRef.current = true;
+      }
+    },
+    [addLog],
+  );
+
+  useEffect(() => {
+    if (blocked || !returnFocusRef.current) return;
+    returnFocusRef.current = false;
+    reloadRef.current?.focus();
+  }, [blocked]);
+
+  const arm = useCallback(() => {
+    window.clearTimeout(timerRef.current);
+    const sec = busyDurationRef.current;
+    armedRef.current = true;
+    timerRef.current = window.setTimeout(() => release("complete", sec), sec * 1000);
+  }, [release]);
+
+  const reload = () => {
+    if (blocked) return; // 重入保护:阻断期间重载钮是原生 disabled,这里再兜一道
+    const sec = busyDurationRef.current;
+    setBlocked(true);
+    setLastAction(`阻断遮罩重显 · 忙档 ${sec}s`);
+    addLog(`阻断遮罩重显 · 忙档 ${sec}s 开始`, "event");
+    arm();
+    // 触发即接管焦点:下一帧移入遮罩(有取消钮落取消钮,否则落遮罩本身)
+    focusInOverlayRef.current = true;
+    window.requestAnimationFrame(() => {
+      const overlay = overlayRef.current;
+      (overlay?.querySelector<HTMLElement>("button") ?? overlay)?.focus();
+    });
   };
 
-  const cancel = () => {
-    window.clearTimeout(timerRef.current);
-    setBlocked(false);
-    setLastAction("用户取消 · 遮罩解除");
-    addLog("用户取消 · 遮罩解除 · 焦点归还", "event");
-  };
+  const cancel = () => release("cancel", 0);
+
+  // 不困死:手动阻断态(无计时器)下取消钮被参数关掉 → 自动武装忙档计时器,保证至少一条出路
+  useEffect(() => {
+    if (!blocked || armedRef.current || allowCancel !== "off") return;
+    addLog("取消钮关闭 · 手动态无出路 → 自动武装忙档计时器", "event");
+    arm();
+  }, [blocked, allowCancel, arm, addLog]);
 
   return (
     <DemoStage entryId={entryId} schema={schema}>
       <style>{css}</style>
-      <div className={"bl-stage" + (busy ? " sp-busy" : "")} style={{ "--bl-opacity": String(overlayOpacity) } as CSSProperties}>
+      <div className={"bl-stage" + (busy ? " sp-busy" : "")} style={{ "--bl-opacity": String(overlayOpacity) } as CSSProperties} data-behavior-state={blocked ? "blocked" : "idle"}>
         <div className="bl-content">
           <p className="bl-caption">页面内容 · 遮罩可见时滚动锁生效</p>
-          <button type="button" className="bl-btn" onClick={reload} disabled={blocked}>
+          <button type="button" className="bl-btn" onClick={reload} disabled={blocked} ref={reloadRef}>
             重新加载
           </button>
         </div>
         {blocked && (
-          <div className="bl-overlay" role="status" aria-label="加载中,页面暂不可交互">
+          <div className="bl-overlay" role="status" aria-label="加载中,页面暂不可交互" tabIndex={-1} ref={overlayRef}>
             {showSpinner === "on" && !rm && <div className="bl-ring" aria-hidden="true" />}
             <p className="bl-text">{rm ? "加载中(动画已按减动效偏好换文字直显)" : "加载中"}</p>
             {allowCancel === "on" && (
