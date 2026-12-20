@@ -6,11 +6,12 @@
 //     --out out/design-study/v20/measurements/blocking-loading
 // 虚拟时间协议:导航前 pause → load 后放行 2s 水合预算 → 采样 t0 → 注入触发 →
 // 逐 budget 放行(duration/steps),每步到期先采样再续期(Emulation.virtualTimeBudgetExpired)。
-// 确定性纪律:双跑几何时间线与帧哈希逐条一致。
+// 确定性纪律:双跑几何时间线与帧哈希逐条一致;anims 字段仅 --pause-anim 入档(见文末)。
 import { mkdirSync, writeFileSync, readFileSync } from "node:fs";
 import { join, resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { startStaticServer, launchEdge, findEdgeExecutable } from "../lib/shot.mjs";
+import { installClockShim } from "../lib/clock-shim.mjs";
 import puppeteer from "puppeteer-core";
 
 const args = process.argv.slice(2);
@@ -75,38 +76,8 @@ try {
   //    改由 __vnow 驱动(rAF 泵检查到期)。必须在任何页面脚本前注册——
   //    否则 mount 期创建的原生定时器逃逸垫片(实测教训:ai-streaming 的
   //    逐字 interval 于 mount 创建,后装垫片拦不住,双跑漂移)。
-  await cdp.send("Page.addScriptToEvaluateOnNewDocument", {
-    source: `
-      window.__vnow = 0;
-      const __timers = new Map();
-      let __seq = 0;
-      const __proto = Object.getPrototypeOf(performance);
-      Object.defineProperty(__proto, "now", { value: () => window.__vnow, configurable: true, writable: true });
-      window.setInterval = (fn, iv, ...rest) => {
-        const id = ++__seq;
-        __timers.set(id, { fn: () => fn(...rest), iv: Math.max(1, Number(iv) || 1), next: window.__vnow + Math.max(1, Number(iv) || 1), once: false });
-        return id;
-      };
-      window.setTimeout = (fn, iv, ...rest) => {
-        const id = ++__seq;
-        __timers.set(id, { fn: () => fn(...rest), iv: Math.max(0, Number(iv) || 0), next: window.__vnow + Math.max(0, Number(iv) || 0), once: true });
-        return id;
-      };
-      window.clearInterval = (id) => __timers.delete(id);
-      window.clearTimeout = (id) => __timers.delete(id);
-      const __pump = () => {
-        for (const [id, t] of [...__timers]) {
-          while (window.__vnow >= t.next && __timers.has(id)) {
-            try { t.fn(); } catch {}
-            if (t.once) __timers.delete(id);
-            else t.next += t.iv;
-          }
-        }
-        requestAnimationFrame(__pump);
-      };
-      requestAnimationFrame(__pump);
-    `,
-  });
+  //    垫片原文抽到 scripts/lib/clock-shim.mjs,与打断门禁(时钟冻结态注入)共用一份。
+  await installClockShim(cdp);
 
   // ① 导航(__vnow 冻结于 0:页面加载,但定时器全部冻结不触发)+ 等岛屿挂载
   await page.goto(`${"http://127.0.0.1:" + port}${base}/${entry}/`, { waitUntil: "load", timeout: 60000 });
@@ -148,6 +119,9 @@ try {
   // t 归一为 t0 相对值:绝对时钟随加载相位漂移,归一后工件跨跑稳定(可提交)
   const tBase = samples[0]?.t ?? 0;
   for (const s of samples) s.t = Math.max(0, s.t - tBase);
+  // anims(文档时间线读数)只在台架接管时间线(--pause-anim 逐帧 scrub)时入档:文档时间线不跟时钟垫片,
+  // 实测同轮 a/b 的 ct、progress、顺序都不一致——随加载相位漂移的读数不是证据,入档只会让工件每链必脏
+  if (!pauseAnim) for (const s of samples) delete s.anims;
   writeFileSync(join(outDir, "capture-session.json"), JSON.stringify({ entry, stimulus, durationMs, steps, stepMs, watch, base, clock: "clock-shim v2(performance.now 冻结+定时器全劫持 __vnow 泵)", samples }, null, 1));
   console.log("CAPTURED", outDir, "samples:", samples.length, "steps:", steps);
 } catch (e) {

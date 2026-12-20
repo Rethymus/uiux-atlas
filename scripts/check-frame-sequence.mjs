@@ -46,6 +46,9 @@ const gate = defineGate({
         const sameTimeline = norm(outA) === norm(outB);
         const sameFrames = frames(outA) === frames(outB);
         check(`${entry} frame-sequence`, sameTimeline && sameFrames, sameTimeline && sameFrames ? "t0 归一时间线+帧清单双跑一致" : "双跑不一致——确定性破坏,排查时钟垫片或触发配方");
+        // 工件整份入档即证据:逐字节一致才成立(随加载相位漂移的字段不得入档,否则每链必脏)
+        const sameArtifact = readFileSync(join(outA, "capture-session.json"), "utf8") === readFileSync(join(outB, "capture-session.json"), "utf8");
+        check(`${entry} artifact-stable`, sameArtifact, sameArtifact ? "capture-session.json 双跑逐字节一致(可入库作证据)" : "工件含跨跑漂移字段——只许入档台架接管的读数");
       } catch (e) {
         check(`${entry} frame-sequence`, false, String(e).slice(0, 160));
       }
