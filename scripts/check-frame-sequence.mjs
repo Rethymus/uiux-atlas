@@ -4,7 +4,7 @@
 // (种子落地时逐条登记;未登记条目跳过并如实计数)。
 // 复用 scripts/measure/capture.mjs(子进程 spawn,避免门禁进程内共享 Edge 会话)。
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { defineGate, runGates } from "./lib/gate-kit.mjs";
 
