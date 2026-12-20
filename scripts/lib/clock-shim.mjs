@@ -3,11 +3,13 @@
 // (rAF 泵检查到期定时器)。必须在任何页面脚本前注册——否则 mount 期创建的原生定时器
 // 逃逸垫片(实测教训:ai-streaming 的逐字 interval 于 mount 创建,后装垫片拦不住,双跑漂移)。
 // 消费方:scripts/measure/capture.mjs(帧序列捕获)、scripts/check-behavior-fuzzer.mjs(时钟冻结态注入)。
+// window.__timers 对台架可见:驱动据此读周期定时器的下一次到期(周期节拍的期限计算不靠建模)。
 
 /** 注入脚本原文(与 2026-12-19 起捕获轨使用的垫片逐字同源;改动 = 两处同时变) */
 export const CLOCK_SHIM_SOURCE = `
       window.__vnow = 0;
       const __timers = new Map();
+      window.__timers = __timers;
       let __seq = 0;
       const __proto = Object.getPrototypeOf(performance);
       Object.defineProperty(__proto, "now", { value: () => window.__vnow, configurable: true, writable: true });
@@ -69,6 +71,23 @@ export async function stepClock(page, ms) {
   }, ms);
   await settle(page);
 }
+
+/**
+ * 站点级自主行为的定时器(闲置导览:挂载后 4s 无交互开始自动改参数)。
+ * 台架推进的是虚拟时钟,这类定时器会照常到期——于是页面在台架不知情时自己改了参数,
+ * 成了打断注入之外的未建模事件。台架在每一步推进前把它们摘掉:会话里只剩台架注入的事件。
+ */
+export const SITE_IDLE_TIMERS = [4000];
+
+/** 推进一步虚拟时钟,顺手摘掉站点级自主行为的定时器(与 bump 合并在一次 evaluate 里) */
+export const bumpClock = (page, ms) =>
+  page.evaluate(
+    ({ d, idle }) => {
+      window.__vnow += d;
+      for (const [id, t] of window.__timers ?? []) if (t.once && idle.includes(t.iv)) window.__timers.delete(id);
+    },
+    { d: ms, idle: SITE_IDLE_TIMERS },
+  );
 
 /** 推进一大段虚拟时间(不逐步观测;需要中途读数的调用方用 stepClock 自己循环) */
 export async function advanceClock(page, ms, stepMs = 40) {

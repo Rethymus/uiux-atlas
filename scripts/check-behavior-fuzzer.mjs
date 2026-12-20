@@ -8,7 +8,8 @@
 //      有 behavior 无驱动的条目:如实计 runtime-tier-pending,不 FAIL。
 // 运行档(打断门禁;两条时间轴各有一种确定性机制;needs dist + server + Edge):
 //   JS 时钟 = 时钟冻结态注入(clock-shim):文档创建前劫持 setTimeout / setInterval / performance.now,
-//     时间只在台架推进时流逝;
+//     时间只在台架推进时流逝;站点级自主行为(闲置导览的 4s 定时器)由台架摘除——会话里只剩台架注入的事件;
+//   周期节拍(流式落字)= 期限直接读垫片的定时器表(下一次到期 + (剩余次数 − 1) × 周期),不靠建模;
 //   文档时间线 = scrub 轨(timeline-shim,驱动声明 timeline: true 时安装):视图过渡的伪元素动画
 //     一出现即冻结于 0,由台架逐步推进,到终点才 finish——「何时完成」完全由台架决定。
 //   每个种子新开页面 → 等水合 → 循环「时间流逝 → 注入事件」:
@@ -21,7 +22,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { defineGate, runGates } from "./lib/gate-kit.mjs";
 import { BEHAVIOR_DRIVERS } from "./lib/behavior-drivers.mjs";
-import { clockNow, installClockShim, settle } from "./lib/clock-shim.mjs";
+import { bumpClock, clockNow, installClockShim, settle } from "./lib/clock-shim.mjs";
 import { installTimelineShim } from "./lib/timeline-shim.mjs";
 import { mulberry32 } from "../src/lib/demo-kit/random.ts";
 
@@ -154,11 +155,9 @@ async function fuzzRun(ctx, id, schema, driver, seed, coverage, script = null) {
       for (const b of driver.invariants(p, ctxOf(p))) bad(`${label}:${b}`);
       return p;
     };
-    /** 推进一步时间:JS 时钟前进 ms;驱动接管的那条时间线(scrub 轨)同步前进;然后沉降 */
+    /** 推进一步时间:JS 时钟前进 ms(顺手摘掉站点级自主行为的定时器);驱动接管的那条时间线(scrub 轨)同步前进;然后沉降 */
     const advance = async (ms) => {
-      await page.evaluate((d) => {
-        window.__vnow += d;
-      }, ms);
+      await bumpClock(page, ms);
       const finished = await driver.afterStep?.(page, ms, st);
       await settle(page);
       if (finished) await settle(page);

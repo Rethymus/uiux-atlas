@@ -507,13 +507,56 @@
           "to": "streaming",
           "guard": "preserve-progress: true",
           "note": "smoothDelayMs 中途变更节拍即时生效,计数进度保持"
+        },
+        {
+          "from": "streaming",
+          "on": "replay",
+          "to": "streaming",
+          "note": "流式中重播:计数归零、重新粘底,状态仍是 streaming(节拍定时器不重建)"
+        },
+        {
+          "from": "streaming",
+          "on": "rm-toggle",
+          "to": "streaming",
+          "note": "状态与计数不变;入场动画与光标闪烁在 RM 下停用,信息不消失"
+        },
+        {
+          "from": "paused",
+          "on": "param-change",
+          "to": "paused",
+          "note": "参数即时生效,已落字保留;继续时按新节拍接着流"
+        },
+        {
+          "from": "paused",
+          "on": "rm-toggle",
+          "to": "paused",
+          "note": "状态与计数不变"
+        },
+        {
+          "from": "done",
+          "on": "continue",
+          "to": "done",
+          "note": "继续钮在 done 态为原生 disabled,点了不动"
+        },
+        {
+          "from": "done",
+          "on": "param-change",
+          "to": "done",
+          "note": "终态不丢:参数只影响下一次重播"
+        },
+        {
+          "from": "done",
+          "on": "rm-toggle",
+          "to": "done",
+          "note": "终态不丢"
         }
       ],
       "invariants": [
         "终态不丢:done 后除 replay 外一切事件不改变状态",
         "舞台可静置:done 后定时器清零,无残留节奏",
         "进度保持:param-change 中途变更不重置计数(preserve-progress)",
-        "RM 覆盖:caretType 动画在 RM 下换文字直显,信息不消失"
+        "RM 覆盖:caretType 动画在 RM 下换文字直显,信息不消失",
+        "停即停:paused / done 下时间流逝不改变计数(节拍定时器已清除);streaming 下计数只增不减(重播归零除外)"
       ]
     },
     "timeline": {

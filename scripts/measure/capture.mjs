@@ -13,7 +13,7 @@ import { mkdirSync, writeFileSync, readFileSync } from "node:fs";
 import { join, resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { startStaticServer, launchEdge, findEdgeExecutable } from "../lib/shot.mjs";
-import { installClockShim } from "../lib/clock-shim.mjs";
+import { bumpClock, installClockShim } from "../lib/clock-shim.mjs";
 import { advanceTimeline, installTimelineShim } from "../lib/timeline-shim.mjs";
 import puppeteer from "puppeteer-core";
 
@@ -106,8 +106,8 @@ try {
   const stepMs = Math.ceil(durationMs / steps);
   const every = Math.max(1, Math.round(steps / 24));
   for (let s = 1; s <= steps; s++) {
-    // JS 时钟与文档时间线同步前进:前者泵发触发序列的定时器,后者只在 --pause-anim 时由台架 scrub
-    await page.evaluate((ms) => { window.__vnow += ms; }, stepMs);
+    // JS 时钟与文档时间线同步前进:前者泵发触发序列的定时器(顺手摘掉站点级自主行为的定时器),后者只在 --pause-anim 时由台架 scrub
+    await bumpClock(page, stepMs);
     const finished = pauseAnim ? await advanceTimeline(page, stepMs) : false;
     await nextFrames();
     if (finished) await nextFrames();

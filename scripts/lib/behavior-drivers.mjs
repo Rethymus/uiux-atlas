@@ -343,4 +343,205 @@ export const viewTransitionsDriver = {
   },
 };
 
-export const BEHAVIOR_DRIVERS = { [blockingLoadingDriver.id]: blockingLoadingDriver, [viewTransitionsDriver.id]: viewTransitionsDriver };
+const pickEnum = (page, name, idx) =>
+  page.evaluate(
+    ({ name, idx }) => {
+      const b = document.querySelectorAll(`.enum-seg[aria-label="${name}"] button`)[idx];
+      if (!b) return false;
+      b.click();
+      return true;
+    },
+    { name, idx },
+  );
+const clickText = (page, sel, text, allowDisabled = false) =>
+  page.evaluate(
+    ({ sel, text, allowDisabled }) => {
+      const el = [...document.querySelectorAll(sel)].find((b) => (b.textContent ?? "").includes(text));
+      if (!el || (el.disabled && !allowDisabled)) return false;
+      el.click();
+      return true;
+    },
+    { sel, text, allowDisabled },
+  );
+
+/** 流式落字(components/ai-streaming-response)——契约见该条 schema.behavior;完成判据是周期节拍,期限直接读垫片的定时器表 */
+const ANIM_NAME = { fadeIn: "srd-fade", blurIn: "srd-blur", slideUp: "srd-slide", off: "none" };
+const STREAM_PARAMS = {
+  caretType: { kind: "enum", options: ["block", "circle", "none"] },
+  animStyle: { kind: "enum", options: ["fadeIn", "blurIn", "slideUp", "off"] },
+  unclosedRepair: { kind: "enum", options: ["on", "off"] },
+  lockBottom: { kind: "enum", options: ["on", "off"] },
+  animDurationMs: { kind: "range", min: 100, max: 300, step: 10 },
+  smoothDelayMs: { kind: "range", min: 0, max: 50, step: 1 },
+};
+export const streamingResponseDriver = {
+  id: "components/ai-streaming-response",
+  injectable: ["pause", "continue", "replay", "param-change", "rm-toggle"],
+  timerEvent: "complete",
+  lifecycle: [], // 契约未声明 unmount 行
+  coverage: [
+    ["streaming", "pause"],
+    ["streaming", "replay"],
+    ["streaming", "param-change"],
+    ["streaming", "rm-toggle"],
+    ["paused", "continue"],
+    ["paused", "replay"],
+    ["paused", "param-change"],
+    ["paused", "rm-toggle"],
+    ["done", "replay"],
+    ["done", "continue"],
+    ["done", "param-change"],
+    ["done", "rm-toggle"],
+  ],
+  paths: [
+    [{ inject: "pause" }],
+    [{ inject: "replay" }],
+    [{ inject: "param-change" }],
+    [{ inject: "rm-toggle" }],
+    [{ inject: "pause" }, { inject: "continue" }],
+    [{ inject: "pause" }, { inject: "replay" }],
+    [{ inject: "pause" }, { inject: "param-change" }],
+    [{ inject: "pause" }, { inject: "rm-toggle" }],
+    [{ inject: "pause" }, { inject: "continue" }, { complete: true }, { inject: "replay" }],
+    [{ inject: "pause" }, { inject: "continue" }, { complete: true }, { inject: "continue" }],
+    [{ inject: "pause" }, { inject: "continue" }, { complete: true }, { inject: "param-change" }],
+    [{ inject: "pause" }, { inject: "continue" }, { complete: true }, { inject: "rm-toggle" }],
+    // 节拍中途变更:进度保持、新周期即时生效;RM 下的参数变更
+    [{ inject: "param-change", with: { param: "smoothDelayMs", value: 25 } }],
+    [{ rm: true }, { inject: "param-change" }],
+  ],
+  async probe(page) {
+    return page.evaluate((animName) => {
+      const root = document.querySelector("[data-behavior-state]");
+      const body = document.querySelector(".srd-body");
+      const status = document.querySelector(".srd-status")?.textContent ?? "";
+      const streaming = status.match(/(\d+)\/(\d+) tokens/);
+      const done = status.match(/Done · (\d+) tokens/);
+      const enumIdx = (name) => [...document.querySelectorAll(`.enum-seg[aria-label="${name}"] button`)].findIndex((b) => b.getAttribute("aria-pressed") === "true");
+      const rangeVal = (min, max) => {
+        const r = [...document.querySelectorAll('input[type="range"]')].find((x) => x.min === min && x.max === max);
+        return r ? Number(r.value) : null;
+      };
+      const animStyle = ["fadeIn", "blurIn", "slideUp", "off"][enumIdx("animStyle")] ?? null;
+      const tok = document.querySelector(".srd-t");
+      const resume = [...document.querySelectorAll(".srd-tools button")].find((b) => (b.textContent ?? "").includes("继续"));
+      return {
+        state: root?.getAttribute("data-behavior-state") ?? null,
+        count: streaming ? Number(streaming[1]) : done ? Number(done[1]) : null,
+        units: streaming ? Number(streaming[2]) : done ? Number(done[1]) : null,
+        // paused 态读数行不显示计数:用已渲染 token 数守住「已落字保留」(字符数会随 unclosedRepair 的写法变,token 数不会)
+        tokens: document.querySelectorAll(".srd-t").length,
+        live: body?.getAttribute("data-live") ?? null,
+        caret: body?.getAttribute("data-caret") ?? null,
+        pinned: !document.querySelector(".srd-jump"),
+        resumeDisabled: resume ? resume.disabled : null,
+        tokenAnim: tok ? getComputedStyle(tok).animationName : null,
+        animName: animStyle ? animName[animStyle] : null,
+        // 垫片定时器表里的周期定时器(站点自身的自主定时器由台架摘除,剩下的就是 demo 的节拍)
+        intervals: [...(window.__timers?.values() ?? [])].filter((t) => !t.once).map((t) => ({ iv: t.iv, next: t.next })),
+        values: {
+          caretType: ["block", "circle", "none"][enumIdx("caretType")] ?? null,
+          animStyle,
+          unclosedRepair: enumIdx("unclosedRepair") === 1 ? "off" : "on",
+          lockBottom: enumIdx("lockBottom") === 1 ? "off" : "on",
+          animDurationMs: rangeVal("100", "300"),
+          smoothDelayMs: rangeVal("0", "50"),
+        },
+        rmMedia: window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+      };
+    }, ANIM_NAME);
+  },
+  applicable(event, p) {
+    if (event === "pause") return p.state === "streaming";
+    if (event === "continue") return p.state === "paused" || (p.state === "done" && p.resumeDisabled === true);
+    return true;
+  },
+  async inject(page, event, ctx) {
+    if (event === "pause") return { applied: await clickText(page, ".srd-tools button", "停止"), info: {} };
+    // done 态的「继续」钮是原生 disabled:照样点(click 落空),对拍 (done, continue → done) 这一行
+    if (event === "continue") return { applied: await clickText(page, ".srd-tools button", "继续", true), info: {} };
+    if (event === "replay") {
+      const applied = await click(page, ".srd-tools button");
+      if (applied) ctx.bag.reset = true; // 归零是重播的应有之义,先立标记再让不变量读
+      return { applied, info: {} };
+    }
+    if (event === "rm-toggle") {
+      const rm = !ctx.probe.rmMedia;
+      await page.emulateMediaFeatures([{ name: "prefers-reduced-motion", value: rm ? "reduce" : "no-preference" }]);
+      return { applied: true, info: { rm } };
+    }
+    // param-change:六个参数轮着来(覆盖路径可点名参数与取值)
+    const names = Object.keys(STREAM_PARAMS);
+    const name = ctx.with?.param ?? names[Math.floor(ctx.rng() * names.length)];
+    const def = STREAM_PARAMS[name];
+    if (def.kind === "enum") {
+      const pool = def.options.filter((o) => o !== ctx.probe.values[name]);
+      const value = ctx.with?.value ?? pool[Math.floor(ctx.rng() * pool.length)];
+      return { applied: await pickEnum(page, name, def.options.indexOf(value)), info: { param: name, value } };
+    }
+    const steps = Math.round((def.max - def.min) / def.step);
+    let value = ctx.with?.value ?? def.min + Math.floor(ctx.rng() * (steps + 1)) * def.step;
+    if (value === ctx.probe.values[name]) value = value === def.max ? def.min : value + def.step; // 确保值真的变了
+    return { applied: await setRange(page, String(def.min), String(def.max), value), info: { param: name, value } };
+  },
+  async timerAfter(event, info, ctx) {
+    // 周期节拍:第 r 次落字发生在「下一次到期 + (r−1) × 周期」,两个量都读垫片定时器表,不靠建模
+    const p = await this.probe(ctx.page);
+    const iv = Math.max(1, p.values.smoothDelayMs ?? 10);
+    const mine = p.intervals.filter((t) => t.iv === iv);
+    const remaining = p.units - p.count;
+    if (p.state !== "streaming" || mine.length === 0 || remaining <= 0) return { armed: false, deadline: null };
+    return { armed: true, deadline: Math.min(...mine.map((t) => t.next)) + (remaining - 1) * iv };
+  },
+  holdsDeadline() {
+    return false; // 改节拍按设计挪动期限(进度保持),不是「期限保持」
+  },
+  postChecks(event, before, after, ctx) {
+    const bad = [];
+    if (event === "replay" && after.state === "streaming") {
+      if (after.count !== 0) bad.push(`重播须计数归零(实测 ${after.count})`);
+      if (!after.pinned) bad.push("重播须重新粘底");
+    }
+    if (event === "pause" && after.state === "paused" && after.tokens !== before.tokens) bad.push(`停止须保留已落字(${before.tokens} → ${after.tokens} token)`);
+    if (event === "continue" && after.state === "streaming" && after.tokens !== before.tokens) bad.push(`继续须从已落字处接着流(${before.tokens} → ${after.tokens} token)`);
+    if (event === "param-change" && ctx.info.param === "smoothDelayMs" && before.state === "streaming" && after.state === "streaming") {
+      if (after.count !== before.count) bad.push("改节拍须保持计数进度");
+      if (!after.intervals.some((t) => t.iv === Math.max(1, ctx.info.value))) bad.push(`改节拍须即时生效(期望周期 ${Math.max(1, ctx.info.value)}ms,实测 ${JSON.stringify(after.intervals)})`);
+    }
+    if (event === "param-change" && ctx.with?.value !== undefined && after.values[ctx.info.param] !== ctx.with.value) {
+      bad.push(`参数未生效:${ctx.info.param} 期望 ${ctx.with.value},实测 ${after.values[ctx.info.param]}`);
+    }
+    return bad;
+  },
+  invariants(p, ctx) {
+    const bad = [];
+    const last = ctx.bag.last;
+    if (p.state === "streaming") {
+      if (p.live !== "true") bad.push("streaming 须 data-live=true(光标在场)");
+      if (p.count === null || p.units === null) bad.push("读数行须给出 count / units");
+      else if (p.count > p.units) bad.push(`计数越界 ${p.count}/${p.units}`);
+      if (last?.state === "streaming" && p.count < last.count && !ctx.bag.reset) bad.push(`streaming 下计数只增不减(${last.count} → ${p.count})`);
+      if (last && last.state !== "streaming" && last.tokens !== null && p.tokens !== last.tokens && !ctx.bag.reset) bad.push(`继续不得改写已落字(${last.tokens} → ${p.tokens} token)`);
+    } else if (p.state === "paused" || p.state === "done") {
+      if (p.live !== "false") bad.push(`${p.state} 须 data-live=false(光标移除)`);
+      if (ctx.bag.hold !== undefined && p.tokens !== ctx.bag.hold) bad.push(`${p.state} 下已落字不得变化(${ctx.bag.hold} → ${p.tokens} token)`);
+      if (p.state === "done" && p.count !== p.units) bad.push(`done 须计数 = 总数(${p.count}/${p.units})`);
+      if (p.state === "paused" && p.resumeDisabled !== false) bad.push("paused 须「继续」钮可用");
+      if (p.state === "done" && p.resumeDisabled === false) bad.push("done 须「继续」钮禁用");
+    } else bad.push(`未知状态 "${String(p.state)}"`);
+    // RM 覆盖:入场动画停用;非 RM 按 animStyle
+    if (p.tokenAnim !== null && (p.rmMedia ? p.tokenAnim !== "none" : p.tokenAnim !== p.animName)) {
+      bad.push(`入场动画与设置不符(RM=${p.rmMedia},animStyle=${p.values.animStyle},实测 ${p.tokenAnim})`);
+    }
+    ctx.bag.last = { state: p.state, count: p.count, tokens: p.tokens };
+    ctx.bag.hold = p.state === "streaming" ? undefined : p.tokens;
+    ctx.bag.reset = false;
+    return bad;
+  },
+};
+
+export const BEHAVIOR_DRIVERS = {
+  [blockingLoadingDriver.id]: blockingLoadingDriver,
+  [viewTransitionsDriver.id]: viewTransitionsDriver,
+  [streamingResponseDriver.id]: streamingResponseDriver,
+};

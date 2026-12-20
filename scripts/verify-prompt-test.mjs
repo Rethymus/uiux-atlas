@@ -9,7 +9,7 @@
 // 三态判据:verified = 夹具存在且满分(passed === total;22 号调研 R1-4 阈值收紧
 // 「关键参数必中+满分才挂已验证」);verifying = 夹具在测但未满分;unverified = 未跑。
 //
-// 新旧 prompt 结构对比实验(可复跑证据):对照样本 = git show HEAD:src/lib/prompt.ts
+// 新旧 prompt 结构对比实验(可复跑证据):对照样本 = git show <旧结构基线 8865d714>:src/lib/prompt.ts
 // (旧结构、无场景层)在同一 slot-spring schema × 同一默认快照上重建,落盘
 // out/prompt-test/old-sample.txt;本版四层产物落盘 new-sample.txt;两份样本各跑一轮
 // 与 slot-spring 夹具相同的 5 项检查,逐项命中与新旧命中率写入 report.comparison
@@ -154,7 +154,7 @@ for (const fx of FIXTURES) {
 /* ───────────────────────────────────────────────────────────────────────────
  * 新旧 prompt 结构对比实验(可复跑证据,22 号调研 · 实弹对比):
  * 控制单一变量 = prompt 组装结构,其余输入全部同源——
- *   对照产物(旧)= git show HEAD:src/lib/prompt.ts(旧结构,无场景层)构建;
+ *   对照产物(旧)= git show OLD_STRUCTURE_REF:src/lib/prompt.ts(旧结构,无场景层)构建——基线钉死在四层结构落地(50c2e570)之前的最后一个提交,不随 HEAD 漂移;
  *   本版产物(新)= 工作区 buildPrompt(四层结构)构建。
  * 两份样本经 node --experimental-strip-types 子进程生成,落盘
  * out/prompt-test/old-sample.txt / new-sample.txt,再各跑一轮与 slot-spring
@@ -165,12 +165,16 @@ for (const fx of FIXTURES) {
  * git / strip-types 不可用 → 对比如实标 ran:false + skipReason,不影响夹具门禁。
  * ─────────────────────────────────────────────────────────────────────────── */
 const COMPARE_ENTRY = "motion/slot-spring";
+// 旧结构基线钉死:四层结构落地(50c2e570,2026-11-29)之前的最后一个提交。原先拿 HEAD 作对照——
+// HEAD 自四层结构入库起即新结构(对照退化成「新比新」:入库样本 old/new 逐字节相同),
+// 2026-12-05 起 prompt.ts 又依赖 ./prompt-v2,临时目录缺该模块 → 子进程失败 → ran:false。
+const OLD_STRUCTURE_REF = "8865d714";
 const compareFixture = FIXTURES.find((f) => f.entryId === COMPARE_ENTRY);
 const schemaFile = join(repoRoot, "src", "content", "entries", "motion", "slot-spring", "schema.json");
 const oldSamplePath = join(repoRoot, "out", "prompt-test", "old-sample.txt");
 const newSamplePath = join(repoRoot, "out", "prompt-test", "new-sample.txt");
 const compareMethodChain =
-  "git show HEAD:src/lib/prompt.ts(旧结构) → node --experimental-strip-types 生成 out/prompt-test/old-sample.txt|new-sample.txt → 同一 slot-spring 夹具 5 项检查逐项比对";
+  `git show ${OLD_STRUCTURE_REF}:src/lib/prompt.ts(旧结构基线) → node --experimental-strip-types 生成 out/prompt-test/old-sample.txt|new-sample.txt → 同一 slot-spring 夹具 5 项检查逐项比对`;
 
 // 样本生成子脚本(.mts,top-level await + 动态 import,由 --experimental-strip-types 执行)。
 // 快照与 PromptExport 同源:store.exportSnapshot() 口径 = serializeParamValue(p, default)。
@@ -189,7 +193,7 @@ console.log("prompt samples written");`;
 function generatePromptSamples() {
   let tmp;
   try {
-    const legacyTs = execFileSync("git", ["show", "HEAD:src/lib/prompt.ts"], {
+    const legacyTs = execFileSync("git", ["show", `${OLD_STRUCTURE_REF}:src/lib/prompt.ts`], {
       cwd: repoRoot,
       encoding: "utf8",
       maxBuffer: 8 * 1024 * 1024,
@@ -202,6 +206,9 @@ function generatePromptSamples() {
     writeFileSync(legacyPath, legacyTs, "utf8");
     writeFileSync(join(tmp, "src", "data", "techniques.ts"), readFileSync(join(repoRoot, "src", "data", "techniques.ts"), "utf8"), "utf8");
     writeFileSync(genPath, GEN_SCRIPT, "utf8");
+    // 先清旧样本:上一次成功运行的落盘不得在子进程失败时冒充本次产物
+    rmSync(oldSamplePath, { force: true });
+    rmSync(newSamplePath, { force: true });
     const res = spawnSync(
       process.execPath,
       [
@@ -276,7 +283,7 @@ function runComparison() {
     })
     .filter(Boolean);
   const parts = [
-    `旧版 ${old.hitRate} vs 新版 ${news.hitRate}(同一 slot-spring 夹具 ${compareFixture.checks.length} 项检查,prompt 层存在性判定;对照 = HEAD 旧结构 × 同一 schema × 同一默认快照)`,
+    `旧版 ${old.hitRate} vs 新版 ${news.hitRate}(同一 slot-spring 夹具 ${compareFixture.checks.length} 项检查,prompt 层存在性判定;对照 = 旧结构基线 ${OLD_STRUCTURE_REF} × 同一 schema × 同一默认快照)`,
     improved.length ? `改进项: ${improved.join("; ")}` : null,
     regressed.length ? `回退项: ${regressed.join("; ")}` : null,
     missedByBoth.length ? `两版均未命中: ${missedByBoth.join("; ")}` : null,
@@ -288,7 +295,8 @@ function runComparison() {
     date: dateStr,
     entryId: COMPARE_ENTRY,
     locale: "zh",
-    controlledVariable: "prompt 组装结构(旧 = git HEAD buildPrompt 无场景层;新 = 工作区四层 buildPrompt);schema/默认快照/locale 同源",
+    baseline: OLD_STRUCTURE_REF,
+    controlledVariable: `prompt 组装结构(旧 = 基线 ${OLD_STRUCTURE_REF} 的 buildPrompt 无场景层;新 = 工作区 buildPrompt);schema/默认快照/locale 同源`,
     methodChain: compareMethodChain,
     fixture: "out/prompt-test/slot-spring.html 同款 5 项检查",
     old,
