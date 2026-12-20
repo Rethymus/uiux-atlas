@@ -3,21 +3,30 @@
 // 计时器语义、不变量的可观测口径。新增种子条目 = 在此登记一个驱动,不改门禁。
 //
 // 约定(驱动须满足,门禁据此判定):
+//   timeline      true = 该条目的完成判据在文档时间线上(视图过渡):门禁装时间线垫片,
+//                 过渡动画冻结于 0,由 afterStep 逐步推进、到终点才 finish
 //   injectable    可由台架直接注入的契约事件
 //   timerEvent    由时间流逝产生的契约事件(门禁在期限那一毫秒核对它)
 //   lifecycle     由生命周期产生、台架不注入的契约事件(如 unmount)
 //   coverage      矩阵必须写全的(状态 × 可注入事件)组合——静态覆盖检查据此判定矩阵有没有漏行
-//   probe         读当前可观测状态;state 必须等于 data-behavior-state
+//   maxGapMs      流逝间隔上限(缺省 1500ms);过渡短的条目压短,随机事件才更容易落在过渡中
+//   paths         覆盖路径:逐步脚本({ rm } / { inject } / { complete }),确定性走通「过渡态 × 事件」
+//                 这类随机很难撞到的组合,每步核同一套断言
+//   probe         读当前可观测状态;state 必须等于 data-behavior-state,rmMedia 必须如实
 //   applicable    该事件在此读数下是否可能发生(不可能 = 跳过,不算缺口)
 //   inject        注入动作;返回 { applied, info }
-//   timerAfter    一次注入之后计时器的状态(armed / deadline);deadline 不变就原样返回
+//   timerAfter    一次注入之后计时器的状态(armed / deadline);deadline 不变就原样返回;
+//                 scrub 轨条目直接读动画的真实读数,不靠建模
+//   afterStep     JS 时钟每前进一步,驱动接管的那条时间线同步前进;返回 true = 这一拍完成了过渡
 //   holdsDeadline 这次注入是否声明「不动已武装的期限」(进度保持;真伪在到期那一刻兑现)
-//   postChecks    注入后的条目专属断言(焦点困住这类不在状态里的事实)
+//   postChecks    注入后的条目专属断言(焦点这类不在状态里的事实)
 //   afterTransition 一次转移落定后的驱动自有记账(门禁不解释 bag 里有什么)
 //   invariants    任意时刻都必须成立的断言
 //
-// 驱动拿到的 ctx:{ rng, now(虚拟时刻), state(注入前), next(注入后;timerAfter / afterTransition 才有),
-//                  armed, deadline, probe(注入前读数), bag }
+// 驱动拿到的 ctx:{ rng, page, now(虚拟时刻), state(注入前), next(注入后), rm, armed, deadline,
+//                  probe(注入前读数), info(注入结果;postChecks 才有), bag }
+
+import { advanceTimeline, timelineRemaining } from "./timeline-shim.mjs";
 
 const click = (page, sel) =>
   page.evaluate((s) => {
@@ -159,4 +168,179 @@ export const blockingLoadingDriver = {
   },
 };
 
-export const BEHAVIOR_DRIVERS = { [blockingLoadingDriver.id]: blockingLoadingDriver };
+const clickAny = (page, sel, rng) =>
+  page.evaluate(
+    ({ sel, pick }) => {
+      const els = [...document.querySelectorAll(sel)];
+      const el = els[Math.floor(pick * els.length)];
+      if (!el) return false;
+      el.click();
+      return true;
+    },
+    { sel, pick: rng() },
+  );
+
+/** 视图过渡(motion/view-transitions)——契约见该条 schema.behavior;完成判据在文档时间线上,由 scrub 轨接管 */
+const MORPH_GROUP = "::view-transition-group(vt-card)";
+const DURATIONS = [100, 200, 300, 500, 800];
+const clickNth = (page, sel, i) =>
+  page.evaluate(
+    ({ sel, i }) => {
+      const el = document.querySelectorAll(sel)[i];
+      if (!el) return false;
+      el.click();
+      return true;
+    },
+    { sel, i },
+  );
+export const viewTransitionsDriver = {
+  id: "motion/view-transitions",
+  timeline: true,
+  injectable: ["open", "back", "param-change", "rm-toggle"],
+  timerEvent: "complete",
+  lifecycle: ["unmount"],
+  coverage: [
+    ["idle", "open"],
+    ["idle", "param-change"],
+    ["idle", "rm-toggle"],
+    ["entering", "back"],
+    ["entering", "param-change"],
+    ["entering", "rm-toggle"],
+    ["entered", "back"],
+    ["entered", "param-change"],
+    ["entered", "rm-toggle"],
+    ["exiting", "open"],
+    ["exiting", "param-change"],
+    ["exiting", "rm-toggle"],
+  ],
+  /** 过渡只有 100–800ms,流逝间隔压短,随机事件才更容易落在过渡中 */
+  maxGapMs: 600,
+  /** 覆盖路径:每条对应 coverage 里的一组(过渡态 × 事件 靠随机很难撞到,脚本确定性走通) */
+  paths: [
+    [{ rm: false }, { inject: "open" }],
+    [{ inject: "param-change" }],
+    [{ inject: "rm-toggle" }],
+    [{ rm: false }, { inject: "open" }, { inject: "back" }],
+    [{ rm: false }, { inject: "open" }, { inject: "param-change" }],
+    [{ rm: false }, { inject: "open" }, { inject: "param-change", with: { param: "duration" } }],
+    [{ rm: false }, { inject: "open" }, { inject: "rm-toggle" }],
+    [{ rm: true }, { inject: "open" }],
+    [{ rm: false }, { inject: "open" }, { complete: true }, { inject: "back" }],
+    [{ rm: true }, { inject: "open" }, { inject: "back" }],
+    [{ rm: false }, { inject: "open" }, { complete: true }, { inject: "param-change" }],
+    [{ rm: false }, { inject: "open" }, { complete: true }, { inject: "rm-toggle" }],
+    [{ rm: false }, { inject: "open" }, { complete: true }, { inject: "back" }, { inject: "open" }],
+    // 同一张卡:返回途中再点它(被顶掉的旧过渡不得摘掉新过渡刚赋的名字)
+    [{ rm: false }, { inject: "open", with: { card: 0 } }, { complete: true }, { inject: "back" }, { inject: "open", with: { card: 0 } }],
+    [{ rm: false }, { inject: "open" }, { complete: true }, { inject: "back" }, { inject: "param-change" }],
+    [{ rm: false }, { inject: "open" }, { complete: true }, { inject: "back" }, { inject: "param-change", with: { param: "duration" } }],
+    [{ rm: false }, { inject: "open" }, { complete: true }, { inject: "back" }, { inject: "rm-toggle" }],
+    // fade 全程不赋名:两个方向的过渡里都不得出现具名 morph 组
+    [{ rm: false }, { inject: "param-change", with: { param: "mode" } }, { inject: "open" }],
+    [{ rm: false }, { inject: "param-change", with: { param: "mode" } }, { inject: "open" }, { complete: true }, { inject: "back" }],
+  ],
+  async probe(page) {
+    return page.evaluate((group) => {
+      const root = document.querySelector("[data-behavior-state]");
+      const hero = document.querySelector(".vt-hero");
+      const active = document.activeElement;
+      const held = window.__tl?.held ?? [];
+      const pseudos = held.map((a) => a.effect.pseudoElement);
+      return {
+        state: root?.getAttribute("data-behavior-state") ?? null,
+        hero: !!hero,
+        cards: document.querySelectorAll(".vt-card").length,
+        focusInHero: !!hero && !!active && hero.contains(active),
+        focusOnCard: active?.classList?.contains("vt-card") === true,
+        names: document.querySelectorAll(".vt-name").length,
+        held: held.length,
+        elapsed: held.length ? Math.min(...held.map((a) => a.currentTime)) : null,
+        remaining: held.length ? Math.max(...held.map((a) => a.effect.getComputedTiming().endTime - a.currentTime)) : null,
+        // vt-card 的三种伪元素:具名组(两侧都有才生成组动画)、旧侧快照、新侧快照
+        morphGroup: pseudos.includes(group),
+        vtOld: pseudos.includes("::view-transition-old(vt-card)"),
+        vtNew: pseudos.includes("::view-transition-new(vt-card)"),
+        pseudos: [...new Set(pseudos)].sort().join(" "),
+        rmMedia: window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+        mode: [...document.querySelectorAll('.enum-seg[aria-label="mode"] button')].findIndex((b) => b.getAttribute("aria-pressed") === "true") === 1 ? "fade" : "morph",
+        durationMs: Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--vt-duration")) || null,
+      };
+    }, MORPH_GROUP);
+  },
+  applicable(event, p) {
+    if (event === "open") return p.cards > 0;
+    if (event === "back") return p.hero;
+    return true;
+  },
+  async inject(page, event, ctx) {
+    if (event === "open" || event === "back") {
+      ctx.bag.modeAtStart = ctx.probe.mode;
+      const open = () => (ctx.with?.card !== undefined ? clickNth(page, ".vt-card", ctx.with.card) : clickAny(page, ".vt-card", ctx.rng));
+      const applied = event === "back" ? await click(page, ".vt-back") : await open();
+      return { applied, info: ctx.with?.card !== undefined ? { card: ctx.with.card } : {} };
+    }
+    if (event === "rm-toggle") {
+      const rm = !ctx.probe.rmMedia;
+      await page.emulateMediaFeatures([{ name: "prefers-reduced-motion", value: rm ? "reduce" : "no-preference" }]);
+      return { applied: true, info: { rm } };
+    }
+    // param-change:时长 / 缓动 / 模式轮着来,取随机一个(覆盖路径可点名)
+    const which = ctx.with?.param ?? ["duration", "easing", "mode"][Math.floor(ctx.rng() * 3)];
+    if (which === "duration") {
+      const pool = DURATIONS.filter((d) => d !== ctx.probe.durationMs);
+      const value = pool[Math.floor(ctx.rng() * pool.length)];
+      return { applied: await setRange(page, "100", "800", value), info: { param: which, value } };
+    }
+    if (which === "easing") return { applied: await clickAny(page, ".bezier-presets.enum-seg button[aria-pressed='false']", ctx.rng), info: { param: which } };
+    return { applied: await toggleEnum(page, "mode"), info: { param: which, value: ctx.probe.mode === "morph" ? "fade" : "morph" } };
+  },
+  async timerAfter(event, info, ctx) {
+    // 期限直接读被冻结的动画:改时长即时生效、其余不动,都由真实读数说话
+    const remaining = await timelineRemaining(ctx.page);
+    return remaining === null ? { armed: false, deadline: null } : { armed: true, deadline: ctx.now + remaining };
+  },
+  async afterStep(page, ms) {
+    return advanceTimeline(page, ms);
+  },
+  holdsDeadline() {
+    return false; // 时长改动按设计即时挪动期限(已过时间保持),不是「期限保持」
+  },
+  postChecks(event, before, after, ctx) {
+    const bad = [];
+    // 焦点随视图走:切换生效后,进入 = 焦点在主图内,返回 = 焦点在来源卡片上(过渡中重入同样成立)
+    if (event === "open" && (after.state === "entering" || after.state === "entered") && !after.focusInHero) bad.push("进入详情后焦点未落在主图容器");
+    if (event === "back" && (after.state === "exiting" || after.state === "idle") && !after.focusOnCard) bad.push("返回列表后焦点未回到来源卡片");
+    // 过渡中改参数:不打断过渡,已过时间保持;时长即时生效,缓动/模式不动进行中的过渡
+    if (event === "param-change" && before.held > 0 && after.held > 0) {
+      if (after.elapsed !== before.elapsed) bad.push("过渡中改参数重置了已过时间");
+      if (ctx.info.param === "duration") {
+        const expect = ctx.info.value - before.elapsed;
+        if (Math.abs(after.remaining - expect) > 1e-6) bad.push(`时长改动未即时生效:期望余 ${expect}ms,实测 ${after.remaining}ms`);
+      } else if (after.remaining !== before.remaining) bad.push(`${ctx.info.param} 改动影响了进行中的过渡`);
+    }
+    return bad;
+  },
+  invariants(p, ctx) {
+    const bad = [];
+    const moving = p.state === "entering" || p.state === "exiting";
+    if (p.state === "entering" || p.state === "entered") {
+      if (!p.hero || p.cards !== 0) bad.push(`${p.state} 须只有详情主图`);
+      if (!p.focusInHero) bad.push(`${p.state} 焦点须在详情主图内`);
+    } else if (moving || p.state === "idle") {
+      if (p.cards !== 4 || p.hero) bad.push(`${p.state} 须只有卡片列表`);
+    } else bad.push(`未知状态 "${String(p.state)}"`);
+    if (moving && p.held === 0) bad.push(`${p.state} 须有被冻结的过渡动画`);
+    if (!moving && p.held !== 0) bad.push(`${p.state} 不得残留过渡动画`);
+    if (p.names > 1) bad.push(`共享 view-transition-name 须唯一(实测 ${p.names} 个持有者)`);
+    if (p.rmMedia && moving) bad.push("RM 下不得存在过渡态");
+    if (p.held > 0) {
+      // morph = 旧侧卡片与新侧主图共享名字(组、旧、新三类快照齐全);fade = 全程不赋名(连单侧快照都不得有)
+      const morph = ctx.bag.modeAtStart === "morph";
+      if (morph && !(p.morphGroup && p.vtOld && p.vtNew)) bad.push(`morph 模式的过渡须两侧都有具名快照(冻结的伪元素:${p.pseudos})`);
+      if (!morph && (p.morphGroup || p.vtOld || p.vtNew)) bad.push(`fade 模式全程不赋名,过渡里不得出现 vt-card 快照(冻结的伪元素:${p.pseudos})`);
+    }
+    return bad;
+  },
+};
+
+export const BEHAVIOR_DRIVERS = { [blockingLoadingDriver.id]: blockingLoadingDriver, [viewTransitionsDriver.id]: viewTransitionsDriver };

@@ -105,7 +105,7 @@ check("workbench-label-split-rendered", !/\bsummaryV2\s*:/.test(uiSource) && !/\
 // The tile grid (src/styles/global.css) is laid out for 9 tiles: 3×3 on desktop, 2 columns with a full-width last tile on mobile.
 const tileCount = (workbenchSource.match(/<div><strong>\{summary\.[A-Za-z0-9]+\}<\/strong><span>\{copy\.[A-Za-z0-9]+\}<\/span><\/div>/g) ?? []).length;
 check("workbench-tile-grid", tileCount === 9 && zhUi.includes('summaryInteraction: "交互契约"') && enUi.includes('summaryInteraction: "Interaction contracts"'), `${tileCount} metric tiles (grid expects 9)`);
-check("workbench-label-census", contractGate.approved === 4 && contractGate.derivedPending === 268, `${contractGate.approved} 已签审 + ${contractGate.derivedPending} 派生待审 = ${contractGate.contracts}`);
+check("workbench-label-census", contractGate.approved === 5 && contractGate.derivedPending === 267, `${contractGate.approved} 已签审 + ${contractGate.derivedPending} 派生待审 = ${contractGate.contracts}`);
 
 const ledger = readJson("out/v18-debt-ledger.json");
 check("ledger-entries", ledger.metrics.entries === 272, String(ledger.metrics.entries));
@@ -118,7 +118,7 @@ check("ledger-evidence", ledger.metrics.promptEvidenceEntries === 272, String(le
 check("ledger-notices", ledger.metrics.notices === 5, String(ledger.metrics.notices));
 // 台账须与源码同步(2026-12-20 实测教训:种子③落地后没重生成,这里拿陈旧值 2 对旧值 2 一直「通过」;
 // 改契约后先跑 node scripts/generate-v18-debt-ledger.mjs,再核对本钉)
-check("ledger-deterministic", ledger.metrics.deterministicCaptures === 4, String(ledger.metrics.deterministicCaptures));
+check("ledger-deterministic", ledger.metrics.deterministicCaptures === 5, String(ledger.metrics.deterministicCaptures));
 
 const promptReport = readJson("out/prompt-test/v2-report.json");
 // H1 Phase 2 split verify-prompt-v2's report from flat `v2Ids` (247) into `signedIds` (v2) + `unsignedIds`
@@ -178,8 +178,8 @@ const gate = defineGate({
       label: node.querySelector("span")?.textContent?.trim() ?? "",
     })));
     const splitTiles = (tiles, approvedLabel, derivedLabel) => tiles.length === 9
-      && tiles.find((tile) => tile.label === approvedLabel)?.value === 4
-      && tiles.find((tile) => tile.label === derivedLabel)?.value === 268;
+      && tiles.find((tile) => tile.label === approvedLabel)?.value === 5
+      && tiles.find((tile) => tile.label === derivedLabel)?.value === 267;
     const splitDetail = (tiles) => `${tiles.length} tiles: ${tiles.map((tile) => `${tile.value} ${tile.label}`).join(" / ")}`;
 
     await zh.goto(`${ctx.origin}${ctx.base}contracts/`, { waitUntil: "networkidle2" });

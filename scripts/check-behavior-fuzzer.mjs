@@ -1,4 +1,4 @@
-// 行为契约门禁(V20:阶段 2 结构档 + 阶段 3 运行档;零依赖:node 内建 + gate-kit + 时钟垫片 + 条目驱动)。
+// 行为契约门禁(V20:阶段 2 结构档 + 阶段 3 运行档;零依赖:node 内建 + gate-kit + 时钟垫片 + 时间线垫片 + 条目驱动)。
 // 结构档(纯读 src/content):
 //   ① 携带 behavior 的条目:states 命名唯一且 ≥2;interruptions.states/events 覆盖
 //      所有 rows 引用;rows 的 from/to ∈ states、on ∈ events;invariants ≥1;
@@ -6,25 +6,34 @@
 //   ③ measuredCurves(如有):每条必带 provenance(测量工件或一手 URL);
 //   ④ 有驱动的条目:驱动声明的事件 ⊆ 契约 events、覆盖组合在矩阵里有行、demo 带 data-behavior-state;
 //      有 behavior 无驱动的条目:如实计 runtime-tier-pending,不 FAIL。
-// 运行档(打断门禁的首个消费者;机制 = 时钟冻结态注入;needs dist + server + Edge):
-//   每个种子新开页面 → 文档创建前装时钟垫片 → 等水合 → 循环「时间流逝 → 注入事件」:
+// 运行档(打断门禁;两条时间轴各有一种确定性机制;needs dist + server + Edge):
+//   JS 时钟 = 时钟冻结态注入(clock-shim):文档创建前劫持 setTimeout / setInterval / performance.now,
+//     时间只在台架推进时流逝;
+//   文档时间线 = scrub 轨(timeline-shim,驱动声明 timeline: true 时安装):视图过渡的伪元素动画
+//     一出现即冻结于 0,由台架逐步推进,到终点才 finish——「何时完成」完全由台架决定。
+//   每个种子新开页面 → 等水合 → 循环「时间流逝 → 注入事件」:
 //     · 时间流逝:未武装或未到期,状态不得自发改变;武装且跨过期限,必须恰在期限那一毫秒
 //       走计时器行(期限前 1ms 仍是原状态,到期即转移——不早不晚);
-//     · 事件注入:转移逐行命中矩阵;每步核不变量;驱动可追加条目专属断言(焦点困住等);
+//     · 事件注入:转移逐行命中矩阵;每步核不变量;驱动可追加条目专属断言(焦点、期限保持等);
+//   矩阵行的 guard:只有 "reduced-motion: on|off" 由门禁求值,其余 guard 视为说明性注记(恒成立)。
 //   种子确定(mulberry32),每个种子双跑、轨迹须逐条一致;证据落 out/behavior-fuzz-proof/。
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { defineGate, runGates } from "./lib/gate-kit.mjs";
 import { BEHAVIOR_DRIVERS } from "./lib/behavior-drivers.mjs";
-import { clockNow, installClockShim, settle, stepClock } from "./lib/clock-shim.mjs";
+import { clockNow, installClockShim, settle } from "./lib/clock-shim.mjs";
+import { installTimelineShim } from "./lib/timeline-shim.mjs";
 import { mulberry32 } from "../src/lib/demo-kit/random.ts";
 
-const RUN_SEEDS = [1001, 1002, 1003, 1004, 1005, 1006, 1007, 1008];
+// 排障旋钮(默认全量):ATLAS_FUZZ_SEEDS=1003 只跑指定种子、ATLAS_FUZZ_ONLY=<条目> 只跑指定条目——
+// 复现某个失败种子时用;证据文件照常重写,提交前须全量重跑。
+const RUN_SEEDS = (process.env.ATLAS_FUZZ_SEEDS ?? "1001,1002,1003,1004,1005,1006,1007,1008").split(",").map(Number);
+const ONLY = process.env.ATLAS_FUZZ_ONLY ?? "";
 const EVENTS_PER_RUN = 12;
 const MAX_GAP_MS = 1500;
 /** 流逝期的观测粒度:状态改变是黏着的(不会自己变回去),粗粒度照样逮得到;期限处另做 ±1ms 精查 */
 const TICK_MS = 100;
-/** 覆盖导向概率:当前状态下还有本门禁没打过的组合时,以这个概率优先挑它,其余均匀随机 */
+/** 覆盖导向概率:当前状态下还有本次运行没打过的组合时,以这个概率优先挑它,其余均匀随机 */
 const STEER = 0.75;
 
 function scanBehavior(ctx) {
@@ -96,8 +105,20 @@ const HYDRATED = (sel) => {
   return !!el && Object.keys(el).some((k) => k.startsWith("__reactFiber$"));
 };
 
-/** 一次模糊:种子确定的事件序列;返回轨迹与违例。coverage 为全门禁累计命中(双跑轨迹相同,计两遍) */
-async function fuzzRun(ctx, id, schema, driver, seed, coverage) {
+/** 矩阵行的 guard 求值:只有 reduced-motion 由门禁求值,其余视为说明性注记 */
+const guardHolds = (guard, rm) => {
+  if (!guard) return true;
+  if (guard === "reduced-motion: on") return rm === true;
+  if (guard === "reduced-motion: off") return rm === false;
+  return true;
+};
+
+/**
+ * 一次运行:种子确定的事件序列(模糊);或按 script 逐步执行(覆盖路径,确定性保证「过渡态 × 事件」
+ * 这类随机很难撞到的组合)。返回轨迹与违例。coverage 为全门禁累计命中(双跑轨迹相同,计两遍)。
+ * script 步骤:{ rm: boolean } 设 RM / { inject: 事件 } 注入 / { complete: true } 推进到期限。
+ */
+async function fuzzRun(ctx, id, schema, driver, seed, coverage, script = null) {
   const page = await ctx.openPage({ viewport: { width: 1440, height: 900, deviceScaleFactor: 1 } });
   const run = { seed, initial: null, transitions: [], expiries: 0, holds: 0, skipped: 0, violations: [], errors: [] };
   try {
@@ -108,6 +129,7 @@ async function fuzzRun(ctx, id, schema, driver, seed, coverage) {
     const cdp = await page.createCDPSession();
     await cdp.send("Page.enable");
     await installClockShim(cdp);
+    if (driver.timeline) await installTimelineShim(cdp);
     await page.goto(`${ctx.origin}${ctx.base}${id}/`, { waitUntil: "load", timeout: 60_000 });
     await page.waitForSelector("[data-behavior-state]", { timeout: 30_000 });
     await page.waitForFunction(HYDRATED, { polling: "raf", timeout: 30_000 }, "[data-behavior-state]");
@@ -115,12 +137,12 @@ async function fuzzRun(ctx, id, schema, driver, seed, coverage) {
 
     const states = new Set(schema.behavior.states.map((s) => s.name));
     const rows = schema.behavior.interruptions.rows;
-    const hasRow = (from, on, to) => rows.some((r) => r.from === from && r.on === on && r.to === to);
+    const hasRow = (from, on, to, rm) => rows.some((r) => r.from === from && r.on === on && r.to === to && guardHolds(r.guard, rm));
     const rng = mulberry32(seed);
     const bag = {};
     const seen = new Set();
-    const st = { now: await clockNow(page), armed: false, deadline: null, state: null };
-    const ctxOf = (p, next = st.state) => ({ rng, now: st.now, state: st.state, next, armed: st.armed, deadline: st.deadline, probe: p, bag });
+    const st = { now: await clockNow(page), armed: false, deadline: null, state: null, rm: false };
+    const ctxOf = (p, next = st.state) => ({ rng, page, now: st.now, state: st.state, next, rm: p.rmMedia, armed: st.armed, deadline: st.deadline, probe: p, bag });
     const bad = (msg) => run.violations.push(msg);
     const bump = (key) => {
       seen.add(key);
@@ -128,13 +150,23 @@ async function fuzzRun(ctx, id, schema, driver, seed, coverage) {
     };
     const read = async (label) => {
       const p = await driver.probe(page);
+      st.rm = p.rmMedia;
       for (const b of driver.invariants(p, ctxOf(p))) bad(`${label}:${b}`);
       return p;
+    };
+    /** 推进一步时间:JS 时钟前进 ms;驱动接管的那条时间线(scrub 轨)同步前进;然后沉降 */
+    const advance = async (ms) => {
+      await page.evaluate((d) => {
+        window.__vnow += d;
+      }, ms);
+      const finished = await driver.afterStep?.(page, ms, st);
+      await settle(page);
+      if (finished) await settle(page);
     };
     /** 时间流逝到虚拟时刻 to:未武装或未到期,状态不得自发改变 */
     const elapse = async (to, label) => {
       while (st.now < to && run.violations.length === 0) {
-        await stepClock(page, Math.min(TICK_MS, to - st.now));
+        await advance(Math.min(TICK_MS, to - st.now));
         st.now = await clockNow(page);
         const q = await read(label);
         if (q.state !== st.state) bad(`时间流逝致状态自发改变:${st.state} → ${q.state} @${st.now}ms(${label})`);
@@ -146,53 +178,24 @@ async function fuzzRun(ctx, id, schema, driver, seed, coverage) {
     run.initial = first.state;
     if (!states.has(first.state)) bad(`初始态 "${first.state}" 不在契约 states 内`);
 
-    for (let i = 0; i < EVENTS_PER_RUN && run.violations.length === 0; i++) {
-      const target = st.now + Math.floor(rng() * MAX_GAP_MS);
-      if (st.armed && target >= st.deadline) {
-        await elapse(st.deadline - 1, "到期前");
-        if (run.violations.length) break;
-        await stepClock(page, 1);
-        st.now = await clockNow(page);
-        const q = await read("到期");
-        run.expiries += 1;
-        bump(`${st.state}|${driver.timerEvent}`);
-        if (!hasRow(st.state, driver.timerEvent, q.state)) bad(`到期未走计时器行:${st.state} --${driver.timerEvent}--> ${q.state} @${st.now}ms`);
-        run.transitions.push({ t: st.now, event: driver.timerEvent, from: st.state, to: q.state, armed: false, deadline: null });
-        driver.afterTransition?.(st.state, driver.timerEvent, q.state, ctxOf(q, q.state));
-        st.armed = false;
-        st.deadline = null;
-        st.state = q.state;
-        await elapse(target, "到期后");
-      } else {
-        await elapse(target, "流逝");
-      }
-      if (run.violations.length) break;
-
+    /** 注入一次事件并逐行对拍;返回是否真的注入了(不适用 / 未命中控件 = 没注入) */
+    const injectEvent = async (event, withProps) => {
       const p = await driver.probe(page);
-      const possible = driver.injectable.filter((ev) => driver.applicable(ev, p));
-      if (possible.length === 0) {
-        run.skipped += 1;
-        continue;
-      }
-      // 覆盖导向只看「本次运行还没打过的组合」:种子的随机流不依赖全局进度,双跑才可能逐条一致
-      const fresh = possible.filter((ev) => !seen.has(`${p.state}|${ev}`));
-      const pool = fresh.length > 0 && rng() < STEER ? fresh : possible;
-      const event = pool[Math.floor(rng() * pool.length)];
+      if (!driver.applicable(event, p)) return false;
       const from = p.state;
-      const res = await driver.inject(page, event, ctxOf(p));
-      if (!res.applied) {
-        run.skipped += 1;
-        continue;
-      }
+      const res = await driver.inject(page, event, { ...ctxOf(p), with: withProps });
+      if (!res.applied) return false;
+      await settle(page);
       await settle(page);
       const q = await read(`注入 ${event}`);
       await settle(page);
       const late = await driver.probe(page);
       if (late.state !== q.state) bad(`注入 ${event} 后状态晚到:${q.state} → ${late.state}`);
       if (!states.has(q.state)) bad(`未知状态 "${String(q.state)}"`);
-      else if (!hasRow(from, event, q.state)) bad(`矩阵外转移:${from} --${event}--> ${q.state} @${st.now}ms`);
-      for (const b of driver.postChecks(event, p, q, ctxOf(p))) bad(`注入 ${event}:${b}`);
-      const next = driver.timerAfter(event, res.info, ctxOf(p, q.state));
+      else if (!hasRow(from, event, q.state, q.rmMedia)) bad(`矩阵外转移:${from} --${event}--> ${q.state}(rm=${q.rmMedia})@${st.now}ms`);
+      for (const b of driver.postChecks(event, p, q, { ...ctxOf(p), info: res.info })) bad(`注入 ${event}:${b}`);
+      // 计时器:由驱动按「注入后的真实读数」给出(scrub 轨的期限直接读自动画,不靠建模)
+      const next = await driver.timerAfter(event, res.info, ctxOf(p, q.state));
       if (st.armed && next.armed && next.deadline === st.deadline && driver.holdsDeadline(event)) run.holds += 1;
       st.armed = next.armed;
       st.deadline = next.deadline;
@@ -200,6 +203,59 @@ async function fuzzRun(ctx, id, schema, driver, seed, coverage) {
       driver.afterTransition?.(from, event, q.state, ctxOf(q, q.state));
       bump(`${from}|${event}`);
       run.transitions.push({ t: st.now, event, from, to: q.state, armed: st.armed, deadline: st.deadline, info: res.info });
+      return true;
+    };
+    /** 到期:期限前 1ms 仍是原状态,到点那一毫秒必须走计时器行 */
+    const expire = async () => {
+      await elapse(st.deadline - 1, "到期前");
+      if (run.violations.length) return;
+      await advance(1);
+      st.now = await clockNow(page);
+      const q = await read("到期");
+      run.expiries += 1;
+      bump(`${st.state}|${driver.timerEvent}`);
+      if (!hasRow(st.state, driver.timerEvent, q.state, st.rm)) bad(`到期未走计时器行:${st.state} --${driver.timerEvent}--> ${q.state} @${st.now}ms`);
+      run.transitions.push({ t: st.now, event: driver.timerEvent, from: st.state, to: q.state, armed: false, deadline: null });
+      driver.afterTransition?.(st.state, driver.timerEvent, q.state, ctxOf(q, q.state));
+      st.armed = false;
+      st.deadline = null;
+      st.state = q.state;
+    };
+
+    if (script) {
+      for (const step of script) {
+        if (run.violations.length) break;
+        if (step.rm !== undefined) {
+          await page.emulateMediaFeatures([{ name: "prefers-reduced-motion", value: step.rm ? "reduce" : "no-preference" }]);
+          await settle(page);
+          await settle(page);
+          await read("设 RM");
+        } else if (step.complete) await expire();
+        else if (step.inject) await injectEvent(step.inject, step.with);
+      }
+    } else {
+      for (let i = 0; i < EVENTS_PER_RUN && run.violations.length === 0; i++) {
+        const target = st.now + Math.floor(rng() * (driver.maxGapMs ?? MAX_GAP_MS));
+        if (st.armed && target >= st.deadline) {
+          await expire();
+          await elapse(target, "到期后");
+        } else {
+          await elapse(target, "流逝");
+        }
+        if (run.violations.length) break;
+
+        const p = await driver.probe(page);
+        const possible = driver.injectable.filter((ev) => driver.applicable(ev, p));
+        if (possible.length === 0) {
+          run.skipped += 1;
+          continue;
+        }
+        // 覆盖导向只看「本次运行还没打过的组合」:种子的随机流不依赖全局进度,双跑才可能逐条一致
+        const fresh = possible.filter((ev) => !seen.has(`${p.state}|${ev}`));
+        const pool = fresh.length > 0 && rng() < STEER ? fresh : possible;
+        const event = pool[Math.floor(rng() * pool.length)];
+        if (!(await injectEvent(event))) run.skipped += 1;
+      }
     }
     if (run.violations.length === 0) await read("终检");
   } catch (err) {
@@ -227,8 +283,8 @@ const runtimeGate = defineGate({
   skipWithoutBrowser: true,
   async run(ctx) {
     const { check } = ctx;
-    const driven = scanBehavior(ctx).filter((e) => BEHAVIOR_DRIVERS[e.id]);
-    check("runtime-scope", driven.length > 0, `运行档条目:${driven.length} 条 · 种子 ${RUN_SEEDS.length} 个 × ${EVENTS_PER_RUN} 次事件 · 双跑对拍`);
+    const driven = scanBehavior(ctx).filter((e) => BEHAVIOR_DRIVERS[e.id] && (!ONLY || e.id === ONLY));
+    check("runtime-scope", driven.length > 0, `运行档条目:${driven.length} 条(${driven.map((e) => `${e.id}·${BEHAVIOR_DRIVERS[e.id].timeline ? "scrub 轨" : "时钟冻结"}`).join(" / ")})· 种子 ${RUN_SEEDS.length} 个 × ${EVENTS_PER_RUN} 次事件 · 双跑对拍`);
 
     for (const { id, schema } of driven) {
       const driver = BEHAVIOR_DRIVERS[id];
@@ -251,12 +307,21 @@ const runtimeGate = defineGate({
             : `${a.transitions.length} 次转移全部命中矩阵 · 到期 ${a.expiries} · 期限保持 ${a.holds} · 跳过 ${a.skipped} · 双跑一致`,
         );
       }
+      // 覆盖路径(驱动声明):逐步脚本,确定性走通「过渡态 × 事件」这类随机很难撞到的组合
+      for (const [k, path] of (driver.paths ?? []).entries()) {
+        const r = await fuzzRun(ctx, id, schema, driver, 3000 + k, coverage, path);
+        errors += r.errors.length;
+        for (const e of r.errors.slice(0, 3)) r.violations.push(e);
+        runs.push(r);
+        const trace = r.transitions.map((t) => `${t.from} --${t.event}--> ${t.to}`).join(" · ");
+        check(`${id} path-${k + 1}`, r.violations.length === 0, r.violations.length ? r.violations.slice(0, 3).join(" | ") : `${trace} · 违例 0`);
+      }
       const gap = driver.coverage.filter(([s, e]) => !coverage.has(`${s}|${e}`));
       check(`${id} coverage`, gap.length === 0, gap.length ? `覆盖缺口:${gap.map(([s, e]) => `(${s}, ${e})`).join(" ")}` : `${driver.coverage.length} 组全部命中:${driver.coverage.map(([s, e]) => `${s}×${e}=${coverage.get(`${s}|${e}`)}`).join(" ")}`);
       check(`${id} console-clean`, errors === 0, errors ? `${errors} 条控制台错误:${runs.flatMap((r) => r.errors)[0]}` : `${RUN_SEEDS.length * 2} 次运行 0 错`);
       ctx.writeProof(`behavior-fuzz-proof/${id.replaceAll("/", "_")}.json`, {
         gate: "check-behavior-fuzzer-runtime",
-        clock: "clock-shim(时钟冻结态注入;时间流逝只在台架推进时发生)",
+        clock: driver.timeline ? "clock-shim(JS 时钟冻结)+ timeline-shim(视图过渡冻结于 0,scrub 轨推进,到终点才 finish)" : "clock-shim(时钟冻结态注入;时间流逝只在台架推进时发生)",
         entry: id,
         events: EVENTS_PER_RUN,
         maxGapMs: MAX_GAP_MS,

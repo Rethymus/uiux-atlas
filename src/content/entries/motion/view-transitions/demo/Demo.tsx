@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import { useReducedMotion } from "motion/react";
 import { getEntryStore, serializeParamValue } from "@/lib/store";
-import { getViewTransitionDocument } from "@/lib/platform-capabilities";
+import { getViewTransitionDocument, type ViewTransitionLike } from "@/lib/platform-capabilities";
+import { installRecorder } from "@/lib/demo-kit/deterministic-recorder";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
 
@@ -17,6 +17,24 @@ const CARDS = [
   { id: "jade", zh: "翡翠 Jade", color: "oklch(0.7 0.14 160)" },
   { id: "lapis", zh: "青金 Lapis", color: "oklch(0.6 0.14 260)" },
 ];
+
+/** 状态机(V20 种子②;契约 = schema.behavior):idle 列表静置 / entering → 详情过渡中 / entered 详情静置 / exiting → 列表过渡中 */
+type Phase = "idle" | "entering" | "entered" | "exiting";
+
+type RecEvent = "mount" | "open" | "back";
+/** 确定性录制台本(?rec):录制模式不过渡(视图过渡走文档时间线,由帧序列门禁的 scrub 轨测量),每步只是列表/详情的直切 */
+const REC = { steps: 300, seed: 13, cues: [[0, "mount"], [60, "open"], [180, "back"]] as Array<[number, RecEvent]> };
+
+/** 第 step 步的帧:视图与状态都是 step 的纯函数(不读时钟、不启动过渡) */
+function recFrame(step: number): { detail: boolean; phase: Phase; event: RecEvent } {
+  let event: RecEvent = "mount";
+  for (const [at, ev] of REC.cues) if (at <= step) event = ev;
+  const detail = event === "open";
+  return { detail, phase: detail ? "entered" : "idle", event };
+}
+
+/** 录制模式 = ?rec 在场(demo-kit 共享录制面的约定):视图过渡依赖文档时间线,录制时一律直切 */
+const RECORDING = typeof window !== "undefined" && new URLSearchParams(window.location.search).has("rec");
 
 const css = `
 .vt-scene { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 10px; padding: 4px 2px; }
@@ -34,6 +52,8 @@ const css = `
   color: oklch(0.22 0.03 260);
   box-shadow: 0 4px 18px rgba(0, 0, 0, 0.22);
 }
+/* 主图是进入详情后的焦点落点(tabIndex=-1):键盘进入时给可见焦点环,鼠标进入不画 */
+.vt-hero:focus-visible { outline: 3px solid oklch(0.22 0.03 260); outline-offset: -6px; }
 .vt-hero h3 { margin: 0 0 4px; font-size: 16px; }
 .vt-hero p { margin: 0 0 12px; font-size: 12px; line-height: 1.6; opacity: 0.75; }
 .vt-back {
@@ -44,6 +64,7 @@ const css = `
 .vt-back:focus-visible { outline: 2px solid var(--bg); outline-offset: 2px; }
 .vt-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 12px; color: var(--text-dim); }
 .vt-chip { padding: 2px 9px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); font-variant-numeric: tabular-nums; }
+.vt-chip[data-phase="entering"], .vt-chip[data-phase="exiting"] { color: var(--accent); }
 .vt-chip-warn { color: oklch(0.65 0.15 70); }
 /* 快照动画全部可覆写:duration/easing 参数经此生效(伪元素树挂在 html 下,变量由 demo 镜像到 :root) */
 ::view-transition-group(*),
@@ -64,9 +85,15 @@ const css = `
  * - mode:JS 型参数。morph=旧侧给被点卡片赋名、新侧 hero 带同名(官方:两侧不必是同一 DOM
  *   节点,过渡期间动态赋名即视为同一元素),::view-transition-group 自动补间位置/宽高;
  *   fade=全程不赋名,退化为 root 交叉淡化;
- * - 名字唯一性:发射前清空全部旧名 → 至多一个持有者;过渡结束摘名;同一时刻仅一个视图过渡
- *   (新过渡把旧过渡跳到结尾,官方行为);
- * - 无 startViewTransition 或 prefers-reduced-motion 时直切(apply 同步执行,功能不损失)。
+ * - 状态机(V20 种子②;打断模糊器按 data-behavior-state 逐行对拍):idle / entering / entered / exiting。
+ *   DOM 在 apply 回调里同步换视图(过渡只是包装),所以 entering 期间「返回」已可用——新过渡把旧过渡
+ *   跳到结尾(官方行为,demo 不排队);过渡进行中 RM 开启或组件卸载,立即 skipTransition 到终态
+ *   (浏览器不会自动跳;卸载不跳会在宿主页留下一段仍在截获指针的覆盖层);
+ * - 焦点随视图走:进入时焦点落到新视图的主图容器,返回时落回来源卡片,都在换视图的同一拍——
+ *   被点的卡片随列表一起卸载,不接管的话焦点会掉回 body(过渡期间 ::view-transition 覆盖层
+ *   截获指针,键盘是这段窗口里唯一的操作通道);
+ * - 名字唯一性:发射前清空全部旧名 → 至多一个持有者;过渡结束摘名;
+ * - 无 startViewTransition、prefers-reduced-motion 或录制模式时直切(apply 同步执行,功能不损失)。
  */
 export default function Demo({ entryId, schema }: DemoProps) {
   const store = getEntryStore(entryId, schema);
@@ -77,11 +104,22 @@ export default function Demo({ entryId, schema }: DemoProps) {
   });
   const [params, setParams] = useState(readParams);
   const [detailId, setDetailId] = useState<string | null>(null);
+  const [phase, setPhase] = useState<Phase>("idle");
   const [supported, setSupported] = useState<boolean | null>(null);
-  const reduced = useReducedMotion() === true;
+  // RM 订阅而非只读一次:过渡进行中用户开启 RM,必须当场生效(跳到终态),不能等下次交互
+  const [reduced, setReduced] = useState(false);
 
   const cardRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const heroRef = useRef<HTMLDivElement>(null);
+  const activeRef = useRef<ViewTransitionLike | null>(null);
+
+  useEffect(() => {
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const sync = () => setReduced(mq.matches);
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
+  }, []);
 
   useEffect(
     () =>
@@ -118,23 +156,52 @@ export default function Demo({ entryId, schema }: DemoProps) {
     }
   }, [params.mode]);
 
-  const canTransition = supported === true && !reduced;
+  // 进行中的过渡:RM 开启即跳到终态;卸载即跳(先清 activeRef,让收尾回调不再碰已卸载组件的状态)
+  useEffect(() => {
+    if (reduced) activeRef.current?.skipTransition?.();
+  }, [reduced]);
+  useEffect(
+    () => () => {
+      const vt = activeRef.current;
+      activeRef.current = null;
+      vt?.skipTransition?.();
+    },
+    [],
+  );
+
+  const canTransition = supported === true && !reduced && !RECORDING;
   const doc = () => getViewTransitionDocument();
 
+  /** 过渡收尾:finished 兑现(自然完成 / 被 RM 或卸载跳过)后摘名、落终态;被新过渡顶掉的旧过渡不收尾——
+   *  否则它的摘名会把新过渡刚赋给同一张卡片的名字摘掉(打断门禁逮住:返回途中再点同一张卡,新过渡缺 morph 组) */
+  const track = (vt: ViewTransitionLike, target: Phase, id: string) => {
+    activeRef.current = vt;
+    void vt.finished
+      .catch(() => undefined)
+      .finally(() => {
+        if (activeRef.current !== vt) return;
+        cardRefs.current[id]?.classList.remove("vt-name");
+        activeRef.current = null;
+        setPhase(target);
+      });
+  };
+
   const open = (id: string) => {
-    // 唯一性纪律:先清空所有旧名,再给被点卡片赋名(旧快照侧)
+    // 唯一性纪律:先清空所有旧名,再给被点卡片赋名(旧快照侧;fade 全程不赋名,退化为 root 交叉淡化)
     Object.values(cardRefs.current).forEach((el) => el?.classList.remove("vt-name"));
-    cardRefs.current[id]?.classList.add("vt-name");
-    const apply = () => flushSync(() => setDetailId(id));
+    if (params.mode === "morph") cardRefs.current[id]?.classList.add("vt-name");
+    const apply = () => {
+      flushSync(() => setDetailId(id));
+      heroRef.current?.focus();
+    };
     if (!canTransition) {
       apply(); // 直切:不过渡、功能不损失
       cardRefs.current[id]?.classList.remove("vt-name");
+      setPhase("entered");
       return;
     }
-    const vt = doc().startViewTransition!(apply);
-    void vt.finished
-      .catch(() => undefined)
-      .finally(() => cardRefs.current[id]?.classList.remove("vt-name"));
+    setPhase("entering");
+    track(doc().startViewTransition!(apply), "entered", id);
   };
 
   const close = (id: string) => {
@@ -142,28 +209,47 @@ export default function Demo({ entryId, schema }: DemoProps) {
     const apply = () => {
       flushSync(() => setDetailId(null));
       if (params.mode === "morph") cardRefs.current[id]?.classList.add("vt-name");
+      cardRefs.current[id]?.focus();
     };
     if (!canTransition) {
       apply();
       cardRefs.current[id]?.classList.remove("vt-name");
+      setPhase("idle");
       return;
     }
-    const vt = doc().startViewTransition!(apply);
-    void vt.finished
-      .catch(() => undefined)
-      .finally(() => cardRefs.current[id]?.classList.remove("vt-name"));
+    setPhase("exiting");
+    track(doc().startViewTransition!(apply), "idle", id);
   };
 
   const detail = detailId ? CARDS.find((c) => c.id === detailId) : null;
 
+  // 确定性录制(?rec,demo-kit 共享录制面):render(step) 只按台本直切视图,不启动任何过渡
+  useEffect(
+    () =>
+      installRecorder({
+        durationSteps: REC.steps,
+        seed: REC.seed,
+        render: async (step) => {
+          const f = recFrame(step);
+          setDetailId(f.detail ? "coral" : null);
+          setPhase(f.phase);
+          return { step, state: f.phase, event: f.event };
+        },
+      }),
+    [],
+  );
+
   return (
     <DemoStage entryId={entryId} schema={schema}>
-      <div className="vt-scene">
+      <div className="vt-scene" data-behavior-state={phase}>
         {detail ? (
           <div
             ref={heroRef}
             className={"vt-hero" + (params.mode === "morph" ? " vt-name" : "")}
             style={{ background: detail.color }}
+            tabIndex={-1}
+            role="group"
+            aria-label={`${detail.zh} · 详情 Detail`}
           >
             <h3>{detail.zh} · 详情 Detail</h3>
             <p>
@@ -194,6 +280,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
           </div>
         )}
         <div className="vt-meta">
+          <span className="vt-chip" data-phase={phase}>state: {phase}</span>
           <span className="vt-chip">mode: {params.mode}</span>
           <span className="vt-chip">duration: {params.duration}ms</span>
           <span className="vt-chip">

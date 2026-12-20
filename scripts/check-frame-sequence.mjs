@@ -14,6 +14,9 @@ const STIMULI = {
   "components/ai-streaming-response": { stimulus: "ai-streaming-response", durationMs: 4200, steps: 60, watch: [".srd-body"] },
   // 种子①(V20):阻断式加载全周期——取消→重载(忙档 2s)→自然完成→重载→忙档中取消;360 步 × 10ms
   "components/blocking-loading": { stimulus: "blocking-loading-interrupt", durationMs: 3600, steps: 360, watch: [".bl-overlay", ".bl-content .bl-btn"] },
+  // 种子②(V20):视图过渡全周期——打开(300ms morph)→ 停留 → 返回;文档时间线由 scrub 轨接管(--pause-anim),
+  // 伪元素几何(::view-transition-group(vt-card) 等)经 getComputedStyle 入档
+  "motion/view-transitions": { stimulus: "view-transitions-open-back", durationMs: 1800, steps: 90, watch: ["[data-behavior-state]", ".vt-hero", "::view-transition-group(vt-card)", "::view-transition-old(root)", "::view-transition-new(root)"], pauseAnim: true },
 };
 
 const gate = defineGate({
@@ -30,7 +33,7 @@ const gate = defineGate({
       const run = (out) =>
         execFileSync(
           process.execPath,
-          [join(ctx.root, "scripts", "measure", "capture.mjs"), "--entry", entry, "--stimulus", cfg.stimulus, "--duration", String(cfg.durationMs), "--steps", String(cfg.steps), ...cfg.watch.flatMap((w) => ["--watch", w]), "--out", out],
+          [join(ctx.root, "scripts", "measure", "capture.mjs"), "--entry", entry, "--stimulus", cfg.stimulus, "--duration", String(cfg.durationMs), "--steps", String(cfg.steps), ...cfg.watch.flatMap((w) => ["--watch", w]), ...(cfg.pauseAnim ? ["--pause-anim"] : []), "--out", out],
           { timeout: 180_000, encoding: "utf8" },
         );
       const norm = (dir) => {

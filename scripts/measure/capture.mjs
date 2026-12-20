@@ -6,12 +6,15 @@
 //     --out out/design-study/v20/measurements/blocking-loading
 // 虚拟时间协议:导航前 pause → load 后放行 2s 水合预算 → 采样 t0 → 注入触发 →
 // 逐 budget 放行(duration/steps),每步到期先采样再续期(Emulation.virtualTimeBudgetExpired)。
-// 确定性纪律:双跑几何时间线与帧哈希逐条一致;anims 字段仅 --pause-anim 入档(见文末)。
+// 确定性纪律:双跑几何时间线与帧哈希逐条一致;随加载相位漂移的读数不入档(见文末)。
+// --pause-anim:文档时间线也由台架接管(时间线垫片把视图过渡冻结于 0,逐步 scrub、到终点才 finish),
+// 伪元素几何经 getComputedStyle(html, "::view-transition-*") 可读——视图过渡的全谱确定性测量。
 import { mkdirSync, writeFileSync, readFileSync } from "node:fs";
 import { join, resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { startStaticServer, launchEdge, findEdgeExecutable } from "../lib/shot.mjs";
 import { installClockShim } from "../lib/clock-shim.mjs";
+import { advanceTimeline, installTimelineShim } from "../lib/timeline-shim.mjs";
 import puppeteer from "puppeteer-core";
 
 const args = process.argv.slice(2);
@@ -50,25 +53,31 @@ await cdp.send("Page.enable");
 await cdp.send("Runtime.enable");
 
 const pauseAnim = args.includes("--pause-anim");
+// 采样:普通选择器读布局盒与不透明度;"::view-transition-*" 伪元素不在文档树里,经 getComputedStyle(html, 伪元素)
+// 读宽高与不透明度(存在才记)。vt = 时间线垫片冻结的过渡动画(伪元素名 / 当前时刻 / 终点 / 进度),
+// 只在 --pause-anim(装了垫片)时出现——它是确定性的,因为推进权在台架手里。
 const sampleExpr = `
 (() => {
   const out = {};
   for (const sel of ${JSON.stringify(watch)}) {
+    if (sel.startsWith("::")) {
+      const ps = getComputedStyle(document.documentElement, sel);
+      if (!ps.width) continue;
+      out[sel] = { w: +parseFloat(ps.width).toFixed(2), h: +parseFloat(ps.height).toFixed(2), opacity: +Number(ps.opacity).toFixed(3) };
+      continue;
+    }
     const el = document.querySelector(sel);
     if (!el) continue;
     const r = el.getBoundingClientRect();
     const cs = getComputedStyle(el);
     out[sel] = { x: +r.x.toFixed(2), y: +r.y.toFixed(2), w: +r.width.toFixed(2), h: +r.height.toFixed(2), opacity: +Number(cs.opacity).toFixed(3) };
   }
-  const anims = document.getAnimations().map((a) => ({
-    id: a.id || a.constructor.name,
-    state: a.playState,
-    progress: a.effect?.getComputedTiming?.().progress ?? null,
-    ct: a.currentTime === null ? null : +String(a.currentTime).replace("ms", ""),
-  }));
-  return JSON.stringify({ t: Math.round(performance.now()), elements: out, anims });
+  // document.getAnimations() 的返回顺序跨跑不稳定:按伪元素名、时刻排序后再入档
+  const vt = (window.__tl?.held ?? []).map((a) => ({ p: a.effect.pseudoElement, ct: a.currentTime, end: a.effect.getComputedTiming().endTime, progress: +(a.effect.getComputedTiming().progress ?? 0).toFixed(4) })).sort((x, y) => (x.p < y.p ? -1 : x.p > y.p ? 1 : x.ct - y.ct));
+  return JSON.stringify({ t: Math.round(performance.now()), elements: out, ...(window.__tl ? { vt } : {}) });
 })()
 `;
+const nextFrames = () => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
 
 let exitCode = 0;
 try {
@@ -78,6 +87,8 @@ try {
   //    逐字 interval 于 mount 创建,后装垫片拦不住,双跑漂移)。
   //    垫片原文抽到 scripts/lib/clock-shim.mjs,与打断门禁(时钟冻结态注入)共用一份。
   await installClockShim(cdp);
+  // --pause-anim:再装时间线垫片——视图过渡的伪元素动画一出现即冻结于 0,由台架逐步 scrub、到终点才 finish
+  if (pauseAnim) await installTimelineShim(cdp);
 
   // ① 导航(__vnow 冻结于 0:页面加载,但定时器全部冻结不触发)+ 等岛屿挂载
   await page.goto(`${"http://127.0.0.1:" + port}${base}/${entry}/`, { waitUntil: "load", timeout: 60000 });
@@ -90,24 +101,16 @@ try {
   const r0 = await cdp.send("Runtime.evaluate", { expression: sampleExpr, returnByValue: true });
   samples.push(JSON.parse(r0.result.value));
   await page.evaluate(trigger);
-  if (pauseAnim) {
-    // WAAPI 全谱暂停+scrub:文档时间线动画(如 View Transitions)不跟时钟垫片,
-    // 但 currentTime 可写——暂停后由台架逐步推进,确定性覆盖浏览器接管型动画。
-    await page.evaluate(() => document.getAnimations().forEach((a) => a.pause()));
-  }
 
   // ④ 步进:手动推进时钟 → 泵发到期定时器 → 等 2 帧 rAF → 采样;每 K 步截一帧
   const stepMs = Math.ceil(durationMs / steps);
   const every = Math.max(1, Math.round(steps / 24));
   for (let s = 1; s <= steps; s++) {
+    // JS 时钟与文档时间线同步前进:前者泵发触发序列的定时器,后者只在 --pause-anim 时由台架 scrub
     await page.evaluate((ms) => { window.__vnow += ms; }, stepMs);
-    if (pauseAnim) {
-      await page.evaluate((ms) => document.getAnimations().forEach((a) => {
-        const ct = a.currentTime;
-        if (ct !== null && Number.isFinite(+String(ct).replace("ms", ""))) a.currentTime += ms;
-      }), stepMs);
-    }
-    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+    const finished = pauseAnim ? await advanceTimeline(page, stepMs) : false;
+    await nextFrames();
+    if (finished) await nextFrames();
     const r = await cdp.send("Runtime.evaluate", { expression: sampleExpr, returnByValue: true });
     samples.push(JSON.parse(r.result.value));
     if (s % every === 0 || s === steps) {
@@ -116,13 +119,11 @@ try {
     }
   }
 
-  // t 归一为 t0 相对值:绝对时钟随加载相位漂移,归一后工件跨跑稳定(可提交)
+  // t 归一为 t0 相对值:绝对时钟随加载相位漂移,归一后工件跨跑稳定(可提交)。
+  // 随加载相位漂移的读数(未接管的文档时间线动画)不入档——实测同轮 a/b 都不一致,不是证据
   const tBase = samples[0]?.t ?? 0;
   for (const s of samples) s.t = Math.max(0, s.t - tBase);
-  // anims(文档时间线读数)只在台架接管时间线(--pause-anim 逐帧 scrub)时入档:文档时间线不跟时钟垫片,
-  // 实测同轮 a/b 的 ct、progress、顺序都不一致——随加载相位漂移的读数不是证据,入档只会让工件每链必脏
-  if (!pauseAnim) for (const s of samples) delete s.anims;
-  writeFileSync(join(outDir, "capture-session.json"), JSON.stringify({ entry, stimulus, durationMs, steps, stepMs, watch, base, clock: "clock-shim v2(performance.now 冻结+定时器全劫持 __vnow 泵)", samples }, null, 1));
+  writeFileSync(join(outDir, "capture-session.json"), JSON.stringify({ entry, stimulus, durationMs, steps, stepMs, watch, base, clock: pauseAnim ? "clock-shim(JS 时钟冻结)+ timeline-shim(视图过渡冻结于 0,scrub 轨推进,到终点才 finish)" : "clock-shim v2(performance.now 冻结+定时器全劫持 __vnow 泵)", samples }, null, 1));
   console.log("CAPTURED", outDir, "samples:", samples.length, "steps:", steps);
 } catch (e) {
   console.error("CAPTURE_FAIL", String(e).slice(0, 300));

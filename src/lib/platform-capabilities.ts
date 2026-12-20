@@ -15,6 +15,8 @@ export interface ViewTransitionLike {
   ready: Promise<void>;
   /** 过渡完成或被跳过;跳过(重复名/被顶掉)会 reject,属预期,调用方 catch */
   finished: Promise<unknown>;
+  /** 立即跳到终态(过渡进行中 RM 开启、或组件卸载时调用;浏览器不会自动跳) */
+  skipTransition?: () => void;
 }
 
 export interface ViewTransitionDocument {
