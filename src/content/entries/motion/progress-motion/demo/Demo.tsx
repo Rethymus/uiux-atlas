@@ -103,10 +103,13 @@ const css = `
 @keyframes pm-loop { to { transform: translateX(350%); } }
 @keyframes pm-in { from { opacity: 0; } }
 
-/* reduced-motion:脉动/扫光/淡入全停;数值(百分比/文字)由 rAF 推进,不受影响 */
+/* reduced-motion:脉动/扫光/淡入全停;数值(百分比/文字)由 rAF 推进,不受影响。
+   循环段停成轨道中央的一段静止滑块:只写 animation: none 的话,滑块留在关键帧起点
+   (轨道左外侧,被 overflow 裁掉),这一形态就成了空轨道——「不确定」的指示反而没了 */
 @media (prefers-reduced-motion: reduce) {
   .pm-sk-block::after, .pm-loop, .pm-ready { animation: none; }
   .pm-sk-block::after { display: none; }
+  .pm-loop { transform: translateX(75%); }
 }
 `;
 
