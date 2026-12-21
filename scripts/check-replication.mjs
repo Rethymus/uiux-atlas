@@ -121,10 +121,12 @@ const gate = defineGate({
       }
       const original = JSON.parse(readFileSync(originalPath, "utf8"));
       const stimulus = REPLICA_STIMULI[id];
+      // 需要 scrub 轨的配方(原件工件的时间线垫片标记)照样接管文档时间线,复刻件才可确定性捕获
+      const scrub = typeof original.clock === "string" && original.clock.includes("timeline-shim");
       const run = (out) =>
         execFileSync(
           process.execPath,
-          [join(root, "scripts", "measure", "capture.mjs"), "--entry", id, "--stimulus", stimulus, "--duration", String(original.durationMs), "--steps", String(original.steps), ...original.watch.flatMap((w) => ["--watch", w]), "--page-url", target.url, "--out", out],
+          [join(root, "scripts", "measure", "capture.mjs"), "--entry", id, "--stimulus", stimulus, "--duration", String(original.durationMs), "--steps", String(original.steps), ...original.watch.flatMap((w) => ["--watch", w]), ...(scrub ? ["--pause-anim"] : []), "--page-url", target.url, "--out", out],
           { timeout: 180_000, encoding: "utf8" },
         );
       const outA = join(dir, "capture-a");

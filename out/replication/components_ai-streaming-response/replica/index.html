@@ -1,0 +1,376 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ai-streaming-response 复刻件(只凭简报重建)</title>
+<!--
+  盲复刻件(V20 阶段 4):仅凭 out/replication/components_ai-streaming-response/brief.md 重建,不依赖站点代码。
+  简报给到的接口:根 .srd-wrap[data-behavior-state];.srd-tools(重播 / 停止·继续);.srd-body[role=log][data-live][data-caret][data-anim];
+  行内片段 .srd-t;状态行 .srd-status;跳转钮 .srd-jump;入场动画名 srd-fade / srd-blur / srd-slide;
+  参数钩子 window.__atlasParam(name, value) / window.__atlasParams()。
+-->
+<style>
+  :root { color-scheme: light dark; --srd-caret-char: "▋"; --srd-anim-ms: 150ms; --srd-bg: #f6f7f9; --srd-fg: #1b1f27; --srd-muted: #5b6472; --srd-line: #d5dae2; }
+  @media (prefers-color-scheme: dark) { :root { --srd-bg: #0f1218; --srd-fg: #e8ecf2; --srd-muted: #a3adbb; --srd-line: #2a3140; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; background: var(--srd-bg); color: var(--srd-fg); font: 15px/1.7 system-ui, "Noto Sans SC", sans-serif; }
+  .page { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 20px; max-width: 1000px; margin: 0 auto; padding: 24px; align-items: start; }
+
+  .srd-wrap { width: min(560px, calc(100% - 24px)); position: relative; }
+  .srd-tools { display: flex; gap: 8px; margin-bottom: 8px; }
+  .srd-tools button { min-width: 44px; min-height: 44px; padding: 0 14px; border: 1px solid var(--srd-line); border-radius: 8px; background: var(--srd-bg); color: var(--srd-fg); font: inherit; cursor: pointer; }
+  .srd-tools button:disabled { opacity: 0.45; cursor: not-allowed; }
+  .srd-scroll { height: 272px; overflow-y: auto; overscroll-behavior: contain; border: 1px solid var(--srd-line); border-radius: 12px; background: var(--srd-bg); }
+  .srd-body { padding: 12px 14px; }
+  .srd-body p { margin: 0 0 6px; }
+  .srd-h { font-size: 17px; font-weight: 700; }
+  .srd-li { position: relative; padding-left: 1.1em; }
+  .srd-li::before { content: "•"; position: absolute; left: 0.3em; }
+  .srd-gap { height: 8px; }
+  .srd-code { font-family: ui-monospace, Consolas, monospace; font-size: 0.92em; }
+  .srd-link, .srd-link-open { color: #2f6fed; text-decoration: underline; }
+
+  /* 光标 = 最后子元素 ::after,字符取自 CSS 变量;仅流式期间(data-live=true);caretType=none 不显示 */
+  .srd-body[data-live="true"] > :last-child::after {
+    content: var(--srd-caret-char);
+    margin-left: 1px;
+    animation: srd-blink 0.9s steps(1) infinite;
+  }
+  .srd-body[data-caret="none"][data-live="true"] > :last-child::after { content: none; }
+  @keyframes srd-blink { 50% { opacity: 0; } }
+
+  /* 入场动画:animation-fill-mode both——批量到达时先隐后显 */
+  .srd-body[data-anim="fadeIn"] .srd-t { animation: srd-fade var(--srd-anim-ms) ease both; }
+  .srd-body[data-anim="blurIn"] .srd-t { animation: srd-blur var(--srd-anim-ms) ease both; }
+  .srd-body[data-anim="slideUp"] .srd-t { animation: srd-slide var(--srd-anim-ms) ease both; }
+  @keyframes srd-fade { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes srd-blur { from { opacity: 0; filter: blur(4px); } to { opacity: 1; filter: blur(0); } }
+  @keyframes srd-slide { from { opacity: 0; translate: 0 6px; } to { opacity: 1; translate: 0 0; } }
+
+  .srd-jump { position: absolute; right: 16px; bottom: 56px; min-width: 44px; min-height: 44px; padding: 0 14px; border: 1px solid var(--srd-line); border-radius: 999px; background: var(--srd-fg); color: var(--srd-bg); font: inherit; cursor: pointer; box-shadow: 0 4px 14px rgb(0 0 0 / 0.18); }
+  .srd-status { margin: 8px 0 0; font-variant-numeric: tabular-nums; color: var(--srd-muted); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .srd-body[data-anim] .srd-t { animation: none; }
+    .srd-body[data-live="true"] > :last-child::after { animation: none; }
+  }
+
+  :focus-visible { outline: 3px solid #2f6fed; outline-offset: 3px; }
+
+  /* 参数控件:与 __atlasParam 走同一条代码路径 */
+  .params { display: flex; flex-direction: column; gap: 14px; padding: 14px; border: 1px solid var(--srd-line); border-radius: 12px; font-size: 14px; }
+  .params label { display: flex; flex-direction: column; gap: 6px; }
+  .params input[type="range"] { min-height: 44px; }
+  .seg { display: flex; min-height: 44px; }
+  .seg button { flex: 1; min-height: 44px; border: 1px solid var(--srd-line); background: transparent; color: inherit; font: inherit; cursor: pointer; }
+  .seg button[aria-pressed="true"] { background: var(--srd-fg); color: var(--srd-bg); }
+</style>
+</head>
+<body>
+<main class="page">
+  <section class="srd-wrap" data-behavior-state="streaming" aria-label="AI 流式回答">
+    <div class="srd-tools" role="group" aria-label="流控制 Stream controls">
+      <button type="button" data-tool="replay">重播 Replay</button>
+      <button type="button" data-tool="toggle">停止 Stop</button>
+    </div>
+    <div class="srd-scroll">
+      <div class="srd-body" role="log" aria-label="AI 流式回答 AI streaming answer" data-live="true" data-caret="block" data-anim="fadeIn"></div>
+    </div>
+    <p class="srd-status" aria-live="polite"></p>
+  </section>
+  <aside class="params" aria-label="参数">
+    <label>caretType<span class="seg" data-enum="caretType"></span></label>
+    <label>animStyle<span class="seg" data-enum="animStyle"></span></label>
+    <label>unclosedRepair<span class="seg" data-enum="unclosedRepair"></span></label>
+    <label>lockBottom<span class="seg" data-enum="lockBottom"></span></label>
+    <label>animDurationMs <span data-unit="animDurationMs">ms</span><input type="range" name="animDurationMs" min="100" max="300" step="10"></label>
+    <label>smoothDelayMs <span data-unit="smoothDelayMs">ms</span><input type="range" name="smoothDelayMs" min="0" max="50" step="1"></label>
+  </aside>
+</main>
+<script>
+  (() => {
+    "use strict";
+    const wrap = document.querySelector(".srd-wrap");
+    const tools = document.querySelector(".srd-tools");
+    const replayBtn = tools.querySelector('[data-tool="replay"]');
+    const toggleBtn = tools.querySelector('[data-tool="toggle"]');
+    const scrollBox = document.querySelector(".srd-scroll");
+    const body = document.querySelector(".srd-body");
+    const statusEl = document.querySelector(".srd-status");
+
+    // token 流:默认文本按下面的分词器切成 151 段,逐 token 吐出(链接也逐 token 到达,流中才看得到自愈)
+    const TEXT = "## 流式落字的三条纪律\n\n逐 token 到达时，未闭合的 **粗体** 先按闭合态渲染，真闭合符到达无缝替换；光标挂在末元素上，流结束摘除。\n\n- 新内容把视口粘在底部，向上滚动滚轮当帧解除锁底\n- 回到底部重新粘住，后续内容继续跟随\n- reduced-motion 下取消入场动画与闪烁，信息不丢\n\n行内 `code` 与 [链接](https://example.com) 自愈。";
+    const TOKEN_RE = /\*\*|`|\]\(|https?:\/\/[^\s)]+|[A-Za-z]+(?:[-'][A-Za-z]+)*|[0-9]+|\s+|[^\sA-Za-z0-9]/g;
+    const STREAM = TEXT.match(TOKEN_RE) ?? [];
+    const UNITS = STREAM.length;
+    if (STREAM.join("") !== TEXT || UNITS !== 151) throw new Error(`分词器与简报不符:${UNITS} 段(应为 151)`);
+
+    // 参数(schema 原生值):缺省 = 简报参数快照
+    const ENUMS = { caretType: ["block", "circle", "none"], animStyle: ["fadeIn", "blurIn", "slideUp", "off"], unclosedRepair: ["on", "off"], lockBottom: ["on", "off"] };
+    const RANGES = { animDurationMs: { min: 100, max: 300, step: 10 }, smoothDelayMs: { min: 0, max: 50, step: 1 } };
+    const params = { caretType: "block", animStyle: "fadeIn", animDurationMs: 150, smoothDelayMs: 10, unclosedRepair: "on", lockBottom: "on" };
+
+    // 状态机:streaming / paused / done。timer = 节拍定时器(单源),null = 未运行
+    let run = "streaming";
+    let count = 0;
+    let pinned = true; // 视口是否粘在底部
+    let timer = null;
+    let jumpBtn = null;
+
+    const setState = (next) => {
+      run = next;
+      wrap.setAttribute("data-behavior-state", next);
+    };
+
+    /* ── 解析:行级(## / - / 空行)+ 行内(** 粗体、` 行内码、[链接](地址))──
+       行尾仍未闭合:unclosedRepair=on 按闭合态渲染(自愈),off 回显原始语法(诚实模式) */
+    function parseInline(src) {
+      const repair = params.unclosedRepair === "on";
+      const runs = [];
+      let buf = "";
+      let mode = "text"; // text | bold | code | link
+      const push = (kind, text, href) => {
+        if (text) runs.push({ kind, text, href });
+      };
+      let i = 0;
+      while (i < src.length) {
+        if (mode === "link") {
+          const close = src.indexOf("](", i);
+          const end = close === -1 ? -1 : src.indexOf(")", close + 2);
+          if (end !== -1) {
+            push("link", buf + src.slice(i, close), src.slice(close + 2, end));
+            buf = "";
+            mode = "text";
+            i = end + 1;
+            continue;
+          }
+          buf += src.slice(i);
+          i = src.length;
+          break;
+        }
+        if (mode === "code") {
+          const end = src.indexOf("`", i);
+          if (end !== -1) {
+            buf += src.slice(i, end);
+            push("code", buf);
+            buf = "";
+            mode = "text";
+            i = end + 1;
+            continue;
+          }
+          buf += src.slice(i);
+          i = src.length;
+          break;
+        }
+        if (src.startsWith("**", i)) { push(mode, buf); buf = ""; mode = mode === "bold" ? "text" : "bold"; i += 2; continue; }
+        if (src[i] === "`") { push(mode, buf); buf = ""; mode = "code"; i += 1; continue; }
+        if (src[i] === "[") { push(mode, buf); buf = ""; mode = "link"; i += 1; continue; }
+        buf += src[i];
+        i += 1;
+      }
+      if (mode === "bold") { if (repair) push("bold", buf); else push("text", "**" + buf); }
+      else if (mode === "code") { if (repair) push("code", buf); else push("text", "`" + buf); }
+      else if (mode === "link") { if (repair) push("linkOpen", buf); else push("text", "[" + buf); }
+      else push("text", buf);
+      return runs;
+    }
+    function parseBody(src) {
+      const lines = [];
+      for (const raw of src.split("\n")) {
+        const t = raw.trimEnd();
+        if (!t) lines.push({ kind: "gap", runs: [] });
+        else if (t.startsWith("## ")) lines.push({ kind: "h", runs: parseInline(t.slice(3)) });
+        else if (t.startsWith("- ")) lines.push({ kind: "li", runs: parseInline(t.slice(2)) });
+        else lines.push({ kind: "p", runs: parseInline(t) });
+      }
+      return lines;
+    }
+
+    /* ── 键控渲染:已有的片段元素原样保留——末段生长只改 textContent,不重建
+       (已落字不重渲;入场动画只在片段首次出现时播一次) ── */
+    function render() {
+      const lines = parseBody(STREAM.slice(0, count).join(""));
+      while (body.children.length > lines.length) body.lastElementChild.remove();
+      lines.forEach((line, li) => {
+        const tag = line.kind === "gap" ? "div" : "p";
+        let el = body.children[li];
+        if (!el) { el = document.createElement(tag); body.append(el); }
+        else if (el.tagName.toLowerCase() !== tag) { const fresh = document.createElement(tag); el.replaceWith(fresh); el = fresh; }
+        if (line.kind === "gap") { el.className = "srd-gap"; el.setAttribute("aria-hidden", "true"); el.textContent = ""; return; }
+        el.className = line.kind === "h" ? "srd-h" : line.kind === "li" ? "srd-li" : "";
+        el.removeAttribute("aria-hidden");
+        while (el.children.length > line.runs.length) el.lastElementChild.remove();
+        line.runs.forEach((piece, ri) => {
+          const runTag = piece.kind === "bold" ? "strong" : piece.kind === "code" ? "code" : "span";
+          let span = el.children[ri];
+          if (!span) { span = document.createElement(runTag); el.append(span); }
+          else if (span.tagName.toLowerCase() !== runTag) { const fresh = document.createElement(runTag); span.replaceWith(fresh); span = fresh; }
+          span.className = "srd-t" + (piece.kind === "code" ? " srd-code" : piece.kind === "link" ? " srd-link" : piece.kind === "linkOpen" ? " srd-link-open" : "");
+          if (piece.href) span.title = piece.href; else span.removeAttribute("title");
+          if (span.textContent !== piece.text) span.textContent = piece.text;
+        });
+      });
+    }
+
+    /* ── 读数 / 属性 / 工具条 ── */
+    function renderStatus() {
+      statusEl.textContent =
+        run === "streaming" ? `生成中 Generating… ${count}/${UNITS} tokens`
+          : run === "paused" ? "已停止 Stopped(可继续/重播)Stopped — resume or replay"
+            : `已完成 Done · ${UNITS} tokens`;
+    }
+    function renderAttrs() {
+      body.dataset.live = run === "streaming" ? "true" : "false";
+      body.dataset.caret = params.caretType;
+      wrap.style.setProperty("--srd-caret-char", params.caretType === "circle" ? '"●"' : '"▋"');
+      wrap.style.setProperty("--srd-anim-ms", `${params.animDurationMs}ms`);
+      if (params.animStyle === "off") body.removeAttribute("data-anim"); else body.dataset.anim = params.animStyle;
+    }
+    function renderTools() {
+      // 第 2 颗:流式「停止 Stop」/ 其余「继续 Resume」(done 态为原生 disabled)
+      toggleBtn.textContent = run === "streaming" ? "停止 Stop" : "继续 Resume";
+      toggleBtn.disabled = run === "done";
+    }
+    function renderJump() {
+      // 回底按钮仅在离开底部(!isAtBottom)时出现
+      if (!pinned && !jumpBtn) {
+        jumpBtn = document.createElement("button");
+        jumpBtn.type = "button";
+        jumpBtn.className = "srd-jump";
+        jumpBtn.textContent = "↓ 回到底部 Jump to bottom";
+        jumpBtn.addEventListener("click", () => {
+          scrollBox.scrollTop = scrollBox.scrollHeight;
+          pinned = true;
+          renderJump();
+        });
+        scrollBox.after(jumpBtn);
+      } else if (pinned && jumpBtn) {
+        jumpBtn.remove();
+        jumpBtn = null;
+      }
+    }
+
+    /* ── 节拍:smoothDelayMs 即 smoothStream delayInMs 语义(0 按 1ms 计);每次吐 1 个 token ── */
+    const stopTimer = () => {
+      if (timer !== null) window.clearInterval(timer);
+      timer = null;
+    };
+    const stickToBottom = () => {
+      if (params.lockBottom === "on" && pinned) scrollBox.scrollTop = scrollBox.scrollHeight;
+    };
+    function startTimer() {
+      stopTimer();
+      timer = window.setInterval(() => {
+        if (count >= UNITS) return;
+        count += 1;
+        render();
+        stickToBottom();
+        if (count >= UNITS) {
+          // 流结束:光标摘除,已完成段落保持稳定
+          stopTimer();
+          setState("done");
+          renderTools();
+          renderAttrs();
+        }
+        renderStatus();
+      }, Math.max(1, params.smoothDelayMs));
+    }
+
+    /* ── 参数:用户改控件与 __atlasParam 走同一条代码路径 ── */
+    function setParam(name, value) {
+      if (!(name in params)) return false;
+      if (name in ENUMS) {
+        if (!ENUMS[name].includes(value)) return false;
+      } else {
+        const range = RANGES[name];
+        if (typeof value !== "number" || !Number.isFinite(value)) return false;
+        value = Math.min(range.max, Math.max(range.min, value));
+      }
+      if (params[name] === value) return true;
+      const repairChanged = name === "unclosedRepair";
+      params[name] = value;
+      if (name === "smoothDelayMs") { if (run === "streaming") startTimer(); } // 改节拍:进度保持,新周期即时生效
+      else if (name === "lockBottom") stickToBottom();
+      else if (repairChanged) render();
+      renderAttrs();
+      renderControls();
+      return true;
+    }
+    function renderControls() {
+      for (const input of document.querySelectorAll('.params input[type="range"]')) {
+        input.value = String(params[input.name]);
+        const unit = document.querySelector(`[data-unit="${input.name}"]`);
+        if (unit) unit.textContent = `${params[input.name]}${unit.textContent.replace(/^[\d.]+/, "")}`;
+      }
+      for (const seg of document.querySelectorAll(".seg")) {
+        for (const button of seg.querySelectorAll("button")) button.setAttribute("aria-pressed", String(params[seg.dataset.enum] === button.dataset.value));
+      }
+    }
+    for (const input of document.querySelectorAll('.params input[type="range"]')) {
+      input.addEventListener("input", () => setParam(input.name, Number(input.value)));
+    }
+    for (const seg of document.querySelectorAll(".seg")) {
+      for (const value of ENUMS[seg.dataset.enum]) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.dataset.value = value;
+        button.textContent = value;
+        button.addEventListener("click", () => setParam(seg.dataset.enum, value));
+        seg.append(button);
+      }
+    }
+
+    /* ── 事件 ── */
+    replayBtn.addEventListener("click", () => {
+      // 计数归零、重新粘底;流式中重播不重建节拍定时器
+      count = 0;
+      pinned = true;
+      renderJump();
+      if (run !== "streaming") setState("streaming");
+      render();
+      renderTools();
+      renderAttrs();
+      renderStatus();
+      if (timer === null) startTimer();
+    });
+    toggleBtn.addEventListener("click", () => {
+      if (run === "streaming") {
+        stopTimer(); // 停止:定时器清除,已落字保留
+        setState("paused");
+      } else if (run === "paused") {
+        setState("streaming");
+        startTimer(); // 继续:从已落字处接着流
+      } else return; // done 态:按钮原生 disabled,点了不动
+      renderTools();
+      renderAttrs();
+      renderStatus();
+    });
+    // 锁底可被用户上滚瞬间打断(不设防抖);回到底部自动重新粘住
+    scrollBox.addEventListener("scroll", () => {
+      pinned = scrollBox.scrollTop + scrollBox.clientHeight >= scrollBox.scrollHeight - 4;
+      renderJump();
+    });
+    scrollBox.addEventListener("wheel", (event) => {
+      if (event.deltaY < 0) {
+        pinned = false;
+        renderJump();
+      }
+    });
+    window.addEventListener("pagehide", stopTimer);
+
+    /* ── 行为验收接口 ── */
+    window.__atlasParam = setParam;
+    window.__atlasParams = () => ({ ...params });
+
+    /* ── 挂载:即进入 streaming ── */
+    render();
+    renderTools();
+    renderAttrs();
+    renderStatus();
+    renderControls();
+    startTimer();
+  })();
+</script>
+</body>
+</html>

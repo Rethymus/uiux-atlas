@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>view-transitions 复刻件(只凭简报重建)</title>
+<!--
+  盲复刻件(V20 阶段 4):仅凭 out/replication/motion_view-transitions/brief.md 重建,不依赖站点代码。
+  简报给到的接口:根 .vt-scene[data-behavior-state];列表 .vt-grid > 4 颗 .vt-card;详情 .vt-hero(tabIndex=-1)含 .vt-back;
+  morph 共享名 view-transition-name: vt-card(类 .vt-name);时长 / 缓动经 --vt-duration / --vt-easing 镜像到 :root;
+  参数钩子 window.__atlasParam(name, value) / window.__atlasParams()。
+-->
+<style>
+  :root { color-scheme: light dark; --vt-duration: 300ms; --vt-easing: cubic-bezier(0.4, 0, 0.2, 1); --vt-fg: #1b1f27; --vt-bg: #f6f7f9; --vt-line: #d5dae2; --vt-muted: #5b6472; }
+  @media (prefers-color-scheme: dark) { :root { --vt-fg: #e8ecf2; --vt-bg: #0f1218; --vt-line: #2a3140; --vt-muted: #a3adbb; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; background: var(--vt-bg); color: var(--vt-fg); font: 14px/1.6 system-ui, "Noto Sans SC", sans-serif; }
+  .page { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 20px; max-width: 1000px; margin: 0 auto; padding: 24px; align-items: start; }
+
+  .vt-scene { display: flex; flex-direction: column; gap: 12px; }
+  .vt-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+  .vt-card { aspect-ratio: 1 / 1; min-height: 44px; border: 0; border-radius: 14px; color: #fff; font: inherit; font-weight: 700; cursor: pointer; text-shadow: 0 1px 4px rgb(0 0 0 / 0.35); }
+  .vt-hero { display: flex; flex-direction: column; gap: 6px; aspect-ratio: 4 / 1; min-height: 200px; padding: 16px; border-radius: 16px; color: #fff; text-shadow: 0 1px 4px rgb(0 0 0 / 0.35); }
+  .vt-hero h3 { margin: 0 0 4px; font-size: 16px; }
+  .vt-hero p { margin: 0 0 12px; font-size: 12px; opacity: 0.8; }
+  /* 主图是进入详情后的焦点落点(tabIndex=-1):键盘进入时给可见焦点环 */
+  .vt-hero:focus-visible { outline: 3px solid #fff; outline-offset: -6px; }
+  .vt-back { align-self: flex-start; min-height: 44px; padding: 0 16px; border: 0; border-radius: 999px; background: rgb(20 24 34 / 0.72); color: #fff; font: inherit; cursor: pointer; }
+  .vt-meta { display: flex; flex-wrap: wrap; gap: 6px; font-size: 12px; color: var(--vt-muted); font-variant-numeric: tabular-nums; }
+  .vt-chip { padding: 2px 9px; border: 1px solid var(--vt-line); border-radius: 999px; }
+
+  /* 快照动画可由参数驱动:duration / easing 经 :root 上的变量生效(伪元素树挂在 html 下) */
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation-duration: var(--vt-duration, 300ms);
+    animation-timing-function: var(--vt-easing, cubic-bezier(0.4, 0, 0.2, 1));
+  }
+  /* morph 共享名:同一时刻至多一个元素持有 */
+  .vt-name { view-transition-name: vt-card; }
+
+  :focus-visible { outline: 3px solid #2f6fed; outline-offset: 3px; }
+
+  .params { display: flex; flex-direction: column; gap: 14px; padding: 14px; border: 1px solid var(--vt-line); border-radius: 12px; font-size: 14px; }
+  .params label { display: flex; flex-direction: column; gap: 6px; }
+  .params input[type="range"] { min-height: 44px; }
+  .seg { display: flex; min-height: 44px; }
+  .seg button { flex: 1; min-height: 44px; border: 1px solid var(--vt-line); background: transparent; color: inherit; font: inherit; cursor: pointer; }
+  .seg button[aria-pressed="true"] { background: var(--vt-fg); color: var(--vt-bg); }
+</style>
+</head>
+<body>
+<main class="page">
+  <section class="vt-scene" data-behavior-state="idle" aria-label="视图过渡演示"></section>
+  <aside class="params" aria-label="参数">
+    <label>mode<span class="seg" data-enum="mode"></span></label>
+    <label>duration <span data-unit="duration">ms</span><input type="range" name="duration" min="100" max="800" step="10"></label>
+    <label>easing<span class="seg" data-presets="easing"></span></label>
+  </aside>
+</main>
+<script>
+  (() => {
+    "use strict";
+    const scene = document.querySelector(".vt-scene");
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const supported = typeof document.startViewTransition === "function";
+
+    const CARDS = [
+      { id: "coral", zh: "珊瑚", color: "linear-gradient(135deg, #ff7a59, #d9363e)" },
+      { id: "fern", zh: "蕨绿", color: "linear-gradient(135deg, #58c47a, #1f7a4d)" },
+      { id: "sky", zh: "晴空", color: "linear-gradient(135deg, #5aa9ff, #2456c9)" },
+      { id: "plum", zh: "梅紫", color: "linear-gradient(135deg, #b988ff, #6d2fbf)" },
+    ];
+    const EASINGS = [
+      [0.4, 0, 0.2, 1],
+      [0.2, 0, 0, 1],
+      [0.4, 0, 1, 1],
+      [0, 0, 0.2, 1],
+    ];
+
+    // 参数(schema 原生值):缺省 = 简报参数快照
+    const params = { mode: "morph", duration: 300, easing: [0.4, 0, 0.2, 1] };
+
+    // 状态机:idle / entering / entered / exiting
+    let phase = "idle";
+    let detailId = null;
+    let reduced = mq.matches;
+    let active = null; // 进行中的过渡(同一时刻只允许一个)
+
+    const cardEl = (id) => scene.querySelectorAll(".vt-card")[CARDS.findIndex((c) => c.id === id)] ?? null;
+    const clearNames = () => scene.querySelectorAll(".vt-name").forEach((el) => el.classList.remove("vt-name"));
+    const setPhase = (next) => {
+      phase = next;
+      scene.setAttribute("data-behavior-state", next);
+      renderMeta();
+    };
+
+    /* ── 视图:列表 ⇄ 详情,同一时刻只在其一 ── */
+    function renderList() {
+      const grid = document.createElement("div");
+      grid.className = "vt-grid";
+      grid.setAttribute("role", "group");
+      grid.setAttribute("aria-label", "卡片列表 card list");
+      for (const card of CARDS) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "vt-card";
+        button.style.background = card.color;
+        button.textContent = card.zh;
+        button.addEventListener("click", () => open(card.id));
+        grid.append(button);
+      }
+      scene.prepend(grid);
+    }
+    function renderDetail(card) {
+      const hero = document.createElement("div");
+      hero.className = "vt-hero" + (params.mode === "morph" ? " vt-name" : "");
+      hero.style.background = card.color;
+      hero.tabIndex = -1;
+      hero.setAttribute("role", "group");
+      hero.setAttribute("aria-label", `${card.zh} · 详情 Detail`);
+      const h3 = document.createElement("h3");
+      h3.textContent = `${card.zh} · 详情 Detail`;
+      const p = document.createElement("p");
+      p.textContent = "morph 模式下,这张主图与列表里被点的卡片携带同一 view-transition-name:两者不是同一 DOM 节点,group 伪元素自动补间位置与宽高。";
+      const back = document.createElement("button");
+      back.type = "button";
+      back.className = "vt-back";
+      back.textContent = "返回列表 Back to list";
+      back.addEventListener("click", () => close(card.id));
+      hero.append(h3, p, back);
+      scene.prepend(hero);
+      return hero;
+    }
+    const listView = () => scene.querySelector(".vt-grid, .vt-hero");
+    function renderMeta() {
+      let meta = scene.querySelector(".vt-meta");
+      if (!meta) { meta = document.createElement("div"); meta.className = "vt-meta"; scene.append(meta); }
+      meta.textContent = "";
+      const chip = (text) => { const span = document.createElement("span"); span.className = "vt-chip"; span.textContent = text; meta.append(span); };
+      chip(`state: ${phase}`);
+      chip(`mode: ${params.mode}`);
+      chip(`duration: ${params.duration}ms`);
+      chip(`easing: cubic-bezier(${params.easing.join(", ")})`);
+      if (!supported) chip("无 startViewTransition,直切 / unsupported, hard cut");
+      if (reduced) chip("reduced-motion: 直切 / hard cut");
+    }
+
+    /* ── 过渡收尾:finished 兑现后摘名、落终态;被新过渡顶掉的旧过渡不收尾
+       (否则它的摘名会把新过渡刚赋给同一张卡片的名字摘掉) ── */
+    function track(vt, target, id) {
+      active = vt;
+      vt.finished
+        .catch(() => undefined)
+        .finally(() => {
+          if (active !== vt) return;
+          cardEl(id)?.classList.remove("vt-name");
+          active = null;
+          setPhase(target);
+        });
+    }
+    const canTransition = () => supported && !reduced;
+
+    function open(id) {
+      const card = CARDS.find((c) => c.id === id);
+      // 唯一性纪律:先清空所有旧名,再给被点卡片赋名(旧快照侧);fade 全程不赋名
+      clearNames();
+      if (params.mode === "morph") cardEl(id)?.classList.add("vt-name");
+      const apply = () => {
+        // DOM 在过渡回调里同步换视图,焦点同一拍落到详情主图容器
+        listView()?.remove();
+        detailId = id;
+        renderDetail(card).focus();
+      };
+      if (!canTransition()) {
+        apply(); // 直切:不过渡、功能不损失
+        cardEl(id)?.classList.remove("vt-name");
+        setPhase("entered");
+        return;
+      }
+      setPhase("entering");
+      track(document.startViewTransition(apply), "entered", id);
+    }
+    function close(id) {
+      const apply = () => {
+        // 主图旧快照已带名;新快照侧把同名赋给对应卡片,焦点同一拍落回来源卡片
+        listView()?.remove();
+        detailId = null;
+        renderList();
+        if (params.mode === "morph") cardEl(id)?.classList.add("vt-name");
+        cardEl(id)?.focus();
+      };
+      if (!canTransition()) {
+        apply();
+        cardEl(id)?.classList.remove("vt-name");
+        setPhase("idle");
+        return;
+      }
+      setPhase("exiting");
+      track(document.startViewTransition(apply), "idle", id);
+    }
+
+    /* ── 参数:用户改控件与 __atlasParam 走同一条代码路径 ── */
+    function mirror() {
+      document.documentElement.style.setProperty("--vt-duration", `${params.duration}ms`);
+      document.documentElement.style.setProperty("--vt-easing", `cubic-bezier(${params.easing.join(", ")})`);
+    }
+    function renderControls() {
+      const input = document.querySelector('.params input[type="range"]');
+      input.value = String(params.duration);
+      document.querySelector('[data-unit="duration"]').textContent = `${params.duration}ms`;
+      for (const seg of document.querySelectorAll(".seg[data-enum]")) {
+        for (const button of seg.querySelectorAll("button")) button.setAttribute("aria-pressed", String(params[seg.dataset.enum] === button.dataset.value));
+      }
+      for (const button of document.querySelectorAll(".seg[data-presets] button")) {
+        button.setAttribute("aria-pressed", String(JSON.stringify(params.easing) === button.dataset.value));
+      }
+      renderMeta();
+    }
+    function setParam(name, value) {
+      if (!(name in params)) return false;
+      if (name === "mode") { if (value !== "morph" && value !== "fade") return false; }
+      else if (name === "duration") {
+        if (typeof value !== "number" || !Number.isFinite(value)) return false;
+        value = Math.min(800, Math.max(100, Math.round(value / 10) * 10));
+      } else if (name === "easing") {
+        if (!Array.isArray(value) || value.length !== 4 || !value.every((n) => typeof n === "number" && n >= 0 && n <= 1)) return false;
+        value = [...value];
+      }
+      if (JSON.stringify(params[name]) === JSON.stringify(value)) return true;
+      params[name] = value;
+      if (name !== "mode") {
+        // 时长 / 缓动即时生效:进行中的过渡按新值继续(已过时间保持)
+        mirror();
+      } else {
+        if (value === "fade") clearNames(); // fade 全程不赋名
+        const hero = scene.querySelector(".vt-hero");
+        if (hero) hero.classList.toggle("vt-name", value === "morph");
+      }
+      renderControls();
+      return true;
+    }
+    // 控件
+    {
+      const modeSeg = document.querySelector('.seg[data-enum="mode"]');
+      for (const value of ["morph", "fade"]) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.dataset.value = value;
+        button.textContent = value;
+        button.addEventListener("click", () => setParam("mode", value));
+        modeSeg.append(button);
+      }
+      const easeSeg = document.querySelector(".seg[data-presets]");
+      for (const value of EASINGS) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.dataset.value = JSON.stringify(value);
+        button.textContent = value.join(",");
+        button.addEventListener("click", () => setParam("easing", value));
+        easeSeg.append(button);
+      }
+      document.querySelector('.params input[type="range"]').addEventListener("input", (event) => setParam("duration", Number(event.target.value)));
+    }
+
+    /* ── RM:订阅而非只读一次——过渡进行中开启 RM 必须当场跳到终态 ── */
+    mq.addEventListener("change", () => {
+      reduced = mq.matches;
+      if (reduced) active?.skipTransition?.();
+      renderMeta();
+    });
+    window.addEventListener("pagehide", () => {
+      // 卸载即跳过进行中的过渡:不在宿主页留下仍在截获指针的覆盖层
+      const vt = active;
+      active = null;
+      vt?.skipTransition?.();
+    });
+
+    /* ── 行为验收接口 ── */
+    window.__atlasParam = setParam;
+    window.__atlasParams = () => ({ ...params, easing: [...params.easing] });
+
+    /* ── 挂载:列表静置 ── */
+    mirror();
+    renderList();
+    renderMeta();
+  })();
+</script>
+</body>
+</html>

@@ -189,8 +189,8 @@ const clickAny = (page, sel, rng) =>
   );
 
 /** 视图过渡(motion/view-transitions)——契约见该条 schema.behavior;完成判据在文档时间线上,由 scrub 轨接管 */
-const MORPH_GROUP = "::view-transition-group(vt-card)";
-const DURATIONS = [100, 200, 300, 500, 800];
+export const MORPH_GROUP = "::view-transition-group(vt-card)";
+export const DURATIONS = [100, 200, 300, 500, 800];
 const clickNth = (page, sel, i) =>
   page.evaluate(
     ({ sel, i }) => {
@@ -373,8 +373,8 @@ const clickText = (page, sel, text, allowDisabled = false) =>
   );
 
 /** 流式落字(components/ai-streaming-response)——契约见该条 schema.behavior;完成判据是周期节拍,期限直接读垫片的定时器表 */
-const ANIM_NAME = { fadeIn: "srd-fade", blurIn: "srd-blur", slideUp: "srd-slide", off: "none" };
-const STREAM_PARAMS = {
+export const ANIM_NAME = { fadeIn: "srd-fade", blurIn: "srd-blur", slideUp: "srd-slide", off: "none" };
+export const STREAM_PARAMS = {
   caretType: { kind: "enum", options: ["block", "circle", "none"] },
   animStyle: { kind: "enum", options: ["fadeIn", "blurIn", "slideUp", "off"] },
   unclosedRepair: { kind: "enum", options: ["on", "off"] },
