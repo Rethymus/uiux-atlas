@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>阻断式加载 blocking-loading · 复刻</title>
+<!--
+  复刻依据:brief-before.md(V20 之前的一键复刻 Prompt)。只对照简报落笔,不依赖站点代码。
+  简报给出的接口:.bl-stage 根、遮罩 .bl-overlay、圆环 .bl-ring、取消钮 .bl-overlay button、重载钮 .bl-content .bl-btn。
+  简报没写 data-behavior-state 的取值:按简报措辞取 手动态 manual / 忙档 busy / 闲 idle。
+  简报没写参数的注入接口:参数只经面板控件改。
+  简报自相矛盾处:验收写「≤1s 不出遮罩;超过 3s 有取消钮」,场景与规格却写「遮罩默认可见、默认带取消钮、忙档 2s」。
+  处置:以场景剧本为准(简报的完成判据是「把场景段的剧本逐条演一遍」),验收那两句按「等待伦理」的使用指引理解。
+-->
+<style>
+  :root { --bl-opacity: 0.7; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; font: 16px/1.7 system-ui, "Microsoft YaHei", sans-serif; color: #1b2430; background: #f3f5f8; }
+  .bl-stage { min-height: 100vh; padding: 40px 24px 520px; }
+  .bl-content { max-width: 720px; margin: 0 auto 24px; padding: 32px; background: #fff; border-radius: 16px; box-shadow: 0 10px 30px rgba(20, 30, 50, 0.08); }
+  .bl-content p { margin: 0 0 12px; }
+  .bl-btn { min-width: 44px; min-height: 44px; padding: 0 20px; border: 0; border-radius: 10px; background: #2563eb; color: #fff; font: inherit; cursor: pointer; }
+  .bl-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .bl-btn:focus-visible { outline: 3px solid #f59e0b; outline-offset: 2px; }
+  .bl-overlay { position: fixed; inset: 0; z-index: 1000; display: grid; place-content: center; justify-items: center; gap: 16px; background: rgba(15, 23, 42, var(--bl-opacity)); color: #fff; font-size: 18px; }
+  .bl-overlay:focus { outline: none; }
+  .bl-ring { width: 48px; height: 48px; border-radius: 50%; border: 4px solid rgba(255, 255, 255, 0.3); border-top-color: #fff; animation: bl-spin 0.9s linear infinite; }
+  @keyframes bl-spin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .bl-ring { display: none; } }
+  .bl-overlay button { min-width: 44px; min-height: 44px; padding: 0 20px; border: 1px solid rgba(255, 255, 255, 0.6); border-radius: 10px; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+  .bl-overlay button:focus-visible { outline: 3px solid #f59e0b; outline-offset: 2px; }
+  .bl-panel { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px 24px; max-width: 720px; margin: 0 auto; padding: 20px; background: #fff; border-radius: 16px; }
+  .bl-panel label, .bl-panel fieldset { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-height: 44px; margin: 0; padding: 0; border: 0; font-size: 14px; }
+  .bl-panel legend { padding: 0; }
+  .bl-panel input[type="range"] { min-width: 120px; }
+  .bl-log { max-width: 720px; margin: 16px auto 0; padding: 16px 20px; background: #fff; border-radius: 16px; font: 13px/1.6 ui-monospace, Consolas, monospace; }
+  .bl-log:focus-visible { outline: 3px solid #f59e0b; outline-offset: 2px; }
+  .bl-log ul { margin: 8px 0 0; padding-left: 20px; }
+</style>
+</head>
+<body>
+  <main class="bl-stage" data-behavior-state="manual">
+    <article class="bl-content">
+      <h1>页面内容</h1>
+      <p>这是被阻断遮罩接管的后层页面。遮罩在场时,页面不可滚动,键盘焦点困在遮罩里。</p>
+      <p>点「重新加载」进入忙档:遮罩重显、计时器武装,到点自动解除;点「取消」随时放弃等待。</p>
+      <button type="button" class="bl-btn" disabled>重新加载 Reload</button>
+    </article>
+
+    <aside class="bl-panel" aria-label="参数">
+      <label>overlayOpacity <output>0.7</output>
+        <input type="range" min="0.3" max="1" step="0.1" value="0.7" data-param="overlayOpacity"></label>
+      <fieldset data-param="showSpinner"><legend>showSpinner</legend>
+        <label><input type="radio" name="showSpinner" value="on" checked> on</label>
+        <label><input type="radio" name="showSpinner" value="off"> off</label></fieldset>
+      <fieldset data-param="allowCancel"><legend>allowCancel</legend>
+        <label><input type="radio" name="allowCancel" value="on" checked> on</label>
+        <label><input type="radio" name="allowCancel" value="off"> off</label></fieldset>
+      <label>busyDuration <output>2s</output>
+        <input type="range" min="1" max="5" step="1" value="2" data-param="busyDuration"></label>
+    </aside>
+
+    <div class="bl-log" role="log" tabindex="0" aria-label="状态读数">读数
+      <ul></ul>
+    </div>
+  </main>
+
+  <div class="bl-overlay" role="status" tabindex="-1">
+    <div class="bl-ring" aria-hidden="true"></div>
+    <span class="bl-text">加载中</span>
+    <button type="button">取消 Cancel</button>
+  </div>
+
+<script>
+  (() => {
+    const stage = document.querySelector(".bl-stage");
+    const overlay = document.querySelector(".bl-overlay");
+    const ring = document.querySelector(".bl-ring");
+    const cancelBtn = overlay.querySelector("button");
+    const reloadBtn = document.querySelector(".bl-content .bl-btn");
+    const logList = document.querySelector(".bl-log ul");
+    const params = { overlayOpacity: 0.7, showSpinner: "on", allowCancel: "on", busyDuration: 2 };
+
+    /** 手动态 manual:挂载即阻断、不设计时器;忙档 busy:重载触发、计时器武装;闲 idle:遮罩解除 */
+    let pose = "manual";
+    let timer = null;
+    /** 自重载接管焦点起为真,到遮罩撤除止:这段时间里出逃的焦点被拉回 */
+    let tookOver = false;
+
+    const note = (line) => {
+      const li = document.createElement("li");
+      li.textContent = line;
+      logList.append(li);
+    };
+
+    const applyParams = () => {
+      document.documentElement.style.setProperty("--bl-opacity", String(params.overlayOpacity));
+      ring.hidden = params.showSpinner !== "on";
+      cancelBtn.hidden = params.allowCancel !== "on";
+    };
+
+    const enter = (next, why) => {
+      const from = pose;
+      pose = next;
+      stage.setAttribute("data-behavior-state", next);
+      overlay.hidden = next === "idle";
+      reloadBtn.disabled = next !== "idle";
+      document.body.style.overflow = next === "idle" ? "" : "hidden";
+      note(`${from} → ${next}(${why};滚动锁${next === "idle" ? "解除" : "生效"})`);
+    };
+
+    /** 遮罩撤除:计时器清除;焦点当时在遮罩内才归还重载钮,不在则不动 */
+    const dismiss = (why) => {
+      if (timer !== null) {
+        clearTimeout(timer);
+        timer = null;
+      }
+      const wasInside = overlay.contains(document.activeElement);
+      tookOver = false;
+      enter("idle", why);
+      if (wasInside) reloadBtn.focus();
+    };
+
+    /** 忙档:遮罩在场,计时器按当前 busyDuration 武装,到点自然完成 */
+    const arm = (why) => {
+      enter("busy", why);
+      timer = setTimeout(() => {
+        timer = null;
+        dismiss("完成");
+      }, params.busyDuration * 1000);
+    };
+
+    reloadBtn.addEventListener("click", () => {
+      if (pose !== "idle") return;
+      arm("重载");
+      tookOver = true;
+      (params.allowCancel === "on" ? cancelBtn : overlay).focus();
+    });
+    cancelBtn.addEventListener("click", () => dismiss("用户取消"));
+
+    // 焦点困:focusin 委托。只在重载接管期间生效;挂载的手动态不接管页面焦点
+    document.addEventListener("focusin", (e) => {
+      if (tookOver && pose !== "idle" && !overlay.contains(e.target)) (params.allowCancel === "on" ? cancelBtn : overlay).focus();
+    });
+
+    for (const input of document.querySelectorAll("input[data-param]")) {
+      input.addEventListener("input", () => {
+        const name = input.dataset.param;
+        params[name] = Number(input.value);
+        input.previousElementSibling.textContent = name === "busyDuration" ? `${params[name]}s` : params[name];
+        applyParams();
+      });
+    }
+    for (const set of document.querySelectorAll("fieldset[data-param]")) {
+      set.addEventListener("change", () => {
+        const name = set.dataset.param;
+        params[name] = set.querySelector("input:checked").value;
+        applyParams();
+        // 手动态失去取消出路 → 自动武装忙档计时器(任何阻断态至少一条出路)
+        if (name === "allowCancel" && params.allowCancel === "off" && pose === "manual") arm("自动武装忙档计时器(取消出路已移除)");
+      });
+    }
+
+    // 挂载:遮罩默认可见(手动态),不接管页面焦点
+    reloadBtn.disabled = true;
+    document.body.style.overflow = "hidden";
+    applyParams();
+    note("挂载:手动态(遮罩可见,不设计时器)");
+  })();
+</script>
+</body>
+</html>

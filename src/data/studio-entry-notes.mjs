@@ -12,7 +12,6 @@
 
 export const STUDIO_ENTRY_NOTES = {
   globalFx: [
-    "components/blocking-loading",
     "components/pill-morph-tabs",
     "motion/theme-liquid-reveal",
     "motion/theme-reveal-wipes",

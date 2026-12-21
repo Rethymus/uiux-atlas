@@ -343,7 +343,7 @@ function StudioNode({
           {geometry}
         </span>
       </button>
-      <div className="wb-node-body" onPointerDown={() => onSelect(node.id)}>
+      <div className="wb-node-body" data-atlas-specimen="" onPointerDown={() => onSelect(node.id)}>
         <div
           className="wb-scale"
           style={{

@@ -1,0 +1,500 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>感知实验采集台 · V20 阶段 4</title>
+<!--
+  实验 1–3 的采集台(方法见 out/design-study/v20/phase0-感知实验设计.md,预注册)。独立单文件,直接双击打开(file:// 即可)。
+  数据须由真人被试实际做完试次才产生;每做完一个实验,点「导出」把 JSON 存到 out/design-study/v20/perception/,
+  再跑 node scripts/perception/analyze.mjs。未采集前分析脚本只报「未采集」,不以任何机器代理顶替。
+  被试:作者本人 N=1 为「试点」;招募 N≥12 为「正式」。试点数据不进结论。
+-->
+<style>
+  :root { color-scheme: light; --ink: #1b2430; --mute: #5b6b7f; --line: #d7dee8; --bg: #f3f5f8; --accent: #2563eb; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; font: 16px/1.7 system-ui, "Microsoft YaHei", sans-serif; color: var(--ink); background: var(--bg); }
+  main { max-width: 860px; margin: 0 auto; padding: 32px 24px 80px; }
+  h1 { margin: 0 0 8px; font-size: 26px; }
+  h2 { margin: 0 0 12px; font-size: 20px; }
+  .lead { margin: 0 0 24px; color: var(--mute); }
+  .card { margin-bottom: 20px; padding: 20px 24px; background: #fff; border: 1px solid var(--line); border-radius: 16px; }
+  .card.setup { display: grid; grid-template-columns: auto 1fr; gap: 8px 20px; align-items: center; font-size: 15px; }
+  .card.setup label { display: flex; align-items: center; gap: 8px; }
+  input[type="text"] { min-height: 36px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; font: inherit; }
+  .env { color: var(--mute); }
+  .env b { color: var(--ink); font-weight: 600; }
+  .warn { color: #b45309; }
+  nav { display: flex; gap: 8px; margin-bottom: 16px; }
+  nav button { min-height: 44px; padding: 0 16px; border: 1px solid var(--line); border-radius: 10px; background: #fff; color: var(--ink); font: inherit; cursor: pointer; }
+  nav button[aria-selected="true"] { border-color: var(--accent); background: #eff6ff; color: var(--accent); font-weight: 600; }
+  nav button:focus-visible, .btn:focus-visible { outline: 3px solid #f59e0b; outline-offset: 2px; }
+  .exp[hidden] { display: none; }
+  .stage { position: relative; height: 240px; margin: 0 0 16px; overflow: hidden; background: #0f172a; border-radius: 16px; }
+  .stage.light { background: #fff; border: 1px solid var(--line); }
+  .tile { position: absolute; top: 88px; width: 150px; height: 64px; border-radius: 12px; background: linear-gradient(135deg, #93c5fd, #3b82f6); }
+  .tile.t1 { left: 32px; }
+  .tile.t2 { left: 198px; }
+  .track { position: absolute; left: 40px; right: 40px; top: 118px; height: 4px; border-radius: 2px; background: #334155; }
+  .dot { position: absolute; top: 104px; left: 40px; width: 32px; height: 32px; border-radius: 50%; background: #f59e0b; }
+  .panel { position: absolute; inset: 32px 60px; padding: 20px; background: #fff; border: 1px solid var(--line); border-radius: 16px; color: var(--ink); }
+  .panel h3 { margin: 0 0 12px; font-size: 17px; }
+  .bar { height: 10px; margin: 12px 0; border-radius: 5px; background: #e2e8f0; overflow: hidden; }
+  .bar i { display: block; width: 0; height: 100%; background: var(--accent); }
+  .panel .done { color: #15803d; font-weight: 600; }
+  .btn { min-width: 44px; min-height: 44px; padding: 0 18px; border: 1px solid var(--line); border-radius: 10px; background: #fff; color: var(--ink); font: inherit; cursor: pointer; }
+  .btn.primary { border-color: var(--accent); background: var(--accent); color: #fff; }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
+  .row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+  .q { margin: 0 0 12px; font-size: 18px; font-weight: 600; }
+  .hint { margin: 8px 0 0; font-size: 14px; color: var(--mute); }
+  .scale { display: flex; gap: 8px; }
+  .scale button { min-width: 44px; }
+  .scale button[aria-pressed="true"] { border-color: var(--accent); background: #eff6ff; color: var(--accent); font-weight: 600; }
+  .progress { margin: 0 0 12px; font: 14px/1.5 ui-monospace, Consolas, monospace; color: var(--mute); }
+  pre { max-height: 200px; margin: 12px 0 0; padding: 12px; overflow: auto; background: #0f172a; color: #e2e8f0; border-radius: 10px; font: 12px/1.6 ui-monospace, Consolas, monospace; }
+</style>
+</head>
+<body>
+<main>
+  <h1>感知实验采集台</h1>
+  <p class="lead">三个实验各自独立;做完一个就导出一份 JSON。按第一直觉作答,不用追求「正确」——测的是感受,不是成绩。</p>
+
+  <section class="card setup" aria-label="被试与环境">
+    <label for="pid">被试编号</label><input id="pid" type="text" placeholder="P01" autocomplete="off">
+    <label>档位</label><label><input id="pilot" type="checkbox" checked> 试点(作者本人,N=1;不进结论)</label>
+    <span>环境</span><span class="env" id="env">测量中…</span>
+  </section>
+
+  <nav role="tablist" aria-label="实验">
+    <button role="tab" aria-selected="true" data-exp="exp1">实验 1 · 因果读感</button>
+    <button role="tab" aria-selected="false" data-exp="exp2">实验 2 · 时长判别</button>
+    <button role="tab" aria-selected="false" data-exp="exp3">实验 3 · 可打断偏好</button>
+  </nav>
+
+  <!-- 实验 1 -->
+  <section class="exp" id="exp1" role="tabpanel">
+    <div class="card">
+      <h2>实验 1 · 因果读感(20 试次)</h2>
+      <p class="hint">每次有两个色块进场。看完回答:<b>第二个是被第一个推开的吗?</b> 按 1 = 是,2 = 否,或点按钮。按空格开始下一试次。</p>
+      <div class="stage" id="e1stage"><div class="tile t1"></div><div class="tile t2"></div></div>
+      <p class="progress" id="e1progress"></p>
+      <p class="q" id="e1q" hidden>第二个是被第一个推开的吗?</p>
+      <div class="row">
+        <button class="btn primary" id="e1start">开始</button>
+        <button class="btn" id="e1yes" disabled>是(1)</button>
+        <button class="btn" id="e1no" disabled>否(2)</button>
+        <button class="btn" id="e1reset">重置</button>
+        <button class="btn" id="e1export" disabled>导出 exp1-data.json</button>
+      </div>
+      <pre id="e1out" hidden></pre>
+    </div>
+  </section>
+
+  <!-- 实验 2 -->
+  <section class="exp" id="exp2" role="tabpanel" hidden>
+    <div class="card">
+      <h2>实验 2 · 时长判别阈(72 试次)</h2>
+      <p class="hint">每次圆点沿轨道走两趟,中间停一下。回答:<b>哪一趟更长?</b> 按 1 = 第一趟,2 = 第二趟,或点按钮。按空格开始下一试次。</p>
+      <div class="stage" id="e2stage"><div class="track"></div><div class="dot"></div></div>
+      <p class="progress" id="e2progress"></p>
+      <p class="q" id="e2q" hidden>哪一趟更长?</p>
+      <div class="row">
+        <button class="btn primary" id="e2start">开始</button>
+        <button class="btn" id="e2first" disabled>第一趟(1)</button>
+        <button class="btn" id="e2second" disabled>第二趟(2)</button>
+        <button class="btn" id="e2reset">重置</button>
+        <button class="btn" id="e2export" disabled>导出 exp2-data.json</button>
+      </div>
+      <pre id="e2out" hidden></pre>
+    </div>
+  </section>
+
+  <!-- 实验 3 -->
+  <section class="exp" id="exp3" role="tabpanel" hidden>
+    <div class="card">
+      <h2>实验 3 · 可打断偏好(4 次体验 + 1 次选择)</h2>
+      <p class="hint">每次一块加载面板。自由使用(想点就点),结束后给可接受度打分(1 = 完全不能接受 … 5 = 完全可以接受)。按空格开始下一试次。</p>
+      <div class="stage light" id="e3stage"></div>
+      <p class="progress" id="e3progress"></p>
+      <p class="q" id="e3q" hidden></p>
+      <div class="row scale" id="e3scale" role="group" aria-label="可接受度"></div>
+      <div class="row" id="e3choice" hidden></div>
+      <div class="row">
+        <button class="btn primary" id="e3start">开始</button>
+        <button class="btn" id="e3reset">重置</button>
+        <button class="btn" id="e3export" disabled>导出 exp3-data.json</button>
+      </div>
+      <pre id="e3out" hidden></pre>
+    </div>
+  </section>
+</main>
+
+<script>
+  (() => {
+    const $ = (sel) => document.querySelector(sel);
+    const shuffle = (xs) => {
+      const a = [...xs];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    };
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    const base = () => ({ participant: $("#pid").value.trim() || "P01", pilot: $("#pilot").checked, env });
+
+    /* ── 环境:窗口尺寸、实测刷新率、系统减弱动效设置 ── */
+    const env = { viewport: `${innerWidth}×${innerHeight}`, refreshHz: null, reducedMotion: null };
+    (async () => {
+      const media = matchMedia("(prefers-reduced-motion: reduce)");
+      env.reducedMotion = media.matches ? "reduce" : "no-preference";
+      let frames = 0;
+      const t0 = performance.now();
+      await new Promise((r) => {
+        const tick = () => {
+          frames += 1;
+          if (performance.now() - t0 < 500) requestAnimationFrame(tick);
+          else r();
+        };
+        requestAnimationFrame(tick);
+      });
+      env.refreshHz = Math.round((frames * 1000) / (performance.now() - t0));
+      $("#env").innerHTML = `窗口 <b>${env.viewport}</b> · 刷新率 <b>${env.refreshHz}Hz</b> · prefers-reduced-motion: <b>${env.reducedMotion}</b>${env.reducedMotion === "reduce" ? ' <span class="warn">(预注册要求系统 RM=off:请先在系统设置里关闭再开始)</span>' : ""}`;
+    })();
+
+    /* ── 导出 ── */
+    const exportJSON = (name, data) => {
+      const text = JSON.stringify(data, null, 2);
+      const blob = new Blob([text], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = name;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      navigator.clipboard?.writeText(text)?.catch(() => {});
+      return text;
+    };
+
+    /* ── 页签 ── */
+    for (const tab of document.querySelectorAll("nav [role=tab]")) {
+      tab.addEventListener("click", () => {
+        for (const t of document.querySelectorAll("nav [role=tab]")) t.setAttribute("aria-selected", String(t === tab));
+        for (const p of document.querySelectorAll(".exp")) p.hidden = p.id !== tab.dataset.exp;
+      });
+    }
+
+    /* ══ 实验 1|因果读感 ══
+       A = 接触启动:第一个色块到达槽位的同一拍,第二个才启动(位移不重叠);
+       B = 无接触并行:两个同时启动。单项参数相同:左偏 56px + 透明 → 槽位,500ms,ease-out。 */
+    const E1_DUR = 500;
+    const e1 = { trials: [], queue: [], cond: null, phase: "idle", t0: 0 };
+    const e1Tiles = [$("#e1stage .t1"), $("#e1stage .t2")];
+    const e1Rest = () => e1Tiles.forEach((el) => { el.style.transition = "none"; el.style.opacity = "0"; el.style.transform = "translateX(-56px)"; });
+    const e1Enter = (el, delay) => {
+      el.style.transition = `opacity ${E1_DUR}ms cubic-bezier(0.2, 0, 0, 1) ${delay}ms, transform ${E1_DUR}ms cubic-bezier(0.2, 0, 0, 1) ${delay}ms`;
+      el.style.opacity = "1";
+      el.style.transform = "none";
+    };
+    const e1Progress = () => {
+      $("#e1progress").textContent = `试次 ${e1.trials.length}/20`;
+    };
+    const e1Ask = () => {
+      e1.phase = "ask";
+      e1.t0 = performance.now();
+      $("#e1q").hidden = false;
+      $("#e1yes").disabled = false;
+      $("#e1no").disabled = false;
+      $("#e1start").textContent = "下一试次(空格)";
+    };
+    const e1Next = async () => {
+      if (e1.phase === "ask") return;
+      if (!e1.queue.length) return;
+      if (e1.phase === "playing") return;
+      e1Rest();
+      await wait(350); // 上一试次的余像散去
+      e1.cond = e1.queue.pop();
+      e1.phase = "playing";
+      $("#e1q").hidden = true;
+      $("#e1yes").disabled = true;
+      $("#e1no").disabled = true;
+      $("#e1start").textContent = "播放中…";
+      e1Enter(e1Tiles[0], 0);
+      e1Enter(e1Tiles[1], e1.cond === "A" ? E1_DUR : 0);
+      await wait(e1.cond === "A" ? E1_DUR * 2 : E1_DUR);
+      await wait(250);
+      e1Ask();
+    };
+    const e1Answer = (answer) => {
+      if (e1.phase !== "ask") return;
+      e1.trials.push({ n: e1.trials.length + 1, cond: e1.cond, answer, rtMs: Math.round(performance.now() - e1.t0) });
+      e1.phase = "idle";
+      e1Progress();
+      $("#e1q").hidden = true;
+      $("#e1yes").disabled = true;
+      $("#e1no").disabled = true;
+      if (e1.trials.length >= 20) {
+        e1.phase = "done";
+        $("#e1start").textContent = "已完成";
+        $("#e1start").disabled = true;
+        $("#e1export").disabled = false;
+        const yes = (c) => e1.trials.filter((t) => t.cond === c && t.answer === "yes").length;
+        $("#e1out").hidden = false;
+        $("#e1out").textContent = `答「是」:A ${yes("A")}/10 · B ${yes("B")}/10(仅回显;结论以 analyze.mjs 为准)`;
+      } else $("#e1start").textContent = "下一试次(空格)";
+    };
+    $("#e1start").addEventListener("click", () => {
+      if (e1.phase === "done") return;
+      arm.exp1();
+      e1Next();
+    });
+    $("#e1yes").addEventListener("click", () => e1Answer("yes"));
+    $("#e1no").addEventListener("click", () => e1Answer("no"));
+    $("#e1reset").addEventListener("click", () => {
+      e1.trials = [];
+      e1.queue = [];
+      e1.phase = "idle";
+      e1Rest();
+      e1Progress();
+      $("#e1start").disabled = false;
+      $("#e1start").textContent = "开始";
+      $("#e1export").disabled = true;
+      $("#e1out").hidden = true;
+    });
+    $("#e1export").addEventListener("click", () => {
+      const text = exportJSON("exp1-data.json", { experiment: "exp1", ...base(), design: "A=接触启动(前项到达的同一拍后项启动);B=无接触并行启动;单项 500ms cubic-bezier(0.2,0,0,1);问:第二个是被第一个推开的吗?", trials: e1.trials });
+      $("#e1out").hidden = false;
+      $("#e1out").textContent = `已导出(并尝试复制到剪贴板)。请把文件放到 out/design-study/v20/perception/。\n\n${text}`;
+    });
+    e1Rest();
+
+    /* ══ 实验 2|时长判别阈 ══
+       同一转场(圆点沿轨道 ease-in-out 走一趟)放两趟:标准时长 vs 比较时长,次序随机;中间空 700ms。 */
+    const E2_PAIRS = [[150, 200], [200, 250], [200, 300], [300, 400], [400, 500], [400, 600]];
+    const e2 = { trials: [], queue: [], cur: null, phase: "idle", t0: 0 };
+    const e2Dot = $("#e2stage .dot");
+    const e2Track = $("#e2stage .track");
+    const e2Run = async (ms) => {
+      const dist = e2Track.getBoundingClientRect().width - e2Dot.offsetWidth;
+      e2Dot.style.transition = "none";
+      e2Dot.style.transform = "translateX(0)";
+      await wait(120);
+      e2Dot.style.transition = `transform ${ms}ms cubic-bezier(0.4, 0, 0.2, 1)`;
+      e2Dot.style.transform = `translateX(${dist}px)`;
+      await wait(ms);
+    };
+    const e2Progress = () => {
+      $("#e2progress").textContent = `试次 ${e2.trials.length}/72`;
+    };
+    const e2Next = async () => {
+      if (e2.phase !== "idle" || !e2.queue.length) return;
+      e2.cur = e2.queue.pop();
+      e2.phase = "playing";
+      $("#e2q").hidden = true;
+      $("#e2first").disabled = true;
+      $("#e2second").disabled = true;
+      $("#e2start").textContent = "播放中…";
+      const first = e2.cur.stdFirst ? e2.cur.pair[0] : e2.cur.pair[1];
+      const second = e2.cur.stdFirst ? e2.cur.pair[1] : e2.cur.pair[0];
+      await e2Run(first);
+      await wait(700);
+      await e2Run(second);
+      await wait(200);
+      e2.phase = "ask";
+      e2.t0 = performance.now();
+      $("#e2q").hidden = false;
+      $("#e2first").disabled = false;
+      $("#e2second").disabled = false;
+      $("#e2start").textContent = "下一试次(空格)";
+    };
+    const e2Answer = (answer) => {
+      if (e2.phase !== "ask") return;
+      const longerFirst = e2.cur.pair[1] > e2.cur.pair[0] ? !e2.cur.stdFirst : e2.cur.stdFirst;
+      e2.trials.push({ n: e2.trials.length + 1, pair: e2.cur.pair, order: e2.cur.stdFirst ? "std-first" : "cmp-first", answer, correct: (answer === "first") === longerFirst, rtMs: Math.round(performance.now() - e2.t0) });
+      e2.phase = "idle";
+      e2Progress();
+      $("#e2q").hidden = true;
+      $("#e2first").disabled = true;
+      $("#e2second").disabled = true;
+      if (e2.trials.length >= 72) {
+        e2.phase = "done";
+        $("#e2start").textContent = "已完成";
+        $("#e2start").disabled = true;
+        $("#e2export").disabled = false;
+      } else $("#e2start").textContent = "下一试次(空格)";
+    };
+    $("#e2start").addEventListener("click", () => {
+      arm.exp2();
+      e2Next();
+    });
+    $("#e2first").addEventListener("click", () => e2Answer("first"));
+    $("#e2second").addEventListener("click", () => e2Answer("second"));
+    $("#e2reset").addEventListener("click", () => {
+      e2.trials = [];
+      e2.queue = [];
+      e2.phase = "idle";
+      e2Progress();
+      $("#e2start").disabled = false;
+      $("#e2start").textContent = "开始";
+      $("#e2export").disabled = true;
+      $("#e2out").hidden = true;
+    });
+    $("#e2export").addEventListener("click", () => {
+      const text = exportJSON("exp2-data.json", { experiment: "exp2", ...base(), design: "2AFC:同一转场(圆点沿轨道 cubic-bezier(0.4,0,0.2,1))放两趟,次序随机;问:哪一趟更长?", pairs: E2_PAIRS, trials: e2.trials });
+      $("#e2out").hidden = false;
+      $("#e2out").textContent = `已导出(并尝试复制到剪贴板)。请把文件放到 out/design-study/v20/perception/。\n\n${text}`;
+    });
+    e2Progress();
+
+    /* ══ 实验 3|可打断偏好 ══
+       A = 锁定 2s(点击无效,只能等);B = 可点击快进(点面板上的「快进」立即落终态)。内容相同。
+       A/B 次序平衡(ABBA 或 BAAB 随机),各体验 2 次;每次后打分;最后二选一。 */
+    const e3 = { trials: [], queue: [], cur: null, phase: "idle", timer: null };
+    const e3Progress = () => {
+      $("#e3progress").textContent = `体验 ${Math.min(e3.trials.length, 4)}/4`;
+    };
+    const e3Render = (state) => {
+      const stage = $("#e3stage");
+      stage.innerHTML = `<div class="panel" role="group" aria-label="加载面板">
+        <h3>季度数据</h3>
+        <div class="bar"><i style="width:${state.pct}%"></i></div>
+        <p>${state.done ? '<span class="done">加载完成</span>' : "加载中…"}${e3.cur.variant === "B" && !state.done ? '</p><p><button type="button" class="btn" id="e3skip">快进</button>' : ""}</p>
+      </div>`;
+      if (state.done) stage.querySelector(".bar i").style.width = "100%";
+    };
+    const e3Finish = () => {
+      if (e3.timer !== null) {
+        clearInterval(e3.timer);
+        e3.timer = null;
+      }
+      e3Render({ pct: 100, done: true });
+      e3.phase = "settling";
+      setTimeout(() => e3AskRating(), 900);
+    };
+    const e3AskRating = () => {
+      e3.phase = "rate";
+      $("#e3q").hidden = false;
+      $("#e3q").textContent = "刚才这块面板,你能接受到什么程度?";
+      const scale = $("#e3scale");
+      scale.innerHTML = "";
+      for (let v = 1; v <= 5; v++) {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "btn";
+        b.textContent = String(v);
+        b.setAttribute("aria-label", `${v} = ${["完全不能接受", "不太能接受", "无所谓", "可以接受", "完全可以接受"][v - 1]}`);
+        b.addEventListener("click", () => e3Rate(v));
+        scale.append(b);
+      }
+      scale.hidden = false;
+      $("#e3start").textContent = "下一试次(空格)";
+    };
+    const e3Rate = (rating) => {
+      if (e3.phase !== "rate") return;
+      e3.trials.push({ n: e3.trials.length + 1, variant: e3.cur.variant, rating });
+      e3.phase = "idle";
+      $("#e3q").hidden = true;
+      $("#e3scale").hidden = true;
+      e3Progress();
+      if (e3.trials.length >= 4) {
+        e3.phase = "choose";
+        $("#e3start").textContent = "请先作答";
+        $("#e3q").hidden = false;
+        $("#e3q").textContent = "两种若只能留一种,留哪种?";
+        const choice = $("#e3choice");
+        choice.innerHTML = "";
+        for (const [v, label] of [["A", "A · 锁定 2s,只能等"], ["B", "B · 可点击快进"]]) {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.className = "btn";
+          b.textContent = label;
+          b.addEventListener("click", () => {
+            e3.choice = v;
+            e3.phase = "done";
+            choice.hidden = true;
+            $("#e3q").hidden = true;
+            $("#e3start").textContent = "已完成";
+            $("#e3start").disabled = true;
+            $("#e3export").disabled = false;
+          });
+          choice.append(b);
+        }
+        choice.hidden = false;
+      } else $("#e3start").textContent = "下一试次(空格)";
+    };
+    const e3Next = () => {
+      if (e3.phase !== "idle" || !e3.queue.length) return;
+      e3.cur = { variant: e3.queue.pop() };
+      e3.phase = "playing";
+      $("#e3q").hidden = true;
+      $("#e3scale").hidden = true;
+      $("#e3choice").hidden = true;
+      $("#e3start").textContent = "进行中…";
+      e3Render({ pct: 0, done: false });
+      const skip = $("#e3skip");
+      if (skip) skip.addEventListener("click", e3Finish);
+      const t0 = performance.now();
+      e3.timer = setInterval(() => {
+        const pct = Math.min(100, ((performance.now() - t0) / 2000) * 100);
+        const bar = $("#e3stage .bar i");
+        if (bar) bar.style.width = `${pct}%`;
+        if (pct >= 100) e3Finish();
+      }, 40);
+    };
+    $("#e3start").addEventListener("click", () => {
+      arm.exp3();
+      e3Next();
+    });
+    $("#e3reset").addEventListener("click", () => {
+      if (e3.timer !== null) clearInterval(e3.timer);
+      e3.timer = null;
+      e3.trials = [];
+      e3.queue = [];
+      e3.choice = undefined;
+      e3.phase = "idle";
+      e3Progress();
+      $("#e3stage").innerHTML = "";
+      $("#e3q").hidden = true;
+      $("#e3scale").hidden = true;
+      $("#e3choice").hidden = true;
+      $("#e3start").disabled = false;
+      $("#e3start").textContent = "开始";
+      $("#e3export").disabled = true;
+      $("#e3out").hidden = true;
+    });
+    $("#e3export").addEventListener("click", () => {
+      const text = exportJSON("exp3-data.json", { experiment: "exp3", ...base(), design: "A=锁定 2s(点击无效);B=可点击快进(点「快进」立即落终态);内容相同;ABBA / BAAB 随机平衡,各体验 2 次;5 级可接受度评分 + 二选一", trials: e3.trials, choice: e3.choice ?? null });
+      $("#e3out").hidden = false;
+      $("#e3out").textContent = `已导出(并尝试复制到剪贴板)。请把文件放到 out/design-study/v20/perception/。\n\n${text}`;
+    });
+
+    /* ── 每个实验的「开始」:第一次点时洗牌排期 ── */
+    const arm = (state, make) => {
+      if (!state.queue.length && state.trials.length === 0) state.queue = shuffle(make());
+    };
+    arm.exp1 = () => arm(e1, () => [...Array(10).fill("A"), ...Array(10).fill("B")]);
+    arm.exp2 = () => arm(e2, () => E2_PAIRS.flatMap((pair) => Array.from({ length: 12 }, (_, i) => ({ pair, stdFirst: i % 2 === 0 }))));
+    arm.exp3 = () => arm(e3, () => (Math.random() < 0.5 ? ["A", "B", "B", "A"] : ["B", "A", "A", "B"]));
+
+    /* ── 键盘:空格 = 下一试次;1 / 2 = 作答 ── */
+    document.addEventListener("keydown", (e) => {
+      if (e.target instanceof HTMLInputElement) return;
+      const exp = document.querySelector(".exp:not([hidden])").id;
+      if (e.code === "Space") {
+        e.preventDefault();
+        $(`#${exp}start`).click();
+        return;
+      }
+      if (exp === "exp1" && e1.phase === "ask") {
+        if (e.key === "1") e1Answer("yes");
+        if (e.key === "2") e1Answer("no");
+      }
+      if (exp === "exp2" && e2.phase === "ask") {
+        if (e.key === "1") e2Answer("first");
+        if (e.key === "2") e2Answer("second");
+      }
+    });
+  })();
+</script>
+</body>
+</html>

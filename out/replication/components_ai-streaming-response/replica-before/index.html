@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI 流式响应 ai-streaming-response · 复刻</title>
+<!--
+  复刻依据:brief-before.md(V20 之前的一键复刻 Prompt)。只对照简报落笔,不依赖站点代码。
+  简报给出的接口:根 [data-behavior-state]、正文 .srd-body(role=log)、工具条 .srd-tools(「重播 Replay」)、状态行。
+  简报没写 data-behavior-state 的取值:按剧本措辞取 idle / streaming / done。
+  简报没写默认文本、分段数、参数的注入接口:正文自拟,参数只经面板控件改。
+  简报没写停止 / 继续控件(剧本只有「重播」;a11y 段提到状态行会播报「已停止」):未实现停止,状态行只报「生成中 / 已完成」。
+-->
+<style>
+  :root { --srd-anim-dur: 150ms; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; font: 16px/1.7 system-ui, "Microsoft YaHei", sans-serif; color: #1b2430; background: #f3f5f8; }
+  .srd-wrap { max-width: 720px; margin: 40px auto; padding: 0 24px; }
+  .srd-tools { display: flex; gap: 12px; margin-bottom: 12px; }
+  .srd-tools button, .srd-jump { min-width: 44px; min-height: 44px; padding: 0 16px; border: 1px solid #cbd5e1; border-radius: 10px; background: #fff; color: #1b2430; font: inherit; cursor: pointer; }
+  .srd-tools button:focus-visible, .srd-jump:focus-visible { outline: 3px solid #f59e0b; outline-offset: 2px; }
+  .srd-scroll { position: relative; max-height: 260px; overflow-y: auto; padding: 20px 24px 56px; background: #fff; border-radius: 16px; }
+  .srd-body p { margin: 0 0 12px; }
+  .srd-body ul { margin: 0 0 12px; padding-left: 22px; }
+  .srd-body strong { font-weight: 700; }
+  .srd-body code { padding: 1px 6px; border-radius: 6px; background: #eef2f7; font: 14px/1.5 ui-monospace, Consolas, monospace; }
+  .srd-body a { color: #2563eb; }
+  /* 光标:末子元素的 ::after + CSS 变量字符;仅流式期间显示,0.9s 闪烁 */
+  .srd-body.is-live[data-caret="block"] > :last-child::after { content: var(--srd-caret, "▋"); margin-left: 2px; animation: srd-blink 0.9s steps(2, jump-none) infinite; }
+  .srd-body.is-live[data-caret="circle"] > :last-child::after { content: "●"; margin-left: 2px; font-size: 0.7em; animation: srd-blink 0.9s steps(2, jump-none) infinite; }
+  @keyframes srd-blink { 50% { opacity: 0; } }
+  /* 逐段入场动画:按块,fill-mode both(批量到达时先隐后显不闪烁);块元素只创建一次,已完成的段落不重触发 */
+  .srd-body > * { animation-duration: var(--srd-anim-dur); animation-timing-function: ease; animation-fill-mode: both; }
+  .srd-body[data-anim="fadeIn"] > * { animation-name: srd-fade; }
+  .srd-body[data-anim="blurIn"] > * { animation-name: srd-blur; }
+  .srd-body[data-anim="slideUp"] > * { animation-name: srd-slide; }
+  @keyframes srd-fade { from { opacity: 0; } }
+  @keyframes srd-blur { from { opacity: 0; filter: blur(6px); } }
+  @keyframes srd-slide { from { opacity: 0; transform: translateY(8px); } }
+  .srd-jump { position: absolute; right: 20px; bottom: 12px; border-radius: 999px; box-shadow: 0 6px 18px rgba(20, 30, 50, 0.18); }
+  .srd-status { margin: 10px 4px 0; font-size: 13px; color: #5b6b7f; }
+  .srd-panel { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px 24px; margin-top: 20px; padding: 20px; background: #fff; border-radius: 16px; font-size: 14px; }
+  .srd-panel label, .srd-panel fieldset { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 0; padding: 0; border: 0; }
+  @media (prefers-reduced-motion: reduce) {
+    .srd-body > *, .srd-body[data-anim] > * { animation: none !important; }
+    .srd-body.is-live > :last-child::after, .srd-body.is-live[data-caret] > :last-child::after { animation: none !important; }
+  }
+</style>
+</head>
+<body>
+  <main class="srd-wrap" data-behavior-state="idle">
+    <div class="srd-tools"><button type="button">重播 Replay</button></div>
+    <div class="srd-scroll">
+      <div class="srd-body" role="log" aria-label="AI 回答" data-caret="block" data-anim="fadeIn"></div>
+      <button type="button" class="srd-jump" hidden>回到底部</button>
+    </div>
+    <p class="srd-status" aria-live="polite"></p>
+
+    <aside class="srd-panel" aria-label="参数">
+      <fieldset data-param="caretType"><legend>caretType</legend>
+        <label><input type="radio" name="caretType" value="block" checked> block</label>
+        <label><input type="radio" name="caretType" value="circle"> circle</label>
+        <label><input type="radio" name="caretType" value="none"> none</label></fieldset>
+      <fieldset data-param="animStyle"><legend>animStyle</legend>
+        <label><input type="radio" name="animStyle" value="fadeIn" checked> fadeIn</label>
+        <label><input type="radio" name="animStyle" value="blurIn"> blurIn</label>
+        <label><input type="radio" name="animStyle" value="slideUp"> slideUp</label>
+        <label><input type="radio" name="animStyle" value="off"> off</label></fieldset>
+      <fieldset data-param="unclosedRepair"><legend>unclosedRepair</legend>
+        <label><input type="radio" name="unclosedRepair" value="on" checked> on</label>
+        <label><input type="radio" name="unclosedRepair" value="off"> off</label></fieldset>
+      <fieldset data-param="lockBottom"><legend>lockBottom</legend>
+        <label><input type="radio" name="lockBottom" value="on" checked> on</label>
+        <label><input type="radio" name="lockBottom" value="off"> off</label></fieldset>
+      <label>animDurationMs <output>150ms</output>
+        <input type="range" min="100" max="300" step="10" value="150" data-param="animDurationMs"></label>
+      <label>smoothDelayMs <output>10ms</output>
+        <input type="range" min="0" max="50" step="1" value="10" data-param="smoothDelayMs"></label>
+    </aside>
+  </main>
+
+<script>
+  (() => {
+    const wrap = document.querySelector(".srd-wrap");
+    const body = document.querySelector(".srd-body");
+    const scroll = document.querySelector(".srd-scroll");
+    const jump = document.querySelector(".srd-jump");
+    const status = document.querySelector(".srd-status");
+    const replay = document.querySelector(".srd-tools button");
+    const params = { caretType: "block", animStyle: "fadeIn", animDurationMs: 150, smoothDelayMs: 10, unclosedRepair: "on", lockBottom: "on" };
+
+    // 默认文本(自拟):含未闭合时先按闭合态渲染的 **、`、[ 三类标记
+    const TEXT = [
+      "流式响应容器把逐段到达的文本稳定地落在版面上:未闭合的 **粗体** 先按闭合态渲染,真闭合符到达时无缝替换。",
+      "",
+      "新内容默认把视口粘在底部;用户一旦上滚,锁底当帧解除、不依赖防抖,回底按钮随即浮现,点击重新粘住。",
+      "",
+      "- 分词:`Intl.Segmenter`,不可用时回退正则",
+      "- 入场:每个块只动画一次,已完成的段落不重渲",
+      "- 参考:[Streamdown 文档](https://example.com/streamdown)",
+      "",
+      "流结束时光标摘除,正文保持不动。prefers-reduced-motion 下入场动画与闪烁一并取消,信息不损失。",
+    ].join("\n");
+
+    // 分词:Intl.Segmenter 词粒度;不可用时回退正则(CJK 逐字)
+    const TOKENS = (() => {
+      try {
+        return [...new Intl.Segmenter("zh", { granularity: "word" }).segment(TEXT)].map((s) => s.segment);
+      } catch {
+        return TEXT.match(/[\u4e00-\u9fff]|[A-Za-z]+|\s+|[^\sA-Za-z\u4e00-\u9fff]/g) ?? [TEXT];
+      }
+    })();
+
+    let index = 0;
+    let timer = null;
+    let pinned = true;
+    const done = []; // 已完成的块元素(按出现顺序,只落版一次)
+    let tailEl = null; // 末块元素(可能未完):节点常驻,只换内容——不重触发入场动画
+
+    const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+    const inline = (s) =>
+      esc(s)
+        .replace(/\*\*(.+?)\*\*/gs, "<strong>$1</strong>")
+        .replace(/`([^`]+)`/g, "<code>$1</code>")
+        .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, '<a href="$2">$1</a>');
+    /** 未闭合修复(remend 语义):流中的 **、`、[ 先补上闭合符 */
+    const repair = (s) => {
+      let t = s;
+      if ((t.match(/\*\*/g) ?? []).length % 2) t += "**";
+      if ((t.match(/`/g) ?? []).length % 2) t += "`";
+      if ((t.match(/\[/g) ?? []).length > (t.match(/\]/g) ?? []).length) t += "](#)";
+      return t;
+    };
+    /** 块类型看头一个记号:以「-」起头(后面是空白或还没到)的是列表项块,其余是段落 */
+    const isList = (text) => /^-(?:\s|$)/.test(text);
+    /** 块内容:列表项逐行,其余成段 */
+    const fill = (el, raw) => {
+      const text = params.unclosedRepair === "on" ? repair(raw) : raw;
+      if (isList(text)) {
+        if (el.tagName !== "UL") throw new Error("块类型变了");
+        el.innerHTML = text
+          .split("\n")
+          .map((line) => `<li>${inline(line.replace(/^- /, ""))}</li>`)
+          .join("");
+        return;
+      }
+      el.innerHTML = inline(text);
+    };
+    const makeBlock = (raw) => {
+      const el = document.createElement(isList(raw) ? "ul" : "p");
+      fill(el, raw);
+      return el;
+    };
+
+    const atBottom = () => scroll.scrollHeight - scroll.scrollTop - scroll.clientHeight <= 2;
+    const stick = () => {
+      if (pinned && params.lockBottom === "on") scroll.scrollTop = scroll.scrollHeight;
+    };
+    const updateJump = () => {
+      if (atBottom()) pinned = true;
+      jump.hidden = !(params.lockBottom === "on" && !atBottom());
+    };
+
+    const render = () => {
+      const parts = TOKENS.slice(0, index).join("").split(/\n{2,}/);
+      // 空行到达:前一个末块此刻成了已完成块,原样转正(不重建、不重触发入场动画)
+      while (tailEl && done.length < parts.length - 1) {
+        done.push(tailEl);
+        tailEl = null;
+      }
+      // 末块:节点常驻,只换内容
+      const text = parts[parts.length - 1] ?? "";
+      if (text) {
+        if (!tailEl) {
+          tailEl = makeBlock(text);
+          body.append(tailEl);
+        } else fill(tailEl, text);
+      }
+      stick();
+    };
+
+    const setState = (next, label) => {
+      wrap.setAttribute("data-behavior-state", next);
+      body.classList.toggle("is-live", next === "streaming");
+      status.textContent = label;
+    };
+
+    const tick = () => {
+      index += 1;
+      render();
+      if (index >= TOKENS.length) {
+        clearInterval(timer);
+        timer = null;
+        setState("done", "已完成");
+        updateJump();
+      }
+    };
+
+    const start = () => {
+      if (timer !== null) clearInterval(timer);
+      index = 0;
+      for (const el of done) el.remove();
+      done.length = 0;
+      tailEl?.remove();
+      tailEl = null;
+      pinned = true;
+      jump.hidden = true;
+      setState("streaming", "生成中");
+      timer = setInterval(tick, Math.max(1, params.smoothDelayMs));
+    };
+
+    replay.addEventListener("click", start);
+    // 用户上滚:当帧解除锁底(不做防抖)
+    scroll.addEventListener("wheel", (e) => {
+      if (e.deltaY < 0 && params.lockBottom === "on") pinned = false;
+    }, { passive: true });
+    scroll.addEventListener("scroll", updateJump, { passive: true });
+    jump.addEventListener("click", () => {
+      pinned = true;
+      stick();
+    });
+
+    const applyParams = () => {
+      body.dataset.caret = params.caretType;
+      body.dataset.anim = params.animStyle;
+      document.documentElement.style.setProperty("--srd-anim-dur", `${params.animDurationMs}ms`);
+      jump.hidden = !(params.lockBottom === "on" && !atBottom());
+      // 改节拍:已落字保留,新周期即时生效
+      if (timer !== null) {
+        clearInterval(timer);
+        timer = setInterval(tick, Math.max(1, params.smoothDelayMs));
+      }
+    };
+    for (const set of document.querySelectorAll("fieldset[data-param]")) {
+      set.addEventListener("change", () => {
+        params[set.dataset.param] = set.querySelector("input:checked").value;
+        applyParams();
+      });
+    }
+    for (const input of document.querySelectorAll("input[data-param]")) {
+      input.addEventListener("input", () => {
+        params[input.dataset.param] = Number(input.value);
+        input.previousElementSibling.textContent = `${input.value}ms`;
+        applyParams();
+      });
+    }
+
+    // 挂载即开始流(冻结时钟下第一个 token 也要等时间前进)
+    start();
+  })();
+</script>
+</body>
+</html>

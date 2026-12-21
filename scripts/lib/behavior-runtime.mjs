@@ -14,7 +14,7 @@ export const TICK_MS = 100;
 export const STEER = 0.75;
 
 /** React 岛屿水合标记:React 给它接管的每个宿主节点挂 __reactFiber$ 键(开发与生产构建同款) */
-const HYDRATED = (sel) => {
+export const HYDRATED = (sel) => {
   const el = document.querySelector(sel);
   return !!el && Object.keys(el).some((k) => k.startsWith("__reactFiber$"));
 };

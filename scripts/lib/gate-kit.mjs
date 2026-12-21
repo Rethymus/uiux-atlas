@@ -107,9 +107,21 @@ function makeCtx(spec, root) {
   return ctx;
 }
 
+/** 仓库根:从门禁脚本所在目录向上找到带 astro.config.mjs 的那一层(脚本可直接放 scripts/,也可放子目录如 scripts/perception/) */
+function findRepoRoot(from) {
+  const fallback = resolve(dirname(fileURLToPath(from)), "..");
+  let dir = dirname(fileURLToPath(from));
+  for (;;) {
+    if (existsSync(join(dir, "astro.config.mjs"))) return dir;
+    const parent = dirname(dir);
+    if (parent === dir) return fallback;
+    dir = parent;
+  }
+}
+
 /** 单门禁生命周期:dist 预检 → preflight → Edge 探测 → 伺服 → 启动浏览器 → run → 收尾。返回 exit code */
 async function runOne(spec) {
-  const root = resolve(dirname(fileURLToPath(spec.url)), "..");
+  const root = findRepoRoot(spec.url);
   const ctx = makeCtx(spec, root);
   const needs = spec.needs;
   const session = { pages: [], browser: null, profileDir: null, debugPort: null, server: null };

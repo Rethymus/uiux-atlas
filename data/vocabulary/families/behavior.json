@@ -1,0 +1,725 @@
+{
+  "family": "家族八:行为(Behavior)",
+  "agent": "V20 阶段 5(scripts/vocabulary/build-behavior-family.mjs)",
+  "date": "2026-12-21",
+  "axes": [
+    {
+      "id": "B1",
+      "name": {
+        "zh": "行为族别",
+        "en": "behavior group"
+      },
+      "values": [
+        "时间",
+        "状态",
+        "流",
+        "输入",
+        "环境"
+      ]
+    },
+    {
+      "id": "B2",
+      "name": {
+        "zh": "生命周期相位",
+        "en": "lifecycle phase"
+      },
+      "values": [
+        "启动",
+        "进行",
+        "打断",
+        "收束"
+      ]
+    }
+  ],
+  "cells": [
+    {
+      "id": "B1时间×B2启动",
+      "state": "收录",
+      "term": "orchestration(编排:启动次序与节拍容差)",
+      "definition": {
+        "zh": "多个动效的启动次序与节拍容差:谁先谁后是语义(先行者到达后继者才启动读作因果,同时启动读作并列),节拍偏差在容差内不读作乱序。写成时序不变量,不靠观感。",
+        "en": "The start order and beat tolerance across several animations: which starts first is meaning (a later item starting only once the earlier arrives reads as causal, simultaneous starts read as peers), and drift within tolerance is not read as disorder. Specified as timing invariants rather than by eye."
+      },
+      "dialects": [
+        {
+          "vendor": "XState",
+          "name": "after(延迟转移)",
+          "claim": "xstate-after"
+        },
+        {
+          "vendor": "XState",
+          "name": "raise(内部事件)",
+          "claim": "xstate-raise"
+        }
+      ],
+      "evidence": [
+        {
+          "source": "M3 转场模式:Lateral 节「elements are grouped and slide in unison」",
+          "artifact": "out/design-study/v20/notes/m3-transition-patterns.md"
+        },
+        {
+          "source": "M3 easing/duration 配对表",
+          "artifact": "out/design-study/v20/notes/m3-easing-duration.md"
+        },
+        {
+          "source": "站内条目 motion/stagger-orchestration(第一方条目;其 sources 为一手来源)",
+          "artifact": "src/content/entries/motion/stagger-orchestration/schema.json"
+        }
+      ],
+      "note": "阶段 0 A3「编排(stagger/orchestration 的时序不变量)」,一手依据 M3 + Lasseter 1987(可达性台账)。spring 的参数面未在 motion@15.0.3 的 framer-motion 声明里出现(见 SKOS pending),不收方言。"
+    },
+    {
+      "id": "B1时间×B2进行",
+      "state": "收录",
+      "term": "easing semantics(缓动语义)",
+      "definition": {
+        "zh": "缓动曲线按语义配对而非按手感:进场用减速曲线(元素从远处到达并停下),永久退场用加速曲线(离开且不回头),可召回的退场用强调曲线;M3 的五条贝塞尔各司其职。",
+        "en": "Easing curves are paired by meaning, not by feel: decelerate for entering (arriving from a distance and stopping), accelerate for permanent exits (leaving with no return), emphasized for exits that can be recalled; M3's five béziers each have an assigned role."
+      },
+      "dialects": [
+        {
+          "vendor": "Motion",
+          "name": "transition { type: \"spring\" }",
+          "claim": "motion-spring"
+        },
+        {
+          "vendor": "Material Design 3",
+          "name": "emphasized / emphasized-decelerate / emphasized-accelerate / standard / standard-accelerate",
+          "artifact": "out/design-study/v20/notes/m3-tokens-specs.md"
+        }
+      ],
+      "evidence": [
+        {
+          "source": "M3 easing/duration 原则",
+          "artifact": "out/design-study/v20/notes/m3-easing-duration.md"
+        },
+        {
+          "source": "M3 token 规格:5 条贝塞尔",
+          "artifact": "out/design-study/v20/notes/m3-tokens-specs.md"
+        },
+        {
+          "source": "站内条目 motion/easing-pairs(第一方条目;其 sources 为一手来源)",
+          "artifact": "src/content/entries/motion/easing-pairs/schema.json"
+        }
+      ],
+      "note": "阶段 0 A4。spring 作为「无固定时长的物理动画」仍是待提取(一手:Motion 声明里的 type: \"spring\" 已核到,第二一手未齐)。"
+    },
+    {
+      "id": "B1时间×B2进行",
+      "state": "收录",
+      "term": "cadence(节拍:帧驱动落字 / 步进 / scrub)",
+      "definition": {
+        "zh": "事件按固定节拍发生(如每 10ms 落一段),时间轴可被外力 scrub(推进、冻结、回放);测量台架据此逐拍读数,是行为可测的前提。",
+        "en": "Events fire on a fixed beat (one segment every 10 ms, say) and the timeline can be scrubbed (advanced, frozen, replayed) by an external driver; measurement harnesses read state beat by beat on this basis. It is the precondition for behavior being measurable."
+      },
+      "dialects": [
+        {
+          "vendor": "WAAPI",
+          "name": "Animation.currentTime / startTime(时间轴 scrub)",
+          "artifact": "out/design-study/v20/notes/waapi-spec.md"
+        },
+        {
+          "vendor": "XState",
+          "name": "after(延迟转移)",
+          "claim": "xstate-after"
+        }
+      ],
+      "evidence": [
+        {
+          "source": "WAAPI §4.4.3 The current time of an animation / §4.3 Timelines",
+          "artifact": "out/design-study/v20/notes/waapi-spec.md"
+        },
+        {
+          "source": "站内条目 components/ai-streaming-response(第一方条目;其 sources 为一手来源)",
+          "artifact": "src/content/entries/components/ai-streaming-response/schema.json"
+        }
+      ],
+      "note": "阶段 0 A6「逐帧节奏(帧驱动落字/步进,时间轴 scrub)」。台架实现见 scripts/lib/clock-shim.mjs 与 timeline-shim.mjs。"
+    },
+    {
+      "id": "B1时间×B2打断",
+      "state": "收录",
+      "term": "interruption matrix(可打断转场全谱)",
+      "definition": {
+        "zh": "把每个状态 × 每个事件的结果列成矩阵(进场中被返回、退场中被重开、双触发、参数中途变更)并写明不变量:任何打断都落在一个写明的合法态,没有未定义的落点。打断是默认路径,不是异常路径。",
+        "en": "Listing the outcome of every state × event pair as a matrix (back while entering, reopen while exiting, double triggers, parameter changes mid-flight) plus the invariants: every interruption lands in a declared legal state, with no undefined landing. Interruption is the default path, not the exception."
+      },
+      "dialects": [
+        {
+          "vendor": "XState",
+          "name": "transition { on: EVENT → target }",
+          "claim": "xstate-transition-target"
+        },
+        {
+          "vendor": "XState",
+          "name": "cancel(撤销尚未到期的延迟动作)",
+          "claim": "xstate-cancel-delayed"
+        },
+        {
+          "vendor": "Motion",
+          "name": "AnimatePresence mode: \"sync\" | \"wait\" | \"popLayout\"",
+          "claim": "motion-presence-mode"
+        },
+        {
+          "vendor": "Motion",
+          "name": "AnimationPlaybackControls { pause, stop, complete, cancel }",
+          "claim": "motion-playback-controls"
+        },
+        {
+          "vendor": "WAAPI",
+          "name": "Animation.play() / pause() / cancel() / finish()",
+          "artifact": "out/design-study/v20/notes/waapi-spec.md"
+        },
+        {
+          "vendor": "Radix",
+          "name": "forceMount(在场由调用方控制)",
+          "source": "Radix 组件 API 面",
+          "artifact": "26-vocab-p1/extract/components-radix.json"
+        }
+      ],
+      "evidence": [
+        {
+          "source": "WAAPI §4.4 Animations(playing / pausing / canceling)",
+          "artifact": "out/design-study/v20/notes/waapi-spec.md"
+        },
+        {
+          "source": "View Transitions 规范:skipTransition",
+          "artifact": "out/design-study/v20/notes/vt-spec.md"
+        },
+        {
+          "source": "WWDC233 Designing Fluid Interfaces(视频页;文字稿未取到)",
+          "artifact": "out/design-study/v20/notes/wwdc233.md"
+        },
+        {
+          "source": "Radix 组件 API 面(forceMount)",
+          "artifact": "26-vocab-p1/extract/components-radix.json"
+        }
+      ],
+      "note": "阶段 0 A1「可打断转场全谱」,种子① components/blocking-loading 落地。模板见 phase0-打断矩阵模板.md。"
+    },
+    {
+      "id": "B1时间×B2打断",
+      "state": "收录",
+      "term": "seamless rate change(无缝变速)",
+      "definition": {
+        "zh": "动画进行中改播放速率不跳帧:新速率在当前进度处生效,已过时间保持。同构不变量:忙档中途改时长不动已武装的期限(期限保持)。",
+        "en": "Changing the playback rate mid-animation without a jump: the new rate takes effect at the current progress and elapsed time is preserved. The isomorphic invariant: changing the duration mid-busy does not move the armed deadline (deadline holding)."
+      },
+      "dialects": [
+        {
+          "vendor": "WAAPI",
+          "name": "Animation.updatePlaybackRate()",
+          "artifact": "out/design-study/v20/notes/waapi-spec.md"
+        }
+      ],
+      "evidence": [
+        {
+          "source": "WAAPI §4.4.15 Speed control(seamless update)",
+          "artifact": "out/design-study/v20/notes/waapi-spec.md"
+        },
+        {
+          "source": "站内条目 components/blocking-loading(第一方条目;其 sources 为一手来源)",
+          "artifact": "src/content/entries/components/blocking-loading/schema.json"
+        }
+      ],
+      "note": "阶段 0 A2「无缝变速」。站内的同构实测:阻断式加载的「忙档中途改 busyDuration 不重置计时器」。"
+    },
+    {
+      "id": "B1时间×B2收束",
+      "state": "收录",
+      "term": "duration tokens(时长档位)",
+      "definition": {
+        "zh": "过渡时长的离散档位(M3:Emphasized 500/400/200ms,Standard 300/250/200ms,按行程分小 / 中 / 大)。相邻档位的差须超过可辨阈才有意义——档宽由时长判别实验实测,不凭手感。",
+        "en": "Discrete duration steps for transitions (M3: Emphasized 500/400/200 ms and Standard 300/250/200 ms for small / medium / large travel). A gap between neighbouring steps is only meaningful if it exceeds the discrimination threshold — step width comes from a measured JND, not from feel."
+      },
+      "dialects": [
+        {
+          "vendor": "Material Design 3",
+          "name": "md.sys.motion.duration.* (extra-long / long / medium / short)",
+          "artifact": "out/design-study/v20/notes/m3-tokens-specs.md"
+        },
+        {
+          "vendor": "WAAPI",
+          "name": "EffectTiming.duration",
+          "artifact": "out/design-study/v20/notes/waapi-spec.md"
+        }
+      ],
+      "evidence": [
+        {
+          "source": "M3 easing/duration 配对表",
+          "artifact": "out/design-study/v20/notes/m3-easing-duration.md"
+        },
+        {
+          "source": "M3 token 规格",
+          "artifact": "out/design-study/v20/notes/m3-tokens-specs.md"
+        },
+        {
+          "source": "站内条目 motion/m3-duration-tokens(第一方条目;其 sources 为一手来源)",
+          "artifact": "src/content/entries/motion/m3-duration-tokens/schema.json"
+        }
+      ],
+      "note": "档宽的实测依据:感知实验 2(时长判别阈),数据待真人被试采集。"
+    },
+    {
+      "id": "B1状态×B2启动",
+      "state": "收录",
+      "term": "shared element transition(共享元素搬家)",
+      "definition": {
+        "zh": "同一个元素在两个布局位置之间连续补间(卡片 → 详情主图):两端赋同一个名字,浏览器按名字配对旧 / 新快照补间位置与宽高,其余内容交叉淡化。名字任一时刻只能有一个持有者。",
+        "en": "One element tweens continuously between two layout positions (card → detail hero): both ends carry the same name, the browser pairs the old and new snapshots by that name and tweens position and size while the rest cross-fades. At most one holder of the name at any time."
+      },
+      "dialects": [
+        {
+          "vendor": "CSS View Transitions",
+          "name": "view-transition-name",
+          "artifact": "out/design-study/v20/notes/vt-spec.md"
+        },
+        {
+          "vendor": "Motion",
+          "name": "layoutId(共享元素)",
+          "claim": "motion-layout-id"
+        },
+        {
+          "vendor": "Material Design 3",
+          "name": "Container transform",
+          "artifact": "out/design-study/v20/notes/m3-transition-patterns.md"
+        }
+      ],
+      "evidence": [
+        {
+          "source": "View Transitions 规范 L1",
+          "artifact": "out/design-study/v20/notes/vt-spec.md"
+        },
+        {
+          "source": "M3 Container transform",
+          "artifact": "out/design-study/v20/notes/m3-transition-patterns.md"
+        },
+        {
+          "source": "站内条目 motion/view-transitions(第一方条目;其 sources 为一手来源)",
+          "artifact": "src/content/entries/motion/view-transitions/schema.json"
+        }
+      ],
+      "note": "阶段 0 B1,种子② motion/view-transitions 落地。跨文档搬家(MPA View Transition,VT 规范第二部分)本格第二行待提取。"
+    },
+    {
+      "id": "B1状态×B2启动",
+      "state": "待提取",
+      "note": "阶段 0 B5「跨文档搬家(MPA View Transition)」:VT 规范第二部分待深读。"
+    },
+    {
+      "id": "B1状态×B2进行",
+      "state": "cross-ref",
+      "crossRef": "families/feedback.json(F1 阶段 × F2 阻断性:进行中 / 完成 / 失败 / 空态 / 占位骨架 的静置态词形归反馈家族)",
+      "note": "状态进行中的「长什么样」是反馈家族的词;行为族只管何时进、何时出、被打断落到哪。"
+    },
+    {
+      "id": "B1状态×B2打断",
+      "state": "收录",
+      "term": "supersede(顶替:新过渡顶掉旧过渡)",
+      "definition": {
+        "zh": "新过渡不与旧过渡排队:开始新过渡时把旧过渡直接跳到结尾,终态跟随最后一次操作;被顶掉的过渡不得再移动焦点或改状态。",
+        "en": "A new transition never queues behind the old one: starting it skips the old transition to its end, the end state follows the last action, and a superseded transition must not move focus or set state again."
+      },
+      "dialects": [
+        {
+          "vendor": "CSS View Transitions",
+          "name": "ViewTransition.skipTransition()",
+          "artifact": "out/design-study/v20/notes/vt-spec.md"
+        },
+        {
+          "vendor": "WAAPI",
+          "name": "replace state(replaced / removed)",
+          "artifact": "out/design-study/v20/notes/waapi-spec.md"
+        },
+        {
+          "vendor": "Motion",
+          "name": "AnimatePresence mode: \"sync\" | \"wait\" | \"popLayout\"",
+          "claim": "motion-presence-mode"
+        }
+      ],
+      "evidence": [
+        {
+          "source": "View Transitions 规范:同一时刻仅一个过渡,新过渡 skip 旧过渡",
+          "artifact": "out/design-study/v20/notes/vt-spec.md"
+        },
+        {
+          "source": "WAAPI §5.5 Replacing animations",
+          "artifact": "out/design-study/v20/notes/waapi-spec.md"
+        },
+        {
+          "source": "站内条目 motion/view-transitions(第一方条目;其 sources 为一手来源)",
+          "artifact": "src/content/entries/motion/view-transitions/schema.json"
+        }
+      ],
+      "note": "由种子② 的打断矩阵提炼(entering×back / exiting×open 行)。阶段 0 未单列,属深化。"
+    },
+    {
+      "id": "B1状态×B2打断",
+      "state": "待提取",
+      "note": "阶段 0 B4「乐观更新与回滚」:一手依据不足(工程实践为主,规范无此名)。"
+    },
+    {
+      "id": "B1状态×B2收束",
+      "state": "收录",
+      "term": "exit presence(退场完成前不卸载)",
+      "definition": {
+        "zh": "退场动画播完才卸载(不是立刻移出 DOM):退场期间元素仍在场,动画结束事件到来才卸载;被打断(重开)时取消这次卸载。",
+        "en": "Unmount only after the exit animation finishes, rather than removing from the DOM at once: the element stays present during exit and is removed on the animation-end event; an interruption (reopen) cancels the pending removal."
+      },
+      "dialects": [
+        {
+          "vendor": "Radix",
+          "name": "forceMount",
+          "source": "Radix 组件 API 面:DialogContent / TooltipContent / DropdownMenuContent",
+          "artifact": "26-vocab-p1/extract/components-radix.json"
+        },
+        {
+          "vendor": "Ant Design",
+          "name": "destroyOnHidden / destroyTooltipOnHide / destroyPopupOnHide",
+          "source": "antd@6.7.3 API 面:Tooltip / Popover / Drawer / Dropdown",
+          "artifact": "26-vocab-p1/extract/components-antd.json"
+        },
+        {
+          "vendor": "TDesign",
+          "name": "destroyOnClose",
+          "source": "tdesign-react@1.19.0 API 面:Dialog / Drawer / Popup",
+          "artifact": "26-vocab-p1/extract/components-tdesign.json"
+        },
+        {
+          "vendor": "Motion",
+          "name": "usePresence / isPresent",
+          "claim": "motion-ispresent"
+        },
+        {
+          "vendor": "Motion",
+          "name": "finished: Promise",
+          "claim": "motion-finished"
+        }
+      ],
+      "evidence": [
+        {
+          "source": "Radix 组件 API 面",
+          "artifact": "26-vocab-p1/extract/components-radix.json"
+        },
+        {
+          "source": "Ant Design 组件 API 面",
+          "artifact": "26-vocab-p1/extract/components-antd.json"
+        },
+        {
+          "source": "TDesign 组件 API 面",
+          "artifact": "26-vocab-p1/extract/components-tdesign.json"
+        },
+        {
+          "source": "WAAPI §4.4.11 The current finished promise",
+          "artifact": "out/design-study/v20/notes/waapi-spec.md"
+        }
+      ],
+      "note": "阶段 0 B2。Radix presence 源码(animationend + CSS.escape 比对)见可达性台账,未入 notes,不单独引为工件。骨架→内容交接(零位移交接)本格第二行待提取。"
+    },
+    {
+      "id": "B1状态×B2收束",
+      "state": "待提取",
+      "note": "阶段 0 B3「骨架→内容交接(零位移交接)」:M3 skeleton loaders 节有一句,第二一手未齐;站内 motion/skeleton-loading 已有条目。"
+    },
+    {
+      "id": "B1流×B2启动",
+      "state": "待提取",
+      "note": "流开始的首拍与读屏播报时机(role=log 何时开始播报):一手依据未齐。"
+    },
+    {
+      "id": "B1流×B2进行",
+      "state": "收录",
+      "term": "streaming cadence(流式落字时序)",
+      "definition": {
+        "zh": "流式文本的逐段落字:固定节拍吐出、未闭合语法先按闭合态渲染、已完成的段落不重渲;落后时的丢字策略写明,不静默。",
+        "en": "Token-by-token streaming text: segments arrive on a fixed beat, unclosed syntax renders as if closed, completed paragraphs are not re-rendered, and the drop policy (merging or skipping when behind) is declared, not silent."
+      },
+      "dialects": [
+        {
+          "vendor": "AI SDK",
+          "name": "smoothStream(delayInMs)",
+          "source": "条目 components/ai-streaming-response 的 sources 登记(一手来源,非组件库 API 面)",
+          "artifact": "src/content/entries/components/ai-streaming-response/schema.json"
+        },
+        {
+          "vendor": "Streamdown",
+          "name": "animated(fadeIn / blurIn / slideUp)",
+          "source": "条目 components/ai-streaming-response 的 sources 登记(一手来源,非组件库 API 面)",
+          "artifact": "src/content/entries/components/ai-streaming-response/schema.json"
+        }
+      ],
+      "evidence": [
+        {
+          "source": "站内条目 components/ai-streaming-response(第一方条目;其 sources 为一手来源)",
+          "artifact": "src/content/entries/components/ai-streaming-response/schema.json"
+        },
+        {
+          "source": "WAAPI 时间线(tick 语义)",
+          "artifact": "out/design-study/v20/notes/waapi-spec.md"
+        }
+      ],
+      "note": "阶段 0 C1。方言取自条目 sources(第一方条目登记的一手来源),不是组件库 API 面——如实区分。"
+    },
+    {
+      "id": "B1流×B2打断",
+      "state": "收录",
+      "term": "stream interruption(流式打断)",
+      "definition": {
+        "zh": "用户打断流式输出:上滚立即解除锁底(不防抖)、停止 / 继续保留已落字、重播归零。每次打断后的落点与恢复点都写明。",
+        "en": "The user interrupting a stream: scrolling up releases the sticky bottom immediately (no debounce), stop / resume keep the text already laid down, replay resets. The landing state and the resume point after each interruption are declared."
+      },
+      "dialects": [
+        {
+          "vendor": "use-stick-to-bottom",
+          "name": "isAtBottom(用户滚动与程序滚动区分)",
+          "source": "条目 components/ai-streaming-response 的 sources 登记(一手来源,非组件库 API 面)",
+          "artifact": "src/content/entries/components/ai-streaming-response/schema.json"
+        }
+      ],
+      "evidence": [
+        {
+          "source": "站内条目 components/ai-streaming-response(第一方条目;其 sources 为一手来源)",
+          "artifact": "src/content/entries/components/ai-streaming-response/schema.json"
+        },
+        {
+          "source": "HIG Motion「Let people cancel motion」",
+          "artifact": "out/design-study/v20/notes/hig-motion.md"
+        }
+      ],
+      "note": "由种子③ 的打断矩阵提炼(13 行:streaming / paused / done × pause / continue / replay / param-change / rm-toggle)。"
+    },
+    {
+      "id": "B1流×B2收束",
+      "state": "收录",
+      "term": "stream handoff(流完成交接)",
+      "definition": {
+        "zh": "流结束的交接:光标摘除、末段落定、正文保持不动。完成是一条计时器 / 事件转移,不是从「不再变化」推断出来的。",
+        "en": "The handoff at the end of a stream: the caret is removed, the last paragraph settles, the body stays still. Completion is a declared timer or event transition, not something inferred from nothing changing."
+      },
+      "dialects": [
+        {
+          "vendor": "Streamdown",
+          "name": "caret(仅流式期间显示,结束移除)",
+          "source": "条目 components/ai-streaming-response 的 sources 登记(一手来源,非组件库 API 面)",
+          "artifact": "src/content/entries/components/ai-streaming-response/schema.json"
+        }
+      ],
+      "evidence": [
+        {
+          "source": "站内条目 components/ai-streaming-response(第一方条目;其 sources 为一手来源)",
+          "artifact": "src/content/entries/components/ai-streaming-response/schema.json"
+        }
+      ],
+      "note": "阶段 0 C1 的「完成交接」子项。"
+    },
+    {
+      "id": "B1输入×B2启动",
+      "state": "待提取",
+      "note": "阶段 0 D2 的启动半边:按压启动的 pointerType 归一化(mouse / touch / keyboard / screen-reader),React Aria usePress 单源。"
+    },
+    {
+      "id": "B1输入×B2进行",
+      "state": "收录",
+      "term": "scroll-driven animation(滚动驱动:scrub 型 / 事件驱动型)",
+      "definition": {
+        "zh": "进度由滚动位置驱动的动画(scrub 型:进度 = 滚动映射,可逆、无固定时长),区别于由滚动事件触发的一次性转场(事件驱动型)。两型时间语义不同,不得共用一条时长。",
+        "en": "Animations whose progress is driven by scroll position (scrub type: progress maps from scroll, reversible, with no fixed duration), as distinct from one-shot transitions triggered by scroll events (event-driven type). The two have different time semantics and must not share one duration."
+      },
+      "dialects": [
+        {
+          "vendor": "CSS Scroll-driven Animations",
+          "name": "animation-timeline: scroll() / view()",
+          "artifact": "out/design-study/v20/notes/scroll-anim-spec.md"
+        },
+        {
+          "vendor": "Motion",
+          "name": "useScroll",
+          "claim": "motion-usescroll"
+        }
+      ],
+      "evidence": [
+        {
+          "source": "scroll-driven animations 规范",
+          "artifact": "out/design-study/v20/notes/scroll-anim-spec.md"
+        },
+        {
+          "source": "站内条目 motion/scroll-driven-animations(第一方条目;其 sources 为一手来源)",
+          "artifact": "src/content/entries/motion/scroll-driven-animations/schema.json"
+        }
+      ],
+      "note": "阶段 0 D1「滚动驱动(scrub vs event-driven 两型)」。"
+    },
+    {
+      "id": "B1输入×B2打断",
+      "state": "有据不适用",
+      "note": "阶段 0 D3「手势连续变形」有据不收录(本期):触屏手势的一手语料不在白名单(设备原厂页未核),待语料,不编造。",
+      "evidence": [
+        {
+          "source": "阶段 0 可达性台账:一手源不足,如实标注",
+          "artifact": "out/design-study/v20/phase0-候选模式清单.md"
+        }
+      ]
+    },
+    {
+      "id": "B1输入×B2打断",
+      "state": "待提取",
+      "note": "阶段 0 D2「可打断按压(press 归一化:pointerType 全谱)」:React Aria usePress 单源(notes/aria-usepress.md)。"
+    },
+    {
+      "id": "B1输入×B2收束",
+      "state": "待提取",
+      "note": "惯性收尾(松手后的减速 / 吸附):站内 motion/inertia-gesture、motion/scroll-snap 已有条目,行为面的收束判据未立词。"
+    },
+    {
+      "id": "B1环境×B2启动",
+      "state": "收录",
+      "term": "reduced-motion discipline(减弱动效纪律)",
+      "definition": {
+        "zh": "系统「减弱动效」是订阅而不是只读一次:开启时不启动任何非必要过渡。它是三层纪律的第一层(不启动 / 中途跳终态 / 终态完整),信息不得只靠动效传达。",
+        "en": "The system's reduced-motion setting is subscribed to, not read once: when on, no nonessential transition starts. It is the first of three disciplines (don't start / skip to the end mid-flight / complete final state), and information must never be carried by motion alone."
+      },
+      "dialects": [
+        {
+          "vendor": "CSS",
+          "name": "prefers-reduced-motion",
+          "artifact": "out/design-study/v20/notes/hig-motion.md"
+        },
+        {
+          "vendor": "Motion",
+          "name": "useReducedMotion()",
+          "claim": "motion-use-reduced-motion"
+        },
+        {
+          "vendor": "Motion",
+          "name": "MotionConfig reducedMotion: \"always\" | \"never\" | \"user\"",
+          "claim": "motion-config-reduced"
+        }
+      ],
+      "evidence": [
+        {
+          "source": "HIG Motion「Make motion optional」(逐字)",
+          "artifact": "out/design-study/v20/notes/hig-motion.md"
+        },
+        {
+          "source": "View Transitions 规范:RM 下不启动过渡",
+          "artifact": "out/design-study/v20/notes/vt-spec.md"
+        },
+        {
+          "source": "站内条目 principles/reduced-motion-final-state(第一方条目;其 sources 为一手来源)",
+          "artifact": "src/content/entries/principles/reduced-motion-final-state/schema.json"
+        }
+      ],
+      "note": "阶段 0 E1「动效浓度偏好(RM 三层纪律)」。"
+    },
+    {
+      "id": "B1环境×B2进行",
+      "state": "待提取",
+      "note": "阶段 0 E2「卡顿自适应(LoAF 感知降级)」:LoAF API 可达(台账 200),一手实践面待找。"
+    },
+    {
+      "id": "B1环境×B2打断",
+      "state": "收录",
+      "term": "mid-flight preference change(进行中改系统偏好)",
+      "definition": {
+        "zh": "过渡进行中用户打开「减弱动效」:立即跳到终态(不把动画播完),不留仍在截获指针的覆盖层。",
+        "en": "The user turning on reduced motion while a transition is running: jump straight to the end state (do not finish the animation) and leave no overlay that still swallows pointer input."
+      },
+      "dialects": [
+        {
+          "vendor": "CSS View Transitions",
+          "name": "ViewTransition.skipTransition()",
+          "artifact": "out/design-study/v20/notes/vt-spec.md"
+        },
+        {
+          "vendor": "Motion",
+          "name": "MotionConfig reducedMotion",
+          "claim": "motion-config-reduced"
+        }
+      ],
+      "evidence": [
+        {
+          "source": "HIG Motion",
+          "artifact": "out/design-study/v20/notes/hig-motion.md"
+        },
+        {
+          "source": "View Transitions 规范:RM / 卸载时主动 skipTransition",
+          "artifact": "out/design-study/v20/notes/vt-spec.md"
+        },
+        {
+          "source": "站内条目 motion/view-transitions(第一方条目;其 sources 为一手来源)",
+          "artifact": "src/content/entries/motion/view-transitions/schema.json"
+        }
+      ],
+      "note": "三层纪律的第二层;站内实测见视图过渡的打断矩阵与盲复刻变异测试(rm-no-skip 逮住)。"
+    },
+    {
+      "id": "B1环境×B2收束",
+      "state": "收录",
+      "term": "final-state completeness(终态完整性)",
+      "definition": {
+        "zh": "任何直切、跳过或降级之后,终态与动画播完时完全一致:信息、焦点、可达性都不缺。动画只是包装,结果不依赖它。",
+        "en": "After any hard cut, skip or fallback the end state is identical to the one a completed animation would produce: information, focus and reachability are all intact. The animation is only a wrapper; the outcome never depends on it."
+      },
+      "dialects": [
+        {
+          "vendor": "WAAPI",
+          "name": "Animation.finish() / fill modes",
+          "artifact": "out/design-study/v20/notes/waapi-spec.md"
+        }
+      ],
+      "evidence": [
+        {
+          "source": "HIG Motion「avoid using it as the only way to communicate important information」",
+          "artifact": "out/design-study/v20/notes/hig-motion.md"
+        },
+        {
+          "source": "站内条目 principles/reduced-motion-final-state(第一方条目;其 sources 为一手来源)",
+          "artifact": "src/content/entries/principles/reduced-motion-final-state/schema.json"
+        }
+      ],
+      "note": "三层纪律的第三层。"
+    }
+  ],
+  "stats": {
+    "total": 20,
+    "收录": 14,
+    "有据不适用": 1,
+    "待提取": 4,
+    "crossRef": 1,
+    "争议": 0
+  },
+  "stats_note": "格 = 行为族别 × 生命周期相位的笛卡尔积(20);同格第二词不重复计数。阶段 0 的「有据不收录」按「有据不适用」入格;收录词全部进 SKOS 分片(broader → behavior)。",
+  "vendors": [
+    {
+      "vendor": "XState",
+      "face": "npm xstate@5.33.5 的类型声明(out/design-study/v20/vocab-evidence/behavior-dialects.json)",
+      "dialects": 5
+    },
+    {
+      "vendor": "Motion",
+      "face": "npm framer-motion@15.0.3 的类型声明(motion@15.0.3 同版本;同一证据工件)",
+      "dialects": 11
+    },
+    {
+      "vendor": "Radix",
+      "face": "V19 冻结语料 components-radix.json(@radix-ui/react-*,2026-12-10)",
+      "dialects": 2
+    },
+    {
+      "vendor": "Ant Design",
+      "face": "V19 冻结语料 components-antd.json(antd@6.7.3)",
+      "dialects": 1
+    },
+    {
+      "vendor": "TDesign",
+      "face": "V19 冻结语料 components-tdesign.json(tdesign-react@1.19.0)",
+      "dialects": 1
+    },
+    {
+      "vendor": "Chakra",
+      "face": "V19 冻结语料 components-chakra.json(@chakra-ui/react@3.38.0)",
+      "dialects": 0,
+      "note": "机器面上没有在场 / 过渡 / 动画 / 延迟类的词形(逐组件 props 核对),不收方言——如实记零"
+    }
+  ]
+}

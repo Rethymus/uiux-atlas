@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { getEntryStore } from "@/lib/store";
 import { installRecorder } from "@/lib/demo-kit/deterministic-recorder";
+import { specimenHost } from "@/lib/platform-capabilities";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
 
@@ -129,15 +130,17 @@ export default function Demo({ entryId, schema }: DemoProps) {
     return () => mq.removeEventListener("change", onChange);
   }, []);
 
-  // 滚动锁:遮罩可见时 body overflow hidden
+  // 滚动锁:遮罩可见时锁滚动。条目页上锁 body;嵌在白板节点里时锁节点自己的滚动区(标本宿主),不锁宿主页
+  // (白板里的节点是标本,锁了宿主页,用户在白板上就滚不动了)
   useEffect(() => {
+    const host = specimenHost(reloadRef.current) ?? document.body;
     if (blocked) {
-      document.body.style.overflow = "hidden";
-      addLog("滚动锁生效 · body overflow hidden");
+      host.style.overflow = "hidden";
+      addLog(host === document.body ? "滚动锁生效 · body overflow hidden" : "滚动锁生效 · 节点滚动区 overflow hidden");
     } else {
-      document.body.style.overflow = "";
+      host.style.overflow = "";
     }
-    return () => { document.body.style.overflow = ""; };
+    return () => { host.style.overflow = ""; };
   }, [blocked, addLog]);
 
   // 焦点困在遮罩内(focusin 事件委托):自「重载」触发接管焦点起,到遮罩撤除止,焦点出逃即被拉回。

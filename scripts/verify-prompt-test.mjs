@@ -270,9 +270,9 @@ function runComparison() {
   };
   const old = compareSide("旧", "out/prompt-test/old-sample.txt", readFileSync(oldSamplePath, "utf8"));
   const news = compareSide("新", "out/prompt-test/new-sample.txt", readFileSync(newSamplePath, "utf8"));
-  const improved = compareFixture.checks.filter((c, i) => !old.perItem[i].hit && news.perItem[i].hit).map((c) => c.name);
-  const regressed = compareFixture.checks.filter((c, i) => old.perItem[i].hit && !news.perItem[i].hit).map((c) => c.name);
-  const missedByBoth = compareFixture.checks.filter((c, i) => !old.perItem[i].hit && !news.perItem[i].hit).map((c) => c.name);
+  const improved = compareFixture.checks.filter((_, i) => !old.perItem[i].hit && news.perItem[i].hit).map((c) => c.name);
+  const regressed = compareFixture.checks.filter((_, i) => old.perItem[i].hit && !news.perItem[i].hit).map((c) => c.name);
+  const missedByBoth = compareFixture.checks.filter((_, i) => !old.perItem[i].hit && !news.perItem[i].hit).map((c) => c.name);
   // 名册缺口(诊断层,与判定解耦):两版 prompt 里逐枚点名缺失的契约 token
   const rosterGaps = compareFixture.checks
     .map((c, i) => {

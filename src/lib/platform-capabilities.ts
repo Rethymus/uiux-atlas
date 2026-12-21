@@ -66,3 +66,12 @@ export interface AtlasBenchWindow {
 export function isAtlasBench(): boolean {
   return typeof window !== "undefined" && (window as AtlasBenchWindow).__ATLAS_BENCH__ === true;
 }
+
+/* ── 标本宿主(白板节点体带 data-atlas-specimen 标记;demo 只认这个平台标记,不认识白板的类名)── */
+
+/** demo 被嵌进白板节点时返回节点滚动区(标本宿主);在条目页上返回 null。
+ *  demo 的页面级副作用(滚动锁)应落在它身上,而不是宿主页的 body——白板里的节点是标本,
+ *  锁了宿主页,用户在白板上就滚不动了。 */
+export function specimenHost(el: Element | null): HTMLElement | null {
+  return el?.closest<HTMLElement>("[data-atlas-specimen]") ?? null;
+}

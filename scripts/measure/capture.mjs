@@ -6,6 +6,7 @@
 //     --out out/design-study/v20/measurements/blocking-loading
 //   --page-url <url>:不测 dist 里的条目页,改测任意 URL 的页面(盲复刻门禁测复刻件,file:// 简报页);
 //   每个采样另记根元素的 data-behavior-state(状态时间线;复刻件与原件按它逐采样对拍)。
+//   --watch 也接受 "元素::after"(伪元素在场与否:光标这类 ::after 画的东西,感知实验 4 按它逐采样对拍)。
 // 虚拟时间协议:导航前 pause → load 后放行 2s 水合预算 → 采样 t0 → 注入触发 →
 // 逐 budget 放行(duration/steps),每步到期先采样再续期(Emulation.virtualTimeBudgetExpired)。
 // 确定性纪律:双跑几何时间线与帧哈希逐条一致;随加载相位漂移的读数不入档(见文末)。
@@ -66,6 +67,16 @@ const sampleExpr = `
       const ps = getComputedStyle(document.documentElement, sel);
       if (!ps.width) continue;
       out[sel] = { w: +parseFloat(ps.width).toFixed(2), h: +parseFloat(ps.height).toFixed(2), opacity: +Number(ps.opacity).toFixed(3) };
+      continue;
+    }
+    // "元素::after|before" 形态(如 .srd-body > :last-child::after):记伪元素在场与否——content 为 none/normal 即不在场
+    const pseudo = sel.match(/^(.+)::(after|before)$/);
+    if (pseudo) {
+      const base = document.querySelector(pseudo[1]);
+      const ps = base ? getComputedStyle(base, "::" + pseudo[2]) : null;
+      // 只记 content:闪烁之类的伪元素动画跑在真实时间线上,记 opacity 会让双捕获漂移
+      if (!ps || ps.content === "none" || ps.content === "normal" || ps.display === "none") continue;
+      out[sel] = { content: ps.content.slice(0, 8) };
       continue;
     }
     const el = document.querySelector(sel);

@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>视图过渡 view-transitions · 复刻</title>
+<!--
+  复刻依据:brief-before.md(V20 之前的一键复刻 Prompt)。只对照简报落笔,不依赖站点代码。
+  简报给出的接口:根 [data-behavior-state]、卡片 .vt-card、详情主图 .vt-hero、返回钮 .vt-back;
+  状态取值直接取自交互契约的 states(idle / entering / entered / exiting)。
+  简报没写共享的 view-transition-name 叫什么、列表有几张卡、参数取值范围与注入接口:名字、卡片内容自拟,参数只经面板控件改。
+-->
+<style>
+  :root { --vt-duration: 300ms; --vt-easing: cubic-bezier(0.4, 0, 0.2, 1); }
+  /* 时长 / 缓动:覆写伪元素动画(过渡进行中改 CSS 变量即时生效) */
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) {
+    animation-duration: var(--vt-duration);
+    animation-timing-function: var(--vt-easing);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.7 system-ui, "Microsoft YaHei", sans-serif; color: #1b2430; background: #f3f5f8; }
+  .vt-scene { max-width: 960px; margin: 40px auto; padding: 0 24px; }
+  .vt-readout { margin-bottom: 16px; font: 13px/1.5 ui-monospace, Consolas, monospace; color: #5b6b7f; }
+  .vt-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+  .vt-card { display: flex; flex-direction: column; gap: 8px; min-height: 44px; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+  .vt-card:focus-visible, .vt-hero:focus-visible, .vt-back:focus-visible { outline: 3px solid #f59e0b; outline-offset: 3px; }
+  .vt-thumb { aspect-ratio: 4 / 3; border-radius: 12px; }
+  .vt-hero { outline: none; }
+  .vt-hero .vt-thumb { aspect-ratio: 16 / 7; border-radius: 20px; }
+  .vt-hero h2 { margin: 16px 0 8px; }
+  .vt-back { min-width: 44px; min-height: 44px; margin-bottom: 16px; padding: 0 16px; border: 1px solid #cbd5e1; border-radius: 10px; background: #fff; color: #1b2430; font: inherit; cursor: pointer; }
+  .vt-panel { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px 24px; margin-top: 32px; padding: 20px; background: #fff; border-radius: 16px; font-size: 14px; }
+  .vt-panel label, .vt-panel fieldset { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 0; padding: 0; border: 0; }
+  .vt-panel select, .vt-panel input { min-height: 32px; font: inherit; }
+</style>
+</head>
+<body>
+  <main class="vt-scene" data-behavior-state="idle">
+    <p class="vt-readout" aria-live="polite">状态:idle(列表)</p>
+    <div class="vt-view"></div>
+
+    <aside class="vt-panel" aria-label="参数">
+      <label>duration <output>300ms</output>
+        <input type="range" min="100" max="1000" step="50" value="300" data-param="duration"></label>
+      <label>easing
+        <select data-param="easing">
+          <option value="cubic-bezier(0.4, 0, 0.2, 1)" selected>standard (0.4, 0, 0.2, 1)</option>
+          <option value="cubic-bezier(0.2, 0, 0, 1)">accelerate (0.2, 0, 0, 1)</option>
+          <option value="cubic-bezier(0, 0, 0.2, 1)">decelerate (0, 0, 0.2, 1)</option>
+          <option value="linear">linear</option>
+        </select></label>
+      <fieldset data-param="mode"><legend>mode</legend>
+        <label><input type="radio" name="mode" value="morph" checked> morph</label>
+        <label><input type="radio" name="mode" value="fade"> fade</label></fieldset>
+    </aside>
+  </main>
+
+<script>
+  (() => {
+    const scene = document.querySelector(".vt-scene");
+    const view = document.querySelector(".vt-view");
+    const readout = document.querySelector(".vt-readout");
+    /** 共享的 view-transition-name(自拟):morph 模式下被点卡片与详情主图携带 */
+    const NAME = "vt-photo";
+    const CARDS = [
+      { title: "晨雾", color: "linear-gradient(135deg, #93c5fd, #3b82f6)" },
+      { title: "沙丘", color: "linear-gradient(135deg, #fde68a, #f59e0b)" },
+      { title: "苔原", color: "linear-gradient(135deg, #86efac, #16a34a)" },
+      { title: "夜航", color: "linear-gradient(135deg, #c4b5fd, #7c3aed)" },
+    ];
+    const params = { duration: 300, easing: "cubic-bezier(0.4, 0, 0.2, 1)", mode: "morph" };
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+    let state = "idle"; // idle | entering | entered | exiting
+    let active = null; // 进行中的视图过渡(同一时刻仅一个)
+    let viewName = "list"; // 当前 DOM 里的视图:list | detail
+    let opened = 0; // 来源卡片序号
+
+    const setState = (next) => {
+      state = next;
+      scene.setAttribute("data-behavior-state", next);
+      readout.textContent = `状态:${next}(${viewName === "list" ? "列表" : "详情"})`;
+    };
+
+    const listHTML = () =>
+      `<div class="vt-grid" role="group" aria-label="图集">${CARDS.map(
+        (c, i) => `<button type="button" class="vt-card" data-index="${i}"><span class="vt-thumb" style="background:${c.color}"></span><span>${c.title}</span></button>`,
+      ).join("")}</div>`;
+    const detailHTML = (i) => {
+      const c = CARDS[i];
+      return `<section class="vt-hero" role="group" tabindex="-1" aria-label="${c.title} 详情">
+        <button type="button" class="vt-back">返回列表 Back to list</button>
+        <div class="vt-thumb" style="background:${c.color}"></div>
+        <h2>${c.title}</h2>
+        <p>这是第 ${i + 1} 张卡片的详情视图。morph 模式下,缩略图与这张主图共享同一个 view-transition-name,由 ::view-transition-group 补间位置与宽高;其余内容交叉淡化。</p>
+      </section>`;
+    };
+
+    const cardEl = (i) => view.querySelectorAll(".vt-card")[i];
+    const clearNames = () => {
+      for (const el of view.querySelectorAll(".vt-card, .vt-hero")) el.style.viewTransitionName = "";
+    };
+    /** morph 模式的名字交接:旧侧持有者 → 新侧持有者(任一时刻至多一个元素持有) */
+    const handOver = (to, i) => {
+      clearNames();
+      if (params.mode !== "morph") return;
+      if (to === "detail") view.querySelector(".vt-hero").style.viewTransitionName = NAME;
+      else cardEl(i).style.viewTransitionName = NAME;
+    };
+
+    /** 换视图:DOM 同步换好、名字交接、焦点随视图走、状态落点 */
+    const swap = (to, i) => {
+      view.innerHTML = to === "detail" ? detailHTML(i) : listHTML();
+      viewName = to;
+      handOver(to, i);
+      if (to === "detail") view.querySelector(".vt-hero").focus();
+      else cardEl(i).focus();
+      setState(to === "detail" ? "entering" : "exiting");
+    };
+
+    /** 打开第 i 张卡:过渡前先给卡片赋名(旧截图要带上它) */
+    const open = (i) => {
+      opened = i;
+      if (params.mode === "morph") {
+        clearNames();
+        cardEl(i).style.viewTransitionName = NAME;
+      } else clearNames();
+      go("detail", i);
+    };
+    const back = () => go("list", opened);
+
+    const go = (to, i) => {
+      const old = active;
+      active = null;
+      old?.skipTransition?.(); // 新过渡把旧过渡推到结尾
+      // RM、无 API:直切,状态直接落稳态
+      if (reduced.matches || typeof document.startViewTransition !== "function") {
+        swap(to, i);
+        setState(to === "detail" ? "entered" : "idle");
+        return;
+      }
+      const vt = document.startViewTransition(() => swap(to, i));
+      active = vt;
+      vt.finished.finally(() => {
+        if (active !== vt) return; // 被顶掉的旧过渡不二次落状态
+        active = null;
+        setState(to === "detail" ? "entered" : "idle");
+      });
+    };
+
+    view.addEventListener("click", (e) => {
+      const card = e.target.closest(".vt-card");
+      if (card) {
+        if (viewName === "list") open(Number(card.dataset.index));
+        return;
+      }
+      if (e.target.closest(".vt-back") && viewName === "detail") back();
+    });
+
+    // RM 是订阅而非只读一次:过渡进行中开启,立即跳到终态
+    reduced.addEventListener("change", () => {
+      if (!reduced.matches) return;
+      const vt = active;
+      active = null;
+      vt?.skipTransition?.();
+      setState(viewName === "detail" ? "entered" : "idle");
+    });
+
+    for (const input of document.querySelectorAll("input[data-param]")) {
+      input.addEventListener("input", () => {
+        params[input.dataset.param] = Number(input.value);
+        input.previousElementSibling.textContent = `${input.value}ms`;
+        document.documentElement.style.setProperty("--vt-duration", `${params.duration}ms`);
+      });
+    }
+    const easing = document.querySelector("select[data-param]");
+    easing.addEventListener("change", () => {
+      params.easing = easing.value;
+      document.documentElement.style.setProperty("--vt-easing", params.easing);
+    });
+    for (const radio of document.querySelectorAll("fieldset[data-param] input")) {
+      radio.addEventListener("change", () => {
+        params.mode = radio.value;
+      });
+    }
+
+    // 挂载:列表视图静置(不移动焦点)
+    view.innerHTML = listHTML();
+    viewName = "list";
+    setState("idle");
+  })();
+</script>
+</body>
+</html>
