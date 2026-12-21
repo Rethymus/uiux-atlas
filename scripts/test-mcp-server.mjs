@@ -185,6 +185,13 @@ async function main() {
     entryText.includes(expectedEntryUrl),
     `text 中未出现该地址: ${JSON.stringify(entryText.slice(0, 400))}`,
   );
+  // V22 参考图地址:与站点 index.md 端点 / 条目页 og:image 同一路径事实源(src/lib/references.mjs)
+  const expectedReferenceUrl = `${configBase}references/styles/glassmorphism.webp`;
+  assert(
+    `断言 3c get_entry 参考图地址带部署子路径(${expectedReferenceUrl})`,
+    entryText.includes(`reference image: ${expectedReferenceUrl}`),
+    `text 中未出现该地址: ${JSON.stringify(entryText.slice(0, 500))}`,
+  );
 
   // ── 4) tools/call build_prompt(styles/glassmorphism, 覆盖 blur=30):含 blur 30px ──
   const prompt = await request(4, "tools/call", {

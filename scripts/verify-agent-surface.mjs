@@ -2,6 +2,7 @@
 import { readFileSync, existsSync, readdirSync, statSync, writeFileSync, mkdirSync } from "node:fs";
 import { join, dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { referenceFile } from "../src/lib/references.mjs";
 
 const scriptDir = dirname(fileURLToPath(import.meta.url));
 const root = resolve(scriptDir, "..");
@@ -55,6 +56,17 @@ for (const category of readdirSync(entriesRoot)) {
       const md = readFileSync(mdFile, "utf8");
       check(`entry-md-dtcg ${id}`, md.includes(`DTCG tokens: /uiux-atlas/${id}/tokens.json`));
       check(`entry-md-skill ${id}`, md.includes("Agent Skill: /uiux-atlas/skills/uiux-atlas/SKILL.md"));
+      // V22 参考图地址:index.md 里的路径必须与路径事实源逐字一致(路径改了而端点没跟上即 FAIL)
+      check(`entry-md-reference ${id}`, md.includes(`参考图 / Reference image: /uiux-atlas/${referenceFile(id)}`));
+    }
+    // V22 参考图文件:原尺寸 + 缩略图都进了 dist,RIFF/WEBP 文件头 + 体积上下限(下限防空壳,上限防把 PNG 量级的大图发出去)
+    for (const variant of ["full", "thumb"]) {
+      const refFile = join(dist, referenceFile(id, variant));
+      const name = `reference-${variant}`;
+      check(`${name}-exists ${id}`, existsSync(refFile), refFile);
+      if (!existsSync(refFile)) continue;
+      const buf = readFileSync(refFile);
+      check(`${name}-webp ${id}`, buf.length > 1024 && buf.length < 262144 && buf.subarray(0, 4).toString("latin1") === "RIFF" && buf.subarray(8, 12).toString("latin1") === "WEBP", `${buf.length}B`);
     }
   }
 }
@@ -85,6 +97,7 @@ if (existsSync(llmsFile)) {
   check("llms-skill-link", llms.includes("Agent Skill: /uiux-atlas/skills/uiux-atlas/SKILL.md"));
   check("llms-token-links", ids.every((id) => llms.includes(`tokens: /uiux-atlas/${id}/tokens.json`)));
   check("llms-total", llms.includes(`Total entries: ${ids.length}`));
+  check("llms-reference-line", llms.includes("Reference images: /uiux-atlas/references/<category>/<slug>.webp"));
 }
 
 const report = { generatedAt: new Date().toISOString(), entries: ids.length, checks, failures };

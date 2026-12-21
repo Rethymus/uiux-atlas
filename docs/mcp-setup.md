@@ -74,7 +74,7 @@ UI 入口:`Settings → MCP & Tools → Add new global MCP server`(会自动创�
 |---|---|---|---|
 | `list_categories` | 无 | 十分类(id / 中文名 / 英文名 / 条目计数)+ 总数 | 「uiux-atlas 里有哪些分类?各多少条?」 |
 | `search_entries` | `query?` / `category?` / `system?` / `star?`(1–3,参数化星级) | 精简清单(id / name / nameZh / tagline / star / system / url)+ `count`;`query` 大小写不敏感子串匹配,覆盖 id、英文名、中文名、aliases、双语 tagline | 「找 3 星参数化的玻璃系条目」「在 materials 分类里搜模糊」 |
-| `get_entry` | `id`(必填;全 id `"styles/glassmorphism"` 或唯一 slug 短名 `"glassmorphism"`) | schema.json 全文 + zh/en 双语参数表 + sources + DTCG `tokens.json` 地址 | 「glassmorphism 的完整参数契约、来源和令牌导出」 |
+| `get_entry` | `id`(必填;全 id `"styles/glassmorphism"` 或唯一 slug 短名 `"glassmorphism"`) | schema.json 全文 + zh/en 双语参数表 + sources + DTCG `tokens.json` 地址 + 参考图地址(演示舞台的确定性截图:默认参数 / 深色主题 / 减动效定格,多模态模型可直接打开看目标) | 「glassmorphism 的完整参数契约、来源和令牌导出」 |
 | `build_prompt` | `id`(必填)、`params?`(部分覆盖,仅已知参数名,逐型校验)、`locale?`(`zh`/`en`,默认 `zh`) | 一比一复刻 prompt;旧条目为四层结构,V14 条目额外包含创意方向、参考层级、反默认、动效编排、角色表演、验收证据与 recorder。站内与 MCP 共用 `src/lib/prompt-v2.mjs`,输出精确同源 | 「给 login-form-mascot 出一份中文 V2 复刻 prompt」 |
 | `get_recommendations` | `id`(必填;全 id 或唯一 slug 短名)、`locale?`(`zh`/`en`,默认 `zh`)、`include?`(`next`/`all`,默认 `next`) | `next` = 与条目页「下一步学什么」面板同源同序的 ≤3 条(类型 type / id / 标题 title / 关系类型 relation / 理由 reason / 地址 url;relation 取值 `curated` / `path-next` / `reverse` / `path` / `recipe`,与面板 `data-next-source` 同值);`all` = 全部关系:出向精选 `curatedOutgoing`、入向反向 `incomingReverse`、路径下一站与归属 `paths`(含步骤序号 / whyNow / 下一站)、配方归属 `recipes` | 「学完 glassmorphism 下一步学什么?」「glassmorphism 出现在哪些配方和路径里?」 |
 | `get_recipe` | `id`(必填,如 `"glass-card-pro"`)、`locale?`(默认 `zh`) | 配方名(双语)、tagline、组合条目 combines(每条带条目 id 与站内地址)、rationale 组合理由、复刻 Prompt 全文(与配方页「复制复刻 Prompt」产物同源,按 locale 输出) | 「玻璃卡片完整版配方怎么组?给我整份复刻 prompt」 |
@@ -118,7 +118,7 @@ UI 入口:`Settings → MCP & Tools → Add new global MCP server`(会自动创�
 pnpm run test:mcp        # 等价:node scripts/test-mcp-server.mjs
 ```
 
-预期输出 `test-mcp-server: PASS (49/49 assertions)`——49 断言:initialize 响应含 capabilities 与 serverInfo 且协商版本 `2025-03-26`、tools/list 含八个工具、`get_entry(glassmorphism)` 未报错且含「毛玻璃」、条目 URL 与 DTCG 地址带部署子路径 `/uiux-atlas/`、`build_prompt(blur=30)` 未报错且含 `blur 30px`;关系工具:`get_recommendations(glassmorphism)` 含 `materials/backdrop-filter` 且关系类型为 `curated`、`locale=en` 切英文、`include=all` 入向反向非空且命中配方归属(`glass-card-pro`)与路径归属(`path-zero-to-glass` 第 1 步)、`get_recipe(glass-card-pro)` 的 prompt 含关键参数(`blur` `20px`)且配方页地址带部署子路径、`get_path(path-zero-to-glass)` 步骤数为 6(每步 whyNow,末步指向配方)、三个工具的未知 id 均返回 `isError`、以及 graph.json 缺失(用 `ATLAS_GRAPH_JSON` 指向不存在文件的独立探针进程)返回 `isError` 且说明含「请先 pnpm build」;白板工具:`build_board_prompt` 的 `path` / `url` / `board` 三种入参、同条目多实例提示、节点内嵌的条目 Prompt 与 `build_prompt` 产物逐字相同、精简模式裁掉节点验收段、越界几何 / 非法背景 / 未知参数逐条列入警告、缺文件 / 多入参 / 版本不符返回 `isError`。任何失败都会打印明细并 `exit 1`。三个关系工具的断言要求 `dist/registry/graph.json` 存在——克隆后未构建时先跑 `pnpm build` 再跑本测试。
+预期输出 `test-mcp-server: PASS (50/50 assertions)`——50 断言:initialize 响应含 capabilities 与 serverInfo 且协商版本 `2025-03-26`、tools/list 含八个工具、`get_entry(glassmorphism)` 未报错且含「毛玻璃」、条目 URL、DTCG 地址与参考图地址带部署子路径 `/uiux-atlas/`、`build_prompt(blur=30)` 未报错且含 `blur 30px`;关系工具:`get_recommendations(glassmorphism)` 含 `materials/backdrop-filter` 且关系类型为 `curated`、`locale=en` 切英文、`include=all` 入向反向非空且命中配方归属(`glass-card-pro`)与路径归属(`path-zero-to-glass` 第 1 步)、`get_recipe(glass-card-pro)` 的 prompt 含关键参数(`blur` `20px`)且配方页地址带部署子路径、`get_path(path-zero-to-glass)` 步骤数为 6(每步 whyNow,末步指向配方)、三个工具的未知 id 均返回 `isError`、以及 graph.json 缺失(用 `ATLAS_GRAPH_JSON` 指向不存在文件的独立探针进程)返回 `isError` 且说明含「请先 pnpm build」;白板工具:`build_board_prompt` 的 `path` / `url` / `board` 三种入参、同条目多实例提示、节点内嵌的条目 Prompt 与 `build_prompt` 产物逐字相同、精简模式裁掉节点验收段、越界几何 / 非法背景 / 未知参数逐条列入警告、缺文件 / 多入参 / 版本不符返回 `isError`。任何失败都会打印明细并 `exit 1`。三个关系工具的断言要求 `dist/registry/graph.json` 存在——克隆后未构建时先跑 `pnpm build` 再跑本测试。
 
 **第 2 分钟 —— 客户端注册确认:** 按上文配置并完全重启客户端;Claude Desktop 在输入框工具区、Cursor 在 MCP 面板应能看到 `uiux-atlas` 与八个工具。
 
@@ -128,6 +128,7 @@ pnpm run test:mcp        # 等价:node scripts/test-mcp-server.mjs
 
 - Agent Skill:`skills/uiux-atlas/SKILL.md`,静态发布地址 `/skills/uiux-atlas/SKILL.md`。它定义检索、阅读契约、组合、导出令牌、生成 Prompt、原生语义实现与验证的完整工作流。
 - DTCG:每条目 `/{category}/{slug}/tokens.json`,采用 DTCG 2025.10 风格 `$type` / `$value`;`get_entry` 与条目 `.md` 均给出地址。
+- 参考图(V22):每条目 `/references/{category}/{slug}.webp`(842×560 WebP;`.thumb.webp` 为 421×280 缩略图),是站内演示舞台在默认参数 / 深色主题 / 减动效下的确定性截图;`get_entry` 与条目 `.md` 均给出地址,条目页演示面板头有入口,同一张图也是该页的 `og:image`。口径:站内自摄、不是官方产品截图,图里没有动效——时序与打断行为以 `behavior` 契约与 `build_prompt` 为准。文件由 `pnpm run references:update` 重拍(`pnpm run check:references` 逐条校核是否过期)。
 - Prompt v2 校验:`node scripts/verify-prompt-v2.mjs`——仅交互契约与捕获清单双双 authored + approved 的条目走 v2(双语段落 + 站内/MCP 精确 parity + 相对修复前字节稳定);其余条目全量断言站点与 MCP 输出均与旧版渲染逐字节一致(旧版基准固定为提交 f9f7338 的站点渲染器与数据、1390c3f 的 MCP 内联渲染器,不随 HEAD 漂移)。
 
 ## 七、常见问题(FAQ)

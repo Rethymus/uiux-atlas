@@ -35,6 +35,8 @@ export async function GET() {
     "",
     `Agent Skill: ${withBase("skills/uiux-atlas/SKILL.md")}`,
     `DTCG: every entry line includes its tokens.json endpoint; shadcn registry: ${withBase("registry/index.json")}`,
+    // V22 参考图:路径规律一条说清(逐条地址在各条目 .md 里);口径如实——站内演示舞台自摄,非官方产品截图
+    `Reference images: ${withBase("references/")}<category>/<slug>.webp — one deterministic stage capture per entry (842×560 WebP; default params, dark theme, reduced motion; captured on this site, not official product screenshots; motion & interruption behaviour lives in schema.behavior and the page prompt). Per-entry address is in each entry's md file.`,
     "",
   ];
 

@@ -8,7 +8,7 @@ import { getCollection, render } from "astro:content";
 import { CATEGORIES, SYSTEMS } from "@/lib/types";
 import type { CategoryId, EntrySchema, Locale } from "@/lib/types";
 import { t } from "@/i18n/ui";
-import { categoryUrl, entryUrl, graphUrl, homeUrl, resourcesUrl } from "@/lib/urls";
+import { categoryUrl, entryUrl, graphUrl, homeUrl, referenceUrl, resourcesUrl } from "@/lib/urls";
 import { readPromptReport, entryVerification } from "@/lib/promptReport";
 import { goDeeperLinks } from "@/data/resources";
 import { getRecommendations } from "@/data/relations";
@@ -81,6 +81,7 @@ const verification = entryVerification(readPromptReport(), entryId);
   altUrl={altUrl}
   activeCategory={category}
   ogType="article"
+  ogImage={referenceUrl(entryId)}
 >
   {/* 页面根挂 --cat:渐变带 / 返回链接 / 面包屑当前分类 / Tabs 指示条 / 铭牌点统一消费 */}
   <div class="entry-page" style={`--cat: var(--cat-${category});`}>
@@ -147,9 +148,17 @@ const verification = entryVerification(readPromptReport(), entryId);
          左 demo-panel(头部行 + 演示台)+ 右仪表台化面板(sticky,面板底部接 Prompt 导出) ── */}
     <div class="workbench">
       <div class="demo-panel">
+        {/* 面板头右侧:「官方默认」+ 参考图入口(V22;演示舞台的确定性截图,新窗口打开图片——
+            可直接喂给多模态模型当视觉目标;同一张图也是本页 og:image 与 index.md 的参考图地址) */}
         <div class="demo-panel-head">
           <span>{dict.entry.demo}</span>
-          <span>{dict.entry.officialDefault}</span>
+          <span class="demo-panel-tools">
+            <span>{dict.entry.officialDefault}</span>
+            <a class="demo-ref-link" href={referenceUrl(entryId)} target="_blank" rel="noopener noreferrer" title={dict.entry.referenceImageTip}>
+              {dict.entry.referenceImage}
+              <span aria-hidden="true">↗</span>
+            </a>
+          </span>
         </div>
         <div class="demo-stage-wrap">
           <DemoHost client:load entryId={entryId} schema={islandSchema} />

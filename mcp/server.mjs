@@ -30,6 +30,7 @@ import { fileURLToPath } from "node:url";
 import { buildV2Prompt, isSignedV2Contract, maskUnsignedContract } from "../src/lib/prompt-v2.mjs";
 import { serializeParamValue } from "../src/lib/param-value.mjs";
 import { boardSpec, buildBoardPrompt, decodeBoardShare, fromBoardFile, validateBoard } from "../src/lib/board.mjs";
+import { REFERENCE_SIZE, referenceFile } from "../src/lib/references.mjs";
 
 const SERVER_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const ENTRIES_ROOT = join(SERVER_ROOT, "src", "content", "entries");
@@ -150,6 +151,8 @@ const SITE_ORIGIN = /^https?:\/\/[^/\s]+$/i.test(process.env.ATLAS_SITE_ORIGIN ?
 const siteUrl = (path) => (SITE_ORIGIN ? `${SITE_ORIGIN}${path}` : path);
 const entryUrlZh = (id) => siteUrl(`${SITE_BASE}${id}/`);
 const entryUrlEn = (id) => siteUrl(`${SITE_BASE}en/${id}/`);
+/** 条目参考图(V22):路径事实源 src/lib/references.mjs,与站点 index.md 端点 / 条目页同一份 */
+const referenceUrl = (id) => siteUrl(`${SITE_BASE}${referenceFile(id)}`);
 
 // ---------------------------------------------------------------------------
 // 关系图数据出口 dist/registry/graph.json —— get_recommendations / get_recipe /
@@ -341,7 +344,7 @@ function toolSearchEntries(args) {
   return toolText(JSON.stringify({ count: results.length, entries: results }, null, 2));
 }
 
-/** get_entry({id}) — schema 全文 + zh/en 双语参数表 + sources */
+/** get_entry({id}) — schema 全文 + zh/en 双语参数表 + sources + 参考图地址 */
 function toolGetEntry(args) {
   const found = resolveEntry(args.id);
   if (found.error) return toolError(found.error);
@@ -357,7 +360,8 @@ function toolGetEntry(args) {
     `- id: ${found.id}\n` +
     `- category: ${s.category} / system: ${s.system} / star: ${s.star}\n` +
     `- zh page: ${entryUrlZh(found.id)} · en page: ${entryUrlEn(found.id)}\n` +
-    `- DTCG tokens: ${entryUrlZh(found.id)}tokens.json\n\n` +
+    `- DTCG tokens: ${entryUrlZh(found.id)}tokens.json\n` +
+    `- reference image: ${referenceUrl(found.id)}(${REFERENCE_SIZE.width}×${REFERENCE_SIZE.height} WebP;演示舞台的确定性截图——默认参数 / 深色主题 / 减动效定格,站内自摄、非官方产品截图;多模态 agent 可直接打开看目标,动效与打断行为以 schema.behavior 与 build_prompt 为准)\n\n` +
     `## 完整 schema(schema.json 全文)\n\n\`\`\`json\n${JSON.stringify(s, null, 2)}\n\`\`\`\n\n` +
     `## 参数表(zh / en 双语:名称、类型、默认值、effect)\n\n` +
     `| 名称 name | 类型 type | 默认值 default(已按 CSS 序列化) | effect(zh) | effect(en) |\n` +
@@ -775,7 +779,7 @@ const TOOLS = [
   {
     name: "get_entry",
     description:
-      '读取单个条目:id 支持 "styles/glassmorphism" 全 id 或唯一 slug 短名("glassmorphism")。返回 schema.json 全文 + zh/en 双语参数表(名称 / 类型 / 默认值(已序列化)/ effect)+ sources 来源清单。',
+      '读取单个条目:id 支持 "styles/glassmorphism" 全 id 或唯一 slug 短名("glassmorphism")。返回 schema.json 全文 + zh/en 双语参数表(名称 / 类型 / 默认值(已序列化)/ effect)+ sources 来源清单 + 参考图地址(reference image:演示舞台确定性截图,默认参数 / 深色主题 / 减动效定格;多模态模型可直接打开看目标)。',
     inputSchema: {
       type: "object",
       properties: {

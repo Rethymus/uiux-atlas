@@ -1,4 +1,5 @@
 import type { Locale } from "./types";
+import { referenceFile } from "./references.mjs";
 
 /**
  * 部署子路径:站点作为 GitHub Pages 项目页发布在 /uiux-atlas/ 下
@@ -24,6 +25,13 @@ export const categoryUrl = (locale: Locale, category: string): string =>
 /** entryId 形如 "styles/glassmorphism" */
 export const entryUrl = (locale: Locale, entryId: string): string =>
   withBase(locale === "en" ? `en/${entryId}/` : `${entryId}/`);
+
+/**
+ * 条目参考图(V22):路径事实源 src/lib/references.mjs(站点 / MCP / 门禁三处共用)。
+ * variant 缺省 = 原尺寸 842×560;"thumb" = 421×280 列表缩略图。
+ */
+export const referenceUrl = (entryId: string, variant: "full" | "thumb" = "full"): string =>
+  withBase(referenceFile(entryId, variant));
 
 /** 「授人以渔」资源页 */
 export const resourcesUrl = (locale: Locale): string =>

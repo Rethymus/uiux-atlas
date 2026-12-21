@@ -232,6 +232,10 @@ export const ui = {
       origin: "起源",
       aliases: "别名",
       officialDefault: "官方默认",
+      /** V22 条目参考图(演示面板头入口,新窗口打开图片) */
+      referenceImage: "参考图",
+      referenceImageTip:
+        "演示舞台的确定性截图(默认参数 · 深色主题 · 减动效定格,842×560 WebP)。可直接喂给多模态模型当视觉目标;站内自摄,不是官方产品截图。",
 
       /** 闲置自动导览 RM 降级说明(调研 22§7 R2-2;RM 全停时的一行静态说明,显隐纯 CSS) */
       tourNoteRm: "自动导览已在减少动态效果下停用",
@@ -734,6 +738,10 @@ export const ui = {
       origin: "Origin",
       aliases: "Aliases",
       officialDefault: "official default",
+      /** V22 entry reference image (link in the demo panel head; opens the image in a new tab) */
+      referenceImage: "Reference image",
+      referenceImageTip:
+        "Deterministic capture of the live-demo stage (default params · dark theme · reduced motion, 842×560 WebP). Feed it to a multimodal model as the visual target; captured on this site, not an official product screenshot.",
 
       /** Idle auto-tour RM degradation note (research 22 §7 R2-2; one static line shown under reduced motion, toggle is pure CSS) */
       tourNoteRm: "Auto-tour is disabled under reduced motion",

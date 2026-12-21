@@ -145,6 +145,9 @@ export const STUDIO_CSS = `
 .wb-item:hover { border-color: var(--border); background: var(--bg); }
 .wb-item:focus-visible { outline: var(--focus-ring-width) solid var(--focus-ring-color); outline-offset: 1px; }
 .wb-dot { width: 8px; height: 8px; border-radius: var(--radius-pill); background: var(--cat); }
+/* V22 条目库行加参考图缩略图(条目参考图的 421×280 缩略版,懒加载):行高不变(40px),多一列 48×32 */
+.wb-palette-item { grid-template-columns: 8px 48px minmax(0, 1fr) auto; }
+.wb-thumb { display: block; width: 48px; height: 32px; border: 1px solid var(--border); border-radius: 4px; object-fit: cover; background: var(--bg); }
 .wb-item-main { min-width: 0; }
 .wb-item-name { display: block; font-size: var(--step-0); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wb-item-sub { display: block; font-size: var(--step--1); color: var(--text-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

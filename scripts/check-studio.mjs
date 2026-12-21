@@ -438,6 +438,23 @@ const runtimeGate = defineGate({
     check("studio-wide-shell", fit.wide && fit.zoom === "70%", `白板页 html.shell-wide,1440×900 下「适应画布」= ${fit.zoom}(整板可见;1280 封顶时只有 60%)`);
     const paletteCount = await page.evaluate(() => document.querySelectorAll(".wb-palette-item").length);
     check("studio-palette-count", paletteCount === schemas.size, `条目库空查询直出 ${paletteCount} 条(= 条目总数 ${schemas.size})`);
+    // V22 条目库缩略图:每行一张条目参考图的缩略版(懒加载、装饰性 alt 空);首行在近视口内,须已加载出像素
+    const thumbs = await page.evaluate(() => {
+      const imgs = [...document.querySelectorAll(".wb-palette-item .wb-thumb")];
+      const head = imgs[0];
+      return {
+        count: imgs.length,
+        lazy: imgs.every((i) => i.loading === "lazy" && i.alt === "" && i.getAttribute("aria-hidden") === "true"),
+        srcOk: imgs.every((i) => /\/references\/[a-z]+\/[a-z0-9-]+\.thumb\.webp$/.test(i.getAttribute("src") ?? "")),
+        headLoaded: head ? head.complete && head.naturalWidth > 0 : false,
+        headBox: head ? `${head.naturalWidth}x${head.naturalHeight}` : "",
+      };
+    });
+    check(
+      "studio-palette-thumbs",
+      thumbs.count === schemas.size && thumbs.lazy && thumbs.srcOk && thumbs.headLoaded,
+      `${thumbs.count} 行各带一张参考图缩略图(懒加载 · alt 空 · aria-hidden);首行已加载 ${thumbs.headBox}`,
+    );
 
     // ── ② 默认态静止 + 闲置导览不改值(6.7s 窗口;TOUR_IDLE_MS = 4s)──
     const canvas = await page.$(".wb-canvas-viewport");

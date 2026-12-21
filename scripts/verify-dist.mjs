@@ -4,6 +4,7 @@ import { readFileSync, existsSync, readdirSync } from "node:fs";
 import { join, dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { readConfigBase } from "./lib/shot.mjs";
+import { referenceFile } from "../src/lib/references.mjs";
 
 const scriptDir = dirname(fileURLToPath(import.meta.url));
 const root = resolve(scriptDir, "..");
@@ -11,6 +12,8 @@ const dist = join(root, "dist");
 // 部署子路径(站点作为项目页发布在 <base>/ 下):标记里的站内链接与下方的全量地址检查都以它为前缀
 const CONFIG_BASE = readConfigBase(root);
 const BASE_SLASH = CONFIG_BASE.endsWith("/") ? CONFIG_BASE : `${CONFIG_BASE}/`;
+// 站点 origin(astro.config.mjs 的 site;og:image 等绝对地址 = site + 带子路径的相对地址)
+const CONFIG_SITE = (readFileSync(join(root, "astro.config.mjs"), "utf8").match(/\bsite:\s*["']([^"']+)["']/) ?? [])[1]?.replace(/\/+$/, "") ?? "";
 
 const EXPECTED = {
   // styles 第 8 批 8 个 + 第 9 批(b13)maximalism / classic-brutalism / spatial-ui
@@ -253,8 +256,16 @@ for (const [cat, slugs] of Object.entries(EXPECTED)) {
     } catch {
       contentFails.push(`cannot read schema name for ${cat}/${slug}`);
     }
-    checkPage(join(cat, slug, "index.html"), [asRenderedText(zhName), "复制复刻 Prompt", "继续深入", "tokens.json", "skills/uiux-atlas/SKILL.md"], `zh entry ${cat}/${slug}`);
-    checkPage(join("en", cat, slug, "index.html"), [asRenderedText(enName), "Copy replication prompt", "Go deeper", "tokens.json", "skills/uiux-atlas/SKILL.md"], `en entry ${cat}/${slug}`);
+    // V22 条目参考图:zh / en 两页的演示面板头都带参考图链接(带部署子路径),og:image 指向同一张图的绝对地址
+    const refMarker = `class="demo-ref-link" href="${BASE_SLASH}${referenceFile(`${cat}/${slug}`)}"`;
+    checkPage(join(cat, slug, "index.html"), [asRenderedText(zhName), "复制复刻 Prompt", "继续深入", "tokens.json", "skills/uiux-atlas/SKILL.md", refMarker], `zh entry ${cat}/${slug}`);
+    checkPage(join("en", cat, slug, "index.html"), [asRenderedText(enName), "Copy replication prompt", "Go deeper", "tokens.json", "skills/uiux-atlas/SKILL.md", refMarker], `en entry ${cat}/${slug}`);
+    const ogMarker = `<meta property="og:image" content="${CONFIG_SITE}${BASE_SLASH}${referenceFile(`${cat}/${slug}`)}"`;
+    for (const rel of [join(cat, slug, "index.html"), join("en", cat, slug, "index.html")]) {
+      if (existsSync(join(dist, rel)) && !readFileSync(join(dist, rel), "utf8").includes(ogMarker)) {
+        contentFails.push(`entry og:image [${rel}] missing marker: "${ogMarker}"`);
+      }
+    }
     const tokenPath = join(dist, cat, slug, "tokens.json");
     if (!existsSync(tokenPath)) missing.push(`${cat}/${slug}/tokens.json`);
     else {

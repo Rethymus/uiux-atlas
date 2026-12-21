@@ -27,9 +27,11 @@ interface Props {
   ogType?: "website" | "article";
   /** 工具页(白板):页眉 / 主区 / 页脚三段容器一并放宽(画布要宽度,见 global.css .shell-wide) */
   wide?: boolean;
+  /** 分享图(带部署子路径的站内路径,如条目参考图);缺省 = 站点级默认图 */
+  ogImage?: string;
 }
 
-const { locale, title, description, altUrl, activeCategory, activeNav, ogType, wide } = Astro.props;
+const { locale, title, description, altUrl, activeCategory, activeNav, ogType, wide, ogImage: ogImageProp } = Astro.props;
 const dict = t(locale);
 const catPath = (id: string) => categoryUrl(locale, id);
 
@@ -44,8 +46,9 @@ const abs = (p: string) => (SITE ? new URL(p, SITE).href : undefined);
 const canonical = abs(Astro.url.pathname);
 const zhAbs = abs(zhPath);
 const enAbs = abs(enPath);
-/* og:image:站点级默认分享图(static 资源;public/photos/ 既有素材;路径经 withBase 带上部署子路径) */
-const ogImage = abs(withBase("photos/glass-alps.jpg"));
+/* og:image:页面自带分享图(ogImage prop,如条目参考图 V22)优先;缺省 = 站点级默认分享图
+   (static 资源;public/photos/ 既有素材;路径经 withBase 带上部署子路径) */
+const ogImage = abs(ogImageProp ?? withBase("photos/glass-alps.jpg"));
 const ogLocale = locale === "zh" ? "zh_CN" : "en";
 const ogLocaleAlt = locale === "zh" ? "en" : "zh_CN";
 ---

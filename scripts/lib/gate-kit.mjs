@@ -15,6 +15,7 @@
 //     url: import.meta.url,                    // 引擎据此定位 repo root
 //     needs: { dist: true, server: true, edge: true }, // 按需声明;缺省全否
 //     skipWithoutBrowser: true,                // Edge 缺失/启动失败 + ATLAS_ALLOW_NO_BROWSER=1 → SKIP(exit 0)
+//     pool: 4,                                 // 可选:独立 Edge 实例数(缺省 1);run 里经 ctx.pools[i].browser 并行开页
 //     preflight(ctx) { ...读期望值源,不满足 throw... return { ...期望值 } }, // 先于浏览器启动
 //     async run(ctx) { ...独有断言...; return { ok: ctx.failures.length === 0 } },
 //   });
@@ -124,7 +125,7 @@ async function runOne(spec) {
   const root = findRepoRoot(spec.url);
   const ctx = makeCtx(spec, root);
   const needs = spec.needs;
-  const session = { pages: [], browser: null, profileDir: null, debugPort: null, server: null };
+  const session = { pages: [], pools: [], server: null };
 
   const finishSkip = (line) => {
     console.log(line);
@@ -172,14 +173,19 @@ async function runOne(spec) {
     ctx.origin = `http://127.0.0.1:${port}`;
   }
 
-  // ⑤ 启动 Edge(spawn + DevToolsActivePort + connect,见 shot.mjs 文件头)
+  // ⑤ 启动 Edge(spawn + DevToolsActivePort + connect,见 shot.mjs 文件头)。
+  //    spec.pool = N 时起 N 个独立实例(ctx.pools):同一实例开多页时软件光栅被串行化
+  //    (实测 4 页共用一个实例比单页还慢),逐条目并行拍照的门禁要分实例才有吞吐;
+  //    缺省 1 个,ctx.browser 恒指向第一个,单实例门禁的行为与从前逐字节一致。
   if (needs.edge) {
     try {
-      const s = await launchEdge(edgePath);
-      session.browser = s.browser;
-      session.profileDir = s.profileDir;
-      session.debugPort = new URL(s.browserWSEndpoint).port;
-      ctx.browser = s.browser;
+      const count = Math.max(1, Math.min(12, Number(spec.pool) || 1));
+      for (let i = 0; i < count; i += 1) {
+        const s = await launchEdge(edgePath);
+        session.pools.push({ browser: s.browser, profileDir: s.profileDir, debugPort: new URL(s.browserWSEndpoint).port });
+      }
+      ctx.browser = session.pools[0].browser;
+      ctx.pools = session.pools;
     } catch (err) {
       if (spec.skipWithoutBrowser && process.env.ATLAS_ALLOW_NO_BROWSER === "1") {
         return finishSkip(`${spec.name}:SKIP — Edge 启动失败(ATLAS_ALLOW_NO_BROWSER=1,按约定放行):${err?.message ?? err}`);
@@ -231,7 +237,7 @@ async function runOne(spec) {
         /* 已退出 */
       }
     }
-    if (session.browser) await closeEdge(session.browser, session.profileDir, session.debugPort);
+    for (const pool of session.pools) await closeEdge(pool.browser, pool.profileDir, pool.debugPort);
     if (session.server) await new Promise((r) => session.server.close(r));
   }
   return code;

@@ -11,7 +11,7 @@ Use this skill when a task involves frontend visual design, interaction motion, 
 
 1. **Clarify the job**: identify the user task, audience, platform, viewport, theme, motion constraints and accessibility requirements.
 2. **Retrieve relevant entries**: use the uiux-atlas MCP tools (`search_entries`, `get_entry`, `get_recommendations`) or browse `llms.txt`. Prefer official and source-backed entries over generic style memory.
-3. **Read the contract**: inspect `params`, `scenarios.avoid`, `a11y`, `fallback`, `sources`, and `promptTemplate`. Do not invent official values; preserve community approximations as approximations.
+3. **Read the contract**: inspect `params`, `scenarios.avoid`, `a11y`, `fallback`, `sources`, and `promptTemplate`. Do not invent official values; preserve community approximations as approximations. For a visual target, open the entry's reference image (the `reference image` line of `get_entry` / `index.md`): a deterministic capture of the site's live-demo stage at default params, dark theme and reduced motion. It is a site-made capture, not an official product screenshot, and it carries no motion — timing and interruption behaviour come from `behavior` and the prompt.
 4. **Compose deliberately**: use entries and recipes as constraints, not decoration. Every effect must have a causal job, a static/reduced-motion fallback and a measurable acceptance check.
 5. **Export tokens**: use the entry's `tokens.json` endpoint for DTCG `$type` / `$value` tokens. Map them into the host project's own semantic token names; do not overwrite an existing design system.
 6. **Generate the replication prompt**: use `build_prompt` or the site's Prompt export. V2 prompts include creative direction, reference hierarchy, anti-default constraints, motion choreography, character performance, acceptance evidence and recorder contracts.
@@ -55,6 +55,7 @@ A complete V2 replication prompt should state:
 - `llms.txt`: site and entry inventory.
 - `/{category}/{slug}/index.md`: plain-text entry contract.
 - `/{category}/{slug}/tokens.json`: DTCG token group.
+- `/references/{category}/{slug}.webp`: reference image of the entry's demo stage (842×560 WebP, default params, dark theme, reduced motion); `.thumb.webp` is the 421×280 list thumbnail.
 - `/registry/graph.json`: entries, relations, recipes and paths.
 - `/registry/index.json`: shadcn-compatible component registry index.
 - `/studio/`: the Studio whiteboard (boards are exported as files or share links, not stored on the site).

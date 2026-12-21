@@ -3,6 +3,7 @@ import { getCollection } from "astro:content";
 import { CATEGORIES, SYSTEMS, type EntrySchema, type Param } from "@/lib/types";
 import { serializeParamValue } from "@/lib/store";
 import { entryUrl, withBase } from "@/lib/urls";
+import { referenceFile } from "@/lib/references.mjs";
 
 interface EntryProps {
   entryId: string;
@@ -65,6 +66,9 @@ export const GET: APIRoute = ({ props }) => {
     `- English page: ${entryUrl("en", entryId)}`,
     `- 本页 / This file: ${withBase(`${entryId}/index.md`)}`,
     `- DTCG tokens: ${withBase(`${entryId}/tokens.json`)}`,
+    // V22 参考图:演示舞台的确定性截图(默认参数 / 深色主题 / 减动效定格),多模态 agent 直接打开看目标;
+    // 口径如实——站内自摄、非官方产品截图,动效与打断行为以 behavior 契约与页面 Prompt 为准
+    `- 参考图 / Reference image: ${withBase(referenceFile(entryId))}(演示舞台确定性截图:默认参数 · 深色主题 · 减动效定格;站内自摄,非官方产品截图)`,
     `- Agent Skill: ${withBase("skills/uiux-atlas/SKILL.md")}`,
     `- 分类 / Category: ${category} ${cat ? `${cat.zh} / ${cat.en}` : ""}`,
     `- 来源体系 / System: ${sys ? `${sys.zh} / ${sys.en}` : schema.system}`,

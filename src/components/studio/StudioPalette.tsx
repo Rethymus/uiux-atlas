@@ -4,6 +4,7 @@ import { CATEGORIES, type Locale } from "@/lib/types";
 import { matchItems } from "@/lib/palette-search.mjs";
 import type { PaletteItem } from "@/lib/palette-types";
 import { t } from "@/i18n/ui";
+import { referenceUrl } from "@/lib/urls";
 import { STUDIO_ENTRY_NOTES } from "@/data/studio-entry-notes.mjs";
 
 /** 搜索结果上限(空查询时整库直出:272 行按钮,DOM 可承受) */
@@ -99,6 +100,17 @@ export function StudioPalette({ items, locale, state, onPick }: StudioPalettePro
               }}
             >
               <span className="wb-dot" style={{ ["--cat" as string]: `var(--cat-${item.category})` }} aria-hidden="true" />
+              {/* 参考图缩略图(V22):装饰性(alt 空、aria-hidden),行文字已承载名称;懒加载——空查询直出全部行,只拉近视口的那几张 */}
+              <img
+                className="wb-thumb"
+                src={referenceUrl(item.slug, "thumb")}
+                alt=""
+                width={421}
+                height={280}
+                loading="lazy"
+                decoding="async"
+                aria-hidden="true"
+              />
               <span className="wb-item-main">
                 <span className="wb-item-name">{primaryName(item)}</span>
                 <span className="wb-item-sub">
