@@ -154,6 +154,8 @@ export default function Demo({ entryId, schema }: DemoProps) {
   };
 
   const dir = params.edge === "top" ? -1 : 1;
+  // reduced-motion = 纯 fade:y / scale 必须从变体里拿掉,只把 transition 换成 200ms 线性的话,
+  // 位移与缩放照样被补间(实测:点击后 toast 的 transform 逐帧在变,translateY 160% → 155% …)
   const enterTransition = (): Transition =>
     reduced
       ? { duration: 0.2, ease: "linear" }
@@ -279,14 +281,18 @@ export default function Demo({ entryId, schema }: DemoProps) {
                   <motion.div
                     key={t.id}
                     className="ts-toast"
-                    initial={{ y: `${dir * 160}%`, scale: 0.6, opacity: 0.5 }}
-                    animate={{ y: "0%", scale: 1, opacity: 1, transition: enterTransition() }}
-                    exit={{
-                      y: `${dir * 160}%`,
-                      scale: 0.6,
-                      opacity: 0,
-                      transition: exitTransition(),
-                    }}
+                    initial={reduced ? { opacity: 0 } : { y: `${dir * 160}%`, scale: 0.6, opacity: 0.5 }}
+                    animate={reduced ? { opacity: 1, transition: enterTransition() } : { y: "0%", scale: 1, opacity: 1, transition: enterTransition() }}
+                    exit={
+                      reduced
+                        ? { opacity: 0, transition: exitTransition() }
+                        : {
+                            y: `${dir * 160}%`,
+                            scale: 0.6,
+                            opacity: 0,
+                            transition: exitTransition(),
+                          }
+                    }
                   >
                     <span className="ts-dot" aria-hidden="true" />
                     <span>{t.text}</span>

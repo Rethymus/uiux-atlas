@@ -44,6 +44,20 @@ const css = `
   9% { transform: scale(1); opacity: 0.55; }
   100% { transform: scale(1); opacity: 0.5; }
 }
+/* reduced-motion:节拍保留、缩放去掉。全局规则会把时长压到 0.01ms,动画直接落到末帧(圆点毫无变化),
+   「没振动也能看见」的视觉退路就没了——这里把时长按回模式总长(!important 压过全局规则),关键帧只动透明度与颜色 */
+@media (prefers-reduced-motion: reduce) {
+  .hb-scene[data-firing="true"] .hb-dot {
+    animation-name: hb-beat-rm;
+    animation-duration: var(--hb-total, 400ms) !important;
+  }
+}
+@keyframes hb-beat-rm {
+  0% { opacity: 0.5; background: color-mix(in srgb, var(--accent) 70%, transparent); }
+  4% { opacity: 1; background: color-mix(in srgb, var(--accent) 70%, white); }
+  9% { opacity: 0.55; background: color-mix(in srgb, var(--accent) 70%, transparent); }
+  100% { opacity: 0.5; }
+}
 .hb-readout { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 12px; color: var(--text-dim); }
 .hb-chip {
   padding: 2px 10px; border-radius: 999px; border: 1px solid var(--border);
