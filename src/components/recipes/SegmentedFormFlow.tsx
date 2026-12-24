@@ -120,7 +120,7 @@ const css = `
 .sfp-btn:active::after { background: color-mix(in srgb, var(--text) 10%, transparent); }  /* M3 press +10% */
 .sfp-btn:disabled { opacity: 0.45; cursor: not-allowed; }
 .sfp-btn:disabled::after { background: transparent !important; }
-.sfp-btn-primary { background: rgba(30, 90, 220, 0.85); border-color: transparent; color: #fff; }
+.sfp-btn-primary { background: #1e5adc; border-color: transparent; color: #fff; } /* 实色:半透明落在浅底上白字只有 4.4:1(V25) */
 .sfp-btn-primary:hover::after { background: rgba(255, 255, 255, 0.08); }   /* 内容色 = #fff */
 .sfp-btn-primary:focus-visible::after { background: rgba(255, 255, 255, 0.10); }
 .sfp-btn-primary:active::after { background: rgba(255, 255, 255, 0.10); }

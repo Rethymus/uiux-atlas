@@ -436,6 +436,36 @@ const DEMO_RECIPES = {
       checkRecipe(add, duration === "3s", `skeleton pulse=${duration}`);
     },
   },
+  "motion/overlay-entrance": {
+    // 纯动态条目:五个参数只进出 / 入场动画——关闭态的面板不可见,打开后的静止帧也与参数无关,
+    // 减动效下更只剩纯 fade,通用「改参数看舞台像素」在它身上无解(此前能过,是因为关闭态被减动效
+    // 分支填成不透明;V25 修掉后露出)。normal-motion:把进入时长拉满、初始缩放拉到最小,点开面板,
+    // 读入场动画的首 / 末帧关键帧与时长——必须等于刚设的参数值(读关键帧,与取样时刻无关)
+    motion: "normal",
+    stimulus: { kind: "recipe", label: "entrance-start-frame" },
+    async apply(page) {
+      await setRange(page, "进入时长 inDuration", "max");
+      await setRange(page, "初始缩放 initialScale", "min");
+      return page.evaluate(() => {
+        const trigger = document.querySelector(".ov-trigger");
+        if (!trigger) return { ok: false, reason: "recipe-target-missing", detail: "overlay trigger missing" };
+        const tS = Math.round(performance.timeOrigin + performance.now());
+        trigger.click();
+        return { ok: true, before: "scale 0.95 / 200ms", target: "scale 0.8 / 600ms", tS, key: "entrance-start-frame" };
+      });
+    },
+    async verify(page, _rec, add) {
+      // 关闭态的 ov-out 带 fill 保留,getAnimations() 在面板打开之前就不为空——要等的是入场动画已经换上
+      await page.waitForFunction(() => document.querySelector(".ov-panel")?.getAnimations()[0]?.animationName === "ov-in", { timeout: 1500 });
+      const state = await page.$eval(".ov-panel", (el) => {
+        const anim = el.getAnimations()[0];
+        const frames = anim.effect.getKeyframes();
+        const scale = (transform) => (transform && transform !== "none" ? new DOMMatrixReadOnly(transform).a : 1);
+        return { open: el.dataset.open, name: anim.animationName, firstScale: scale(frames[0].transform), lastScale: scale(frames.at(-1).transform), duration: anim.effect.getComputedTiming().duration };
+      });
+      checkRecipe(add, state.open === "true" && state.name === "ov-in" && Math.abs(state.firstScale - 0.8) < 0.001 && Math.abs(state.lastScale - 1) < 0.001 && state.duration === 600, JSON.stringify(state));
+    },
+  },
   "motion/theme-liquid-reveal": {
     motion: "normal",
     stimulus: { kind: "recipe", label: "liquid-duration" },

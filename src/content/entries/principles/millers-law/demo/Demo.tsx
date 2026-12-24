@@ -232,7 +232,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
           </div>
         </div>
 
-        <aside className="ml-toolbar">
+        <aside className="ml-toolbar" aria-label="怎么玩 How to">
           <strong>怎么玩 How to</strong>
           <p style={{ margin: "4px 0 0" }}>
             先把 chunk 设为 0(不分组)打一轮,再把 chunk 调到 3 打一轮——同样的 10 个数字,分块后工作记忆只需持 4 项。

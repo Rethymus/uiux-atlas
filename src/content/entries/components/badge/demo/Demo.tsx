@@ -85,7 +85,8 @@ export default function Demo({ entryId, schema }: DemoProps) {
 
   const visible = count > 0; // antd:count 为 0 默认隐藏(showZero 默认 false)
   const label = count > max ? `${max}+` : `${count}`; // antd:超出封顶显示 `${overflowCount}+`
-  const hostLabel = `收件箱,${visible ? `${label} 条未读` : "无未读"}`;
+  // 可访问名以可见文案「收件箱 Inbox」开头,再读未读数(WCAG 2.5.3;axe label-content-name-mismatch,V25)
+  const hostLabel = `收件箱 Inbox,${visible ? `${label} 条未读 unread` : "无未读 no unread"}`;
 
   const bump = () => {
     const next = Math.min(99, count + 1);

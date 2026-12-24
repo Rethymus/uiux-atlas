@@ -186,7 +186,7 @@ const css = `
   gap: 2px;
   padding: 3px;
   border-radius: 8px;
-  background: oklch(0 0 / 0.5);
+  background: rgb(20 20 22 / 0.72); /* 压暗底色:半透明白字在灰底上只有 3.9:1(V25) */
 }
 @media (max-width: 480px) {
   .sk-toggle { top: auto; bottom: 12px; left: 12px; right: auto; }
@@ -197,10 +197,10 @@ const css = `
   padding: 4px 10px;
   font-size: 11px;
   cursor: pointer;
-  color: oklch(0.95 0.01 260 / 0.8);
+  color: #fff;
   background: transparent;
 }
-.sk-toggle button[aria-pressed="true"] { background: oklch(0.6 0.01 250); color: oklch(1 0 0); }
+.sk-toggle button[aria-pressed="true"] { background: oklch(0.42 0.01 250); color: oklch(1 0 0); } /* 按下态压暗,白字 ≥ 6:1(V25) */
 .sk-toggle button:focus-visible { outline: 2px solid oklch(0.9 0.05 85); outline-offset: 2px; }
 @keyframes sk-in {
   from { opacity: 0; transform: translateY(10px); }

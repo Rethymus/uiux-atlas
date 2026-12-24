@@ -39,7 +39,7 @@ const css = `
   border: 1px solid var(--border);
   border-radius: 999px;
   background: var(--bg-elev);
-  color: var(--text-1);
+  color: var(--text);
   font: inherit;
   font-size: 12px;
   padding: 4px 12px;
@@ -54,9 +54,9 @@ const css = `
   padding: 14px 16px;
   font-size: 13px;
   line-height: 1.75;
-  color: var(--text-1);
+  color: var(--text);
 }
-.ans-card.refusal { border-left: 3px solid color-mix(in srgb, var(--accent) 70%, var(--text-1)); }
+.ans-card.refusal { border-left: 3px solid color-mix(in srgb, var(--accent) 70%, var(--text)); }
 .ans-badge {
   display: inline-block;
   font-family: var(--font-mono, ui-monospace, monospace);
@@ -64,7 +64,7 @@ const css = `
   padding: 2px 8px;
   border-radius: 999px;
   background: color-mix(in srgb, var(--accent) 12%, transparent);
-  color: var(--text-1);
+  color: var(--text);
   margin-bottom: 8px;
 }
 /* 流中部分输出:降权示灰 + 不完整标注(官方:视为不完整应丢弃) */
@@ -77,7 +77,7 @@ const css = `
   border: 1px solid var(--border);
   border-radius: 999px;
   background: var(--bg-elev);
-  color: var(--text-1);
+  color: var(--text);
   font: inherit;
   font-size: 12px;
   padding: 4px 14px;
@@ -105,16 +105,16 @@ const css = `
   border-radius: 8px;
   padding: 8px 10px;
   font-size: 12px;
-  color: var(--text-dim, var(--text-1));
+  color: var(--text-dim, var(--text));
 }
-.ans-hovercard .t { color: var(--text-1); font-weight: 600; }
+.ans-hovercard .t { color: var(--text); font-weight: 600; }
 .ans-hovercard .q { display: block; margin-top: 2px; font-size: 11.5px; color: var(--text-faint); }
 .ans-nav { display: inline-flex; gap: 6px; margin-top: 6px; }
 .ans-nav button {
   border: 1px solid var(--border);
   border-radius: 6px;
   background: var(--bg-elev);
-  color: var(--text-1);
+  color: var(--text);
   font: inherit;
   font-size: 11px;
   padding: 2px 8px;
@@ -127,7 +127,7 @@ const css = `
 .ans-sources summary {
   cursor: pointer;
   font-size: 12.5px;
-  color: var(--text-dim, var(--text-1));
+  color: var(--text-dim, var(--text));
 }
 .ans-sources summary:hover { color: var(--accent); }
 .ans-sources summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
@@ -150,7 +150,7 @@ const css = `
   display: block;
   font-family: var(--font-mono, ui-monospace, monospace);
   font-size: 11px;
-  color: var(--text-dim, var(--text-1));
+  color: var(--text-dim, var(--text));
   overflow-wrap: anywhere;
   margin: 4px 0 6px;
 }
@@ -250,7 +250,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
         </div>
 
         {scenario === "normal" && (
-          <article className="ans-card" role="status">
+          <div className="ans-card" role="status">
             <p style={{ margin: 0 }}>
               {BODY_BEFORE}
               {citationMode === "footnote" ? (
@@ -351,11 +351,11 @@ export default function Demo({ entryId, schema }: DemoProps) {
                 </div>
               </div>
             )}
-          </article>
+          </div>
         )}
 
         {scenario === "refusal" && (
-          <article className="ans-card refusal" role="status">
+          <div className="ans-card refusal" role="status">
             <span className="ans-badge">stop_reason: refusal · cyber</span>
             {partialLen > 0 && (
               <div className="ans-partial" data-keep={midStreamPolicy === "keep-partial" ? "true" : "false"}>
@@ -379,18 +379,18 @@ export default function Demo({ entryId, schema }: DemoProps) {
                 {retryMode === "none" && <p className="ans-incomplete">无重试出口(反面教材)No retry exit — the anti-pattern</p>}
               </>
             )}
-          </article>
+          </div>
         )}
 
         {scenario === "error" && (
-          <article className="ans-card" role="status">
+          <div className="ans-card" role="status">
             <span className="ans-badge">error</span>
             <p className="ans-error-text" style={{ margin: "4px 0 0" }}>Something went wrong.</p>
             <p className="ans-incomplete">通用文案防服务端信息泄漏(官方建议)Generic text prevents server-detail leaks (official advice)</p>
             <div className="ans-actions">
               {retryMode !== "none" && <button type="button">重试 Retry (regenerate)</button>}
             </div>
-          </article>
+          </div>
         )}
 
         <p className="ans-status" aria-live="polite">

@@ -14,8 +14,24 @@ const dict = t(locale);
     <h1 class="list-title">{dict.studio.title}</h1>
   </header>
   <p class="res-intro">{dict.studio.tagline}</p>
-  <Studio client:only="react" locale={locale} />
+  {/* Slot (V25): the whiteboard is a client:only island — empty at first paint, and its placeholder
+      is shorter than the ready state, so the footer jumped down on hydration (Lighthouse CLS 0.207).
+      On the desktop layout the ready-state height is reserved here (including the app's own bottom
+      margin); the single-column layout sizes to content and reserves nothing */}
+  <div class="studio-slot">
+    <Studio client:only="react" locale={locale} />
+  </div>
   <noscript>
     <p class="res-intro">{dict.studio.needJs}</p>
   </noscript>
 </Base>
+
+<style>
+  @media (min-width: 1100px) {
+    /* Same formula as .wb-app in src/components/studio/studio-css.ts: height calc(100dvh - 250px), min-height 560px */
+    .studio-slot {
+      display: flow-root;
+      min-height: calc(max(560px, 100dvh - 250px) + var(--space-4));
+    }
+  }
+</style>

@@ -36,7 +36,9 @@ const css = `
   background: var(--bg-elev, #fff);
   padding: 12px 14px;
   font-size: 12px;
-  color: var(--text-1, #111);
+  /* 站内文本 token 是 --text / --text-faint(原先写的 --text-1 不存在,深色下退回 #111、
+     在 --bg-elev 上 1.02:1 不可读;axe color-contrast,V25) */
+  color: var(--text, #111);
   opacity: 0;
   transform: translateY(40px);
 }
@@ -103,7 +105,7 @@ const css = `
   border: 1px solid var(--border, #ccc);
   border-radius: 999px;
   background: var(--bg-elev, #fff);
-  color: var(--text-1, #111);
+  color: var(--text, #111);
   font: inherit;
   font-size: 12px;
   padding: 4px 12px;
@@ -223,7 +225,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
           ))}
         </div>
         <p className="rmf-status" role="status">{status}</p>
-        <div className="rmf-panel" aria-label="读数条 Readouts">
+        <div className="rmf-panel" role="group" aria-label="读数条 Readouts">
           <span className="rmf-badge">
             {reduceActive
               ? `reduce 生效(${simulate === "system" ? "真实媒体查询" : "模拟"})`

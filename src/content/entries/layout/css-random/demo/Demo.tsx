@@ -97,7 +97,7 @@ const css = `
   border: 1px solid var(--border, #ccc);
   border-radius: 999px;
   background: var(--bg-elev, #fff);
-  color: var(--text-1, #111);
+  color: var(--text, #111); /* 站内主文本 token 是 --text;--text-1 不存在(V25) */
   font: inherit;
   font-size: 12px;
   padding: 4px 12px;
@@ -245,7 +245,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
             </span>
           ))}
         </div>
-        <div className="cr-panel" aria-label="读数条 Readouts">
+        <div className="cr-panel" role="group" tabIndex={0} aria-label="读数条 Readouts">
           <span className="cr-badge" data-ok={native === null ? undefined : String(native)}>
             {native === null
               ? "路径检测中…"

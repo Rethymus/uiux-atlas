@@ -141,8 +141,9 @@ const css = `
   padding: 3px;
   border-radius: 999px;
   background: rgba(0, 0, 0, 0.08);
+  color: #1f2933; /* 工具条随舞台表面参数走,不随站点主题(V25) */
 }
-.cs-scene[data-surface="dark"] .cs-toolbar { background: rgba(255, 255, 255, 0.12); }
+.cs-scene[data-surface="dark"] .cs-toolbar { background: rgba(255, 255, 255, 0.12); color: #f3f4f6; }
 .cs-toolbar button {
   border: 0;
   border-radius: 999px;

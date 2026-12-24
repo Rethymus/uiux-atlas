@@ -66,7 +66,7 @@ const css = `
   min-height: 44px; /* 触屏目标 ≥44px */
   padding: 4px 10px; border-radius: 10px;
   border: 1px solid var(--border, #ccc);
-  background: var(--bg-elev, #fff); color: var(--text-1, #111);
+  background: var(--bg-elev, #fff); color: var(--text, #111);
   font: inherit; font-size: 12px; cursor: pointer;
 }
 .sht-controls button:hover { border-color: var(--accent, #6750a4); color: var(--accent, #6750a4); }
@@ -88,9 +88,9 @@ const css = `
     backdrop-filter: blur(var(--sheet-backdrop-blur, 8px));
   }
 }
-.sht-panel {
+.sht-panel { /* 站内主文本 token 是 --text;--text-1 不存在,深色下退回 #111(V25) */
   position: absolute; z-index: 31;
-  background: var(--bg-elev, #fff); color: var(--text-1, #111);
+  background: var(--bg-elev, #fff); color: var(--text, #111);
   border: 1px solid color-mix(in srgb, currentColor 14%, transparent);
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.22);
   display: flex; flex-direction: column; outline: none;
@@ -388,7 +388,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
             <div key={i} className="sln" />
           ))}
         </div>
-        <div className="sht-readout" aria-label="读数条 Readouts">
+        <div className="sht-readout" role="group" tabIndex={0} aria-label="读数条 Readouts">
           <span className="sht-badge" data-matrix="true">
             {matrixText}
           </span>
@@ -488,7 +488,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
               ×
             </button>
           </div>
-          <div className="sht-body">
+          <div className="sht-body" role="group" tabIndex={0} aria-label="面板内容(可滚动) Sheet body">
             <p>
               这块内容在 dialog / sheet / drawer 三种形态间完全复用:只换锚定、遮罩与关闭通道,
               不换 DOM。

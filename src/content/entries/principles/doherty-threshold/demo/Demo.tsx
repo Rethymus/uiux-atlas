@@ -235,7 +235,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
 
         <span ref={liveRef} className="dt-live" aria-live="polite" />
 
-        <aside className="dt-panel">
+        <aside className="dt-panel" aria-label="本批统计 This batch">
           <b>本批统计 This batch</b>
           <p style={{ margin: 0 }}>
             完成数 done: {doneCount}/5

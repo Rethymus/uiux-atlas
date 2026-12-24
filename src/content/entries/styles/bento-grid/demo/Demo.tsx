@@ -95,7 +95,7 @@ const css = `
 .bg-cell-dark { background: #161617; color: #f5f5f7; }
 .bg-cell-blue { background: #eaf1fd; }
 .bg-num { font-size: 26px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.1; }
-.bg-label { font-size: 11px; letter-spacing: 0.04em; color: #6e6e73; margin-top: 4px; }
+.bg-label { font-size: 11px; letter-spacing: 0.04em; color: #5c5c63; margin-top: 4px; } /* 浅蓝底 5.8:1(V25) */
 .bg-cell-dark .bg-label { color: #a1a1a6; }
 .bg-hero-num { font-size: 34px; }
 .bg-hint {
@@ -212,7 +212,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
 
   return (
     <DemoStage entryId={entryId} schema={schema}>
-      <div className="bg-scene">
+      <div className="bg-scene" role="group" tabIndex={0} aria-label="便当网格场景(可滚动) Bento scene">
         <div
           className="bg-grid"
           ref={gridRef}

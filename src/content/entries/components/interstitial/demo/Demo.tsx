@@ -294,7 +294,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
   const actionText = action ? `${ACTION_ZH[action]} ${ACTION_EN[action]}` : "—";
 
   const panel = (
-    <div className="it-panel" aria-label="读数条 Readouts">
+    <div className="it-panel" role="group" tabIndex={0} aria-label="读数条 Readouts">
       <span className="it-badge" data-ok={open ? "true" : undefined}>
         {open
           ? `插页开启 · 剩 ${remaining}s · ${running ? "倒计时中 running" : "待启动 armed"} · Interstitial open · ${remaining}s left · ${running ? "running" : "armed"}`

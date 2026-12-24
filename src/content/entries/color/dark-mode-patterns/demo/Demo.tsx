@@ -98,12 +98,12 @@ const css = `
 }
 .dp-panel { flex: 1; min-width: 240px; display: flex; flex-direction: column; gap: 8px; font-size: 12px; }
 .dp-metric {
-  background: #fff; border: 1px solid rgba(0, 0, 0, 0.1); border-radius: 11px;
+  background: var(--dp-surface); border: 1px solid color-mix(in srgb, var(--dp-fg) 18%, transparent); border-radius: 11px; /* 读数卡跟随场景表面,不再写死白底 (V25) */
   padding: 9px 11px; display: flex; align-items: center; gap: 9px;
   animation: dp-in 0.4s ease-out 120ms both;
 }
 .dp-metric b { font-size: 16px; font-variant-numeric: tabular-nums; }
-.dp-metric span { flex: 1; color: #5b6472; font-size: 11px; line-height: 1.45; }
+.dp-metric span { flex: 1; font-size: 11px; line-height: 1.45; opacity: 0.74; } /* 说明字由前景色降透明度得到,深浅两套都达标 (V25) */
 .dp-badge { font-size: 10px; font-weight: 650; border-radius: 999px; padding: 2px 8px; font-variant-numeric: tabular-nums; }
 .dp-badge[data-ok="true"] { background: oklch(0.86 0.09 150); color: oklch(0.35 0.09 150); }
 .dp-badge[data-ok="false"] { background: oklch(0.88 0.07 25); color: oklch(0.42 0.15 25); }
@@ -120,7 +120,7 @@ const css = `
   border: 1px dashed rgba(0, 0, 0, 0.25); color: #5b6472;
 }
 .dp-legend span[data-on="true"] { border-style: solid; color: #0b1220; background: #fff; }
-.dp-note { font-size: 11px; color: #5b6472; line-height: 1.5; margin: 0; }
+.dp-note { font-size: 11px; line-height: 1.5; margin: 0; opacity: 0.74; }
 @keyframes dp-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 @media (max-width: 560px) {
   .dp-scene { flex-direction: column; overflow: auto; }

@@ -175,7 +175,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
           </button>
           <p className="tk-hint">闲档静态零动画 · 忙档 {TICKS_TOTAL} 拍自动停 · 确定性游走 f(tick, idx)</p>
         </div>
-        <div className="tk-panel" aria-label="读数条 Readouts">
+        <div className="tk-panel" role="group" aria-label="读数条 Readouts">
           <p className="tk-panel-title">读数条 Readouts</p>
           <ul className="tk-log" ref={logRef}>
             {log.map(l => <li key={l.id} data-kind={l.kind}>{l.text}</li>)}

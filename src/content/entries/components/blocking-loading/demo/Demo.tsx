@@ -62,7 +62,7 @@ const css = `
 html[data-rec="true"] .sp-busy .bl-ring { animation: none; transform: rotate(var(--bl-angle, 0deg)); }
 @keyframes bl-rotate { to { transform: rotate(360deg); } }
 .bl-text { margin: 0; font-size: 14px; color: var(--text); }
-.bl-btn { min-height: 44px; min-width: 128px; padding: 0 18px; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--bg-raised); color: var(--text); font-size: 13px; cursor: pointer; }
+.bl-btn { min-height: 44px; min-width: 128px; padding: 0 18px; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--bg-elev); color: var(--text); font-size: 13px; cursor: pointer; } /* 站内没有 --bg-raised(原为透明底):改不透明表面,遮罩上的字才可读 (V25) */
 .bl-btn:hover:not(:disabled) { border-color: var(--accent); }
 .bl-btn:disabled { cursor: not-allowed; opacity: 0.55; }
 .bl-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -263,7 +263,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
             )}
           </div>
         )}
-        <div className="bl-panel" aria-label="读数条 Readouts">
+        <div className="bl-panel" role="group" aria-label="读数条 Readouts">
           <p className="bl-panel-title">读数条 Readouts</p>
           <ul className="bl-log" ref={logListRef}>
             {log.map((l) => (

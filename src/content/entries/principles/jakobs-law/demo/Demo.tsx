@@ -285,7 +285,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
           {alien && <p className="jk-note">⚠ 反范式演示:真实产品请给图标可读名称并遵循惯例。Anti-pattern exhibit.</p>}
         </div>
 
-        <aside className="jk-score">
+        <aside className="jk-score" aria-label="最近成绩 Latest score">
           <b>最近成绩 Latest</b>
           <p style={{ margin: 0 }}>
             熟悉范式 familiar: {best.familiar == null ? "—" : `${Math.round(best.familiar / 100) / 10}s`}

@@ -95,7 +95,7 @@ const css = `
   font-variant-numeric: tabular-nums;
 }
 .st-delta[data-dir="up"] {
-  color: #3fae6a;
+  color: light-dark(#0f7a3d, var(--ok)); /* 深色主题原 2.6:1;按主题取墨(V25) */
 }
 .st-delta[data-dir="flat"] {
   color: var(--text-mute);
@@ -272,7 +272,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
             </svg>
           </div>
         </div>
-        <div className="st-panel" aria-label="读数条 Readouts">
+        <div className="st-panel" role="group" aria-label="读数条 Readouts">
           <p className="st-panel-title">读数条 Readouts</p>
           <ul className="st-log" ref={logListRef}>
             {log.map((l) => (

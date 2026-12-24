@@ -43,7 +43,7 @@ const css = `
   animation: bc-in 0.4s ease-out both;
 }
 .bc-brandMeta { display: flex; flex-direction: column; gap: 3px; font-variant-numeric: tabular-nums; }
-.bc-brandMeta b { font-size: 13.5px; }
+.bc-brandMeta b { font-size: 13.5px; color: rgba(0, 0, 0, 0.88); } /* 白卡上的字写死深色:原先继承站点主题色,深色主题下浅字落在白卡上 (V25) */
 .bc-brandMeta span { color: #5b6472; font-size: 11.5px; }
 .bc-rampLabel { font-size: 11.5px; color: #5b6472; }
 .bc-ramp { display: grid; grid-template-columns: repeat(13, 1fr); gap: 3px; }
@@ -66,7 +66,7 @@ const css = `
 }
 .bc-rowSwatch { width: 34px; height: 34px; border-radius: 9px; flex: none; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.1); }
 .bc-rowMain { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.bc-rowMain b { font-size: 12px; }
+.bc-rowMain b { font-size: 12px; color: rgba(0, 0, 0, 0.88); }
 .bc-rowMain span { font-size: 10.5px; color: #5b6472; font-variant-numeric: tabular-nums; }
 .bc-badges { display: flex; flex-direction: column; gap: 3px; align-items: flex-end; }
 .bc-badge { font-size: 10px; font-weight: 650; border-radius: 999px; padding: 2px 8px; font-variant-numeric: tabular-nums; }
@@ -156,7 +156,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
 
   return (
     <DemoStage entryId={entryId} schema={schema}>
-      <div className="bc-scene">
+      <div className="bc-scene" role="group" tabIndex={0} aria-label="品牌色场景(可滚动) Brand scene">
         <div className="bc-main">
           <div className="bc-brand">
             <span

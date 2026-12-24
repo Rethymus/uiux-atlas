@@ -240,7 +240,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
           </div>
         </div>
 
-        <aside className="tl-panel">
+        <aside className="tl-panel" aria-label="当前模式 Current mode">
           <b>当前模式 Mode</b>
           <p style={{ margin: 0 }}>
             {assisted ? "assisted 系统代办" : "manual 全手动"}

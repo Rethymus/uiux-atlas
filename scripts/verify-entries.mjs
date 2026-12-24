@@ -284,6 +284,23 @@ for (const cat of Object.keys(EXPECTED)) {
 for (const cat of Object.keys(actual)) {
   if (!EXPECTED[cat]) problems.push(`unexpected category directory: ${cat}`);
 }
+
+// ---------- 策展序覆盖面(V25)----------
+// src/data/curation-order.mjs 钉死了条目的默认序(来历见该文件头),必须与条目目录一一对应:
+// 漏登记的新条目会被静默排到末尾;残留的旧 slug 说明删条目时忘了清理。
+const { CURATION_ORDER } = await import("../src/data/curation-order.mjs");
+const problemsBefore = problems.length;
+const actualIds = Object.entries(actual).flatMap(([cat, slugs]) => slugs.map((slug) => `${cat}/${slug}`));
+const registered = new Set();
+for (const slug of CURATION_ORDER) {
+  if (registered.has(slug)) problems.push(`curation-order duplicate: ${slug}`);
+  registered.add(slug);
+  if (!actualIds.includes(slug)) problems.push(`curation-order stale slug: ${slug} (no such entry)`);
+}
+for (const id of actualIds) {
+  if (!registered.has(id)) problems.push(`curation-order missing: ${id} (register it in src/data/curation-order.mjs)`);
+}
+if (problems.length === problemsBefore) ok(`curation order: ${CURATION_ORDER.length} slugs in src/data/curation-order.mjs (one-to-one with entry directories enforced)`);
 if (problems.length === 0) ok(`entry inventory matches expected ${totalExpected} entries`);
 ok(`techniques vocabulary: ${TECHNIQUE_IDS.size} ids parsed from src/data/techniques.ts (closed 100–200, uniqueness enforced)`);
 ok(`components: ${(actual.components ?? []).length}/${COMPONENT_SLUGS.length} entries present (missing-check enforced)`);

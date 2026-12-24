@@ -25,7 +25,7 @@ const css = `
 .hb-play {
   border: 0; border-radius: 12px; padding: 10px 26px;
   font-size: 14px; font-weight: 600; cursor: pointer;
-  background: color-mix(in srgb, var(--accent) 78%, black); color: #fff;
+  background: color-mix(in srgb, var(--accent) 60%, black); color: #fff; /* 压暗到白字 ≥ 5.5:1(V25) */
 }
 .hb-play:active { transform: translateY(1px); }
 .hb-cancel {
@@ -65,7 +65,7 @@ const css = `
   font-variant-numeric: tabular-nums;
 }
 .hb-chip-ok { border-color: color-mix(in srgb, var(--accent) 55%, var(--border)); color: var(--accent); }
-.hb-chip-warn { color: oklch(0.65 0.15 70); }
+.hb-chip-warn { color: var(--warn); } /* 站内警告 token 两套主题都达标(V25) */
 .hb-chip-note { max-width: 100%; white-space: normal; line-height: 1.5; font-family: inherit; }
 `;
 

@@ -1,5 +1,5 @@
-import { getCollection } from "astro:content";
 import { CATEGORIES, type EntrySchema, type Locale } from "./types";
+import { listEntries } from "@/lib/curation";
 import { RECIPES } from "../data/recipes";
 import { PATHS, isPublishedPath } from "../data/paths";
 import { DEFAULT_CAPTURE_MANIFEST } from "./interaction-contract.mjs";
@@ -36,7 +36,7 @@ function reachableIds() {
 }
 
 export async function listContractRows(locale: Locale): Promise<ContractRow[]> {
-  const entries = await getCollection("entries");
+  const entries = await listEntries();
   const reachable = reachableIds();
   return entries.map((entry) => {
     const schema = entry.data as EntrySchema;

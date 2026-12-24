@@ -15,8 +15,23 @@ const dict = t(locale);
     <h1 class="list-title">{dict.studio.title}</h1>
   </header>
   <p class="res-intro">{dict.studio.tagline}</p>
-  <Studio client:only="react" locale={locale} />
+  {/* 槽位(V25):白板是 client:only 岛屿,首屏是空的、占位态又比就绪态矮,水合后页脚整体下移
+      (Lighthouse 实测 CLS 0.207)。桌面档在这里就把就绪态的高度占住(含白板自带的下边距),
+      单栏档高度随内容,不占 */}
+  <div class="studio-slot">
+    <Studio client:only="react" locale={locale} />
+  </div>
   <noscript>
     <p class="res-intro">{dict.studio.needJs}</p>
   </noscript>
 </Base>
+
+<style>
+  @media (min-width: 1100px) {
+    /* 与 src/components/studio/studio-css.ts 的 .wb-app 同式:height calc(100dvh - 250px)、min-height 560px */
+    .studio-slot {
+      display: flow-root;
+      min-height: calc(max(560px, 100dvh - 250px) + var(--space-4));
+    }
+  }
+</style>

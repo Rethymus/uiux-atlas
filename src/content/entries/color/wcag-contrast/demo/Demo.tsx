@@ -113,7 +113,7 @@ const css = `
   color: #fff;
   font-variant-numeric: tabular-nums;
 }
-.wc-pass { background: oklch(0.6 0.15 150); }
+.wc-pass { background: oklch(0.52 0.13 150); } /* 白字 5.2:1;原先 L60 只有 3.7:1(V25) */
 .wc-fail { background: oklch(0.55 0.19 25); }
 .wc-scale {
   display: flex;

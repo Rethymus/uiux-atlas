@@ -167,7 +167,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
   return (
     <DemoStage entryId={entryId} schema={schema}>
       <div className="wm-scene" data-scene={scene} ref={areaRef}>
-        <div className="wm-card">
+        <div className="wm-card" tabIndex={0} role="group" aria-label="报告预览,内容可滚动 Report preview, scrollable">
           <h3>
             Q4 设计系统巡检报告 <span lang="en">Design System Audit</span>
           </h3>

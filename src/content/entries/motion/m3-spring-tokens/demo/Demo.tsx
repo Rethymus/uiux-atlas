@@ -175,7 +175,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
         <div className="m3-row">
           <div className="m3-main">
             <div className="m3-track" ref={trackRef} role="button" tabIndex={0}
-              aria-label="重播当前 token 动画 replay the current token animation"
+              aria-label={`${token.ms}ms — 重播当前 token 动画 replay the current token animation`}
               onClick={replay}
               onKeyDown={(e) => {
                 if (e.key === "Enter" || e.key === " ") {

@@ -15,7 +15,7 @@
 //   且绝不写进基线——「没测成」不许被基线吞掉。
 //
 // 每条条目页(默认语言 zh 页;桌面 1440×900@1x;dark;默认 emulate prefers-reduced-motion:reduce)六项断言:
-//   对 9 条纯动态条目,⑤ 改为 normal-motion/phase-aware recipe:临时切 no-preference 并重载,
+//   对 10 条纯动态条目(V25 起:原 9 条 + motion/overlay-entrance),⑤ 改为 normal-motion/phase-aware recipe:临时切 no-preference 并重载,
 //   通过真实 UI 验证动画时长、阶段、状态或计算样式,再切回 reduce 继续⑥;不使用无关终态像素变化。
 //   ① 页面无 console error 与未捕获异常 —— page.on("console")(type === "error")+
 //      page.on("pageerror"),监听先于导航挂上,整条会话(含交互)全程收集;

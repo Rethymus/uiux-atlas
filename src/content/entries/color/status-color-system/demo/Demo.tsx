@@ -55,9 +55,10 @@ const css = `
 }
 .st-body { min-width: 0; }
 .st-body b { display: block; font-size: 12.5px; }
-.st-body span { display: block; font-size: 11.5px; line-height: 1.5; opacity: 0.85; }
-.st-hexes { font-size: 10px; font-variant-numeric: tabular-nums; opacity: 0.7; margin-top: 2px; display: block; }
+.st-body span { display: block; font-size: 11.5px; line-height: 1.5; } /* 正文不降透明度:0.85 会把 6.1:1 拉到 4.49 (V25) */
+.st-hexes { font-size: 10px; font-variant-numeric: tabular-nums; margin-top: 2px; display: block; }
 .st-panel { flex: 1; min-width: 260px; display: flex; flex-direction: column; gap: 8px; font-size: 12px; }
+.st-grid, .st-sliders { color: #0b1220; } /* 白卡上的字写死深色,不随站点主题 (V25) */
 .st-grid {
   background: #fff; border: 1px solid rgba(0, 0, 0, 0.1); border-radius: 11px;
   padding: 4px 0; overflow: hidden;

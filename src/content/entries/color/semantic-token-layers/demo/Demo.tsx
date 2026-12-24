@@ -192,7 +192,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
           </span>
           <button type="button" className="st-button">主操作 Action</button>
         </div>
-        <pre className="st-panel">{snippet}</pre>
+        <pre className="st-panel" role="group" tabIndex={0} aria-label="token 分层代码 Token layer snippet">{snippet}</pre>
         <div className="st-meta">
           <span className="st-chip">theme: {theme}</span>
           <span className="st-chip">role: {role} → {prim}</span>

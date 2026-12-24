@@ -157,7 +157,7 @@ export default function Demo({ entryId, schema }: { entryId: string; schema: Ent
     <DemoStage entryId={entryId} schema={schema}>
       <div className="fsp-wrap">
         <div className="fsp-grid">
-          <pre className="fsp-code" aria-label="生成的 clamp 代码 generated clamp code">
+          <pre className="fsp-code" role="group" tabIndex={0} aria-label="生成的 clamp 代码 generated clamp code">
             {tokens.map((t) => `--space-${t.name}: ${clampValue(t)};`).join("\n")}
           </pre>
           <div className="fsp-bars" aria-label="各间距令牌在模拟视口下的实际宽度 token widths at simulated viewport">

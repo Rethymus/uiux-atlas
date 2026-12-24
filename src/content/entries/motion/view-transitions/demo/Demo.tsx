@@ -42,7 +42,7 @@ const css = `
 .vt-card {
   display: flex; flex-direction: column; justify-content: flex-end;
   padding: 12px; border: 0; border-radius: 12px; cursor: pointer;
-  color: oklch(0.22 0.03 260); font-size: 13px; font-weight: 600; text-align: left;
+  color: #0b0e13; font-size: 13px; font-weight: 600; text-align: left; /* 卡片字加深到 4.9:1(V25) */
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.18);
 }
 .vt-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }

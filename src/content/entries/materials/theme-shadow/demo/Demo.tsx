@@ -69,8 +69,9 @@ const css = `
   padding: 3px;
   border-radius: 999px;
   background: rgba(0, 0, 0, 0.08);
+  color: #1f2933; /* 工具条随舞台主题参数走,不随站点主题(V25) */
 }
-.ts-stage[data-theme="dark"] .ts-toolbar { background: rgba(255, 255, 255, 0.12); }
+.ts-stage[data-theme="dark"] .ts-toolbar { background: rgba(255, 255, 255, 0.12); color: #f3f4f6; }
 .ts-toolbar button {
   border: 0;
   border-radius: 999px;
@@ -86,9 +87,10 @@ const css = `
   left: 16px;
   bottom: 8px;
   font-size: 11px;
-  color: #8a8a8a;
+  color: #5b6472; /* 舞台是固定的浅色表面,注释色写死(V25) */
   max-width: 72%;
 }
+.ts-stage[data-theme="dark"] .ts-note { color: #c9c9c9; }
 @media (prefers-reduced-motion: reduce) {
   .ts-stage, .fl-card { transition: none; }
 }

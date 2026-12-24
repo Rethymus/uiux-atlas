@@ -1,5 +1,5 @@
 import type { APIRoute } from "astro";
-import { getCollection } from "astro:content";
+import { listEntries } from "@/lib/curation";
 import { listEntryMetas } from "@/lib/metas";
 import { buildGraphData, getRecommendations, assertCuratedEvidence } from "@/data/relations";
 import type { GraphEdge, GraphNode, Recommendation } from "@/data/relations";
@@ -81,7 +81,7 @@ export const GET: APIRoute = async () => {
   assertCuratedEvidence();
 
   const metas = await listEntryMetas();
-  const entries = await getCollection("entries");
+  const entries = await listEntries();
   const graph = await buildGraphData();
   const nodes: GraphNode[] = graph.nodes;
   const edges: GraphEdge[] = graph.edges;

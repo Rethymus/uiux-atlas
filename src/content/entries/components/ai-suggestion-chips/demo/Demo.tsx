@@ -31,8 +31,8 @@ const css = `
   display: grid;
   gap: 8px;
 }
-.sgc-msg { margin: 0; font-size: 13px; line-height: 1.7; color: var(--text-1); }
-.sgc-msg.ai { color: var(--text-dim, var(--text-1)); }
+.sgc-msg { margin: 0; font-size: 13px; line-height: 1.7; color: var(--text); }
+.sgc-msg.ai { color: var(--text-dim, var(--text)); }
 .sgc-msg.user {
   justify-self: end;
   background: color-mix(in srgb, var(--accent) 12%, transparent);
@@ -54,7 +54,7 @@ const css = `
   border: 1px solid var(--border);
   border-radius: 999px;
   background: var(--bg-elev);
-  color: var(--text-1);
+  color: var(--text);
   font: inherit;
   font-size: 12.5px;
   padding: 5px 14px;
@@ -90,7 +90,7 @@ const css = `
   border: 1px solid var(--border);
   border-radius: 10px;
   background: var(--bg);
-  color: var(--text-1);
+  color: var(--text);
   font: inherit;
   font-size: 12.5px;
   padding: 6px 10px;
@@ -100,7 +100,7 @@ const css = `
   border: 1px solid var(--border);
   border-radius: 999px;
   background: var(--bg-elev);
-  color: var(--text-1);
+  color: var(--text);
   font: inherit;
   font-size: 12px;
   padding: 5px 14px;
@@ -115,7 +115,7 @@ const css = `
   border: 1px solid var(--border);
   border-radius: 999px;
   background: var(--bg-elev);
-  color: var(--text-1);
+  color: var(--text);
   font: inherit;
   font-size: 12px;
   padding: 4px 12px;

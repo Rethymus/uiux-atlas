@@ -486,7 +486,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
             {renderTree(TREE)}
           </div>
         </div>
-        <div className="tv-panel" aria-label="读数条 Readouts">
+        <div className="tv-panel" role="group" aria-label="读数条 Readouts">
           <p className="tv-panel-title">读数条 Readouts</p>
           <ul className="tv-log" ref={logListRef}>
             {log.map((l) => (

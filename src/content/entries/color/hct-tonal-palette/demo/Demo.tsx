@@ -429,7 +429,7 @@ const css = `
   font-family: ui-monospace, "JetBrains Mono", Consolas, monospace;
   font-size: 11px; flex: none;
 }
-.ht-row > .ht-role { font-size: 10.5px; margin-left: auto; font-weight: 600; opacity: 0.85; }
+.ht-row > .ht-role { font-size: 10.5px; margin-left: auto; font-weight: 600; } /* 不降透明度,墨色已按亮度选过 (V25) */
 .ht-row[data-selected="true"] { outline: 2px solid var(--text); outline-offset: 1px; }
 .ht-panel { flex: 1; min-width: 215px; display: flex; flex-direction: column; justify-content: center; gap: 8px; font-size: 12.5px; color: var(--text-dim); }
 .ht-code {
@@ -465,7 +465,21 @@ const ROLE_TAGS: Record<number, { zh: string; en: string }> = {
 };
 
 const TONES = [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 95, 99, 100];
-const relLumY = (lstar: number): number => yFromLstar(lstar) / 100;
+/** 墨色按实际 sRGB 相对亮度取对比度更大的一侧(V25:原先按 tone / 亮度阈值一刀切,tone 50–70 落在两侧都不达 AA 的区间) */
+const INK_DARK = "#0b0e13";
+const INK_LIGHT = "#ffffff";
+const relLumHex = (hex: string): number => {
+  const n = parseInt(hex.slice(1), 16);
+  const lin = (v: number) => {
+    v /= 255;
+    return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * lin((n >> 16) & 255) + 0.7152 * lin((n >> 8) & 255) + 0.0722 * lin(n & 255);
+};
+const inkForHex = (hex: string): string => {
+  const y = relLumHex(hex);
+  return 1.05 / (y + 0.05) >= (y + 0.05) / (relLumHex(INK_DARK) + 0.05) ? INK_LIGHT : INK_DARK;
+};
 
 /**
  * HCT 色调调色板演示:固定 hue/chroma,13 档 tone 阶梯。
@@ -491,14 +505,13 @@ export default function Demo({ entryId, schema }: DemoProps) {
   const rows = TONES.map((t) => {
     const argb = solveToInt(hue, chroma, t);
     const cam = camFromInt(argb);
-    const y = relLumY(t);
     return {
       tone: t,
       hex: hexOf(argb),
       achieved: cam.chroma,
       clamped: Math.abs(cam.chroma - chroma) > 0.5 && chroma > 0,
       selected: t === tone,
-      ink: y >= 0.42 ? "#1b1b1f" : "#f4f2f7",
+      ink: inkForHex(hexOf(argb)),
     };
   });
   const selectedRow = rows.find((r) => r.selected) ?? rows[6];

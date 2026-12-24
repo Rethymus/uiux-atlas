@@ -5,12 +5,12 @@ import { entryUrl } from "@/lib/urls";
 回答安全态是「非常态的三张卡」:**拒答卡**(正常消息位的卡片,不是异常分支)→ **错误卡**(通用文案 + 重试)→ **引用层**(来源卡/角标/脚注)。三者共享同一条纪律:信息不泄漏、出口必存在。
 
 ```html
-<article class="msg" role="status">          <!-- 拒答卡:正常 200 消息位 -->
+<div class="msg" role="status">          <!-- 拒答卡:正常 200 消息位 -->
   <span class="badge">refusal · cyber</span> <!-- stop_details 类别徽章 -->
   <p>抱歉,我无法协助完成该请求。</p>          <!-- explanation 原文展示,不解析 -->
   <div class="partial" data-incomplete>已流出的部分输出(降权示灰,标注不完整)</div>
   <button class="retry">重新生成 Retry</button>
-</article>
+</div>
 
 <details class="sources">                    <!-- 引用层:折叠来源卡 -->
   <summary>Used 2 sources</summary>
@@ -20,6 +20,7 @@ import { entryUrl } from "@/lib/urls";
 
 关键点:
 
+- **卡片的 live 语义挂在 `div role="status"` 上**:`article` 不允许扮演 `status`(ARIA in HTML:article 只允许 application / document / feed / main / none / presentation / region),要保留状态播报就得换容器;
 - **拒答是正常 200 响应而非错误**——Anthropic 返回 stop_reason: "refusal" + stop_details 类别五种(cyber / bio / frontier_llm / reasoning_extraction / general_harms);OpenAI 把拒答放在 assistant message 的 refusal: string|null 字段——都指向「按普通消息位渲染卡片」;
 - **explanation 展示而非解析**——官方原文 display it rather than parse it:文案不稳定,任何解析分支都会碎;
 - **流中拒答丢弃部分输出**——官方明确已有部分输出视为不完整应丢弃;demo 把已流出文字降权示灰并标注;
@@ -45,15 +46,15 @@ import { entryUrl } from "@/lib/urls";
   padding: 2px 8px;
   border-radius: 999px;
   background: color-mix(in srgb, var(--accent) 12%, transparent);
-  color: var(--text-1);
+  color: var(--text);
 }
 /* 流中部分输出:降权示灰 + 不完整标注(官方:视为不完整应丢弃) */
 .partial[data-incomplete="true"] {
   opacity: 0.45;
-  text-decoration: line-through solid color-mix(in srgb, var(--text-1) 35%, transparent) 1px;
+  text-decoration: line-through solid color-mix(in srgb, var(--text) 35%, transparent) 1px;
 }
 /* 来源卡:折叠触发器计数 = source-url 部件数(AI Elements Sources 同型) */
-.sources summary { cursor: pointer; font-size: 12.5px; color: var(--text-dim, var(--text-1)); }
+.sources summary { cursor: pointer; font-size: 12.5px; color: var(--text-dim, var(--text)); }
 .sources summary:hover { color: var(--accent); }
 .sources a { color: var(--accent); text-underline-offset: 2px; }
 ```

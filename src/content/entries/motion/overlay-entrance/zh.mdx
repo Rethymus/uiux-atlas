@@ -4,7 +4,7 @@
 
 ```html
 <button class="ov-trigger" aria-expanded="false">打开浮层</button>
-<div class="ov-panel" data-open="false" role="dialog" aria-hidden="true" tabindex="-1">
+<div class="ov-panel" data-open="false" role="dialog" aria-hidden="true" inert tabindex="-1">
   <h4>浮层</h4>
   <button class="ov-item">条目一</button>
 </div>
@@ -14,7 +14,7 @@
 
 - 面板是触发钮的**兄弟层**(绝对定位),`transform-origin` 按锚点方向写(触发钮在下方 → `origin: bottom`)——Radix 官方做法是由库写 `--radix-popover-content-transform-origin`,标准替代就是按方向手写(调研 10§3.1/巧思 5);
 - 打开/关闭是**两条不同时长的编排**:入走 keyframes `both`,出走反向 keyframes,`animationend` 语义天然覆盖;
-- 无障碍三件套:`aria-expanded`(触发钮)、`role="dialog"`+`aria-hidden`(面板)、焦点打开入面板/关闭归还触发钮;Esc 与点击外部均为关闭路径(WAI-APG Dialog 模式)。
+- 无障碍三件套:`aria-expanded`(触发钮)、`role="dialog"`+`aria-hidden`+`inert`(面板)、焦点打开入面板/关闭归还触发钮;Esc 与点击外部均为关闭路径(WAI-APG Dialog 模式)。`aria-hidden` 只对辅助技术隐藏,不改可聚焦性——关闭态里的按钮要靠 `inert` 才退出 Tab 序。
 
 ## 样式与参数
 
@@ -49,7 +49,7 @@
 - **出场永远更快**:150ms 缓出(`cubic-bezier(0.4, 0, 1, 1)` 加速曲线)——「关闭永远比打开果断,用户在等的是离开」(调研 10 巧思 7;shadcn Sheet 500/300 与 M3 enter>exit 双源一致);
 - **点击外部关闭**:document 级 pointerdown,目标不在面板/触发钮内即关;**Esc 关闭**同步监听;
 - **焦点管理**:打开 → `panel.focus()`(tabIndex=-1),关闭 → 归还触发钮;
-- **reduced-motion**:取消位移/缩放,以 80ms 纯 fade 出现(位移类动画是前庭障碍触发源,调研 04§6.1);
+- **reduced-motion**:取消位移/缩放,以 80ms 纯 fade 出现、关闭瞬时消失(位移类动画是前庭障碍触发源,调研 04§6.1);
 - 性能:入场只动 `opacity/transform`(合成器属性),web.dev 底线(调研 10§7.1)。
 
 ## 真实产品案例

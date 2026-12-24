@@ -120,7 +120,7 @@ const css = `
   border: 1px dashed color-mix(in srgb, currentColor 35%, transparent);
   border-radius: 8px;
   font-size: 10.5px;
-  opacity: 0.6;
+  opacity: 0.9; /* 0.6 时浅色主题 4.0:1(V25) */
 }
 /* 右键菜单:绝对定位 + JS 测量(top/left 由状态写入;max-height 吃 CSS 变量) */
 .cm-menu {
@@ -708,7 +708,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
             </div>
           )}
         </div>
-        <div className="cm-panel" aria-label="读数条 Readouts">
+        <div className="cm-panel" role="group" aria-label="读数条 Readouts">
           <span className="cm-badge" data-ok={open ? "true" : undefined}>
             {open ? "菜单打开 open" : "菜单关闭 closed"} · 唤起路径 {pathLabel}
           </span>

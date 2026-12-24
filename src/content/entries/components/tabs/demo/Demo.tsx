@@ -113,7 +113,7 @@ const css = `
   font-size: 13px; padding: 7px 10px; border-radius: 6px; background: #f5f5f5; margin-bottom: 6px;
 }
 .tb-row::before { content: ""; width: 6px; height: 6px; border-radius: 999px; background: #1677ff; flex-shrink: 0; }
-.tb-hint { font-size: 12px; color: rgba(0, 0, 0, 0.45); margin-top: 10px; }
+.tb-hint { font-size: 12px; color: rgba(0, 0, 0, 0.66); margin-top: 10px; } /* 白底 7:1(V25) */
 @keyframes tb-frame-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 @keyframes tb-pane-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) {

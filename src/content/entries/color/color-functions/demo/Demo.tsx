@@ -13,7 +13,7 @@ type Space = "oklab" | "srgb" | "oklch" | "srgb-linear";
 const css = `
 .cf-scene { position: absolute; inset: 0; overflow: auto; padding: 16px; display: flex; flex-direction: column; gap: 12px; font-size: 12px; }
 .cf-sec {
-  border: 1px solid rgba(0, 0, 0, 0.1); border-radius: 12px; background: #fff;
+  border: 1px solid rgba(0, 0, 0, 0.1); border-radius: 12px; background: #fff; color: #1c1b1f; /* 白色分区的字写死深色,不随站点主题 (V25) */
   padding: 11px 13px; display: flex; flex-direction: column; gap: 8px;
   animation: cf-in 0.4s ease-out both;
 }
@@ -25,26 +25,26 @@ const css = `
   display: flex; flex-direction: column; gap: 2px; font-size: 10.5px; line-height: 1.35;
   box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08);
 }
-.cf-chip small { opacity: 0.75; font-variant-numeric: tabular-nums; }
+.cf-chip small { font-variant-numeric: tabular-nums; } /* 子标签不再降透明度:叠在品牌色上会把对比度拉到 AA 以下 (V25) */
 /* ── 派生条:每条先写静态兜底,再在 @supports 内覆写(补研 12§8 回退纪律)── */
 .cf-base    { background: #0088F2; color: #ffffff; }
 .cf-hover   { background: #0072CC; color: #ffffff; }
 .cf-active  { background: #005FA8; color: #ffffff; }
 .cf-soft    { background: #e5f2ff; color: #0b3a63; }
-.cf-border  { background: #ffffff; color: #0088F2; border: 2px solid rgba(0, 136, 242, 0.4); }
+.cf-border  { background: #ffffff; color: #0b63b8; border: 2px solid rgba(0, 136, 242, 0.4); } /* 白底上的品牌色文字加深到 AA (V25) */
 .cf-onbrand { background: #deeeff; color: #0b3a63; }
 @supports (color: color-mix(in oklab, red, blue)) {
   .cf-base   { background: var(--cf-brand); }
   .cf-hover  { background: color-mix(in oklab, var(--cf-brand), black calc(var(--cf-hover-mix))); }
   .cf-active { background: color-mix(in oklab, var(--cf-brand), black calc(var(--cf-hover-mix) * 2)); }
   .cf-soft   { background: color-mix(in oklab, var(--cf-brand) calc(var(--cf-soft-bg)), transparent); color: #0b3a63; }
-  .cf-border { border: 2px solid color-mix(in oklab, var(--cf-brand) calc(var(--cf-border-mix)), transparent); }
+  .cf-border { border: 2px solid color-mix(in oklab, var(--cf-brand) calc(var(--cf-border-mix)), transparent); color: color-mix(in oklab, var(--cf-brand), black 26%); }
   .cf-onbrand{ background: color-mix(in oklab, var(--cf-brand), white 85%); color: #0b3a63; }
 }
 /* ── 空间实验室:data-space 四档显式规则(var 直接进插值空间位置的兼容性不作假设)── */
 .cf-labRow { display: flex; flex-wrap: wrap; gap: 8px; }
 .cf-swatch { flex: 1; min-width: 108px; border-radius: 10px; padding: 24px 10px 8px; text-align: center; font-size: 10.5px; color: #1c1b1f; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08); position: relative; }
-.cf-swatch small { display: block; font-size: 9.5px; opacity: 0.75; }
+.cf-swatch small { display: block; font-size: 9.5px; }
 .cf-mixCur  { background: #93a6b5; }
 .cf-mixSrgb { background: color-mix(in srgb, #0088F2, oklch(0.72 0.19 140) 50%); }
 .cf-mixLong { background: #8a4bd0; }

@@ -16,6 +16,11 @@ export const STUDIO_CSS = `
   margin: 0 0 var(--space-4);
 }
 .wb-app[data-wb-ready="false"] { min-height: 320px; height: auto; }
+@media (min-width: 1100px) {
+  /* 桌面档占位态与就绪态同高(页面侧 .studio-slot 预留的就是这个高度):水合就绪不再改变页高,
+     读数行在保留的框里居中(V25;Lighthouse 实测此前 Studio 页 CLS 0.207,全是页脚下移) */
+  .wb-app[data-wb-ready="false"] { height: calc(100dvh - 250px); min-height: 560px; align-content: center; justify-items: center; }
+}
 @media (max-width: 1099px) {
   .wb-app { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto auto auto; height: auto; }
   .wb-canvas-viewport { height: min(62vh, 620px); }
@@ -222,7 +227,7 @@ export const STUDIO_CSS = `
   user-select: none;
 }
 .wb-node-bar:focus-visible { outline: var(--focus-ring-width) solid var(--focus-ring-color); outline-offset: -2px; }
-.wb-node-id { flex: none; padding: 0 6px; border-radius: var(--radius-pill); background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent); font-family: var(--font-mono); }
+.wb-node-id { flex: none; padding: 0 6px; border-radius: var(--radius-pill); background: color-mix(in srgb, var(--accent) 16%, transparent); color: light-dark(var(--accent-strong), var(--accent)); font-family: var(--font-mono); } /* 浅色主题 accent 对浅蓝底只有 3.7:1,浅色改取加深的 accent-strong(白底上约 6.3:1;V25) */
 .wb-node-name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wb-node-geo { flex: none; font-family: var(--font-mono); color: var(--text-faint); font-variant-numeric: tabular-nums; }
 .wb-node-body { position: relative; flex: 1 1 auto; min-height: 0; overflow: hidden; border-radius: 0 0 var(--radius-m) var(--radius-m); }

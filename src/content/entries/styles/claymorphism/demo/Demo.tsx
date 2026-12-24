@@ -38,13 +38,13 @@ const css = `
   color: #2c2350;
 }
 .clay-card h3 { margin: 0 0 6px; font-size: 17px; font-weight: 700; }
-.clay-hint { margin: 0 0 20px; font-size: 12px; color: #4a3f78; }
+.clay-hint { margin: 0 0 20px; font-size: 12px; color: #3a2f66; } /* 紫底 5.3:1(V25) */
 .clay-btn {
   width: 100%;
   padding: 15px 0;
   border: 0;
   border-radius: calc(var(--clay-radius) * 0.75); /* 按钮≈卡片圆角 × 0.75,经验≈高度 25% */
-  background: #8f7cf0;
+  background: #6e57d6; /* 白字 5.25:1;原 #8f7cf0 只有 3.3:1(V25) */
   color: #ffffff;
   font-size: 15px;
   font-weight: 700;
@@ -77,7 +77,7 @@ const css = `
     inset 0 4px 8px rgb(255 255 255 / calc(0.65 * var(--clay-inner-alpha)));
   transition: width 0.5s ease;
 }
-.clay-cite { margin: 14px 0 0; font-size: 11px; color: #6b60a4; text-align: center; }
+.clay-cite { margin: 14px 0 0; font-size: 11px; color: #3b2f6b; text-align: center; } /* 紫底 5.2:1(V25) */
 @keyframes clay-in {
   from { opacity: 0; translate: 0 10px; }
   to { opacity: 1; translate: 0 0; }

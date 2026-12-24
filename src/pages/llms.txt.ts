@@ -1,5 +1,5 @@
-import { getCollection } from "astro:content";
 import { CATEGORIES, type EntrySchema } from "@/lib/types";
+import { listEntries } from "@/lib/curation";
 import { RECIPES, isPublished } from "@/data/recipes";
 import { PATHS, isPublishedPath } from "@/data/paths";
 import { entryUrl, graphUrl, pathUrl, pathsUrl, recipeUrl, recipesUrl, studioUrl, withBase } from "@/lib/urls";
@@ -16,7 +16,7 @@ const mdUrl = (entryId: string): string => withBase(`${entryId}/index.md`);
  * 纯文本输出;Content-Type: text/plain; charset=utf-8。
  */
 export async function GET() {
-  const entries = await getCollection("entries");
+  const entries = await listEntries();
 
   const byCat = new Map<string, typeof entries>();
   for (const c of CATEGORIES) byCat.set(c.id, []);

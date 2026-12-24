@@ -68,8 +68,8 @@ const css = `
 }
 .dd-stage[data-density="compact"] .dd-callout { font-size: 32px; }
 .dd-delta { font-size: 10px; font-weight: 600; }
-.dd-delta.up { color: #7bb662; }
-.dd-delta.down { color: #e06c5b; }
+.dd-delta.up { color: light-dark(#2e7d32, var(--ok)); } /* 白底 5.1:1;原 2.4(V25) */
+.dd-delta.down { color: light-dark(#c62828, var(--danger)); } /* 白底 5.6:1;原 3.2(V25) */
 .dd-stage[data-density="compact"] .dd-delta { font-size: 9px; }
 .dd-label { font-size: 10px; color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dd-stage[data-density="compact"] .dd-label { font-size: 9px; }
@@ -136,7 +136,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
           </button>
         </div>
 
-        <div className="dd-dash">
+        <div className="dd-dash" role="group" tabIndex={0} aria-label="仪表盘(可滚动) Dashboard">
           {/* KPI:3 行(Grafana MIN_PANEL_HEIGHT=90px)= 6 列 */}
           <div className="dd-panel" style={{ gridColumn: "span 6", gridRow: "span 3" }}>
             <span className="dd-label">营收 Revenue</span>

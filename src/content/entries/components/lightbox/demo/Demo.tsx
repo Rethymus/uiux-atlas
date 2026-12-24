@@ -229,7 +229,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
   const atEnd = loop === "stop" && index === N - 1;
 
   const panel = (
-    <div className="lb-panel" aria-label="读数条 Readouts">
+    <div className="lb-panel" role="group" tabIndex={0} aria-label="读数条 Readouts">
       <span className="lb-badge" data-ok={open ? "true" : undefined}>
         {open
           ? `灯箱开启 · 第 ${index + 1}/${N} 张 · Lightbox open · image ${index + 1}/${N}`

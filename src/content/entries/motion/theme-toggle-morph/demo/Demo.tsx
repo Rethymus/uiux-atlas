@@ -98,7 +98,7 @@ const css = `
 .tt-scene {
   --tt-bg: #f7f2e7;
   --tt-fg: #3a3220;
-  --tt-dim: rgba(58, 50, 32, 0.62);
+  --tt-dim: rgba(58, 50, 32, 0.8); /* 次级文字 0.62 时浅色场景 3.76:1(V25) */
   --tt-track: #e5dfcf;
   --tt-line: rgba(58, 50, 32, 0.28);
   --tt-sun: #f6a821;
@@ -115,7 +115,7 @@ const css = `
 .tt-scene[data-fx-theme="dark"] {
   --tt-bg: #141a2e;
   --tt-fg: #e8ecff;
-  --tt-dim: rgba(232, 236, 255, 0.62);
+  --tt-dim: rgba(232, 236, 255, 0.8);
   --tt-track: #26325a;
   --tt-line: rgba(232, 236, 255, 0.3);
 }

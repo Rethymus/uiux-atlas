@@ -151,7 +151,7 @@ const css = `
   padding: 14px 18px;
   scrollbar-width: thin;
 }
-.srd-body { font-size: 13px; line-height: 1.75; color: var(--text-1); }
+.srd-body { font-size: 13px; line-height: 1.75; color: var(--text); }
 .srd-body p { margin: 0 0 6px; }
 .srd-body .srd-gap { height: 6px; }
 .srd-h { font-weight: 650; font-size: 15px; margin: 2px 0 8px; }
@@ -197,7 +197,7 @@ const css = `
   border: 1px solid var(--border);
   border-radius: 999px;
   background: var(--bg-elev);
-  color: var(--text-1);
+  color: var(--text);
   font: inherit;
   font-size: 12px;
   padding: 4px 12px;
@@ -212,7 +212,7 @@ const css = `
   border: 1px solid var(--border);
   border-radius: 999px;
   background: var(--bg-elev);
-  color: var(--text-1);
+  color: var(--text);
   font: inherit;
   font-size: 12px;
   padding: 4px 12px;
@@ -342,9 +342,12 @@ export default function Demo({ entryId, schema }: DemoProps) {
             </button>
           )}
         </div>
+        {/* tabIndex={0}:流式内容变长后这里会滚动,须可聚焦(axe scrollable-region-focusable,V25;
+            英文页在移动端 360px 下先撞上——是否溢出取决于取样时刻的流式进度,属时序相关) */}
         <div
           ref={scrollRef}
           className="srd-scroll"
+          tabIndex={0}
           onScroll={onScroll}
           onWheel={onWheel}
         >

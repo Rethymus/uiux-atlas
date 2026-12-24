@@ -83,15 +83,17 @@ const css = `
   left: 50%;
   top: 0;
   height: 26px;
-  border-inline: 1px solid rgba(15, 23, 42, 0.22);
+  border-inline: 1px solid var(--text-faint);
   display: inline-flex;
-  align-items: center;
   font-size: 10px;
-  color: rgba(15, 23, 42, 0.45);
+  font-weight: 600;
+  line-height: 1;
+  color: var(--text-dim); /* 标尺直接落在舞台底上:颜色跟站点 token(V25;此前写死深色,深色主题下看不见) */
   padding-inline: 4px;
 }
-.icb-ref .icb-ref-24 { width: 24px; translate: -50% 0; }
-.icb-ref .icb-ref-48 { width: 48px; translate: -50% 0; border-inline-color: rgba(37, 99, 235, 0.4); color: rgba(37, 99, 235, 0.7); }
+/* 两把尺同心:24 的读数贴顶、48 的读数贴底——此前两串数字都垂直居中,叠在同一位置,「24」一直被「48」盖住(V25) */
+.icb-ref .icb-ref-24 { width: 24px; translate: -50% 0; align-items: flex-start; }
+.icb-ref .icb-ref-48 { width: 48px; translate: -50% 0; align-items: flex-end; border-inline-color: var(--accent); color: var(--accent); }
 .icb-panel {
   width: min(520px, 100%);
   border: 1px solid rgba(15, 23, 42, 0.12);
@@ -122,10 +124,10 @@ const css = `
   font-family: var(--font-mono, monospace);
   font-size: 11px;
   line-height: 1.7;
-  color: rgba(15, 23, 42, 0.55);
+  color: rgba(15, 23, 42, 0.66);
   min-height: 18px;
 }
-.icb-note { font-size: 11px; line-height: 1.7; color: rgba(15, 23, 42, 0.45); max-width: 520px; text-align: center; margin: 0; }
+.icb-note { font-size: 11px; line-height: 1.7; color: var(--text-dim); max-width: 520px; text-align: center; margin: 0; } /* 说明直接落在舞台底上(V25) */
 .visually-hidden {
   position: absolute;
   width: 1px;

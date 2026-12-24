@@ -5,15 +5,15 @@
 ```html
 <nav aria-label="站点导航">
   <ul role="menubar" aria-label="站点导航">
-    <li><a role="menuitem" href="/">首页</a></li>
-    <li>
+    <li role="none"><a role="menuitem" href="/">首页</a></li>
+    <li role="none">
       <!-- 父项:disclosure 语义按钮 -->
       <button role="menuitem" aria-haspopup="menu"
               aria-expanded="false" aria-controls="menu-product">产品</button>
       <!-- 二级聚合层:父项的兄弟节点,绝对定位 -->
       <ul role="menu" id="menu-product" aria-label="产品">
-        <li><button role="menuitem">产品矩阵</button></li>
-        <li><button role="menuitem">定价</button></li>
+        <li role="none"><button role="menuitem">产品矩阵</button></li>
+        <li role="none"><button role="menuitem">定价</button></li>
       </ul>
     </li>
     <li class="nav-user">
@@ -21,9 +21,9 @@
       <button aria-haspopup="menu" aria-expanded="false"
               aria-controls="menu-user" aria-label="个人中心"></button>
       <ul role="menu" id="menu-user" aria-label="个人中心">
-        <li><button role="menuitem">个人中心</button></li>
+        <li role="none"><button role="menuitem">个人中心</button></li>
         <li role="separator" aria-orientation="horizontal"></li>
-        <li><button role="menuitem">退出登录</button></li>
+        <li role="none"><button role="menuitem">退出登录</button></li>
       </ul>
     </li>
   </ul>
@@ -32,6 +32,7 @@
 
 关键点:
 
+- `<li role="none">`:menubar 之下只认 menuitem / separator 等角色,li 自带的 listitem 语义要显式抹掉(APG menubar 范式);不抹的话「menuitem 的父级不是 menu」与「listitem 的父级不是 list」两头都报(axe aria-required-parent / listitem);
 - 一级项两种形态:直达 `<a>`,或「父项 `<button>` + 弹出 menu」;开合状态由 `aria-haspopup` / `aria-expanded` 声明(APG disclosure 与 menu-button 模式,2026-11-21 实抓核验);
 - `menubar` 默认 horizontal;垂直导航要显式声明 `aria-orientation="vertical"`(APG Menu and Menubar,2026-11-21 实抓核验);
 - 弹层绝对定位于父项之下,`z-index` 要盖过页面内容;隐藏时用 `visibility: hidden` 让菜单项同时退出 Tab 序列;

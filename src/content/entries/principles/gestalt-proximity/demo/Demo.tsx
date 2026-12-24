@@ -37,7 +37,7 @@ const css = `
   display: grid;
   place-items: center;
   border-radius: 10px;
-  background: oklch(0.62 0.1 250);
+  background: oklch(0.52 0.1 250); /* 白字 5.5:1;原 L62 只有 3.6:1(V25) */
   color: #fff;
   font-size: 12px;
   font-weight: 650;
@@ -114,7 +114,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
           ))}
         </div>
 
-        <aside className="gp-readout">
+        <aside className="gp-readout" aria-label="间距读数 Spacing readout">
           <b>间距读数 Spacing</b>
           <p style={{ margin: 0 }}>
             {uniform ? (

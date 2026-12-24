@@ -173,10 +173,11 @@ export default function Demo({ entryId, schema }: DemoProps) {
     <DemoStage entryId={entryId} schema={schema}>
       <div className="ss-stage">
         <div className="ss-toolbar">
-          <button type="button" className="ss-btn" onClick={() => go(-1)} aria-label="上一张 / previous card">
+          {/* aria-label 以可见文案开头(WCAG 2.5.3 Label in Name;axe label-content-name-mismatch,V25) */}
+          <button type="button" className="ss-btn" onClick={() => go(-1)} aria-label="← 上一张 Prev — 切到上一张卡片 previous card">
             ← 上一张 Prev
           </button>
-          <button type="button" className="ss-btn" onClick={() => go(1)} aria-label="下一张 / next card">
+          <button type="button" className="ss-btn" onClick={() => go(1)} aria-label="下一张 Next → — 切到下一张卡片 next card">
             下一张 Next →
           </button>
           <span className="ss-chip" aria-live="polite">

@@ -213,6 +213,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
                 <span
                   key={i}
                   className="gg-stamp"
+                  role="img"
                   data-pre={pre ? "true" : undefined}
                   data-hit={hit ? "true" : undefined}
                   title={pre ? "预盖(人为进度,已如实标注)" : hit ? "已集 ✓" : "空格"}

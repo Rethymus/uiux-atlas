@@ -54,8 +54,14 @@ const css = `
   to   { opacity: 0; transform: translateY(0) scale(var(--overlay-scale, 0.95)); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .ov-panel, .ov-panel[data-open="true"], .ov-panel[data-open="false"] {
+  /* V25 修:原来三个选择器共用 ov-fade(0 → 1),关闭态在减动效下被填到 opacity 1——
+     面板「关着却看得见」(pointer-events: none,点不动)。打开 = 80ms 纯 fade,关闭 = 瞬时消失 */
+  .ov-panel[data-open="true"] {
     animation: ov-fade 80ms linear both;
+    transform: none; /* 终态:位移 / 缩放取消——基础 transform 是入场起点,不清掉面板会一直停在起点上 */
+  }
+  .ov-panel[data-open="false"] {
+    animation: none;
   }
 }
 @keyframes ov-fade { from { opacity: 0; } to { opacity: 1; } }
@@ -75,8 +81,13 @@ export default function Demo({ entryId, schema }: DemoProps) {
   const panelRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
 
-  // 打开:焦点移入面板;关闭:归还触发钮
+  // 打开:焦点移入面板;关闭:归还触发钮。首帧不动焦点——挂载时 open 为 false,不能把焦点拉进演示
+  const mounted = useRef(false);
   useEffect(() => {
+    if (!mounted.current) {
+      mounted.current = true;
+      return;
+    }
     if (open) panelRef.current?.focus();
     else triggerRef.current?.focus();
   }, [open]);
@@ -110,6 +121,10 @@ export default function Demo({ entryId, schema }: DemoProps) {
           role="dialog"
           aria-label="从触发钮弹入的浮层 overlay entering from its trigger"
           aria-hidden={!open}
+          /* V25 修:aria-hidden 只对辅助技术隐藏,不改变可聚焦性——关闭态里两个按钮仍在 Tab 序
+             (axe aria-hidden-focus;此前没报是因为减动效下关闭态被填成 opacity 1,axe 把它当成
+             开着的 dialog 放行)。inert 与 drawer / sheet 同一写法 */
+          inert={!open}
           tabIndex={-1}
         >
           <h4>浮层 Overlay</h4>

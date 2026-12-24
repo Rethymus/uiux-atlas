@@ -1,12 +1,12 @@
 import type { APIRoute } from "astro";
-import { getCollection } from "astro:content";
+import { listEntries } from "@/lib/curation";
 import { CATEGORIES, type EntrySchema } from "@/lib/types";
 import { buildDtcg } from "@/lib/dtcg";
 
 interface EntryProps { entryId: string; schema: EntrySchema }
 
 export async function getStaticPaths() {
-  const entries = await getCollection("entries");
+  const entries = await listEntries();
   return entries.flatMap((entry) => {
     const [category, slug] = entry.id.split("/");
     if (!slug || !CATEGORIES.some((c) => c.id === category)) return [];

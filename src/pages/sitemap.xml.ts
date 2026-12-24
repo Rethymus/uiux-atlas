@@ -1,5 +1,5 @@
 import type { APIRoute } from "astro";
-import { getCollection } from "astro:content";
+import { listEntries } from "@/lib/curation";
 import { CATEGORIES } from "@/lib/types";
 import { RECIPES, isPublished } from "@/data/recipes";
 import { PATHS, isPublishedPath } from "@/data/paths";
@@ -14,7 +14,7 @@ import { categoryUrl, contractsUrl, entryUrl, graphUrl, homeUrl, pathUrl, pathsU
  * 设计配方/学习路径:列表页 + 已发布详情页(撰写中占位无详情页,与 getStaticPaths 同源)。
  */
 export const GET: APIRoute = async ({ site }) => {
-  const entries = (await getCollection("entries")).filter((e) =>
+  const entries = (await listEntries()).filter((e) =>
     CATEGORIES.some((c) => c.id === e.id.split("/")[0]),
   );
   const escape = (s: string) =>

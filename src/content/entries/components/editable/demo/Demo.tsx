@@ -142,7 +142,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
             )}
           </div>
         </div>
-        <div className="ed-panel" aria-label="读数条 Readouts">
+        <div className="ed-panel" role="group" aria-label="读数条 Readouts">
           <p className="ed-panel-title">读数条 Readouts</p>
           <ul className="ed-log" ref={logRef}>
             {log.map(l => <li key={l.id} data-kind={l.kind}>{l.text}</li>)}

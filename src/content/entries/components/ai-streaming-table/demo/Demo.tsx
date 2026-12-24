@@ -38,7 +38,7 @@ const css = `
   width: 100%;
   border-collapse: collapse;
   font-size: 12.5px;
-  color: var(--text-1);
+  color: var(--text);
 }
 .stm-tbl caption {
   text-align: left;
@@ -61,7 +61,7 @@ const css = `
   background: var(--bg-elev);
   font-weight: 600;
   font-size: 12px;
-  color: var(--text-dim, var(--text-1));
+  color: var(--text-dim, var(--text));
 }
 .stm-tbl th:first-child { width: 40%; }
 .stm-tbl td.num { text-align: right; font-variant-numeric: tabular-nums; }
@@ -69,7 +69,7 @@ const css = `
 @keyframes stm-row { from { opacity: 0; } to { opacity: 1; } }
 /* 骨架格:与真实行同高的 shimmer 占位(完成换载零位移) */
 .stm-skel td {
-  background-image: linear-gradient(90deg, transparent 30%, color-mix(in srgb, var(--text-1) 9%, transparent) 50%, transparent 70%);
+  background-image: linear-gradient(90deg, transparent 30%, color-mix(in srgb, var(--text) 9%, transparent) 50%, transparent 70%);
   background-size: 200% 100%;
   animation: stm-sweep 1.4s linear infinite;
   color: transparent;
@@ -87,7 +87,7 @@ const css = `
   border: 1px solid var(--border);
   border-radius: 999px;
   background: var(--bg-elev);
-  color: var(--text-1);
+  color: var(--text);
   font: inherit;
   font-size: 12px;
   padding: 4px 12px;

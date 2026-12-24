@@ -152,7 +152,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
             </button>
           </div>
         </div>
-        <div className="ti-panel" aria-label="读数条 Readouts">
+        <div className="ti-panel" role="group" aria-label="读数条 Readouts">
           <p className="ti-panel-title">读数条 Readouts</p>
           <ul className="ti-log" ref={logRef}>
             {log.map(l => <li key={l.id} data-kind={l.kind}>{l.text}</li>)}

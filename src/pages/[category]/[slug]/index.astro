@@ -1,6 +1,6 @@
 ---
 import EntryDetail from "@/components/EntryDetail.astro";
-import { getCollection } from "astro:content";
+import { listEntries } from "@/lib/curation";
 import { CATEGORIES } from "@/lib/types";
 import type { EntrySchema } from "@/lib/types";
 import { listEntryMetas } from "@/lib/metas";
@@ -16,7 +16,7 @@ interface Props {
 
 // entryId 形如 "styles/glassmorphism";category 段必须落在 CATEGORIES 封闭列表内
 export async function getStaticPaths() {
-  // 与分类列表页同一数据源与顺序(listEntryMetas → getCollection("entries")),
+  // 与分类列表页同一数据源与顺序(listEntryMetas → listEntries → 策展序 src/data/curation-order.mjs),
   // 保证分页器顺序 = 分类页卡片顺序
   const metas = await listEntryMetas();
   const byCategory = new Map<string, EntryMeta[]>();
@@ -27,7 +27,7 @@ export async function getStaticPaths() {
     byCategory.set(cat, list);
   }
 
-  const entries = await getCollection("entries");
+  const entries = await listEntries();
   return entries.flatMap((entry) => {
     const [category, slug] = entry.id.split("/");
     if (!slug || !CATEGORIES.some((c) => c.id === category)) return [];

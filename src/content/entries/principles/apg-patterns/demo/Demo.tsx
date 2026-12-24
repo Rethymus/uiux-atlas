@@ -61,7 +61,9 @@ const css = `
   gap: 5px;
   align-content: flex-start;
 }
+/* 未选中 chip 的底色是固定的近白色,文字色必须同样写死——原先继承站点主题色,深色主题下是浅字落在浅 chip 上(axe color-contrast,V25) */
 .apg-chip {
+  color: oklch(0.38 0.03 250);
   border: 1px solid oklch(0.55 0 0 / 0.4);
   border-radius: 999px;
   padding: 3px 10px;
@@ -146,7 +148,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
           ))}
         </div>
 
-        <aside className="apg-card" aria-live="polite">
+        <aside className="apg-card" aria-live="polite" aria-label="所选组件演示 Selected pattern preview">
           <h4>{sel.en}</h4>
           <p className="apg-zh">{sel.zh} · {PATTERNS.length} 模式之一</p>
           <div className="apg-sec">

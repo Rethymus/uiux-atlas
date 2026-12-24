@@ -59,7 +59,8 @@ const css = `
 }
 .ck-group[data-disabled="on"] { opacity: 0.45; }
 .ck-group[data-disabled="on"] .ck-row { cursor: not-allowed; }
-.ck-state { margin: 10px 0 0; font-size: 12px; color: rgba(0, 0, 0, 0.45); font-variant-numeric: tabular-nums; }
+/* 读数行在白色 fieldset 之内:字色写死深灰、不随站点主题(原先 AntD 的 rgba(0,0,0,.45) 在白底上只有 3.5:1;axe color-contrast,V25) */
+.ck-state { margin: 10px 0 0; font-size: 12px; color: #5b6472; font-variant-numeric: tabular-nums; }
 .ck-hint {
   position: absolute;
   left: 12px;

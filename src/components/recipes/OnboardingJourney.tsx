@@ -112,8 +112,8 @@ const css = `
 .oj-btn::after { content: ""; position: absolute; inset: -5px; } /* 热区 ≥48px */
 .oj-btn:hover { border-color: var(--accent); }
 .oj-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.oj-btn-primary { background: rgba(30, 90, 220, 0.85); border-color: transparent; color: #fff; }
-.oj-btn-primary:hover { background: rgba(30, 90, 220, 0.95); }
+.oj-btn-primary { background: #1e5adc; border-color: transparent; color: #fff; } /* 实色:半透明落在浅底上白字只有 4.4:1(V25) */
+.oj-btn-primary:hover { background: #1a4fc4; }
 /* ── 工作台:集章卡(goal-gradient steps=10/headStart=1)+ 空状态↔内容(空状态组件)── */
 .oj-stamps { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .oj-stamp {

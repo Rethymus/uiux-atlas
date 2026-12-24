@@ -456,7 +456,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
                   type="button"
                   className="pp-btn"
                   onClick={doFloat}
-                  aria-label="悬浮播放:把播放器浮出为画中画小窗 Float the player into a picture-in-picture window"
+                  aria-label="悬浮播放 Float — 把播放器浮出为画中画小窗 Float the player into a picture-in-picture window"
                 >
                   悬浮播放 Float
                 </button>
@@ -507,7 +507,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
                     </button>
                   </span>
                 ) : (
-                  <button type="button" className="pp-btn" onClick={requestReturn} aria-label="返回主区 Return to main area">
+                  <button type="button" className="pp-btn" onClick={requestReturn} aria-label="返回 Return — 回到主区 go back to the main area">
                     返回 Return
                   </button>
                 )}
@@ -518,7 +518,6 @@ export default function Demo({ entryId, schema }: DemoProps) {
                     type="button"
                     className="pp-btn"
                     onClick={() => setPlaying((p) => !p)}
-                    aria-label={playing ? "暂停播放 Pause playback" : "继续播放 Resume playback"}
                   >
                     {playing ? "暂停 Pause" : "播放 Play"}
                   </button>
@@ -533,7 +532,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
             </div>
           )}
         </div>
-        <div className="pp-panel" aria-label="读数条 Readouts">
+        <div className="pp-panel" role="group" tabIndex={0} aria-label="读数条 Readouts">
           <span className="pp-badge" data-ok={pipOn ? "true" : undefined}>
             {support === null && !pipOn ? "路径检测中…" : pathBadge}
           </span>

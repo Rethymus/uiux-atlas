@@ -23,6 +23,9 @@
 //      (CSSAnimation / CSSTransition / WAAPI,不受垫片管)统一暂停并钉到同一时刻。不钉的话实测 16 条样本里
 //      6 条在减动效下 2.5s 内画面仍在变、7 条两次加载截不一致(根因见 out/design-study/v22/条目参考图-采集台架与普查.md;
 //      注意:整幅像素漂移这个指标混有光栅伪影,不能单独当「演示在动」的证据)。
+//      V25 另装日期垫片(scripts/lib/date-shim.mjs,只在本采集器里):时钟垫片不接管 Date,挂载时读真实日期的演示
+//      (实测 components/date-picker 的「今天」环)参考图会随采集日变——2026-12-23 对 12-22 入库图差 0.094%,贴着
+//      0.1% 的容差线,跨月时默认视图整月翻页会判过期。Date 钉在 2026-12-22 12:00(UTC+8)+ __vnow,时区钉 Asia/Shanghai。
 //   ⑨ 定格确认:正式截图前连拍两张,字节相同才算画面静止(见 settledShot)——并行负载下晚到的布局 /
 //      解码 / rAF 链会让截图落在中间态。
 // 判定:两张图字节相同 = 一致;不同时在空白页里把两张都解码成像素再比——通道差 ≥ TOL_DELTA 的
@@ -37,6 +40,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 
 import { dirname, join } from "node:path";
 import { DESKTOP_VIEWPORT, SETTLE_MS, sleep } from "./lib/shot.mjs";
 import { advanceClock, installClockShim } from "./lib/clock-shim.mjs";
+import { installDateShim } from "./lib/date-shim.mjs";
 import { defineGate, runGates } from "./lib/gate-kit.mjs";
 import {
   REFERENCE_FORMAT,
@@ -178,6 +182,7 @@ async function capture(browser, origin, base, id) {
     await cdp.send("Page.enable");
     await cdp.send("Runtime.enable");
     await installClockShim(cdp);
+    await installDateShim(cdp);
     await cdp.send("Page.addScriptToEvaluateOnNewDocument", { source: RAF_SHIM_SOURCE });
     await page.goto(`${origin}${base}${id}/`, { waitUntil: "networkidle0", timeout: 60_000 });
     await page.evaluate(() => document.fonts.ready);

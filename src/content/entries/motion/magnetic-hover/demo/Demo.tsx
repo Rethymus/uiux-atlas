@@ -55,7 +55,7 @@ const css = `
   font-variant-numeric: tabular-nums;
 }
 .mg-chip-accent { border-color: var(--accent); color: var(--accent); }
-.mg-chip-warn { border-color: oklch(0.65 0.16 60); color: oklch(0.55 0.14 60); }
+.mg-chip-warn { border-color: oklch(0.65 0.16 60); color: var(--warn); } /* 站内警告 token 两套主题都达标(V25) */
 .mg-hint { margin: 0; font-size: 12px; color: var(--text-faint); line-height: 1.5; }
 /* 降级双保险(补研 12§5 CSS 片段) */
 @media (prefers-reduced-motion: reduce), (hover: none) {

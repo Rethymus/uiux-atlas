@@ -106,7 +106,7 @@ const css = `
   min-height: 44px; /* 触屏目标 ≥44px */
   padding: 4px 10px; border-radius: 10px;
   border: 1px solid var(--border, #ccc);
-  background: var(--bg-elev, #fff); color: var(--text-1, #111);
+  background: var(--bg-elev, #fff); color: var(--text, #111); /* 站内主文本 token 是 --text;--text-1 不存在,深色下退回 #111(V25)*/
   font: inherit; font-size: 12px; cursor: pointer;
 }
 .ntf-controls button:hover { border-color: var(--accent, #6750a4); color: var(--accent, #6750a4); }
@@ -125,7 +125,7 @@ const css = `
 .ntf-stack[data-position="top"] { top: 14px; --ntf-enter: -14px; }
 .ntf-stack[data-position="bottom"] { bottom: 14px; --ntf-enter: 14px; }
 .ntf-card {
-  background: var(--bg-elev, #fff); color: var(--text-1, #111);
+  background: var(--bg-elev, #fff); color: var(--text, #111);
   border: 1px solid color-mix(in srgb, currentColor 14%, transparent);
   border-radius: 12px;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16);
@@ -348,7 +348,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
             <div key={i} className="sln" />
           ))}
         </div>
-        <div className="ntf-readout" aria-label="读数条 Readouts">
+        <div className="ntf-readout" role="group" tabIndex={0} aria-label="读数条 Readouts">
           <span className="ntf-badge" data-matrix="true">
             {matrixText}
           </span>

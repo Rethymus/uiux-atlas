@@ -79,7 +79,7 @@ const css = `
   background: #1677ff; color: #fff; cursor: pointer;
 }
 .tb-empty button:hover { background: #4096ff; } /* antd blue-5 hover 档 */
-.tb-note { margin-top: 10px; font-size: 11px; color: rgba(0, 0, 0, 0.45); text-align: right; }
+.tb-note { margin-top: 10px; font-size: 11px; color: rgba(0, 0, 0, 0.66); text-align: right; } /* 白底 7:1;原 0.45 只有 3.4(V25) */
 @keyframes tb-in { from { opacity: 0; translate: 0 8px; } to { opacity: 1; translate: 0 0; } }
 @media (prefers-reduced-motion: reduce) {
   .tb-table-wrap, .tb-empty { animation: none; }

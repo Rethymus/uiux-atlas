@@ -171,10 +171,11 @@ export default function Demo({ entryId, schema }: DemoProps) {
   return (
     <DemoStage entryId={entryId} schema={schema}>
       <div className="tag-scene" data-bordered={bordered}>
-        <div className="tag-row" role="list" aria-label="可关闭标签组 Closable tag group">
+        {/* group 而不是 list:子项是 button,list 只允许 listitem(axe aria-required-children,V25) */}
+        <div className="tag-row" role="group" aria-label="可关闭标签组 Closable tag group">
           {TAGS.map((t) =>
             alive.includes(t.id) ? (
-              <span key={t.id} className={`tag tag-${color} ${closing === t.id ? "tag-closing" : ""}`} role="listitem">
+              <span key={t.id} className={`tag tag-${color} ${closing === t.id ? "tag-closing" : ""}`}>
                 {t.zh} {t.en}
                 {closable === "on" ? (
                   <button

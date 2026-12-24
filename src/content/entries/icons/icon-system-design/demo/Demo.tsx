@@ -65,7 +65,7 @@ const css = `
   background: #fff;
   color: rgba(15, 23, 42, 0.8);
 }
-.isd-mini span { font-size: 11px; color: rgba(15, 23, 42, 0.5); }
+.isd-mini span { font-size: 11px; color: rgba(15, 23, 42, 0.66); }
 .isd-table { border-collapse: collapse; width: min(560px, 100%); font-size: 12px; }
 .isd-table th, .isd-table td {
   border: 1px solid rgba(15, 23, 42, 0.12);
@@ -82,7 +82,7 @@ const css = `
   margin: 0;
   font-size: 11px;
   line-height: 1.7;
-  color: rgba(15, 23, 42, 0.55);
+  color: rgba(15, 23, 42, 0.66); /* 浅底 5.6:1(V25) */
   background: #f8fafc;
   border: 1px dashed rgba(15, 23, 42, 0.18);
   border-radius: 10px;

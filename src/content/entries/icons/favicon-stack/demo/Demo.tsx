@@ -83,7 +83,7 @@ const css = `
   gap: 8px;
 }
 .fav-card h4 { margin: 0; font-size: 11px; font-weight: 650; color: rgba(15, 23, 42, 0.7); text-align: center; }
-.fav-card p { margin: 0; font-size: 10.5px; line-height: 1.55; color: rgba(15, 23, 42, 0.5); text-align: center; }
+.fav-card p { margin: 0; font-size: 10.5px; line-height: 1.55; color: rgba(15, 23, 42, 0.66); text-align: center; } /* 白底 5.9:1(V25) */
 /* apple-touch:180 画布,显示 96px(×0.533);内边距随 --fav-padding 同比缩放 */
 .fav-touch {
   position: relative;

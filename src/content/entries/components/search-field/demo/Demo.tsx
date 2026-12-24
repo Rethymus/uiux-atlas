@@ -122,7 +122,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
             {zero && emptySuggest === "off" && <p className="sf-empty">没有匹配(off 档纯留白 · 反例对照)</p>}
           </div>
         </div>
-        <div className="sf-panel" aria-label="读数条 Readouts">
+        <div className="sf-panel" role="group" aria-label="读数条 Readouts">
           <p className="sf-panel-title">读数条 Readouts</p>
           <ul className="sf-log" ref={logRef}>
             {log.map(l => <li key={l.id} data-kind={l.kind}>{l.text}</li>)}

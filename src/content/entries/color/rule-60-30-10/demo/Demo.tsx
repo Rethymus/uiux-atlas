@@ -134,7 +134,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
               <div
                 key={b.key}
                 className="r60-seg"
-                style={{ flexGrow: Math.max(total, 0) === 0 ? 0 : v, background: COLORS[b.key], color: b.key === "dominant" ? "#374151" : "#FFFFFF" }}
+                style={{ flexGrow: Math.max(total, 0) === 0 ? 0 : v, background: COLORS[b.key], color: b.key === "accent" ? "#FFFFFF" : "#374151" /* 浅灰的 30% 段配深字:原先白字落在浅灰上 1.2:1 (V25) */ }}
               >
                 {b.zh} {pct(v).toFixed(1)}%
               </div>

@@ -89,7 +89,7 @@ const css = `
   font-weight: 600;
   cursor: pointer;
   color: inherit;
-  background: rgba(255, 255, 255, 0.24);
+  background: rgba(0, 0, 0, 0.18); /* 压暗而不是提亮:浅色 accent 上叠白再写白字只有 3.75:1 (V25) */
 }
 /* <image> 形态:渐变层 + 插图层同条声明,各自 light-dark(昼, 夜) */
 .ld-art {

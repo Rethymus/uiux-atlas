@@ -122,7 +122,7 @@ const css = `
   gap: 2px;
   padding: 3px;
   border-radius: 999px;
-  background: rgb(38 34 28 / 0.55);
+  background: rgb(20 18 16 / 0.8); /* 纸面纹理明暗不定,底色压暗到白字 ≥ 9:1(V25) */
 }
 .pt-toolbar button {
   border: 0;
@@ -130,7 +130,7 @@ const css = `
   padding: 4px 14px;
   font-size: 12px;
   cursor: pointer;
-  color: rgb(255 255 255 / 0.85);
+  color: #fff;
   background: transparent;
 }
 .pt-toolbar button:hover { color: #fff; }

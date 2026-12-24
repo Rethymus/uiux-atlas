@@ -42,7 +42,7 @@ const TIER_COPY: Record<StatusTier, TierCopy> = {
 
 const TIER_TONE: Record<StatusTier, string> = {
   success: "#3fae6a",
-  error: "#d64545",
+  error: "#c93040", // 站内浅色 danger token,白字 5.3:1(V25)
   "403": "#d68a3d",
   "404": "#8b95a8",
 };
@@ -349,7 +349,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
             </button>
           </div>
         </div>
-        <div className="rp-panel" aria-label="读数条 Readouts">
+        <div className="rp-panel" role="group" aria-label="读数条 Readouts">
           <p className="rp-panel-title">读数条 Readouts</p>
           <ul className="rp-log" ref={logListRef}>
             {log.map((l) => (

@@ -30,12 +30,12 @@ const css = `
   padding: 14px 18px;
   min-height: 200px;
 }
-.sti-q { margin: 0 0 10px; font-size: 13px; color: var(--text-dim, var(--text-1)); }
-.sti-q strong { color: var(--text-1); }
+.sti-q { margin: 0 0 10px; font-size: 13px; color: var(--text-dim, var(--text)); }
+.sti-q strong { color: var(--text); }
 .sti-head {
   display: flex; align-items: center; gap: 10px;
   width: 100%; border: 0; background: none; padding: 0;
-  font: inherit; font-size: 13px; color: var(--text-1);
+  font: inherit; font-size: 13px; color: var(--text);
   cursor: pointer; text-align: left;
 }
 .sti-head:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
@@ -43,7 +43,7 @@ const css = `
 .sti-head[aria-expanded="true"] .sti-chev { rotate: 90deg; }
 /* shimmer 思考标签:text-transparent + background-clip:text 渐变扫光(vercel/chatbot 同型) */
 .sti-shimmer {
-  background-image: linear-gradient(90deg, var(--text-faint) 42%, var(--text-1) 50%, var(--text-faint) 58%);
+  background-image: linear-gradient(90deg, var(--text-faint) 42%, var(--text) 50%, var(--text-faint) 58%);
   background-size: calc(200% * var(--sti-spread, 2)) 100%;
   -webkit-background-clip: text;
   background-clip: text;
@@ -63,7 +63,7 @@ const css = `
     background: none;
     -webkit-background-clip: initial;
     background-clip: initial;
-    color: var(--text-dim, var(--text-1));
+    color: var(--text-dim, var(--text));
     animation: sti-breathe 2.4s ease-in-out infinite;
   }
   .sti-shimmer[data-cadence="motionWait"] {
@@ -90,7 +90,7 @@ const css = `
 }
 @keyframes sti-rotate { to { rotate: 360deg; } }
 /* 步骤卡:complete | active | pending(AI Elements ChainOfThought 状态机) */
-.sti-steps { margin: 10px 0 0; padding: 0; list-style: none; font-size: 12.5px; color: var(--text-1); }
+.sti-steps { margin: 10px 0 0; padding: 0; list-style: none; font-size: 12.5px; color: var(--text); }
 .sti-steps li { display: flex; gap: 8px; padding: 4px 0; align-items: baseline; }
 .sti-dot { width: 8px; height: 8px; border-radius: 50%; flex: none; translate: 0 1px; }
 .sti-steps li[data-state="done"] .sti-dot { background: var(--accent); }
@@ -100,7 +100,7 @@ const css = `
 }
 .sti-steps li[data-state="pending"] { color: var(--text-faint); }
 .sti-steps li[data-state="pending"] .sti-dot { background: var(--border); }
-.sti-steps li[data-state="done"] { color: var(--text-dim, var(--text-1)); }
+.sti-steps li[data-state="done"] { color: var(--text-dim, var(--text)); }
 .sti-count { margin-left: auto; font-family: var(--font-mono, ui-monospace, monospace); font-size: 11px; color: var(--text-faint); }
 .sti-elapsed { font-family: var(--font-mono, ui-monospace, monospace); font-size: 11px; color: var(--text-faint); }
 .sti-foot { display: flex; align-items: center; gap: 10px; margin-top: 12px; }
@@ -110,7 +110,7 @@ const css = `
   border: 1px solid var(--border);
   border-radius: 999px;
   background: var(--bg-elev);
-  color: var(--text-1);
+  color: var(--text);
   font: inherit; font-size: 12px;
   padding: 4px 12px;
   cursor: pointer;
@@ -120,7 +120,7 @@ const css = `
 .sti-tools { position: absolute; right: -4px; top: -38px; display: flex; gap: 6px; }
 .sti-tools button {
   border: 1px solid var(--border); border-radius: 999px;
-  background: var(--bg-elev); color: var(--text-1);
+  background: var(--bg-elev); color: var(--text);
   font: inherit; font-size: 12px; padding: 4px 12px; cursor: pointer;
 }
 .sti-tools button:hover { border-color: var(--accent); color: var(--accent); }
@@ -142,7 +142,7 @@ const css = `
     background: none;
     -webkit-background-clip: initial;
     background-clip: initial;
-    color: var(--text-dim, var(--text-1));
+    color: var(--text-dim, var(--text));
   }
   .sti-dots i, .sti-spin { animation: none; }
 }

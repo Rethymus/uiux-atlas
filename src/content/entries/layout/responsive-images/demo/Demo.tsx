@@ -191,7 +191,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
 
   return (
     <DemoStage entryId={entryId} schema={schema}>
-      <div className="ri-scene" ref={sceneRef}>
+      <div className="ri-scene" ref={sceneRef} role="group" tabIndex={0} aria-label="响应式图片场景(可滚动) Responsive image scene">
         <div className="ri-left">
           <div className="ri-frame-outer">
             <div className="ri-frame" style={{ width: viewport, transform: `scale(${scale})` }}>

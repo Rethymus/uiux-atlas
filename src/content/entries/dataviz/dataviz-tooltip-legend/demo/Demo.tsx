@@ -197,6 +197,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
                       <rect
                         key={s.en}
                         className="tl-bar"
+                        role="img"
                         tabIndex={0}
                         x={bx}
                         y={y(v)}

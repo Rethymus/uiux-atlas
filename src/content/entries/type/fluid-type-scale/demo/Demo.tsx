@@ -142,7 +142,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
     <DemoStage entryId={entryId} schema={schema}>
       <div className="fts-wrap">
         <div className="fts-grid">
-          <pre className="fts-code" aria-label="生成的 clamp 代码 generated clamp code">
+          <pre className="fts-code" role="group" tabIndex={0} aria-label="生成的 clamp 代码 generated clamp code">
             {steps.map((s) => `--step-${s.n}: ${clampValue(s)};`).join("\n")}
           </pre>
           <div className="fts-preview" ref={previewRef}>

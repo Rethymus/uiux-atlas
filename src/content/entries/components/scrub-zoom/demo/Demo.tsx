@@ -167,7 +167,7 @@ const css = `
   font-weight: 600;
 }
 .sz-curve-sub {
-  color: rgba(15, 23, 42, 0.56);
+  color: rgba(15, 23, 42, 0.66); /* 浅底 4.0 → 5.9:1(V25) */
 }
 .sz-hint {
   position: absolute;

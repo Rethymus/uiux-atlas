@@ -386,7 +386,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
             </div>
           )}
         </div>
-        <div className="pin-panel" aria-label="读数条 Readouts">
+        <div className="pin-panel" role="group" aria-label="读数条 Readouts">
           <p className="pin-panel-title">读数条 Readouts</p>
           <ul className="pin-log" ref={logListRef}>
             {log.map((l) => (

@@ -141,6 +141,9 @@ export default function Demo({ entryId, schema }: DemoProps) {
       <div className="so-stage">
         <div
           className="so-outer"
+          role="group"
+          tabIndex={0}
+          aria-label="页面滚动区(可滚动) Page scroll area"
           ref={outerRef}
           data-locked={params.lockPage === "on" ? "true" : "false"}
         >

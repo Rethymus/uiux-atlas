@@ -133,7 +133,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
           </div>
           <button type="button" className="sg-btn" onClick={sample}>采样下一值</button>
         </div>
-        <div className="sg-panel" aria-label="读数条 Readouts">
+        <div className="sg-panel" role="group" aria-label="读数条 Readouts">
           <p className="sg-panel-title">读数条 Readouts</p>
           <ul className="sg-log" ref={logRef}>
             {log.map(l => <li key={l.id} data-kind={l.kind}>{l.text}</li>)}

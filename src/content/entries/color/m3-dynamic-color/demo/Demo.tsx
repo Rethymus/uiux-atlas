@@ -430,9 +430,21 @@ const ROLES: Role[] = [
   { key: "on-surface-variant", palette: "nv", tone: { light: 30, dark: 80 } },
   { key: "outline", palette: "nv", tone: { light: 50, dark: 60 } },
 ];
-// ink 色按 tone(= CIE L*)的相对亮度判定,保证示例文字在角色底上可读
-const inkFor = (tone: number): string =>
-  yFromLstar(tone) / 100 >= 0.42 ? "#1b1b1f" : "#f4f2f7";
+/** 墨色按实际 sRGB 相对亮度取对比度更大的一侧(V25:原先按 tone / 亮度阈值一刀切,tone 50–70 落在两侧都不达 AA 的区间) */
+const INK_DARK = "#0b0e13";
+const INK_LIGHT = "#ffffff";
+const relLumHex = (hex: string): number => {
+  const n = parseInt(hex.slice(1), 16);
+  const lin = (v: number) => {
+    v /= 255;
+    return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * lin((n >> 16) & 255) + 0.7152 * lin((n >> 8) & 255) + 0.0722 * lin(n & 255);
+};
+const inkForHex = (hex: string): string => {
+  const y = relLumHex(hex);
+  return 1.05 / (y + 0.05) >= (y + 0.05) / (relLumHex(INK_DARK) + 0.05) ? INK_LIGHT : INK_DARK;
+};
 
 const css = `
 .md-stage { position: absolute; inset: 0; display: flex; gap: 14px; padding: 16px; align-items: stretch; }
@@ -482,7 +494,7 @@ const css = `
   transition: background-color 0.18s ease, color 0.18s ease;
 }
 .md-cell > b { font-size: 11px; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.md-cell > span { font-size: 10px; font-family: ui-monospace, "JetBrains Mono", Consolas, monospace; opacity: 0.78; }
+.md-cell > span { font-size: 10px; font-family: ui-monospace, "JetBrains Mono", Consolas, monospace; } /* hex 标签不再降透明度 (V25) */
 .md-baseline { font-size: 10.5px; line-height: 1.55; color: var(--text-faint); }
 @media (max-width: 760px) {
   .md-stage { flex-direction: column; overflow: auto; }
@@ -527,10 +539,12 @@ export default function Demo({ entryId, schema }: DemoProps) {
     const argb = argbOf(role);
     return { role, tone: toneOf(role), hex: hexOf(argb), argb };
   });
-  const cellStyle = (argb: number, tone: number) => ({
-    backgroundColor: hexOf(argb),
-    color: inkFor(tone),
-  });
+  // outline 在 M3 里是描边色,不是文字底:画成「表面底 + 描边环 + on-surface 字」(直接当底色时两种墨色都到不了
+  // 4.5:1);其余角色格的墨色按实际亮度取对比度更大的一侧(V25)
+  const cellStyle = (c: (typeof roleCells)[number]) =>
+    c.role.key === "outline"
+      ? { backgroundColor: surface.hex, color: onSurface.hex, boxShadow: `inset 0 0 0 3px ${hexOf(c.argb)}` }
+      : { backgroundColor: hexOf(c.argb), color: inkForHex(hexOf(c.argb)) };
 
   const surface = roleCells.find((c) => c.role.key === "surface")!;
   const onSurface = roleCells.find((c) => c.role.key === "on-surface")!;
@@ -559,7 +573,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
             <p style={{ color: onSurfaceVariant.hex }}>
               壁纸 → source → 调色板 → 角色 / wallpaper → source → palettes → roles
             </p>
-            <span className="md-chip" style={{ backgroundColor: secondaryContainer.hex, color: inkFor(secondaryContainer.tone) }}>
+            <span className="md-chip" style={{ backgroundColor: secondaryContainer.hex, color: inkForHex(secondaryContainer.hex) }}>
               secondary-container
             </span>
             <div className="md-actions">
@@ -569,7 +583,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
               <span
                 className="md-fab"
                 aria-hidden="true"
-                style={{ backgroundColor: tertiary.hex, color: inkFor(tertiary.tone) }}
+                style={{ backgroundColor: tertiary.hex, color: inkForHex(tertiary.hex) }}
               >
                 ✦
               </span>
@@ -582,7 +596,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
         <div className="md-roles">
           <div className="md-grid">
             {roleCells.map((c) => (
-              <div key={c.role.key} className="md-cell" style={cellStyle(c.argb, c.tone)}>
+              <div key={c.role.key} className="md-cell" style={cellStyle(c)}>
                 <b>
                   {c.role.key} · t{c.tone}
                 </b>

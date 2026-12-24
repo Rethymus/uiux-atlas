@@ -99,7 +99,7 @@ const css = `
   line-height: 1.5;
 }
 .vm-message[data-verdict="invalid"] {
-  color: #d64545;
+  color: var(--danger); /* 提示落在随主题的舞台上:站内 danger token 两套主题都 ≥ 4.8:1(V25) */
 }
 .vm-message[data-verdict="valid"] {
   color: #3fae6a;
@@ -265,7 +265,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
             </button>
           </div>
         </div>
-        <div className="vm-panel" aria-label="读数条 Readouts">
+        <div className="vm-panel" role="group" aria-label="读数条 Readouts">
           <p className="vm-panel-title">读数条 Readouts</p>
           <ul className="vm-log" ref={logListRef}>
             {log.map((l) => (

@@ -155,7 +155,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
   return (
     <DemoStage entryId={entryId} schema={schema}>
       <div className="ac-stage">
-        <figure className="ac-fig" role="group" aria-label="图表与可见长描述组合(WAI 复杂图像模式)">
+        <figure className="ac-fig">
           <div className="ac-plot">
             <svg role="img" aria-label={`柱状图:示例站点 2025 年 3-8 月访问量(${UNIT}),总体上升,详见长描述`}>
               <title>示例站点访问量柱状图</title>
@@ -231,6 +231,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
               role="tabpanel"
               aria-labelledby={showTable ? "ac-tab-table" : "ac-tab-text"}
               className="ac-panel"
+              tabIndex={0} /* 可滚动面板须可聚焦(axe scrollable-region-focusable,V25) */
             >
               {showTable ? (
                 <table>

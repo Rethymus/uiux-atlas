@@ -218,7 +218,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
           )}
         </div>
 
-        <aside className="sp-chart">
+        <aside className="sp-chart" aria-label="按位置命中 Hits by position">
           <h4>按位置命中(累计 {rounds} 轮)</h4>
           <svg width="100%" viewBox={`0 0 ${chartW} 70`} role="img" aria-label="各位置命中次数柱状图">
             {positions.map((i) => {

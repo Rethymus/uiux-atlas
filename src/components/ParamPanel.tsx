@@ -1200,10 +1200,17 @@ function BezierControl({ param, store }: { param: BezierParam; store: ParamStore
     setPoint(idx, x, y);
   };
 
+  /* 手柄是可聚焦的 SVG circle:没有显式角色时 aria-label 被禁用(axe aria-prohibited-attr,V25)。
+     曲线编辑器 = 一组二维滑杆:role="slider" + 0–1 取值,valuetext 把 x / y 两个分量都读出来 */
   const handleProps = (idx: 0 | 1) => ({
     className: "bezier-handle",
+    role: "slider",
     tabIndex: 0,
     "aria-label": `${param.name} handle ${idx + 1}`,
+    "aria-valuemin": 0,
+    "aria-valuemax": 1,
+    "aria-valuenow": value[idx * 2],
+    "aria-valuetext": `x ${value[idx * 2].toFixed(2)}, y ${value[idx * 2 + 1].toFixed(2)}`,
     onPointerDown: (e: ReactPointerEvent<SVGCircleElement>) => {
       dragRef.current = idx;
       e.currentTarget.setPointerCapture(e.pointerId);
@@ -1242,7 +1249,8 @@ function BezierControl({ param, store }: { param: BezierParam; store: ParamStore
 
   return (
     <div className="bezier-box">
-      <svg ref={svgRef} className="bezier-svg" viewBox="0 0 100 100" role="img" aria-label={param.name}>
+      {/* 里面有两个可聚焦的 slider 手柄,所以是 group 而不是 img(img 的子树对读屏整体折叠) */}
+      <svg ref={svgRef} className="bezier-svg" viewBox="0 0 100 100" role="group" aria-label={param.name}>
         <line x1={0} y1={100} x2={px(x1)} y2={py(y1)} strokeWidth={1} style={{ stroke: "var(--border-strong)" }} />
         <line x1={100} y1={0} x2={px(x2)} y2={py(y2)} strokeWidth={1} style={{ stroke: "var(--border-strong)" }} />
         {/* §6-17:ghost 预览垫在当前实线下方,虚线弱化(text-faint 6.43:1 仅作非文本装饰,

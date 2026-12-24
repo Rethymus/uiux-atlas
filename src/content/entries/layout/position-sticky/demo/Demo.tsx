@@ -119,7 +119,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
   return (
     <DemoStage entryId={entryId} schema={schema}>
       <div className="st-wrap">
-        <div ref={scrollRef} className="st-scroll">
+        <div ref={scrollRef} className="st-scroll" role="group" tabIndex={0} aria-label="粘性滚动区(可滚动) Sticky scroll area">
           {/* 陷阱档:滚动内容与吸顶标题之间插入 overflow: hidden 祖先 */}
           <div className={trap === "on" ? "st-trap" : undefined}>
             {SECTIONS.map((s, i) => (

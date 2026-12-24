@@ -1,5 +1,5 @@
-import { getCollection } from "astro:content";
 import type { EntryMeta } from "./types";
+import { listEntries } from "@/lib/curation";
 import { entryVerification, readPromptReport, type PromptVerificationMap } from "./promptReport";
 
 /**
@@ -13,7 +13,7 @@ import { entryVerification, readPromptReport, type PromptVerificationMap } from 
  * 不虚报)。纯构建期数据,运行时零读取。
  */
 export async function listEntryMetas(): Promise<EntryMeta[]> {
-  const entries = await getCollection("entries");
+  const entries = await listEntries();
   const verifications: PromptVerificationMap = readPromptReport();
   return entries.map((e) => ({
     slug: e.id,

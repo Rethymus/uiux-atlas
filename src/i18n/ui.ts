@@ -503,6 +503,8 @@ export const ui = {
     notFound: {
       title: "页面未找到",
       message: "你要找的页面不存在或已被移动——从首页或下方分类重新出发。",
+      /** 分类快捷链接 <nav> 的可访问名:站头主导航也叫「图集」,两处同名地标须可辨(axe landmark-unique,V25) */
+      catsLabel: "按分类重新出发",
     },
     /** 语言切换钮文案 = 目标语言(VD-06):zh 站链接去 en 版,应标「EN」;
         此前标「中文」读作指向自身,与 en 站(en.langSwitch="中文" 指向 zh,正确)不对称 */
@@ -721,7 +723,9 @@ export const ui = {
       dtcgExport: "Download DTCG tokens",
       agentSkill: "Agent Skill",
       openV0: "Open in v0",
-      openV0Hint: "Open the replication prompt in v0 (new tab, prefilled) · 在 v0 打开复刻 Prompt(新窗口打开,自动预填)",
+      /* a11y 名 / tooltip 须以可见文案「Open in v0」开头:可见文字不在可访问名里即
+         label-content-name-mismatch(axe,V25;语音控制用户念的是屏幕上的字) */
+      openV0Hint: "Open in v0 — replication prompt prefilled, opens in a new tab · 在 v0 打开复刻 Prompt(新窗口打开,自动预填)",
       /** v0 explanatory state (PromptExport): when the encoded link exceeds the length cap no
           external link is rendered; a non-focusable read-only note replaces it while the
           copy / view / download exits stay */
@@ -1004,6 +1008,7 @@ export const ui = {
     notFound: {
       title: "Page not found",
       message: "The page you are looking for doesn't exist or has moved — head back home or pick a category below.",
+      catsLabel: "Restart from a category",
     },
     langSwitch: "中文",
   },

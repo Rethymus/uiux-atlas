@@ -18,7 +18,7 @@ const css = `
   width: 100%;
   padding: 12px;
 }
-/* 宿主一行:唯一 color 声明,图标 + 文字全部 currentColor 跟随 */
+/* 宿主一行:唯一 color 声明,图标经 currentColor 跟随;标签文字另取深色(见 .cs-label,V25) */
 .cs-line {
   display: inline-flex;
   align-items: center;
@@ -33,10 +33,15 @@ const css = `
 .cs-scene[data-state="hover"] .cs-line { color: #002d9c; }
 .cs-scene[data-state="danger"] .cs-line { color: #da1e28; }
 .cs-line svg {
-  opacity: calc(var(--cs-opacity, 100) / 100);
+  /* --cs-opacity 由参数面板注入时带单位(100%):除数也要带单位,否则 100% / 100 = 1%,图标等于不显示(V25) */
+  opacity: calc(var(--cs-opacity, 100%) / 100%);
   transition: opacity 0.15s ease;
 }
-.cs-label { font-size: 14px; }
+.cs-label {
+  font-size: 14px;
+  /* 文字不同步:14px 正文按 WCAG 1.4.3 要 4.5:1,宿主的擦线色 3.33:1 过的是图标的 3:1(1.4.11),带不动它(V25) */
+  color: #161616;
+}
 .cs-swatchrow { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
 .cs-swatch {
   display: inline-flex;
@@ -44,7 +49,7 @@ const css = `
   gap: 7px;
   font-family: var(--font-mono, monospace);
   font-size: 12px;
-  color: rgba(0, 0, 0, 0.6);
+  color: var(--text-dim); /* 图例直接落在舞台底上:写死的深色在深色主题下是幽灵字(V25) */
 }
 .cs-swatch i {
   width: 16px;
@@ -72,7 +77,7 @@ const css = `
   max-width: 470px;
   font-size: 12px;
   line-height: 1.7;
-  color: rgba(0, 0, 0, 0.45);
+  color: var(--text-dim); /* 同上:说明文字直接落在舞台底上(V25) */
   text-align: center;
 }
 @media (prefers-reduced-motion: reduce) {
@@ -180,10 +185,12 @@ export default function Demo({ entryId, schema }: DemoProps) {
           </div>
         </div>
         <p className="cs-note">
-          宿主一处 color,图标与文字全部 currentColor 跟随(CSS Color 4 §6.4);拖低透明度,对比度实时跌破
-          3:1 即标红。Carbon 官方未定义 hover 色,#002d9c 取同板已核实深档作演示语义(已标注)。
-          One host color re-inks icons and text via currentColor; drag opacity down and the live
-          3:1 check turns red the moment it fails.
+          宿主一处 color,图标经 currentColor 跟随(CSS Color 4 §6.4);旁边的 14px 标签是正文文字,WCAG 1.4.3
+          要 4.5:1——#1192e8 的 3.33:1 过的是图标的 3:1(1.4.11),带不动它,所以标签单独取深色。拖低透明度,
+          对比度实时跌破 3:1 即标红。Carbon 官方未定义 hover 色,#002d9c 取同板已核实深档作演示语义(已标注)。
+          One host color re-inks the icons via currentColor; the 14px label is body text and WCAG 1.4.3 wants
+          4.5:1 — #1192e8's 3.33:1 clears the 3:1 bound for icons (1.4.11) but not for text, so the label takes
+          its own dark color. Drag opacity down and the live 3:1 check turns red the moment it fails.
         </p>
         <style>{css}</style>
       </div>

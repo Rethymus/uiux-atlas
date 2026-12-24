@@ -5,12 +5,12 @@ import { entryUrl } from "@/lib/urls";
 Answer safety states are "three cards for non-normal answers": a **refusal card** (a card in the normal message position, not an exception branch) → an **error card** (generic text + retry) → the **citation layer** (source card / badges / footnotes). All three share one discipline: nothing leaks, an exit always exists.
 
 ```html
-<article class="msg" role="status">          <!-- refusal card: a normal-200 message position -->
+<div class="msg" role="status">          <!-- refusal card: a normal-200 message position -->
   <span class="badge">refusal · cyber</span> <!-- stop_details category badge -->
   <p>Sorry, I can't help with that request.</p> <!-- explanation verbatim, never parsed -->
   <div class="partial" data-incomplete>Streamed partial output (dimmed, marked incomplete)</div>
   <button class="retry">Retry</button>
-</article>
+</div>
 
 <details class="sources">                    <!-- citation layer: the collapsed sources card -->
   <summary>Used 2 sources</summary>
@@ -20,6 +20,7 @@ Answer safety states are "three cards for non-normal answers": a **refusal card*
 
 Key points:
 
+- **The card's live semantics sit on a `div role="status"`**: `article` is not allowed to take the `status` role (ARIA in HTML: article only allows application / document / feed / main / none / presentation / region), so keeping the status announcement means changing the container;
 - **A refusal is a normal 200 response, not an error** — Anthropic returns stop_reason: "refusal" plus stop_details with five categories (cyber / bio / frontier_llm / reasoning_extraction / general_harms); OpenAI carries refusal in the assistant message's refusal: string|null field — both point to "render the card in the normal message position";
 - **The explanation is displayed, not parsed** — the docs' own words: display it rather than parse it; the text is unstable and any parsing branch will break;
 - **A mid-stream refusal discards partial output** — the docs are explicit that existing partial output is incomplete and should be discarded; the demo dims the streamed text and marks it;
@@ -45,15 +46,15 @@ Six parameters map to three kinds of declarations: citation form (mode + carouse
   padding: 2px 8px;
   border-radius: 999px;
   background: color-mix(in srgb, var(--accent) 12%, transparent);
-  color: var(--text-1);
+  color: var(--text);
 }
 /* Mid-stream partial output: dimmed + marked incomplete (officially incomplete, to be discarded) */
 .partial[data-incomplete="true"] {
   opacity: 0.45;
-  text-decoration: line-through solid color-mix(in srgb, var(--text-1) 35%, transparent) 1px;
+  text-decoration: line-through solid color-mix(in srgb, var(--text) 35%, transparent) 1px;
 }
 /* Sources card: the trigger count = the number of source-url parts (AI Elements Sources isomorphic) */
-.sources summary { cursor: pointer; font-size: 12.5px; color: var(--text-dim, var(--text-1)); }
+.sources summary { cursor: pointer; font-size: 12.5px; color: var(--text-dim, var(--text)); }
 .sources summary:hover { color: var(--accent); }
 .sources a { color: var(--accent); text-underline-offset: 2px; }
 ```

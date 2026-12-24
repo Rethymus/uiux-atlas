@@ -104,7 +104,7 @@ const css = `
   font-family: var(--font-mono, monospace);
   color: rgba(15, 23, 42, 0.5);
 }
-.icf-lane-foot { margin: 10px 0 0; font-size: 11px; line-height: 1.6; color: rgba(15, 23, 42, 0.45); }
+.icf-lane-foot { margin: 10px 0 0; font-size: 11px; line-height: 1.6; color: rgba(15, 23, 42, 0.66); } /* 白底 5.9:1(V25) */
 .icf-snippet {
   width: min(560px, 100%);
   margin: 0;

@@ -48,7 +48,7 @@ const WHITE = { l: 1, c: 0, h: 0 };
 
 const css = `
 .tk-scene {
-  position: absolute; inset: 0; display: flex; gap: 14px; padding: 16px; background: #ffffff;
+  position: absolute; inset: 0; display: flex; gap: 14px; padding: 16px; background: #ffffff; color: #0b1220; /* 白底场景的字写死深色,不随站点主题 (V25) */
   /* ── 第 1 层 primitive(主题相关,data-theme 只换这一行)── */
   --tk-brand: #6b7280; /* 中性灰兜底,@supports 内按主题覆写 */
   /* ── 第 2 层 semantic(主题无关;color-mix 不支持时兜底保持中性灰,不冒认派生)── */
@@ -108,7 +108,7 @@ const css = `
 }
 .tk-layerTag { font-size: 10.5px; font-weight: 700; letter-spacing: 0.02em; color: #5b6472; }
 .tk-layerTag[data-active="true"] { color: #0b1220; }
-.tk-layerTag em { font-style: normal; color: #9aa3b2; font-weight: 500; }
+.tk-layerTag em { font-style: normal; color: #6b7280; font-weight: 500; } /* 白底 4.83:1;原 #9aa3b2 只有 2.5:1 (V25) */
 .tk-code {
   font-family: ui-monospace, Consolas, monospace; font-size: 10.5px; color: #1c1b1f;
   white-space: pre-wrap; word-break: break-all; line-height: 1.5;

@@ -315,7 +315,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
             </button>
           </div>
         </div>
-        <div className="sp-panel" aria-label="读数条 Readouts">
+        <div className="sp-panel" role="group" aria-label="读数条 Readouts">
           <p className="sp-panel-title">读数条 Readouts</p>
           <ul className="sp-log" ref={logListRef}>
             {log.map((l) => (

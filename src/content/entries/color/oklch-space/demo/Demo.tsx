@@ -89,7 +89,7 @@ const css = `
   transition: background-color 0.18s ease, outline-color 0.18s ease;
   outline: 2px solid transparent;
   outline-offset: 2px;
-  color: oklch(0.28 0.02 145);
+  color: #0b0e13; /* 阶梯标签的墨色按亮度选,且不降透明度 (V25) */
 }
 .os-step[data-current="true"] { outline-color: var(--text); }
 .os-step[data-current="true"]::after {
@@ -102,8 +102,7 @@ const css = `
   color: var(--text-dim);
   white-space: nowrap;
 }
-.os-step > span { opacity: 0.85; }
-.os-step[data-low="true"] > span { color: rgb(255 255 255 / 0.85); }
+.os-step[data-low="true"] > span { color: #fff; }
 .os-caption { flex: none; font-size: 11.5px; color: var(--text-faint); }
 @media (prefers-reduced-motion: reduce) {
   .os-fill, .os-step { transition: none; }

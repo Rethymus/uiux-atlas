@@ -197,7 +197,11 @@ export default function DemoControlBar(props: DemoControlBarProps) {
           type="button"
           className="dkc-rec"
           data-dkc="record"
-          aria-label={`录制 ${recordSeconds} 秒导出 webm Record ${recordSeconds}s to webm`}
+          aria-label={
+            recording
+              ? `REC ${Math.round(progress * 100)}% — 录制中 recording`
+              : `REC — 录制 ${recordSeconds} 秒导出 webm Record ${recordSeconds}s to webm`
+          }
           title={support.reason === "ok" ? `录制导出 webm(${recordSeconds}s)` : support.reason}
           disabled={recording}
           onClick={() => void startRecording()}

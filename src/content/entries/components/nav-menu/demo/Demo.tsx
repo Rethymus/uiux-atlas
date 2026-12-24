@@ -309,7 +309,9 @@ export default function Demo({ entryId, schema }: DemoProps) {
           >
             {NAV_ITEMS.map((item) =>
               item.children ? (
-                <li key={item.key} className="nv-item" {...hoverProps(item.key)}>
+                /* li role="none":menubar 的子项必须是 menuitem,li 自带的 listitem 会被判
+                   「不允许的子角色 / 缺少 list 父级」(APG menubar 范式同此写法;axe,V25) */
+                <li key={item.key} className="nv-item" role="none" {...hoverProps(item.key)}>
                   <button
                     type="button"
                     ref={(el) => {
@@ -328,7 +330,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
                   {renderSubmenu(item)}
                 </li>
               ) : (
-                <li key={item.key} className="nv-item">
+                <li key={item.key} className="nv-item" role="none">
                   <a
                     className="nv-link"
                     role="menuitem"

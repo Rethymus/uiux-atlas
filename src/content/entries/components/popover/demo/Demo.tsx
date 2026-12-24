@@ -594,7 +594,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
             {arrowStyle && <span className="pp-arrow" aria-hidden="true" style={arrowStyle} />}
           </div>
         </div>
-        <div className="pp-panel" aria-label="读数条 Readouts">
+        <div className="pp-panel" role="group" tabIndex={0} aria-label="读数条 Readouts">
           <span className="pp-badge" data-ok={open ? "true" : undefined}>
             {open ? "浮层打开 open" : "浮层关闭 closed"} · trigger={trigger}
           </span>

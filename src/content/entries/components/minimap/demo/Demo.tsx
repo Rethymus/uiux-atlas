@@ -334,6 +334,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
           <div
             ref={docRef}
             className="mm-doc"
+            role="group"
             tabIndex={0}
             aria-label="示例文档(可滚动,focus 后可用 PageUp/PageDown/方向键)"
             onScroll={onDocScroll}
@@ -347,7 +348,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
           </p>
         </div>
         {position === "right" && railEl}
-        <div className="mm-panel" aria-label="读数条 Readouts">
+        <div className="mm-panel" role="group" aria-label="读数条 Readouts">
           <p className="mm-panel-title">读数条 Readouts</p>
           <ul className="mm-log" ref={logListRef}>
             {log.map((l) => (

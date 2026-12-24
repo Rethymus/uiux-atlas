@@ -313,7 +313,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
             <div className="le-box le-box-ease" aria-hidden="true" />
           </div>
         </div>
-        <pre className="le-code">{codeText}</pre>
+        <pre className="le-code" role="group" tabIndex={0} aria-label="linear() 代码 linear() code">{codeText}</pre>
         <div className="le-readout">
           <span className="le-chip">{compiled.points} pts · {compiled.duration}s</span>
           {reduced && (

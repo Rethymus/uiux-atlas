@@ -46,7 +46,7 @@ const css = `
   transition: box-shadow 0.15s ease;
 }
 .neu-card h3 { margin: 0 0 4px; font-size: 16px; font-weight: 650; letter-spacing: 0.01em; }
-.neu-hint { margin: 0 0 18px; font-size: 12px; color: #6b7686; }
+.neu-hint { margin: 0 0 18px; font-size: 12px; color: #4f5a6b; } /* 浅灰底 5.5:1(V25) */
 .neu-label { display: block; margin: 0 0 6px; font-size: 12px; color: #57616f; }
 .neu-input {
   width: 100%;
@@ -159,8 +159,11 @@ export default function Demo({ entryId, schema }: DemoProps) {
                 checked={on}
                 onChange={(e) => setOn(e.target.checked)}
               />
-              <label className="neu-track" htmlFor="neu-toggle-input" aria-label="开关 Toggle">
+              {/* aria-label 不能用在 label 上(axe aria-prohibited-attr,V25):名字走 label 的可见文本,
+                  旋钮本身 aria-hidden;文字用全站 .sr-only 视觉隐藏,视觉零变化 */}
+              <label className="neu-track" htmlFor="neu-toggle-input">
                 <span className="neu-knob" aria-hidden="true" />
+                <span className="sr-only">开关 Toggle</span>
               </label>
             </span>
           </div>

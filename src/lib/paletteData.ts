@@ -1,5 +1,5 @@
-import { getCollection } from "astro:content";
 import { PATHS } from "@/data/paths";
+import { listEntries } from "@/lib/curation";
 import { RECIPES } from "@/data/recipes";
 import { SPECIMENS } from "@/data/specimens";
 import type { PaletteIndexV1, PaletteItem } from "./palette-types";
@@ -7,7 +7,7 @@ import type { PaletteIndexV1, PaletteItem } from "./palette-types";
 export type { PaletteItem } from "./palette-types";
 
 export async function listPaletteItems(): Promise<PaletteItem[]> {
-  const entries = await getCollection("entries");
+  const entries = await listEntries();
   return entries
     .map((entry) => ({
       slug: entry.id,
@@ -24,10 +24,10 @@ export async function listPaletteItems(): Promise<PaletteItem[]> {
 
 export async function listPaletteIndex(): Promise<PaletteIndexV1> {
   const entries = await listPaletteItems();
+  const source = await listEntries();
   for (const specimen of SPECIMENS) {
     const entry = entries.find((item) => item.slug === specimen.entryId);
     if (!entry) throw new Error(`specimen entry missing: ${specimen.entryId}`);
-    const source = await getCollection("entries");
     const schema = source.find((item) => item.id === specimen.entryId)?.data;
     const param = schema?.params.find((item) => item.name === specimen.paramKey);
     if (!param) throw new Error(`specimen parameter missing: ${specimen.entryId}/${specimen.paramKey}`);

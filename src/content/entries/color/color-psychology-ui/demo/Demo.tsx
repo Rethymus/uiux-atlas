@@ -66,7 +66,7 @@ const css = `
 .psy-cta {
   width: fit-content; border: 0; border-radius: 999px; padding: 7px 16px;
   font-size: 12.5px; font-weight: 600; cursor: pointer;
-  background: rgb(12 14 18 / 0.86); color: inherit;
+  background: rgb(12 14 18 / 0.86); color: #fff; /* 按钮底永远是深色,字不再跟随卡片情绪色 (V25) */
 }
 .psy-panel {
   flex: 0 0 auto; display: flex; flex-direction: column; gap: 6px;

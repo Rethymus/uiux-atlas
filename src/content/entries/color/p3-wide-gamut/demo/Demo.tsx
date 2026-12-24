@@ -179,7 +179,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
             {enhanced ? <code>{p3Css}</code> : <span>对照:同一颜色不带增强规则的观感</span>}
           </div>
         </div>
-        <pre className="p3-trio">{trioText}</pre>
+        <pre className="p3-trio" role="group" tabIndex={0} aria-label="同一条声明的三种写法 Trio of declarations">{trioText}</pre>
         <div className="p3-meta">
           <span className="p3-chip">mode: {mode}</span>
           <span className="p3-chip">L 固定 {L}(配黑字的可用明度)</span>

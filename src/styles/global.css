@@ -2638,7 +2638,9 @@ button.hero-open { font-family: var(--font-sans); }
   font-weight: 500;
   letter-spacing: 0.01em;
   color: var(--text-dim);
-  background: color-mix(in srgb, var(--bg) 72%, transparent);
+  /* V25(axe 实机):原来底是 --bg 72% 加透明,压在浅色演示内容上时 --text-dim 对比度不足
+     (99 处违规);改成不透明——按「--bg 72% 混 --bg-elev」配,在纯舞台底上与原来同色 */
+  background: color-mix(in srgb, var(--bg) 72%, var(--bg-elev));
   border: 1px solid var(--border);
   border-radius: var(--radius-pill);
   padding: 2px 10px; /* chip 规格 padding(spec §3 点名值) */
@@ -4512,6 +4514,16 @@ span.btn-ghost.is-unavailable:active {
    ──────────────────────────────────────────────────────────── */
 .prose {
   max-width: 860px;
+}
+/* 正文行内链接带下划线:链接色 --accent 与正文色只差 1.02:1(深色),光靠颜色分不出
+   哪些是链接(axe link-in-text-block,V25);下划线取链接色自身的 60%,悬停加深 */
+.prose a {
+  text-decoration-line: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 60%, transparent);
+  text-underline-offset: 0.18em;
+}
+.prose a:hover {
+  text-decoration-color: currentColor;
 }
 .prose h2 {
   font-size: var(--step-2);

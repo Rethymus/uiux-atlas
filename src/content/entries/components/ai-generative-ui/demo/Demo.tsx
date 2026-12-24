@@ -46,7 +46,7 @@ const css = `
   border: 1px solid var(--border);
   border-radius: 999px;
   background: var(--bg-elev);
-  color: var(--text-1);
+  color: var(--text);
   font: inherit;
   font-size: 12px;
   padding: 4px 12px;
@@ -65,7 +65,7 @@ const css = `
   font: inherit;
   padding: 10px 14px;
   cursor: pointer;
-  color: var(--text-1);
+  color: var(--text);
 }
 .gui-name { font-family: var(--font-mono, ui-monospace, monospace); font-size: 13px; font-weight: 600; }
 .gui-badge {
@@ -95,7 +95,7 @@ const css = `
   margin: 0;
   padding: 8px 10px;
   border-radius: 8px;
-  background: color-mix(in srgb, var(--text-1) 5%, transparent);
+  background: color-mix(in srgb, var(--text) 5%, transparent);
   font-family: var(--font-mono, ui-monospace, monospace);
   font-size: 12px;
   line-height: 1.6;
@@ -114,15 +114,15 @@ const css = `
   border: 1px solid var(--border);
   border-radius: 10px;
 }
-.gui-wx-city { font-size: 13px; font-weight: 600; color: var(--text-1); }
-.gui-wx-temp { font-size: 28px; font-weight: 650; line-height: 1.2; color: var(--text-1); font-variant-numeric: tabular-nums; }
+.gui-wx-city { font-size: 13px; font-weight: 600; color: var(--text); }
+.gui-wx-temp { font-size: 28px; font-weight: 650; line-height: 1.2; color: var(--text); font-variant-numeric: tabular-nums; }
 .gui-wx-cond { font-size: 12px; color: var(--text-faint); }
 .gui-wx-hilo { font-size: 12px; color: var(--text-faint); font-variant-numeric: tabular-nums; }
 .gui-skeleton { display: grid; gap: 8px; padding: 12px 14px; border: 1px dashed var(--border); border-radius: 10px; }
 .gui-sk {
   height: 12px;
   border-radius: 6px;
-  background: linear-gradient(90deg, color-mix(in srgb, var(--text-1) 6%, transparent) 35%, color-mix(in srgb, var(--text-1) 14%, transparent) 50%, color-mix(in srgb, var(--text-1) 6%, transparent) 65%);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--text) 6%, transparent) 35%, color-mix(in srgb, var(--text) 14%, transparent) 50%, color-mix(in srgb, var(--text) 6%, transparent) 65%);
   background-size: 200% 100%;
   animation: gui-sweep 1.6s linear infinite;
 }

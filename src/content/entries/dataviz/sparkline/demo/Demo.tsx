@@ -225,7 +225,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
             <p className="sk-endlabel">最新值 {LAST} · 整体上升</p>
           </div>
         </div>
-        <div className="sk-panel" aria-label="读数条 Readouts">
+        <div className="sk-panel" role="group" aria-label="读数条 Readouts">
           <p className="sk-panel-title">读数条 Readouts</p>
           <ul className="sk-log">
             <li>参数组合:{prevCombo.current || "线宽 2 · area · endpoint · curve"}</li>

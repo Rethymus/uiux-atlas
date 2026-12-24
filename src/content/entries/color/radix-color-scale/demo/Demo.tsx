@@ -43,15 +43,21 @@ const STEP_LABELS: { zh: string; en: string }[] = [
 /** 官方例外:这 5 个色阶的 9 步配深色文字(其余多数配白字) */
 const DARK_TEXT_HUES = new Set(["sky", "mint", "lime", "yellow", "amber"]);
 
-/** sRGB hex → WCAG 相对亮度(演示用近似墨色判定) */
-function inkFor(hex: string): string {
-  const r = parseInt(hex.slice(1, 3), 16) / 255;
-  const g = parseInt(hex.slice(3, 5), 16) / 255;
-  const b = parseInt(hex.slice(5, 7), 16) / 255;
-  const lin = (v: number) => (v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4));
-  const y = 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
-  return y >= 0.3 ? "#20242b" : "#f5f7fa";
-}
+/** 墨色按实际 sRGB 相对亮度取对比度更大的一侧(V25:原先按 tone / 亮度阈值一刀切,tone 50–70 落在两侧都不达 AA 的区间) */
+const INK_DARK = "#0b0e13";
+const INK_LIGHT = "#ffffff";
+const relLumHex = (hex: string): number => {
+  const n = parseInt(hex.slice(1), 16);
+  const lin = (v: number) => {
+    v /= 255;
+    return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * lin((n >> 16) & 255) + 0.7152 * lin((n >> 8) & 255) + 0.0722 * lin(n & 255);
+};
+const inkFor = (hex: string): string => {
+  const y = relLumHex(hex);
+  return 1.05 / (y + 0.05) >= (y + 0.05) / (relLumHex(INK_DARK) + 0.05) ? INK_LIGHT : INK_DARK;
+};
 
 const css = `
 .rx-stage { position: absolute; inset: 0; display: flex; gap: 14px; padding: 16px; align-items: stretch; }
@@ -74,9 +80,9 @@ const css = `
   font-family: ui-monospace, "JetBrains Mono", Consolas, monospace;
   font-size: 11px; flex: none;
 }
-.rx-row > .rx-label { font-size: 11px; margin-left: auto; font-weight: 600; opacity: 0.85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.rx-row[data-dark="true"] { color: rgb(255 255 255 / 0.92); }
-.rx-row[data-light="true"] { color: rgb(0 0 0 / 0.8); }
+.rx-row > .rx-label { font-size: 11px; margin-left: auto; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } /* 不降透明度,墨色已按亮度选过 (V25) */
+.rx-row[data-dark="true"] { color: #fff; } /* 不降透明度(V25) */
+.rx-row[data-light="true"] { color: #0b0e13; }
 .rx-row[data-selected="true"] { outline: 2px solid var(--text); outline-offset: 1px; }
 .rx-side { flex: 1; min-width: 225px; display: flex; flex-direction: column; justify-content: center; gap: 10px; }
 .rx-card {
@@ -130,8 +136,8 @@ export default function Demo({ entryId, schema }: DemoProps) {
     hex,
     label: STEP_LABELS[i],
     selected: i + 1 === step,
-    dark: inkFor(hex) === "#f5f7fa",
-    light: inkFor(hex) === "#20242b",
+    dark: inkFor(hex) === INK_LIGHT,
+    light: inkFor(hex) === INK_DARK,
   }));
 
   return (

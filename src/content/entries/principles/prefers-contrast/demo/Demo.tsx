@@ -185,7 +185,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
           <p className="pc-disabled">(禁用态示例 disabled sample:某些字段在验证后不可改)</p>
         </div>
 
-        <aside className="pc-readout">
+        <aside className="pc-readout" aria-label="四值语义 The four values">
           <b>四值语义 The four values</b>
           <p style={{ margin: "4px 0 0", fontSize: 11.5 }}>
             no-preference:默认形态

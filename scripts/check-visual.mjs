@@ -34,6 +34,21 @@
 // --hide-scrollbars 生效),修复后重证,再 --update。
 //
 // 基线刷新记录(非回归原因,含证据):
+//   2026-12-22(V25 axe 实机):首轮 7/20 未过——motion-dark(6.16%)、graph-dark(2.06%)、
+//   en-home-light(0.32%)三张的根因不是本波改了像素,而是 astro.config.mjs 改动(自带 Shiki 主题)
+//   让 Astro 清空内容数据仓,「策展序」(此前并无定义,实为数据仓 Map 插入序)整站重排
+//   (272 条里只有 2 条还在原位);把旧序钉死为 src/data/curation-order.mjs 并重建后三张归零
+//   (motion / graph 0.000%,en-home-light 回到 0.064% 亚阈值)。余下 4 张超阈归因:
+//   styles-glassmorphism-dark(4,226px = 0.326%)、login-form-mascot-dark(6,234px = 0.481%)、
+//   login-form-mascot-dark-390(4,389px = 1.333%)、pointer-guide-expression-dark(6,240px = 0.481%)
+//   ——`.stage-plate` 由半透明改不透明(V25 对比度修复:铭牌压在浅色演示内容上时 --text-dim
+//   对比度不足,99 处违规),差异全部落在铭牌带;条目页 1440 档的两张同时吸收了 V22「参考图 ↗」
+//   入口当时按纪律未吸收的 982px(链接 + 「官方默认」左移)。皆意向内容变更。
+//   双跑稳定性证明:同构建连拍两次 20 张哈希逐字节一致。仅重建上述 4 张(由第一次落盘图覆盖,
+//   与 --update 产物同源),其余 16 张保留(首页各视口 0.047–0.094%、components-dark 0.071%、
+//   en-home-dark 0.064% 的亚阈值漂移不吸收)。README 九张同纪律:双跑一致,5/9 超阈同为铭牌不透明
+//   (entry-glassmorphism dark / light 1440 与 dark-360、nav-menu-dark-1440、dataviz-colorblind-dark-1440,
+//   0.24%–1.11%),条目页 1440 档四张同时吸收 V22 未吸收的 982px 链接漂移;仅重建这 5 张,其余 4 张保留。
 //   2026-12-21(V22 条目参考图):login-form-mascot-dark-390(874px = 0.2655%)超阈。归因:条目页演示
 //   面板头新增「参考图 ↗」入口(V22),390px 视口下该链接像素占比放大越线;意向内容变更。
 //   双跑稳定性证明:同构建连拍两次 20 张哈希逐字节一致。仅重建上述 1 张,其余 19 张保留

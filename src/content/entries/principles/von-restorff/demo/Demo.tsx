@@ -153,6 +153,8 @@ export default function Demo({ entryId, schema }: DemoProps) {
 
         <div className="vr-grid" style={{ gridTemplateColumns: `repeat(${Math.max(2, Math.ceil(tiles / 4))}, 56px)` }} role="group" aria-label="异类记忆网格 Oddball memory grid">
           {Array.from({ length: tiles }, (_, i) => (
+            /* 名字只给位置、不给「是不是异类」——那是本轮要记的信息;此前只在遮罩阶段有名字,
+               展示 / 反馈阶段是无名按钮(axe button-name,V25) */
             <button
               key={i}
               type="button"
@@ -160,13 +162,13 @@ export default function Demo({ entryId, schema }: DemoProps) {
               data-cue={cue}
               data-odd={phase === "show" && i === oddIndex}
               data-masked={phase === "mask"}
-              aria-label={phase === "mask" ? `位置 ${i + 1}` : undefined}
+              aria-label={`位置 ${i + 1}`}
               onClick={() => answer(i)}
             />
           ))}
         </div>
 
-        <aside className="vr-score">
+        <aside className="vr-score" aria-label="按线索统计 By cue">
           <b>按线索统计 By cue</b>
           {Object.entries(stats).map(([k, v]) => (
             <p key={k} style={{ margin: 0 }}>

@@ -46,6 +46,7 @@ const css = `
   border-radius: 9px;
   padding: 6px 10px;
   background: oklch(0.96 0.005 250);
+  color: oklch(0.3 0.02 260); /* 浅底上的字写死深色,不随站点主题(V25) */
   font-size: 12.5px;
   cursor: pointer;
 }
@@ -331,7 +332,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
           </div>
         )}
 
-        <aside className="kn-log" aria-hidden="false">
+        <aside className="kn-log" aria-hidden="false" aria-label="按键日志 Key log">
           <b>按键日志 Key log</b>
           <ul>
             {log.length === 0 && <li style={{ opacity: 0.6 }}>用键盘试试… try the keyboard…</li>}

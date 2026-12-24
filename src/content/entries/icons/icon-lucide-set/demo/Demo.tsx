@@ -35,7 +35,7 @@ const css = `
   font-size: 12px;
   color: rgba(0, 0, 0, 0.55);
 }
-.ls-note { font-size: 12px; line-height: 1.6; color: rgba(0, 0, 0, 0.5); }
+.ls-note { font-size: 12px; line-height: 1.6; color: rgba(0, 0, 0, 0.66); } /* 浅底 5.6:1(V25) */
 .ls-license {
   align-self: flex-start;
   font-size: 11px;
@@ -74,7 +74,7 @@ const css = `
   padding: 0 6px;
   border-radius: 999px;
   background: rgba(15, 23, 42, 0.06);
-  color: rgba(0, 0, 0, 0.5);
+  color: rgba(0, 0, 0, 0.66); /* 10px 小字:50% 黑只有 3.6:1(V25) */
 }
 .ls-readout {
   font-family: var(--font-mono, monospace);

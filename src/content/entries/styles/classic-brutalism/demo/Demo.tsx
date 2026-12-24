@@ -93,7 +93,9 @@ export default function Demo({ entryId, schema }: DemoProps) {
   return (
     <DemoStage entryId={entryId} schema={schema}>
       <div className="cb-scene" data-typeface={typeface} data-hover-invert={hoverInvert}>
-        <main className="cb-page">
+        {/* 演示里的「整页」用 div 而不是 main:宿主页已有唯一 main,再嵌一个会判
+            重复 / 嵌套 main 地标(axe landmark-no-duplicate-main,V25);真正的页面结构见正文 */}
+        <div className="cb-page">
           <h1>The Brutalist Web</h1>
           <p className="cb-tag">
             Honest materials: content first, links look like links, performance is design.
@@ -150,7 +152,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
               {hoverInvert === "on" ? "Invert ✓" : "Invert"}
             </button>
           </div>
-        </main>
+        </div>
       </div>
       <style>{css}</style>
     </DemoStage>

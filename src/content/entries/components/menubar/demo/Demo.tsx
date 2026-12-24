@@ -813,7 +813,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
             </div>
           )}
         </div>
-        <div className="mb-panel" aria-label="读数条 Readouts">
+        <div className="mb-panel" role="group" aria-label="读数条 Readouts">
           <span className="mb-badge" data-ok="true">
             常驻条 persistent · {roleLabel} · {orientation} · 顶项 {barItems.length}/5(帮助恒居右缘,演示布局)
           </span>

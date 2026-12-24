@@ -1,5 +1,6 @@
 ---
 import Base from "@/layouts/Base.astro";
+import { listEntries } from "@/lib/curation";
 import EntryCard from "@/components/EntryCard.astro";
 import RecipePromptExport from "@/components/recipes/RecipePromptExport";
 import GlassCardPro from "@/components/recipes/GlassCardPro";
@@ -25,7 +26,6 @@ const RECIPE_DEMOS = {
 } as const;
 import { RECIPE_IDS, RECIPES, assertRecipesValid, isPublished, type PublishedRecipe } from "@/data/recipes";
 import { PATHS, isPublishedPath } from "@/data/paths";
-import { getCollection } from "astro:content";
 import { listEntryMetas } from "@/lib/metas";
 import { secondaryName } from "@/lib/displayName";
 import { buildRecipePrompt, type RecipePromptComponent } from "@/lib/recipePrompt";
@@ -49,7 +49,7 @@ const metas = await listEntryMetas();
 assertRecipesValid(metas, [...RECIPE_IDS]);
 
 /* 组合条目解析:meta(卡链展示)+ schema(参数快照/逐组件验收,构建期直读) */
-const entries = await getCollection("entries");
+const entries = await listEntries();
 const combinedMetas = recipe.combines
   .map((c) => metas.find((m) => m.slug === `${c.category}/${c.slug}`))
   .filter((m): m is NonNullable<typeof m> => Boolean(m));
@@ -240,7 +240,7 @@ const relatedItems = [
         面板不可点 → 无 hover 态,链接行 hover 提亮 + 44px 热区全部随类继承) ── */}
     {
       relatedItems.length > 0 && (
-        <aside class="next-panel recipe-related">
+        <aside class="next-panel recipe-related" aria-label={dict.entry.nextTitle}>
           <h2 class="next-panel-title">{dict.entry.nextTitle}</h2>
           <p class="next-panel-hint">{recipes.relatedHint}</p>
           <ol class="next-panel-list">

@@ -5,15 +5,15 @@ A navigation menu **classifies a site's information architecture into groups** a
 ```html
 <nav aria-label="Site navigation">
   <ul role="menubar" aria-label="Site navigation">
-    <li><a role="menuitem" href="/">Home</a></li>
-    <li>
+    <li role="none"><a role="menuitem" href="/">Home</a></li>
+    <li role="none">
       <!-- Parent item: a disclosure-semantic button -->
       <button role="menuitem" aria-haspopup="menu"
               aria-expanded="false" aria-controls="menu-product">Products</button>
       <!-- Aggregated second level: sibling of the parent, absolutely positioned -->
       <ul role="menu" id="menu-product" aria-label="Products">
-        <li><button role="menuitem">Product suite</button></li>
-        <li><button role="menuitem">Pricing</button></li>
+        <li role="none"><button role="menuitem">Product suite</button></li>
+        <li role="none"><button role="menuitem">Pricing</button></li>
       </ul>
     </li>
     <li class="nav-user">
@@ -21,9 +21,9 @@ A navigation menu **classifies a site's information architecture into groups** a
       <button aria-haspopup="menu" aria-expanded="false"
               aria-controls="menu-user" aria-label="Personal center"></button>
       <ul role="menu" id="menu-user" aria-label="Personal center">
-        <li><button role="menuitem">Profile</button></li>
+        <li role="none"><button role="menuitem">Profile</button></li>
         <li role="separator" aria-orientation="horizontal"></li>
-        <li><button role="menuitem">Sign out</button></li>
+        <li role="none"><button role="menuitem">Sign out</button></li>
       </ul>
     </li>
   </ul>
@@ -32,6 +32,7 @@ A navigation menu **classifies a site's information architecture into groups** a
 
 Key points:
 
+- `<li role="none">`: a menubar only accepts menuitem / separator and similar roles underneath, so the implicit listitem semantics of li have to be removed explicitly (APG menubar pattern); without it both "menuitem's parent is not a menu" and "listitem's parent is not a list" are reported (axe aria-required-parent / listitem);
 - Two forms of first-level item: a direct `<a>`, or a "parent `<button>` + popup menu"; open state is declared by `aria-haspopup` / `aria-expanded` (APG disclosure and menu-button patterns, verified live 2026-11-21);
 - `menubar` defaults to horizontal; a vertical navigation must declare `aria-orientation="vertical"` explicitly (APG Menu and Menubar, verified live 2026-11-21);
 - The popup is absolutely positioned under its parent with a `z-index` above page content; hiding with `visibility: hidden` also removes its items from the Tab order;

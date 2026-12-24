@@ -86,6 +86,10 @@ const css = `
 .wc-level[data-level="A"] { background: oklch(0.85 0.07 150); }
 .wc-level[data-level="AA"] { background: oklch(0.85 0.08 90); }
 .wc-level[data-level="AAA"] { background: oklch(0.85 0.09 30); }
+/* 等级徽章的字色写死深色:浅色底片不随站点主题,原先继承主题色在深色下 1.3:1(V25) */
+.wc-level[data-level="A"] { color: oklch(0.38 0.1 150); }
+.wc-level[data-level="AA"] { color: oklch(0.4 0.1 90); }
+.wc-level[data-level="AAA"] { color: oklch(0.42 0.12 30); }
 .wc-side {
   position: absolute;
   right: 12px;
@@ -153,7 +157,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
           })}
         </div>
 
-        <aside className="wc-side">
+        <aside className="wc-side" aria-label="核对进度 Audit progress">
           <b>核对进度 Audit progress</b>
           <p style={{ margin: "2px 0 8px" }}>
             当前等级 level: <b>{level}</b> · 显示 {visible.length}/{ITEMS.length} 条

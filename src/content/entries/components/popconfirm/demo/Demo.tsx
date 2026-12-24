@@ -76,7 +76,7 @@ const css = `
   border: 1px solid #d64545;
   border-radius: 12px;
   background: color-mix(in srgb, #d64545 12%, var(--bg-elev, #fff));
-  color: #d64545;
+  color: light-dark(#a11a1a, #ff9a9a); /* 红字压在红色淡底上,按主题取墨(V25) */
   font: inherit;
   font-size: 13px;
   font-weight: 600;
@@ -191,8 +191,8 @@ const css = `
 .pc-controls button:focus-visible { outline: 2px solid var(--accent, #6750a4); outline-offset: 2px; }
 .pc-pop-actions button:hover { border-color: var(--accent, #6750a4); color: var(--accent, #6750a4); }
 .pc-pop-actions .pc-ok[data-oktype="danger"] {
-  background: #d64545;
-  border-color: #d64545;
+  background: #c93040; /* 站内浅色 danger token,白字 5.3:1;原 #d64545 4.37 (V25) */
+  border-color: #c93040;
   color: #fff;
 }
 .pc-pop-actions .pc-ok[data-oktype="danger"]:hover {
@@ -591,7 +591,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
             {arrowStyle && <span className="pc-arrow" aria-hidden="true" style={arrowStyle} />}
           </div>
         </div>
-        <div className="pc-panel" aria-label="读数条 Readouts">
+        <div className="pc-panel" role="group" aria-label="读数条 Readouts">
           <span className="pc-badge" data-ok={open ? "true" : undefined}>
             {open ? "气泡打开 open" : "气泡关闭 closed"}
             {deleted ? " · 条目已删除 deleted" : " · 条目保留 intact"}

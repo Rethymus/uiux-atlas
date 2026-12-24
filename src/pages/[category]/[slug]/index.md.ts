@@ -1,5 +1,5 @@
 import type { APIRoute } from "astro";
-import { getCollection } from "astro:content";
+import { listEntries } from "@/lib/curation";
 import { CATEGORIES, SYSTEMS, type EntrySchema, type Param } from "@/lib/types";
 import { serializeParamValue } from "@/lib/store";
 import { entryUrl, withBase } from "@/lib/urls";
@@ -12,7 +12,7 @@ interface EntryProps {
 
 // 与 [slug]/index.astro 同一 getStaticPaths:覆盖 entries collection 全部条目
 export async function getStaticPaths() {
-  const entries = await getCollection("entries");
+  const entries = await listEntries();
   return entries.flatMap((entry) => {
     const [category, slug] = entry.id.split("/");
     if (!slug || !CATEGORIES.some((c) => c.id === category)) return [];
