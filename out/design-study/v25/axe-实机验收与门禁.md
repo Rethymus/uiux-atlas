@@ -409,3 +409,10 @@ diff、本档案与 README 草稿对证据。回报逐条读源码、算对比�
 - axe 的 `aria-hidden-focus` 在 `isModalOpen()` 为真时直接放行(文档里有可见的 `dialog` / `[role=dialog]` 即算):已由门禁的站内
   补充检查 `aria-hidden-focusable` 兜底(全站 1232 次命中 0);axe 里其余「被别的元素遮住就放行」的条件(如 `color-contrast` 的
   incomplete)没有逐条排查。
+- 演示舞台内的文字可读性与版面 → 已在 V26 处理:`out/design-study/v26/舞台可读性与版面-普查修复与门禁.md`。axe 的 `color-contrast` 对底色牵涉舞台的文字记
+  incomplete(上面第一条的一部分),V26 用站内补充检查 `stage-text-contrast` / `stage-layout` 补上——只管舞台内、底色来自舞台的
+  文字,与默认态下的盒子位置(压铭牌 / 伸出舞台),祖先链看不见的兄弟层与遮罩仍不在范围内。页面 chrome 落在渐变 / 叠层底上的
+  那一部分仍未覆盖。
+- axe 的底色链也有反方向的盲区(V26 目检发现):`components/table` 的表题(`caption-side: top`)画在表格白底的外面,axe 认为
+  它在白底上——§六 按这个读数把它从 0.45 加深到 0.66,深色主题下照样看不见。V26 给表题自己的白底。「axe 通过」不等于
+  「看得见」,演示的目检不可省。
