@@ -19,7 +19,7 @@ const css = `
   inset: 0;
   overflow: hidden;
   background: #f3f3f3; /* Fluent 浅色画布 */
-  padding: 14px;
+  padding: 56px 14px 14px; /* 顶部安全区:避开铭牌与画布切换钮 */
   transition: background-color 0.25s ease;
 }
 .ts-stage[data-theme="dark"] { background: #202020; }

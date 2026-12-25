@@ -71,8 +71,8 @@ const css = `
   border-radius: 8px;
   padding: 8px 10px;
 }
-.wm-readout strong { font-weight: 650; color: oklch(0.62 0.15 250); }
-.wm-hint { font-size: 11px; opacity: 0.55; margin: 0; line-height: 1.6; }
+.wm-readout strong { font-weight: 650; color: light-dark(var(--accent-strong), var(--accent)); }
+.wm-hint { font-size: 11px; color: var(--text-dim); margin: 0; line-height: 1.6; }
 @keyframes wm-in {
   from { opacity: 0; transform: translateY(8px); }
   to { opacity: 1; transform: none; }

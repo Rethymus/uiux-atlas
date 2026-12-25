@@ -16,26 +16,26 @@ interface Stats {
 
 const css = `
 .hk-field { position: absolute; inset: 0; }
+/* 待选目标用「暗档弱化、亮档高亮」的 token 配色替代原来的半透明浅色圆——深色主题下不再洗白 */
 .hk-target {
   position: absolute;
   width: 56px;
   height: 56px;
   margin: -28px 0 0 -28px;
-  border: 1px solid oklch(0.55 0 0 / 0.4);
+  border: 1px solid var(--border);
   border-radius: 50%;
-  background: oklch(0.92 0.01 250);
-  color: oklch(0.35 0.02 250);
+  background: var(--surface-2);
+  color: var(--text-faint);
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
-  opacity: 0.45;
-  transition: opacity 0.12s ease;
+  transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
 }
 .hk-target[data-active="true"] {
-  opacity: 1;
-  border: 3px solid oklch(0.5 0.15 150);
-  background: oklch(0.85 0.13 150);
-  color: oklch(0.28 0.07 150);
+  border: 3px solid var(--ok);
+  background: color-mix(in oklab, var(--ok) 22%, transparent);
+  /* 数字用主题墨色:浅色档下 --ok 在绿色底纹上只有 3.4:1;高亮身份由描边/底纹/「点我」标签承载 */
+  color: var(--text);
 }
 .hk-target[data-active="true"]::after {
   content: "点我 Hit";
@@ -45,7 +45,7 @@ const css = `
   translate: -50% 0;
   font-size: 10px;
   white-space: nowrap;
-  color: oklch(0.4 0.1 150);
+  color: var(--ok);
 }
 .hk-status {
   position: absolute;
@@ -62,12 +62,13 @@ const css = `
   display: grid;
   gap: 4px;
   padding: 10px 12px;
-  border: 1px solid oklch(0.5 0 0 / 0.25);
+  border: 1px solid var(--border);
   border-radius: 12px;
-  background: oklch(1 0 0 / 0.72);
+  background: var(--surface);
+  color: var(--text);
   font-size: 12px;
 }
-.hk-panel dt { opacity: 0.6; }
+.hk-panel dt { color: var(--text-dim); }
 .hk-panel dd { margin: 0 0 4px; font-weight: 650; font-variant-numeric: tabular-nums; }
 .hk-table {
   margin: 4px 0 0;
@@ -76,7 +77,7 @@ const css = `
   font-size: 11px;
   font-variant-numeric: tabular-nums;
 }
-.hk-table td { padding: 1px 2px; border-top: 1px solid oklch(0.5 0 0 / 0.15); }
+.hk-table td { padding: 1px 2px; border-top: 1px solid var(--border); }
 .hk-table td:last-child, .hk-table td:nth-child(2) { text-align: right; }
 .hk-hint {
   position: absolute;
@@ -85,7 +86,7 @@ const css = `
   max-width: 42%;
   font-size: 11px;
   line-height: 1.5;
-  opacity: 0.6;
+  color: var(--text-dim);
 }
 @media (max-width: 480px) {
   .hk-panel { top: auto; bottom: 10px; right: 10px; width: 150px; font-size: 11px; }
@@ -100,12 +101,13 @@ export default function Demo({ entryId, schema }: DemoProps) {
   const store = getEntryStore(entryId, schema);
   const [choices, setChoices] = useState(() => store.get("choices") as number);
   const [pause, setPause] = useState(() => store.get("pause") as number);
-  const [active, setActive] = useState(-1);
+  // 默认就呈现「一轮进行中」:初始高亮目标 0(确定性,参考图稳定),提示语「点击高亮目标」有着落
+  const [active, setActive] = useState(0);
   const [lastRt, setLastRt] = useState<number | null>(null);
   const [stats, setStats] = useState<Stats>({ rt: {}, errors: 0 });
   const t0 = useRef(0);
   const timer = useRef(0);
-  const stateRef = useRef({ choices, active: -1 });
+  const stateRef = useRef({ choices, active: 0 });
 
   stateRef.current = { choices, active };
 
@@ -119,6 +121,14 @@ export default function Demo({ entryId, schema }: DemoProps) {
   );
 
   useEffect(() => () => window.clearTimeout(timer.current), []);
+
+  // 挂载 / choices 变动时开新轮:重置计时起点并回到确定性的高亮目标 0(无新增动画)
+  useEffect(() => {
+    window.clearTimeout(timer.current);
+    setActive(0);
+    stateRef.current.active = 0;
+    t0.current = performance.now();
+  }, [choices]);
 
   const nextRound = useCallback(
     (n: number) => {

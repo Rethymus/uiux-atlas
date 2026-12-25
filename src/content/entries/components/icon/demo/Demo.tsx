@@ -49,7 +49,7 @@ const css = `
 .icon-tile-label {
   font-size: 12px;
   line-height: 1.6667;
-  color: rgba(0, 0, 0, 0.45);
+  color: var(--text-dim);
   white-space: nowrap;
 }
 /* 行内用法:antd 图标注入 width/height=1em,与文字天然等高对齐 */
@@ -58,14 +58,14 @@ const css = `
   align-items: center;
   gap: 6px;
   font-size: 14px;
-  color: rgba(0, 0, 0, 0.88);
+  color: var(--text);
 }
 .icon-inline .ic { width: 1em; height: 1em; }
-.icon-inline small { color: rgba(0, 0, 0, 0.45); font-size: 12px; }
+.icon-inline small { color: var(--text-dim); font-size: 12px; }
 .icon-readout {
   font-family: var(--font-mono, monospace);
   font-size: 12px;
-  color: rgba(0, 0, 0, 0.45);
+  color: var(--text-dim);
   text-align: center;
   overflow-wrap: anywhere;
 }

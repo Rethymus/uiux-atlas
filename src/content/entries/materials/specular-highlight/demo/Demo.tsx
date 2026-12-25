@@ -35,7 +35,8 @@ const css = `
     radial-gradient(70% 90% at 70% 85%, oklch(0.62 0.2 165 / 0.9), transparent 72%),
     oklch(0.32 0.08 265);
 }
-/* 玻璃卡:深色玻璃配方(rgba(17,25,40,0.55),superdesign.dev,见 glassmorphism 条目) */
+/* 玻璃卡:深色玻璃配方(rgba(17,25,40,0.55),superdesign.dev,见 glassmorphism 条目);
+   V26 加深至 0.78(浅色主题 0.9):半透明档在浅色主题 / 亮照片上合成底不再满足白字 4.5:1,面仍固定深色 */
 .sh-card {
   position: absolute;
   left: 50%;
@@ -44,7 +45,7 @@ const css = `
   width: min(320px, calc(100% - 48px));
   padding: 22px 24px;
   border-radius: 18px;
-  background-color: rgba(17, 25, 40, 0.55);
+  background-color: light-dark(rgb(17 25 40 / 0.9), rgba(17, 25, 40, 0.78));
   -webkit-backdrop-filter: blur(12px);
   backdrop-filter: blur(12px);
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.25);
@@ -100,7 +101,7 @@ const css = `
   gap: 2px;
   padding: 3px;
   border-radius: 999px;
-  background: rgba(0, 0, 0, 0.35);
+  background: light-dark(rgb(12 16 24 / 0.86), rgb(12 16 24 / 0.72)); /* V26:浅色舞台上 72% 合成底偏亮(白字 4.27:1) */
   -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
 }
@@ -121,7 +122,10 @@ const css = `
   margin: 0;
   max-width: 60%;
   font-size: 11px;
-  color: rgba(255, 255, 255, 0.6);
+  padding: 3px 10px;
+  border-radius: 8px;
+  background: rgb(15 20 30 / 0.66);
+  color: rgb(255 255 255 / 0.85);
 }
 @media (max-width: 480px) {
   .sh-note { display: none; }

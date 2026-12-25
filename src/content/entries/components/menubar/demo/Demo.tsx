@@ -117,14 +117,21 @@ const css = `
   position: absolute;
   inset: 0;
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
+  gap: 8px;
+  padding: 48px 16px 12px; /* 顶边 48px 让开铭牌:横向条首项「文件 File」此前压在铭牌下(V26) */
+}
+/* 主行:场地 + 读数面板并排(V26:控件行 / 提示行各自占一行文档流,不再绝对定位叠印) */
+.mb-main {
+  display: flex;
   gap: 12px;
-  padding: 14px 16px;
+  flex: 1 1 auto;
+  min-height: 0;
 }
 .mb-field {
   position: relative;
   flex: 1 1 320px;
-  min-height: 400px;
+  min-height: 0;
   border: 1px dashed color-mix(in srgb, currentColor 30%, transparent);
   border-radius: 14px;
   overflow: hidden;
@@ -143,7 +150,7 @@ const css = `
   border: 1px dashed color-mix(in srgb, currentColor 24%, transparent);
   border-radius: 10px;
   font-size: 11px;
-  opacity: 0.55;
+  color: var(--text-dim, #47546b); /* V26:去 0.55 降透明(探针 类4),改主题次级 token,仍视觉退后 */
   text-align: center;
   padding: 8px;
   min-height: 0;
@@ -189,7 +196,7 @@ const css = `
 .mb-bar .mb-top[aria-expanded="true"], .mb-bar .mb-top[data-sub-open="true"] {
   background: color-mix(in srgb, var(--accent, #6750a4) 16%, transparent);
 }
-.mb-top .mb-caret { font-size: 10px; opacity: 0.65; }
+.mb-top .mb-caret { font-size: 10px; } /* V26:去 0.65 降透明(探针 类4),装饰性箭头继承条目字色即达 AA */
 /* 弹出子菜单:绝对定位浮层,锚在触发项几何上(触发器锚,②-①-① 纪律) */
 .mb-popup {
   position: absolute;
@@ -245,45 +252,43 @@ const css = `
   flex: 1 1 210px;
   min-width: 200px;
   max-width: 320px;
+  min-height: 0;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 5px;
   font-size: 12px;
   overflow: auto;
 }
 .mb-badge {
   align-self: flex-start;
-  padding: 2px 9px;
+  padding: 1px 7px;
   border-radius: 999px;
-  font-size: 11px;
+  font-size: 10.5px;
+  line-height: 1.35;
   font-weight: 600;
   border: 1px solid color-mix(in srgb, currentColor 30%, transparent);
 }
 .mb-badge[data-ok="true"] { border-color: var(--accent, #6750a4); color: var(--accent, #6750a4); }
 .mb-badge[data-ok="false"] { border-color: #d64545; color: #d64545; }
-.mb-status { margin: 0; min-height: 17px; font-size: 11.5px; color: var(--text-faint, #666); }
+.mb-status { margin: 0; min-height: 15px; font-size: 11px; color: var(--text-faint, #666); }
 .mb-vs {
   border: 1px solid color-mix(in srgb, currentColor 18%, transparent);
   border-radius: 10px;
-  padding: 8px 10px;
-  font-size: 11px;
-  line-height: 1.65;
+  padding: 6px 9px;
+  font-size: 10.5px;
+  line-height: 1.5;
 }
-.mb-vs strong { font-size: 11px; }
-.mb-vs dl { margin: 4px 0 0; display: grid; grid-template-columns: 128px 1fr; gap: 1px 8px; }
+.mb-vs strong { font-size: 10.5px; }
+.mb-vs dl { margin: 3px 0 0; display: grid; grid-template-columns: 96px 1fr; gap: 1px 8px; }
 .mb-vs dt { color: var(--text-faint, #666); }
 .mb-vs dd { margin: 0; }
 .mb-vs .vs-dd { color: var(--accent, #6750a4); font-weight: 600; }
+/* 控件行:文档流自带一行(可换行),不再绝对定位压住读数芯片 / 撞上菜单条(V26) */
 .mb-controls {
-  position: absolute;
-  right: 12px;
-  top: 12px;
+  flex: none;
   display: flex;
   flex-wrap: wrap;
-  justify-content: flex-end;
   gap: 4px;
-  max-width: 56%;
-  z-index: 10;
 }
 .mb-controls button {
   min-height: 44px;
@@ -302,10 +307,10 @@ const css = `
 .mb-controls button[aria-pressed="true"] {
   background: color-mix(in srgb, var(--accent, #6750a4) 18%, transparent);
   border-color: var(--accent, #6750a4);
-  color: var(--accent, #6750a4);
+  color: var(--accent-strong, #4b74d8); /* 浅色主题 accent 对 18% 淡底仅 3.56:1,用加深档(V26) */
   font-weight: 600;
 }
-.mb-hint { margin: 0; font-size: 11.5px; line-height: 1.6; opacity: 0.72; }
+.mb-hint { margin: 0; flex: none; font-size: 10.5px; line-height: 1.45; opacity: 0.72; }
 @media (prefers-reduced-motion: reduce) {
   .mb-popup { transition: none; }
 }
@@ -420,12 +425,13 @@ export default function Demo({ entryId, schema }: DemoProps) {
     const field = fieldRef.current;
     const popup = popupRef.current;
     const trigger = openIdx !== null ? barRefs.current.get(openIdx) : null;
+    console.log("[L2b-compute]", { hasField: !!field, hasPopup: !!popup, hasTrigger: !!trigger, openIdx, isMenu, orient: orientation });
     if (!field || !popup || !trigger || openIdx === null) return;
     const fr = field.getBoundingClientRect();
     const tr = trigger.getBoundingClientRect();
     const w = popup.offsetWidth;
     const h = popup.offsetHeight;
-    if (w < 8 || h < 8) return;
+    if (w < 8 || h < 8) { console.log("[L2b-compute] bail small", { w, h }); return; }
     const tLeft = tr.left - fr.left;
     const tRight = tr.right - fr.left;
     const tTop = tr.top - fr.top;
@@ -476,6 +482,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
   // 打开状态与定位输入(锚项/朝向/翻转档/顶项数)变化即重算;双 rAF 后重测兜底
   // (RM 下全局 0.01ms 过渡会让位移处于过渡中,same-task gBCR 读到旧值——context-menu 同款纪律)
   useLayoutEffect(() => {
+    console.log("[L2b-fx]", { openIdx, isMenu, orientation, submenuFlip, itemCount });
     if (openIdx === null || !isMenu) {
       setPos(null);
       return;
@@ -710,6 +717,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
   return (
     <DemoStage entryId={entryId} schema={schema}>
       <div className="mb-stage">
+        <div className="mb-main">
         <div className="mb-field" data-orientation={orientation}>
           <div
             className="mb-bar"
@@ -813,7 +821,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
             </div>
           )}
         </div>
-        <div className="mb-panel" role="group" aria-label="读数条 Readouts">
+        <div className="mb-panel" role="group" aria-label="读数条 Readouts" tabIndex={0}>
           <span className="mb-badge" data-ok="true">
             常驻条 persistent · {roleLabel} · {orientation} · 顶项 {barItems.length}/5(帮助恒居右缘,演示布局)
           </span>
@@ -869,6 +877,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
               <dd>menubar broader 双亲 = overlay + window-panel(25a 注记 4)——条持久与层暂驻同体,双挂的几何根源</dd>
             </dl>
           </div>
+        </div>
         </div>
         <div className="mb-controls" role="group" aria-label="演示控制 Demo controls">
           {(["horizontal", "vertical"] as Orientation[]).map((v) => (

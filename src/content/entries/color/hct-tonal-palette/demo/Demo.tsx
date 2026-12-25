@@ -408,7 +408,7 @@ const CRITICAL_PLANES: number[] = [
 ];
 
 const css = `
-.ht-stage { position: absolute; inset: 0; display: flex; gap: 14px; padding: 16px; align-items: stretch; }
+.ht-stage { position: absolute; inset: 0; display: flex; gap: 14px; padding: 48px 16px 16px; align-items: stretch; } /* V26 顶部安全区:左上角是铭牌(.stage-plate,下缘 40px),内容从 48px 起排 */
 .ht-ladder { flex: 1.15; min-width: 0; display: flex; flex-direction: column; gap: 4px; overflow: hidden; }
 .ht-row {
   flex: 1;

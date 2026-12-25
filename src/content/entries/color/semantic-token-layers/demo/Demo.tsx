@@ -9,7 +9,7 @@ interface DemoProps {
 }
 
 const css = `
-.st-scene { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 10px; padding: 16px; color-scheme: light dark; }
+.st-scene { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 10px; padding: 48px 16px 16px; color-scheme: light dark; } /* V26 顶部安全区:左上角是铭牌(.stage-plate,下缘 40px),内容从 48px 起排 */
 
 /* ===== 第 2 层:semantic 语义变量(每主题一张映射表;值为演示映射,非官方 hex) ===== */
 .st-scene {
@@ -98,7 +98,7 @@ const css = `
 }
 .st-panel .st-hit { color: #ffd479; font-weight: 700; }
 .st-meta { display: flex; flex-wrap: wrap; gap: 6px; font-size: 12px; }
-.st-chip { padding: 2px 9px; border-radius: 999px; border: 1px solid rgb(128 138 160 / 0.35); background: rgb(255 255 255 / 0.55); }
+.st-chip { padding: 2px 9px; border-radius: 999px; border: 1px solid rgb(128 138 160 / 0.35); background: color-mix(in srgb, var(--surface-2) 88%, transparent); }
 .st-note { font-size: 11px; opacity: 0.75; }
 @media (max-width: 480px) {
   .st-scene { padding: 10px; }

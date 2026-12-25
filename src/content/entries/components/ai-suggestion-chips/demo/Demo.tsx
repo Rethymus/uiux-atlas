@@ -41,9 +41,10 @@ const css = `
   max-width: 80%;
 }
 .sgc-sent-mark { color: var(--accent); font-size: 11px; margin-left: 6px; }
-/* chips 行:官方 Suggestions = 横向 ScrollArea(可拖动滚动条) */
+/* chips 行:官方 Suggestions = 横向 ScrollArea(可拖动滚动条);居中防子项纵向拉伸 */
 .sgc-row {
   display: flex;
+  align-items: center;
   gap: 8px;
   overflow-x: auto;
   scrollbar-width: thin;
@@ -62,7 +63,8 @@ const css = `
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: 30ch;
+  /* 28ch:截断保险丝,同时保证满配 3 枚的布局宽度不越过舞台右缘(溢出仍走横向滚动区) */
+  max-width: 28ch;
   scroll-snap-align: start;
   flex: none;
 }
@@ -177,8 +179,13 @@ export default function Demo({ entryId, schema }: DemoProps) {
   };
 
   // 模拟回答流:ready-gated 档流中牌面完全静止,live-stream 档牌面逐 tick 抖动换序(反面教材)
+  // 减动效:不等待 2.2s 的 ready 定时器、不做逐 tick 换牌,直达就绪终态(回答完整、芯片在场)
   useEffect(() => {
     if (phase !== "streaming") return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setPhase("ready");
+      return;
+    }
     const id = window.setInterval(() => setStreamTick((t) => t + 1), 180);
     const done = window.setTimeout(() => setPhase("ready"), 2200);
     return () => {
@@ -266,12 +273,12 @@ export default function Demo({ entryId, schema }: DemoProps) {
                 );
               })
             : null}
-          {phase === "ready" && hidden > 0 && (
-            <span className="sgc-status" style={{ alignSelf: "center", margin: 0 }}>
-              +{hidden} 条在滚动区 in scroll area
-            </span>
-          )}
         </div>
+        {phase === "ready" && hidden > 0 && (
+          <p className="sgc-status">
+            +{hidden} 条在滚动区 in scroll area
+          </p>
+        )}
         <div className="sgc-composer">
           <input
             type="text"

@@ -51,7 +51,7 @@ const css = `
   gap: 8px;
   justify-content: center;
 }
-.tl-legend { display: flex; gap: 14px; justify-content: center; font-size: 12.5px; color: var(--text); }
+.tl-legend { display: flex; gap: 14px; justify-content: center; font-size: 12.5px; color: var(--text); white-space: nowrap; /* 右侧列不折行:系列名保持「本年 This year」单行 */ }
 .tl-row { display: flex; gap: 8px; align-items: center; justify-content: center; min-height: 0; }
 .tl-row svg { max-height: 100%; max-width: 100%; }
 .tl-bar { cursor: pointer; }

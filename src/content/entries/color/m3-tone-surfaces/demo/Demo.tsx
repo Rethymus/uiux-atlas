@@ -53,7 +53,7 @@ const css = `
   content: " ← tier"; font-weight: 400; opacity: 0.7;
 }
 .ts-meta { display: flex; flex-wrap: wrap; gap: 6px; font-size: 12px; }
-.ts-chip { padding: 2px 9px; border-radius: 999px; border: 1px solid rgb(128 138 160 / 0.35); background: rgb(255 255 255 / 0.55); font-variant-numeric: tabular-nums; }
+.ts-chip { padding: 2px 9px; border-radius: 999px; border: 1px solid rgb(128 138 160 / 0.35); background: color-mix(in srgb, var(--surface-2) 88%, transparent); font-variant-numeric: tabular-nums; }
 .ts-note { font-size: 11px; opacity: 0.75; }
 @media (max-width: 480px) {
   .ts-scene { padding: 10px; }

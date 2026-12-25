@@ -588,6 +588,44 @@ for (const [cat, slugs] of Object.entries(checkList)) {
           break;
       }
     }
+
+    // ---- V26:百分比参数「÷ 纯数字」的静态断言 ----
+    // schema 里 type:"number" 且 unit:"%" 的参数,经 cssVar 注入 CSS 时带单位(115%)。演示若写
+    // calc(var(--x) / 100),百分比 ÷ 数字仍是百分比 → 1.15%:saturate(1.15%)、rgb(255 255 255 / 0.45%)
+    // 的效果等于不存在(V25 静态普查漏了这类;实测 materials/aurora-gradient 的极光一直因此是灰的)。
+    // 在演示源码(demo/ 下 .tsx/.ts/.css,以及 zh/en.mdx 的围栏代码块)里找
+    // 「calc( var(--<cssVar>[, 回退]) / 数字 )」(空白随意),命中即报——百分比 ÷ 数字不存在合法用法;
+    // 要无量纲值走 tan(atan2(var(--x), 100%)),要透明度走 color-mix(... calc(var(--x)), transparent) 或直接 opacity。
+    const pctParams = (schema.params ?? []).filter((p) => p?.type === "number" && p.unit === "%" && typeof p.cssVar === "string");
+    if (pctParams.length > 0) {
+      const sources = [];
+      const collect = (d) => {
+        for (const e of readdirSync(d, { withFileTypes: true })) {
+          const fp = join(d, e.name);
+          if (e.isDirectory()) collect(fp);
+          else if (/\.(tsx|ts|css)$/.test(e.name)) sources.push({ file: fp, text: readFileSync(fp, "utf8") });
+        }
+      };
+      const demoDir = join(dir, "demo");
+      if (existsSync(demoDir)) collect(demoDir);
+      for (const f of [zhMdx, enMdx]) {
+        if (!existsSync(f)) continue;
+        const blocks = [...readFileSync(f, "utf8").matchAll(/```[\w-]*\r?\n([\s\S]*?)```/g)].map((m) => m[1]).join("\n");
+        if (blocks) sources.push({ file: f, text: blocks });
+      }
+      for (const p of pctParams) {
+        // (?![\w-]) 防前缀误配(--bg 不吃 --bg-2);回退值里不含括号(var() 的 fallback 语法本就如此)
+        const re = new RegExp(`calc\\(\\s*var\\(\\s*${p.cssVar}(?![\\w-])\\s*(?:,[^()]*)?\\)\\s*/\\s*(?:\\d+(?:\\.\\d+)?|\\.\\d+)\\s*\\)`, "g");
+        for (const src of sources) {
+          for (const m of src.text.matchAll(re)) {
+            const line = src.text.slice(0, m.index).split("\n").length;
+            problems.push(
+              `${id}: param "${p.name}" (${p.cssVar}, unit "%") divided by a bare number at ${src.file.replace(/\\/g, "/")}:${line} — percent/number stays a percent (115%/100 = 1.15%, the filter is a no-op); use color-mix(in srgb, <color> calc(var(${p.cssVar})), transparent) / tan(atan2(var(${p.cssVar}), 100%)) / plain opacity: var(${p.cssVar})`,
+            );
+          }
+        }
+      }
+    }
   }
 }
 

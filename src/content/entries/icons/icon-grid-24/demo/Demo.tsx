@@ -34,7 +34,7 @@ const css = `
   gap: 6px 14px;
   max-width: 440px;
   font-size: 12px;
-  color: rgba(0, 0, 0, 0.55);
+  color: var(--text-dim);
 }
 .ig-legend span { display: inline-flex; align-items: center; gap: 6px; }
 .ig-chip { width: 16px; height: 3px; border-radius: 2px; display: inline-block; }
@@ -42,13 +42,13 @@ const css = `
   font-family: var(--font-mono, monospace);
   font-size: 12px;
   line-height: 1.8;
-  color: rgba(0, 0, 0, 0.55);
+  color: var(--text-dim);
   text-align: center;
   max-width: 460px;
 }
 .ig-tag { display: inline-block; margin-left: 4px; padding: 1px 8px; border-radius: 999px; font-size: 11px; }
-.ig-tag-official { background: rgba(22, 163, 74, 0.14); color: #15803d; }
-.ig-tag-derived { background: rgba(234, 88, 12, 0.12); color: #c2410c; }
+.ig-tag-official { background: rgba(22, 163, 74, 0.14); color: light-dark(color-mix(in srgb, var(--ok) 80%, black), var(--ok)); }
+.ig-tag-derived { background: rgba(234, 88, 12, 0.12); color: light-dark(#c2410c, color-mix(in srgb, #ea580c 85%, white)); }
 `;
 
 /** 参考线统一 0.125 单位描边(8 倍整数缩放下渲染 1px) */

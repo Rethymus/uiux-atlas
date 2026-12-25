@@ -20,7 +20,7 @@ const css = `
 .btn-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
 .btn-col-label {
   font-size: 12px;
-  color: rgba(0, 0, 0, 0.45);
+  color: var(--text-dim);
   text-align: center;
   letter-spacing: 0.02em;
 }
@@ -58,7 +58,7 @@ const css = `
 .btn[data-variant="secondary"] { background: #fff; border-color: #d9d9d9; color: rgba(0, 0, 0, 0.88); }
 .btn[data-variant="secondary"]:hover:not(:disabled) { border-color: #1677ff; color: #1677ff; }
 .btn[data-variant="secondary"]:active:not(:disabled) { border-color: #0958d9; color: #0958d9; transform: translateY(1px); }
-.btn[data-variant="text"] { background: transparent; color: rgba(0, 0, 0, 0.88); }
+.btn[data-variant="text"] { background: transparent; color: var(--text); }
 .btn[data-variant="text"]:hover:not(:disabled) { background: rgba(0, 0, 0, 0.06); }
 .btn[data-variant="text"]:active:not(:disabled) { background: rgba(0, 0, 0, 0.15); transform: translateY(1px); }
 .btn[data-variant="dashed"] { background: #fff; border-style: dashed; border-color: #d9d9d9; color: rgba(0, 0, 0, 0.88); }
@@ -76,7 +76,7 @@ const css = `
 .btn-readout {
   font-family: var(--font-mono, monospace);
   font-size: 12px;
-  color: rgba(0, 0, 0, 0.45);
+  color: var(--text-dim);
   text-align: center;
   max-width: 100%;
   overflow-wrap: anywhere;

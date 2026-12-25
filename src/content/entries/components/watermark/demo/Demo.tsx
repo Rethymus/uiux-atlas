@@ -98,7 +98,7 @@ const css = `
   gap: 2px;
   padding: 3px;
   border-radius: 999px;
-  background: rgba(0, 0, 0, 0.35);
+  background: light-dark(rgba(0, 0, 0, 0.72), rgba(0, 0, 0, 0.35)); /* V26:浅色主题加深,白字 2.2 → 6.3:1 */
   z-index: 10;
 }
 @media (max-width: 480px) {

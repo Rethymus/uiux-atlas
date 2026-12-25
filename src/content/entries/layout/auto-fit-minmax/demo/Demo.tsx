@@ -42,7 +42,7 @@ const css = `
 .af-cell[data-collapsed="true"] {
   background: transparent;
   border-style: dotted;
-  opacity: 0.55;
+  opacity: 0.75; /* V26:0.55 在浅色舞台上 3.47:1 */
 }
 .af-readout {
   display: flex;

@@ -66,6 +66,7 @@ const css = `
 .ntf-stage {
   position: absolute;
   inset: 0;
+  display: flex; /* V26:左列(读数 + 控件)走文档流,不再与铭牌 / 按钮互相叠印 */
   /* 注意:此处不得自声明 --ntf-width——store 把参数注入 .demo-stage,
      在子元素上重声明会整级覆盖,使 width 滑杆失去视觉效果(sheet 条目复核 A 同款教训);
      回退值写在使用点的 var() 第二参。 */
@@ -78,29 +79,37 @@ const css = `
 .ntf-page .sln:nth-child(3n) { width: 70%; }
 .ntf-page .sln:nth-child(3n+1) { width: 88%; }
 .ntf-page .sln:nth-child(3n+2) { width: 62%; }
+/* 左列:顶部 48px 让开铭牌;读数在上(超高内部滚动),控件网格钉在列底 */
+.ntf-left {
+  position: relative; flex: none;
+  width: min(320px, 44%);
+  display: flex; flex-direction: column; gap: 6px;
+  padding: 48px 0 14px 16px;
+  min-height: 0; box-sizing: border-box;
+}
 .ntf-readout {
-  position: absolute; left: 12px; top: 12px; width: min(250px, 42%);
-  z-index: 10; display: flex; flex-direction: column; gap: 6px;
-  font-size: 12px; overflow: auto; max-height: calc(100% - 24px);
+  flex: 0 1 auto; min-height: 0;
+  display: flex; flex-direction: column; gap: 5px;
+  font-size: 12px; overflow: auto;
 }
 .ntf-badge {
-  align-self: flex-start; max-width: 100%; padding: 3px 9px;
-  border-radius: 999px; font-size: 11px; line-height: 1.5;
+  align-self: flex-start; max-width: 100%; padding: 1px 7px;
+  border-radius: 999px; font-size: 10.5px; line-height: 1.4;
   border: 1px solid color-mix(in srgb, currentColor 26%, transparent);
   overflow-wrap: anywhere;
 }
 .ntf-badge[data-matrix="true"] { border-color: var(--accent, #6750a4); color: var(--accent, #6750a4); font-weight: 600; }
 .ntf-badge[data-live="true"] { border-style: dashed; }
-.ntf-rm { margin: 0; font-size: 11px; line-height: 1.5; color: var(--accent, #6750a4); }
+.ntf-rm { margin: 0; font-size: 10.5px; line-height: 1.45; color: var(--accent, #6750a4); }
 .ntf-log {
   font-family: ui-monospace, "JetBrains Mono", Consolas, monospace;
-  font-size: 10.5px; line-height: 1.55; padding: 7px 9px; border-radius: 8px;
+  font-size: 10px; line-height: 1.5; padding: 6px 8px; border-radius: 8px;
   background: color-mix(in srgb, currentColor 7%, transparent);
   white-space: pre-wrap; overflow-wrap: anywhere;
 }
 .ntf-controls {
-  position: absolute; left: 12px; bottom: 12px; z-index: 30;
-  display: flex; flex-direction: column; gap: 6px; width: 158px;
+  position: static; flex: none; margin-top: auto;
+  display: grid; grid-template-columns: 1fr 1fr; gap: 6px; width: 100%;
 }
 .ntf-controls button {
   min-height: 44px; /* 触屏目标 ≥44px */
@@ -113,7 +122,7 @@ const css = `
 .ntf-controls button:focus-visible { outline: 2px solid var(--accent, #6750a4); outline-offset: 2px; }
 .ntf-controls button[aria-pressed="true"] {
   background: color-mix(in srgb, var(--accent, #6750a4) 16%, transparent);
-  border-color: var(--accent, #6750a4); color: var(--accent, #6750a4); font-weight: 600;
+  border-color: var(--accent, #6750a4); color: var(--accent-strong, #4b74d8); font-weight: 600; /* 浅色淡底上用加深档(V26) */
 }
 /* 通知栈:视口贴边锚(O2③),最新卡贴边、旧卡被推离(DOM 顺序由 stackPosition 决定) */
 .ntf-stack {
@@ -348,6 +357,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
             <div key={i} className="sln" />
           ))}
         </div>
+        <div className="ntf-left">
         <div className="ntf-readout" role="group" tabIndex={0} aria-label="读数条 Readouts">
           <span className="ntf-badge" data-matrix="true">
             {matrixText}
@@ -406,6 +416,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
           <button type="button" onClick={clearAll}>
             清空全部 Clear all
           </button>
+        </div>
         </div>
         <div
           className="ntf-stack"

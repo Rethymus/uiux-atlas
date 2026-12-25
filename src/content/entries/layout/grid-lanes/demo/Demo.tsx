@@ -25,7 +25,7 @@ const LANE_ITEMS = [
 const FILLER = "不等高条目 Uneven item. "; // 重复 n 次近似不同高度
 
 const css = `
-.gl-wrap { width: 100%; display: flex; flex-direction: column; gap: 12px; }
+.gl-wrap { width: 100%; display: flex; flex-direction: column; gap: 8px; }
 .gl-toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .gl-chip {
   padding: 2px 10px;
@@ -41,6 +41,10 @@ const css = `
   display: grid-lanes;   /* Safari 26.4+ / Firefox Nightly */
   grid-template-columns: repeat(auto-fill, minmax(var(--gl-min), 1fr));
   gap: var(--gl-gap);
+  /* 舞台 512px 装不下 10 张不等高卡:给固定可视窗口,窗口内可滚动 */
+  max-height: 294px;
+  min-height: 0;
+  overflow-y: auto;
 }
 .gl-wall[data-engine="columns"] {
   display: block;
@@ -51,14 +55,14 @@ const css = `
   border: 1px solid color-mix(in srgb, currentColor 28%, transparent);
   border-radius: 10px;
   background: color-mix(in srgb, currentColor 6%, transparent);
-  padding: 10px 12px;
+  padding: 4px 9px;
 }
 .gl-wall[data-engine="columns"] .gl-card {
   break-inside: avoid;   /* 多列兜底:防止卡片被拦腰截断 */
   margin-bottom: var(--gl-gap);
 }
-.gl-card b { display: block; font-size: 12.5px; margin: 0 0 4px; }
-.gl-card span { font-size: 12px; line-height: 1.5; opacity: 0.72; }
+.gl-card b { display: block; font-size: 12px; margin: 0 0 2px; }
+.gl-card span { font-size: 12px; line-height: 1.35; color: var(--text-dim); }
 .gl-readout {
   display: flex;
   gap: 12px;
@@ -68,14 +72,20 @@ const css = `
 }
 .gl-code {
   margin: 0;
-  padding: 8px 12px;
+  flex: 1.15;
+  min-width: 0;
+  padding: 6px 10px;
   border: 1px solid color-mix(in srgb, currentColor 22%, transparent);
   border-radius: 10px;
   background: color-mix(in srgb, currentColor 7%, transparent);
-  font: 12px/1.6 ui-monospace, Menlo, Consolas, monospace;
+  font: 12px/1.5 ui-monospace, Menlo, Consolas, monospace;
   white-space: pre-wrap;
 }
-.gl-hint { margin: 0; font-size: 12px; opacity: 0.7; line-height: 1.6; }
+.gl-bottom { display: flex; gap: 10px; align-items: flex-start; }
+.gl-hint { margin: 0; flex: 1; min-width: 0; font-size: 11.5px; color: var(--text-dim); line-height: 1.4; }
+@media (max-width: 640px) {
+  .gl-bottom { flex-direction: column; }
+}
 @media (prefers-reduced-motion: reduce) {
   .gl-chip { transition: none; }
 }
@@ -119,7 +129,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
                 : "本浏览器未实现 grid-lanes → 回退普通网格"}
           </span>
         </div>
-        <div className="gl-wall" data-engine={engine}>
+        <div className="gl-wall" data-engine={engine} tabIndex={0} aria-label="条目墙 demo items wall">
           {LANE_ITEMS.map((it) => (
             <div className="gl-card" key={it.n}>
               <b>条目 {it.n}</b>
@@ -127,23 +137,25 @@ export default function Demo({ entryId, schema }: DemoProps) {
             </div>
           ))}
         </div>
-        <pre className="gl-code" aria-label="当前生效的声明 active declarations">
+        <div className="gl-bottom">
+          <pre className="gl-code" aria-label="当前生效的声明 active declarations">
 {engine === "columns"
   ? `.gl-wall { display: block; columns: auto var(--gl-min); column-gap: var(--gl-gap); }\n.gl-card { break-inside: avoid; margin-bottom: var(--gl-gap); }`
   : `.gl-wall {\n  display: grid;         /* 回退:所有浏览器 */\n  display: grid-lanes;   /* Safari 26.4+ / Firefox Nightly */\n  grid-template-columns: repeat(auto-fill, minmax(var(--gl-min), 1fr));\n  gap: var(--gl-gap);\n}`}
-        </pre>
-        <p className="gl-hint">
-          {engine === "grid-lanes" && !nativeLanes
-            ? "当前浏览器未实现 grid-lanes,双写声明回退普通网格:不等高条目按行带对齐,同一行被最高条目拖累——行带错位正是泳道布局要解决的问题。Safari 26.4+ / Firefox Nightly 将呈现「条目进入剩余空间最多的列」的泳道排布。"
-            : engine === "grid-lanes" && nativeLanes
-              ? "本浏览器原生支持 grid-lanes:条目逐个放入列轨道、自动进入剩余空间最多的列,另一轴依次堆叠——无行带错位。"
-              : "columns 多列是全平台可用的兜底:内容沿列流动、卡片 break-inside: avoid 防截断;注意顺序按列排布(自上而下再换列),不适合按行序阅读的内容。"}
-          {engine === "grid-lanes" && !nativeLanes
-            ? " This browser lacks grid-lanes, so the dual write falls back to a plain grid: uneven items align in row bands dragged by the tallest sibling — the very problem lanes solve. Safari 26.4+ / Firefox Nightly will place each item into the column with the most remaining space."
-            : engine === "grid-lanes" && nativeLanes
-              ? " This browser natively supports grid-lanes: items drop into tracks one by one, entering the column with the most remaining space — no row-band misalignment."
-              : " The columns multi-column fallback works everywhere: content flows down columns with break-inside: avoid; note the order runs down each column, unfit for row-order reading."}
-        </p>
+          </pre>
+          <p className="gl-hint">
+            {engine === "grid-lanes" && !nativeLanes
+              ? "当前浏览器未实现 grid-lanes,双写声明回退普通网格:不等高条目按行带对齐,同一行被最高条目拖累——行带错位正是泳道布局要解决的问题。Safari 26.4+ / Firefox Nightly 将呈现「条目进入剩余空间最多的列」的泳道排布。"
+              : engine === "grid-lanes" && nativeLanes
+                ? "本浏览器原生支持 grid-lanes:条目逐个放入列轨道、自动进入剩余空间最多的列,另一轴依次堆叠——无行带错位。"
+                : "columns 多列是全平台可用的兜底:内容沿列流动、卡片 break-inside: avoid 防截断;注意顺序按列排布(自上而下再换列),不适合按行序阅读的内容。"}
+            {engine === "grid-lanes" && !nativeLanes
+              ? " This browser lacks grid-lanes, so the dual write falls back to a plain grid: uneven items align in row bands dragged by the tallest sibling — the very problem lanes solve. Safari 26.4+ / Firefox Nightly will place each item into the column with the most remaining space."
+              : engine === "grid-lanes" && nativeLanes
+                ? " This browser natively supports grid-lanes: items drop into tracks one by one, entering the column with the most remaining space — no row-band misalignment."
+                : " The columns multi-column fallback works everywhere: content flows down columns with break-inside: avoid; note the order runs down each column, unfit for row-order reading."}
+          </p>
+        </div>
         <style>{css}</style>
       </div>
     </DemoStage>

@@ -25,7 +25,9 @@ const css = `
 }
 .ed-article {
   width: min(560px, 100%);
-  padding: 26px clamp(16px, 4vw, 32px) 36px;
+  /* 顶部 44px 安全距:kicker 不得压进左上角舞台铭牌(.stage-plate,y 13–40);
+     整页场景须整体落在 560px 舞台内,底部同步收紧 */
+  padding: 44px clamp(16px, 4vw, 32px) 10px;
   font-family: Georgia, "Times New Roman", serif;
   animation: ed-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
@@ -36,14 +38,14 @@ const css = `
   letter-spacing: 0.22em;
   text-transform: uppercase;
   color: oklch(0.45 0.01 60);
-  margin: 0 0 10px;
+  margin: 0 0 5px;
 }
 .ed-headline {
   font-family: Georgia, "Times New Roman", serif;
-  font-size: clamp(26px, 6vw, 34px);
+  font-size: clamp(24px, 5vw, 28px);
   line-height: 1.12;
   font-weight: 700;
-  margin: 0 0 10px;
+  margin: 0 0 8px;
   letter-spacing: -0.01em;
 }
 .ed-scene[data-display="sans"] .ed-headline {
@@ -55,7 +57,7 @@ const css = `
   line-height: 1.45;
   font-style: italic;
   color: oklch(0.35 0.01 60);
-  margin: 0 0 12px;
+  margin: 0 0 6px;
 }
 .ed-byline {
   font-family: system-ui, "Helvetica Neue", Arial, sans-serif;
@@ -63,13 +65,16 @@ const css = `
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: oklch(0.45 0.01 60);
-  margin: 0 0 18px;
-  padding-bottom: 14px;
+  margin: 0 0 8px;
+  padding-bottom: 8px;
   border-bottom: 2px solid oklch(0.2 0.01 60);
 }
 .ed-figure {
-  margin: 0 0 18px;
-  aspect-ratio: 16 / 9;
+  /* 原 aspect-ratio 16/9(279px 高)是场景超高的主因;改为定高横幅,
+     题图「承担节奏」的语法与图注保留(教学意图不变) */
+  margin: 0 0 10px;
+  /* V26 收尾:106px 时正文最后一段仍被舞台下沿裁掉一行;收到 72px 后整篇落进舞台 */
+  height: 72px;
   background:
     radial-gradient(70% 90% at 22% 20%, oklch(0.72 0.08 85 / 0.9), transparent 65%),
     linear-gradient(155deg, oklch(0.42 0.06 230), oklch(0.6 0.07 210) 55%, oklch(0.3 0.05 240));
@@ -99,7 +104,7 @@ const css = `
   .ed-scene[data-cols="2"] .ed-body,
   .ed-scene[data-cols="3"] .ed-body { columns: 1; }
 }
-.ed-body p { margin: 0 0 0.9em; text-wrap: pretty; }
+.ed-body p { margin: 0 0 0.6em; text-wrap: pretty; }
 .ed-body .ed-opener { font-weight: 700; }
 .ed-scene[data-dropcap="on"] .ed-body > p:first-of-type::first-letter {
   float: left;
@@ -110,17 +115,17 @@ const css = `
 }
 .ed-pullquote {
   column-span: all;
-  margin: 14px 0;
-  padding: 12px 0;
+  margin: 8px 0;
+  padding: 8px 0;
   border-top: 2px solid oklch(0.2 0.01 60);
   border-bottom: 1px solid oklch(0.2 0.01 60);
-  font-size: 19px;
+  font-size: 17px;
   line-height: 1.4;
   font-weight: 700;
   font-style: italic;
 }
 .ed-pullquote footer {
-  margin-top: 8px;
+  margin-top: 6px;
   font-family: system-ui, "Helvetica Neue", Arial, sans-serif;
   font-size: 10.5px;
   font-style: normal;

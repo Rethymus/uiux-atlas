@@ -17,6 +17,7 @@ const css = `
   --sw-base: 15px;
   position: absolute;
   inset: 0;
+  padding: 24px 0 0; /* 顶部安全区:海报下移,meta 行避开左上铭牌 */
   display: flex;
   align-items: center;
   justify-content: center;
@@ -60,7 +61,8 @@ const css = `
   margin: 0;
   grid-column: 1 / -1;
   align-self: end;
-  font-size: calc(var(--sw-base) * var(--sw-ratio) * var(--sw-ratio) * var(--sw-ratio) * var(--sw-ratio));
+  /* 比例式字号,56px 封顶:标题整词成行,不产生孤字断行 */
+  font-size: min(calc(var(--sw-base) * var(--sw-ratio) * var(--sw-ratio) * var(--sw-ratio) * var(--sw-ratio)), 56px);
   line-height: 0.98;
   font-weight: 700;
   letter-spacing: -0.02em;
@@ -111,9 +113,10 @@ const css = `
   border-top: 2px solid #111;
   padding-top: 8px;
   font-size: 10.5px;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.06em; /* 收紧字距:左右两段一行放下,不换行不溢出 */
   text-transform: uppercase;
 }
+.sw-foot span, .sw-foot strong { white-space: nowrap; }
 .sw-foot strong { color: var(--sw-accent); font-size: calc(var(--sw-base) * var(--sw-ratio) * var(--sw-ratio)); }
 .sw-toggle {
   position: absolute;

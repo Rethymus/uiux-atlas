@@ -23,6 +23,8 @@ const css = `
   background: oklch(0.25 0.04 265);
 }
 /* 光斑层:CodeFronts 配方结构(4 光斑 + conic 底,inset:-25%,整层 filter) */
+  /* --aurora-saturate 是带单位的百分比参数(115%);saturate() 要纯数。百分比 ÷ 100 得到的是 1.15% 而不是 1.15(V26 修),
+     这里用 atan2 → tan 把百分比换算成数值(各内核都支持;calc 的「百分比 ÷ 百分比」只有新内核支持) */
 .aur-layer {
   position: absolute;
   inset: -25%;
@@ -31,7 +33,7 @@ const css = `
     radial-gradient(42% 46% at var(--aurora-spot-b) 30%, oklch(0.72 0.17 195 / .8), transparent 68%),
     radial-gradient(50% 55% at 78% 72%, oklch(0.68 0.18 340 / .8), transparent 68%),
     conic-gradient(from 220deg at 60% 45%, oklch(0.35 0.06 265), oklch(0.3 0.05 210), oklch(0.35 0.06 265));
-  filter: blur(var(--aurora-blur)) saturate(calc(var(--aurora-saturate) / 100));
+  filter: blur(var(--aurora-blur)) saturate(tan(atan2(var(--aurora-saturate), 100%)));
   animation: aur-drift var(--aurora-drift) ease-in-out alternate infinite;
 }
 /* 第 4 光斑为独立子层:3 光斑档时整体隐藏(仍在整层滤镜内) */

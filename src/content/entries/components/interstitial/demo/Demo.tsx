@@ -108,14 +108,14 @@ const css = `
 
 .it-live { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 
-.it-panel { width: min(230px, 34%); display: flex; flex-direction: column; gap: 8px; font-size: 12px; overflow: auto; }
+.it-panel { width: min(284px, 37%); display: flex; flex-direction: column; gap: 5px; font-size: 12px; overflow: auto; }
 .it-overlay .it-panel { position: absolute; left: 12px; top: 12px; z-index: 95; width: min(300px, 46%); pointer-events: none; }
-.it-badge { align-self: flex-start; padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 600; border: 1px solid color-mix(in srgb, currentColor 30%, transparent); }
+.it-badge { align-self: flex-start; padding: 1px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; border: 1px solid color-mix(in srgb, currentColor 30%, transparent); }
 .it-badge[data-ok="true"] { border-color: var(--accent, #6750a4); color: var(--accent, #6750a4); }
 .it-overlay .it-badge { color: rgba(255,255,255,.9); border-color: rgba(255,255,255,.4); background: rgba(18,18,22,.6); }
 .it-overlay .it-badge[data-ok="true"] { color: #fff; border-color: rgba(255,255,255,.7); }
-.it-code { font-family: ui-monospace, "JetBrains Mono", Consolas, monospace; font-size: 11px; line-height: 1.55; padding: 7px 9px; border-radius: 8px; background: color-mix(in srgb, currentColor 8%, transparent); border: 1px solid color-mix(in srgb, currentColor 18%, transparent); overflow-wrap: anywhere; white-space: pre-wrap; }
-.it-hint { margin: 0; font-size: 11.5px; line-height: 1.6; opacity: .72; }
+.it-code { font-family: ui-monospace, "JetBrains Mono", Consolas, monospace; font-size: 11px; line-height: 1.4; padding: 7px 9px; border-radius: 8px; background: color-mix(in srgb, currentColor 8%, transparent); border: 1px solid color-mix(in srgb, currentColor 18%, transparent); overflow-wrap: anywhere; white-space: pre-wrap; }
+.it-hint { margin: 0; font-size: 11px; line-height: 1.4; opacity: .72; } /* 收紧行距:读数列整体落进舞台,说明段完整可见 */
 .it-overlay .it-code { color: rgba(255,255,255,.85); background: rgba(18,18,22,.6); border-color: rgba(255,255,255,.25); }
 .it-overlay .it-hint { color: rgba(255,255,255,.8); opacity: 1; }
 @media (prefers-reduced-motion: reduce) {

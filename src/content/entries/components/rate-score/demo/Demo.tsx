@@ -51,7 +51,7 @@ const css = `
 .rate-zone[data-half="left"] { right: 50%; }
 .rate-zone[data-half="right"] { left: 50%; }
 .rate-zone:focus-visible { outline: 2px solid #1677ff; outline-offset: 2px; }
-.rate-out { margin: 0; font-size: 13px; color: rgba(0, 0, 0, 0.65); min-height: 1.6em; text-align: center; }
+.rate-out { margin: 0; font-size: 13px; color: var(--text); min-height: 1.6em; text-align: center; }
 .rate-out strong { color: rgba(0, 0, 0, 0.88); font-weight: 500; }
 .rate-hint {
   position: absolute;
@@ -59,7 +59,7 @@ const css = `
   bottom: 10px;
   margin: 0;
   font-size: 12px;
-  color: rgba(0, 0, 0, 0.45);
+  color: var(--text-dim);
 }
 @media (prefers-reduced-motion: reduce) {
   .rate-star { transition: none; }

@@ -33,8 +33,8 @@ const css = `
 .cs-scene[data-state="hover"] .cs-line { color: #002d9c; }
 .cs-scene[data-state="danger"] .cs-line { color: #da1e28; }
 .cs-line svg {
-  /* --cs-opacity 由参数面板注入时带单位(100%):除数也要带单位,否则 100% / 100 = 1%,图标等于不显示(V25) */
-  opacity: calc(var(--cs-opacity, 100%) / 100%);
+  /* --cs-opacity 是带单位的百分比参数:opacity 本身就收百分比,直接用,不做除法(百分比 ÷ 数字得到的还是百分比,V26 改) */
+  opacity: var(--cs-opacity, 100%);
   transition: opacity 0.15s ease;
 }
 .cs-label {

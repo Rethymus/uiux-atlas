@@ -54,7 +54,7 @@ const css = `
   font-variant-numeric: tabular-nums;
 }
 .ar-readout strong { font-weight: 650; }
-.ar-hint { font-size: 11px; opacity: 0.55; margin: 0; text-align: center; max-width: 520px; }
+.ar-hint { font-size: 11px; color: var(--text-dim); margin: 0; text-align: center; max-width: 520px; }
 @keyframes ar-in {
   from { opacity: 0; transform: translateY(10px); }
   to { opacity: 1; transform: none; }

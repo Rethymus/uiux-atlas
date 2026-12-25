@@ -26,6 +26,12 @@
 //      V25 另装日期垫片(scripts/lib/date-shim.mjs,只在本采集器里):时钟垫片不接管 Date,挂载时读真实日期的演示
 //      (实测 components/date-picker 的「今天」环)参考图会随采集日变——2026-12-23 对 12-22 入库图差 0.094%,贴着
 //      0.1% 的容差线,跨月时默认视图整月翻页会判过期。Date 钉在 2026-12-22 12:00(UTC+8)+ __vnow,时区钉 Asia/Shanghai。
+//      V26 另把虚拟时钟改为从 1ms 起步(capture 里 window.__vnow = 1;垫片自身置 0,只在本采集器里覆盖,不动
+//      clock-shim.mjs——与打断门禁同源):motion 库的 VisualElement.scheduleRender 用「renderScheduledAt <
+//      time.now()」去重,而垫片把 performance.now() 冻在 __vnow,起步 0 时「0 < 0」永远不成立,冻结时刻发生的
+//      motion 值变化(减动效下 jump() 直达终态)永远排不进渲染——motion/damping-craft、motion/swiftui-spring 的
+//      入库参考图因此停在起点。2026-12-23 沙箱全量实测:1ms 起步后 272 条里只有这三条图变了(第三条
+//      motion/inertia-gesture),其余 269 条逐字节不变(墙钟 544 秒)。
 //   ⑨ 定格确认:正式截图前连拍两张,字节相同才算画面静止(见 settledShot)——并行负载下晚到的布局 /
 //      解码 / rAF 链会让截图落在中间态。
 // 判定:两张图字节相同 = 一致;不同时在空白页里把两张都解码成像素再比——通道差 ≥ TOL_DELTA 的
@@ -182,6 +188,13 @@ async function capture(browser, origin, base, id) {
     await cdp.send("Page.enable");
     await cdp.send("Runtime.enable");
     await installClockShim(cdp);
+    // V26:虚拟时钟从 1ms 起步(垫片自身置 0;只在本采集器里覆盖,不动 clock-shim.mjs——与打断门禁同源)。
+    // motion 库的 VisualElement.scheduleRender 用「this.renderScheduledAt < time.now()」去重,而垫片把
+    // performance.now() 冻在 __vnow,起步 0 时「0 < 0」永远不成立,冻结时刻发生的 motion 值变化(减动效下
+    // jump() 直达终态)永远排不进渲染——motion/damping-craft、motion/swiftui-spring 的入库参考图因此停在起点。
+    // 1ms 起步后全量复测:272 条里只有这三条图变了(第三条 motion/inertia-gesture),其余 269 条逐字节不变
+    // (2026-12-23 沙箱实测,墙钟 544 秒;详见文件头配方 ⑧)
+    await cdp.send("Page.addScriptToEvaluateOnNewDocument", { source: "window.__vnow = 1;" });
     await installDateShim(cdp);
     await cdp.send("Page.addScriptToEvaluateOnNewDocument", { source: RAF_SHIM_SOURCE });
     await page.goto(`${origin}${base}${id}/`, { waitUntil: "networkidle0", timeout: 60_000 });

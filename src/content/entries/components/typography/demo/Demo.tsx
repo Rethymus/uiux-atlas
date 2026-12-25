@@ -23,13 +23,13 @@ const css = `
 .lad-chip {
   font-family: var(--font-mono, monospace);
   font-size: 12px;
-  color: rgba(0, 0, 0, 0.45);
+  color: var(--text-dim);
   min-width: 132px;
   text-align: right;
   flex: none;
 }
 .lad-sample {
-  color: rgba(0, 0, 0, 0.88);
+  color: var(--text);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -50,7 +50,7 @@ const css = `
   display: flex;
   flex-direction: column;
   gap: 6px;
-  color: rgba(0, 0, 0, 0.88);       /* colorText 88% */
+  color: var(--text);       /* colorText 88% */
 }
 .ty-spec[data-type="secondary"] { color: rgba(0, 0, 0, 0.65); }  /* colorTextSecondary */
 .ty-spec[data-type="danger"] { color: #ff4d4f; }                 /* seed colorError */
@@ -64,7 +64,7 @@ const css = `
 .ty-readout {
   font-family: var(--font-mono, monospace);
   font-size: 12px;
-  color: rgba(0, 0, 0, 0.45);
+  color: var(--text-dim);
   text-align: center;
   overflow-wrap: anywhere;
 }

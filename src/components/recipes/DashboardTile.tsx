@@ -18,7 +18,7 @@ const DENSITIES: { id: Density; zh: string; en: string }[] = [
    skeleton-loading pulse=1200ms(社区常见值,未证实)/direction=horizontal;
    magnetic-hover radius=0.45 · lerp=0.15(补研 12§5 实现片段默认) */
 const css = `
-.dt-scene { position: absolute; inset: 0; overflow: hidden; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+.dt-scene { position: absolute; inset: 0; overflow: hidden; padding: 48px 12px 12px; display: flex; flex-direction: column; gap: 10px; } /* V26 顶部安全区:左上角是铭牌(.stage-plate,下缘 40px),内容从 48px 起排 */
 /* ── 容器层 · bento 网格(styles/bento-grid 官方默认)── */
 .dt-bento {
   position: relative;
@@ -191,7 +191,7 @@ const css = `
 .dt-layers b { font-weight: 600; color: var(--text); }
 .dt-status {
   position: absolute;
-  left: 12px;
+  left: 164px; /* V26:让开左上铭牌(宽 144px) */
   top: 12px;
   margin: 0;
   font-family: var(--font-mono, ui-monospace, monospace);

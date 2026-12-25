@@ -50,14 +50,21 @@ const css = `
   position: absolute;
   inset: 0;
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 16px;
+}
+/* 主行:场地 + 读数面板并排(V26:控件行 / 提示行各自占一行文档流,不再绝对定位叠印) */
+.pc-main {
+  display: flex;
   gap: 12px;
-  padding: 14px 16px;
+  flex: 1 1 auto;
+  min-height: 0;
 }
 .pc-field {
   position: relative;
   flex: 1 1 300px;
-  min-height: 360px;
+  min-height: 0;
   border: 1px dashed color-mix(in srgb, currentColor 30%, transparent);
   border-radius: 14px;
   overflow: hidden;
@@ -91,7 +98,7 @@ const css = `
 .pc-item {
   position: absolute;
   left: 50%;
-  top: 18%;
+  top: 12%; /* 18% → 12%:默认 top 气泡(约 133px 高)不再压住条目卡(V26) */
   transform: translateX(-50%);
   display: inline-flex;
   align-items: center;
@@ -230,52 +237,53 @@ const css = `
   max-width: 320px;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 5px;
   font-size: 12px;
   overflow: auto;
+  min-height: 0;
 }
 .pc-badge {
   align-self: flex-start;
-  padding: 2px 9px;
+  padding: 1px 7px;
   border-radius: 999px;
-  font-size: 11px;
+  font-size: 10.5px;
+  line-height: 1.35;
   font-weight: 600;
   border: 1px solid color-mix(in srgb, currentColor 30%, transparent);
 }
 .pc-badge[data-ok="true"] { border-color: var(--accent, #6750a4); color: var(--accent, #6750a4); }
 .pc-badge[data-ok="false"] { border-color: #d64545; color: #d64545; }
-.pc-status { margin: 0; min-height: 17px; font-size: 11.5px; color: var(--text-faint, #666); }
+.pc-status { margin: 0; min-height: 15px; font-size: 11px; color: var(--text-faint, #666); }
 .pc-vs {
   border: 1px solid color-mix(in srgb, currentColor 18%, transparent);
   border-radius: 10px;
-  padding: 8px 10px;
-  font-size: 11px;
-  line-height: 1.65;
+  padding: 6px 9px;
+  font-size: 10.5px;
+  line-height: 1.5;
 }
-.pc-vs strong { font-size: 11px; }
-.pc-vs dl { margin: 4px 0 0; display: grid; grid-template-columns: 82px 1fr; gap: 1px 8px; }
+.pc-vs strong { font-size: 10.5px; }
+.pc-vs dl { margin: 3px 0 0; display: grid; grid-template-columns: 82px 1fr; gap: 1px 8px; }
 .pc-vs dt { color: var(--text-faint, #666); }
 .pc-vs dd { margin: 0; }
 .pc-vs .vs-popover { color: var(--text-faint, #666); }
-.pc-vs .vs-pc { color: #d64545; font-weight: 600; }
+/* 危险词用主题 danger token:深色 #ff6165 对舞台 6.3:1;浅色舞台(--bg-elev)上 token
+   仅 4.34:1,再单独加深(V26 探针 类3/类1L) */
+.pc-vs .vs-pc { color: var(--danger, #d64545); font-weight: 600; }
+:root[data-theme="light"] .pc-vs .vs-pc { color: #a8232f; }
+/* 控件行:文档流自带一行(可换行),不再绝对定位压住读数芯片 */
 .pc-controls {
-  position: absolute;
-  right: 12px;
-  top: 12px;
+  flex: none;
   display: flex;
   flex-wrap: wrap;
-  justify-content: flex-end;
   gap: 4px;
-  max-width: 62%;
-  z-index: 7;
 }
 .pc-controls button[aria-pressed="true"] {
   background: color-mix(in srgb, var(--accent, #6750a4) 18%, transparent);
   border-color: var(--accent, #6750a4);
-  color: var(--accent, #6750a4);
+  color: var(--accent-strong, #4b74d8); /* 浅色主题 accent 对 18% 淡底仅 3.56:1,用加深档(V26) */
   font-weight: 600;
 }
-.pc-hint { margin: 0; font-size: 11.5px; line-height: 1.6; opacity: 0.72; }
+.pc-hint { margin: 0; flex: none; font-size: 10.5px; line-height: 1.45; opacity: 0.72; }
 @media (prefers-reduced-motion: reduce) {
   .pc-pop, .pc-item { transition: none; }
 }
@@ -541,6 +549,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
   return (
     <DemoStage entryId={entryId} schema={schema}>
       <div className="pc-stage">
+        <div className="pc-main">
         <div className="pc-field" data-spot={anchorSpot} ref={fieldRef}>
           <div className="pc-item" data-deleted={deleted ? "true" : "false"}>
             <span className="pc-item-name">条目 07 · Item 07</span>
@@ -625,6 +634,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
               <dd>确认/取消显式动作关闭 · 问句 + 双按钮 · 持久档「必须有显式出口」</dd>
             </dl>
           </div>
+        </div>
         </div>
         <div className="pc-controls" role="group" aria-label="演示控制 Demo controls">
           {(

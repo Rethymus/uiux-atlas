@@ -80,14 +80,21 @@ const css = `
   position: absolute;
   inset: 0;
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 16px;
+}
+/* 主行:场地 + 读数面板并排(V26:控件行 / 提示行各自占一行文档流,不再绝对定位叠印) */
+.cm-main {
+  display: flex;
   gap: 12px;
-  padding: 14px 16px;
+  flex: 1 1 auto;
+  min-height: 0;
 }
 .cm-field {
   position: relative;
   flex: 1 1 320px;
-  min-height: 380px;
+  min-height: 396px;
   border: 1px dashed color-mix(in srgb, currentColor 30%, transparent);
   border-radius: 14px;
   overflow: hidden;
@@ -211,43 +218,41 @@ const css = `
   max-width: 320px;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 5px;
   font-size: 12px;
   overflow: auto;
+  min-height: 0;
 }
 .cm-badge {
   align-self: flex-start;
-  padding: 2px 9px;
+  padding: 1px 7px;
   border-radius: 999px;
-  font-size: 11px;
+  font-size: 10.5px;
+  line-height: 1.35;
   font-weight: 600;
   border: 1px solid color-mix(in srgb, currentColor 30%, transparent);
 }
 .cm-badge[data-ok="true"] { border-color: var(--accent, #6750a4); color: var(--accent, #6750a4); }
 .cm-badge[data-ok="false"] { border-color: #d64545; color: #d64545; }
-.cm-status { margin: 0; min-height: 17px; font-size: 11.5px; color: var(--text-faint, #666); }
+.cm-status { margin: 0; min-height: 15px; font-size: 11px; color: var(--text-faint, #666); }
 .cm-vs {
   border: 1px solid color-mix(in srgb, currentColor 18%, transparent);
   border-radius: 10px;
-  padding: 8px 10px;
-  font-size: 11px;
-  line-height: 1.65;
+  padding: 6px 9px;
+  font-size: 10.5px;
+  line-height: 1.5;
 }
-.cm-vs strong { font-size: 11px; }
-.cm-vs dl { margin: 4px 0 0; display: grid; grid-template-columns: 112px 1fr; gap: 1px 8px; }
+.cm-vs strong { font-size: 10.5px; }
+.cm-vs dl { margin: 3px 0 0; display: grid; grid-template-columns: 96px 1fr; gap: 1px 8px; }
 .cm-vs dt { color: var(--text-faint, #666); }
 .cm-vs dd { margin: 0; }
 .cm-vs .vs-dd { color: var(--accent, #6750a4); font-weight: 600; }
+/* 控件行:文档流自带一行(可换行、有间距),不再绝对定位压住读数芯片 */
 .cm-controls {
-  position: absolute;
-  right: 12px;
-  top: 12px;
+  flex: none;
   display: flex;
   flex-wrap: wrap;
-  justify-content: flex-end;
   gap: 4px;
-  max-width: 56%;
-  z-index: 10;
 }
 .cm-controls button {
   min-height: 44px;
@@ -266,10 +271,10 @@ const css = `
 .cm-controls button[aria-pressed="true"] {
   background: color-mix(in srgb, var(--accent, #6750a4) 18%, transparent);
   border-color: var(--accent, #6750a4);
-  color: var(--accent, #6750a4);
+  color: var(--accent-strong, #4b74d8); /* 浅色主题 accent 对 18% 淡底仅 3.56:1,用加深档(V26) */
   font-weight: 600;
 }
-.cm-hint { margin: 0; font-size: 11.5px; line-height: 1.6; opacity: 0.72; }
+.cm-hint { margin: 0; flex: none; font-size: 10.5px; line-height: 1.45; opacity: 0.72; }
 @media (prefers-reduced-motion: reduce) {
   .cm-menu { transition: none; }
 }
@@ -620,6 +625,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
   return (
     <DemoStage entryId={entryId} schema={schema}>
       <div className="cm-stage">
+        <div className="cm-main">
         <div className="cm-field" ref={fieldRef} onContextMenu={onFieldContext}>
           <article
             className="cm-doc"
@@ -748,6 +754,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
               <dd>Radix=ContextMenu(词表 pending · P-03)——本 demo 纯自实现,不依赖该库</dd>
             </dl>
           </div>
+        </div>
         </div>
         <div className="cm-controls" role="group" aria-label="演示控制 Demo controls">
           {(["on", "off"] as SnapToEdges[]).map((v) => (

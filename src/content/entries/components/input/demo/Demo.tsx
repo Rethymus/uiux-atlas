@@ -15,7 +15,7 @@ const css = `
   flex-direction: column;
   gap: 8px;
 }
-.ip-label { font-size: 14px; font-weight: 500; color: rgba(0, 0, 0, 0.88); }
+.ip-label { font-size: 14px; font-weight: 500; color: var(--text); }
 .ip-wrap { position: relative; }
 .ip-wrap input {
   width: 100%;
@@ -65,7 +65,7 @@ const css = `
 }
 .ip-clear:hover { color: rgba(0, 0, 0, 0.88); background: rgba(0, 0, 0, 0.12); }
 .ip-meta { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; min-height: 18px; }
-.ip-help { margin: 0; font-size: 12px; color: rgba(0, 0, 0, 0.45); }
+.ip-help { margin: 0; font-size: 12px; color: var(--text-dim); }
 .ip-stage[data-status="error"] .ip-help { color: #ff4d4f; }
 .ip-stage[data-status="warning"] .ip-help { color: #faad14; }
 .ip-count { margin: 0; font-size: 12px; color: rgba(0, 0, 0, 0.45); font-variant-numeric: tabular-nums; }
@@ -76,7 +76,7 @@ const css = `
   bottom: 10px;
   margin: 0;
   font-size: 12px;
-  color: rgba(0, 0, 0, 0.45);
+  color: var(--text-dim);
 }
 @media (prefers-reduced-motion: reduce) {
   .ip-wrap input { transition: none; }

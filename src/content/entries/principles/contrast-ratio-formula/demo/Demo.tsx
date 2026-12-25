@@ -52,8 +52,8 @@ const css = `
 }
 .cr-verdicts { display: flex; flex-wrap: wrap; gap: 4px; padding: 6px 10px 8px; }
 .cr-v { padding: 1px 8px; border-radius: 999px; border: 1px solid var(--border); font-size: 11px; font-variant-numeric: tabular-nums; color: var(--text-dim); }
-.cr-v[data-pass="1"] { border-color: oklch(0.62 0.14 165); color: oklch(0.45 0.12 165); }
-.cr-v[data-pass="0"] { border-color: oklch(0.62 0.19 25); color: oklch(0.55 0.19 25); }
+.cr-v[data-pass="1"] { border-color: oklch(0.62 0.14 165); color: var(--ok); }
+.cr-v[data-pass="0"] { border-color: oklch(0.62 0.19 25); color: var(--danger); }
 .cr-foot { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 11px; color: var(--text-faint); }
 .cr-chips { display: flex; gap: 4px; }
 .cr-chips button { border: 1px solid var(--border); border-radius: 999px; background: transparent; padding: 2px 10px; font-size: 11px; cursor: pointer; color: var(--text-dim); }

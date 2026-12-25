@@ -101,22 +101,22 @@ const css = `
           mask-composite: exclude;
   pointer-events: none;
 }
-.st-label { margin-top: 8px; font-size: 14px; color: rgba(0, 0, 0, 0.88); }
-.st-item.is-wait .st-label { color: rgba(0, 0, 0, 0.45); }
+.st-label { margin-top: 8px; font-size: 14px; color: var(--text); }
+.st-item.is-wait .st-label { color: var(--text-dim); }
 .st-item.is-error .st-label { color: #ff4d4f; }
-.st-desc { margin-top: 2px; font-size: 12px; color: rgba(0, 0, 0, 0.45); }
+.st-desc { margin-top: 2px; font-size: 12px; color: var(--text-dim); }
 .st-state { margin-top: 2px; font-size: 12px; }
-.st-item.is-done .st-state { color: #1677ff; }
-.st-item.is-process .st-state { color: #1677ff; }
+.st-item.is-done .st-state { color: light-dark(var(--accent-strong), var(--accent)); }
+.st-item.is-process .st-state { color: light-dark(var(--accent-strong), var(--accent)); }
 .st-item.is-error .st-state { color: #ff4d4f; }
-.st-note { margin: 14px 0 0; font-size: 13px; color: rgba(0, 0, 0, 0.65); }
+.st-note { margin: 14px 0 0; font-size: 13px; color: var(--text); }
 .st-hint {
   position: absolute;
   left: 12px;
   bottom: 10px;
   margin: 0;
   font-size: 12px;
-  color: rgba(0, 0, 0, 0.45);
+  color: var(--text-dim);
 }
 @media (max-width: 532px) {
   .st-steps { grid-template-columns: 1fr; grid-template-rows: repeat(4, auto); }

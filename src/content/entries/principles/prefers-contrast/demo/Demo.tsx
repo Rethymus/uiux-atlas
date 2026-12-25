@@ -11,6 +11,8 @@ interface DemoProps {
 const css = `
 .demo-stage { --pc-ring: 2px; }
 .pc-field { position: absolute; inset: 0; }
+/* 安全是固定浅色的标本卡(more/less/custom 三种形态的墨色都按浅底写死):两主题都保持浅底,只把墨色写死,
+   不再继承主题字色——原先深色主题下继承浅色字,浅底上洗白 */
 .pc-card {
   position: absolute;
   left: 50%;
@@ -21,11 +23,12 @@ const css = `
   border: 1px solid oklch(0.6 0 0 / 0.35);
   border-radius: 14px;
   background: oklch(1 0 0 / 0.85);
+  color: #1d242f;
   font-size: 13px;
   transition: border-color 0.2s ease;
 }
 .pc-card h3 { margin: 0 0 6px; font-size: 15px; }
-.pc-sub { margin: 0 0 12px; font-size: 12px; color: oklch(0.45 0.01 250); }
+.pc-sub { margin: 0 0 12px; font-size: 12px; color: #47546b; }
 .pc-divider { border: 0; border-top: 1px solid oklch(0.6 0 0 / 0.3); margin: 10px 0; }
 .pc-label { display: block; font-size: 12px; margin: 8px 0 4px; }
 .pc-input {
@@ -36,6 +39,7 @@ const css = `
   border-radius: 9px;
   font-size: 14px;
   background: oklch(0.98 0 0);
+  color: #1d242f;
 }
 .pc-input:focus-visible {
   outline: var(--pc-ring) dashed oklch(0.5 0.12 250);
@@ -55,24 +59,27 @@ const css = `
   outline: var(--pc-ring) dashed oklch(0.5 0.12 250);
   outline-offset: 2px;
 }
-.pc-disabled { margin: 10px 0 0; font-size: 12px; color: oklch(0.6 0 0 / 0.8); }
+.pc-disabled { margin: 10px 0 0; font-size: 12px; color: #47546b; }
 .pc-mode-tag {
   position: absolute;
   left: 12px;
   top: 36px;
+  max-width: calc(100% - 200px);
   font-size: 12px;
   font-weight: 700;
 }
 .pc-mode-tag small { display: block; font-weight: 400; opacity: 0.7; margin-top: 2px; }
+/* 读数面板是普通面板:面随主题,文字用 token */
 .pc-readout {
   position: absolute;
   right: 12px;
   top: 34px;
   width: 170px;
   padding: 10px 12px;
-  border: 1px solid oklch(0.5 0 0 / 0.25);
+  border: 1px solid var(--border);
   border-radius: 12px;
-  background: oklch(1 0 0 / 0.72);
+  background: var(--surface);
+  color: var(--text);
   font-size: 12px;
   line-height: 1.7;
 }

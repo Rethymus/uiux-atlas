@@ -68,7 +68,7 @@ const css = `
 .tag-legend { gap: 8px; opacity: 0.92; }
 .tag-legend-label {
   font-size: 12px;
-  color: rgba(0, 0, 0, 0.45);
+  color: var(--text-dim);
   margin-right: 2px;
 }
 /* 恢复入口:常驻渲染(禁用态),避免删除后焦点掉到 body */
@@ -88,7 +88,7 @@ const css = `
 .tag-readout {
   font-family: var(--font-mono, monospace);
   font-size: 12px;
-  color: rgba(0, 0, 0, 0.45);
+  color: var(--text-dim);
   text-align: center;
   overflow-wrap: anywhere;
 }

@@ -30,7 +30,8 @@ const BORDER_L = 0.6, BORDER_C = 0.17;
 const oklchStr = (l: number, c: number, h: number) => `oklch(${l} ${c} ${h})`;
 
 const css = `
-.st-scene { position: absolute; inset: 0; display: flex; gap: 14px; padding: 16px; }
+/* 顶部 48px 安全距:首个 alert 卡标题不得压进左上角舞台铭牌(.stage-plate,y 13–40) */
+.st-scene { position: absolute; inset: 0; display: flex; gap: 14px; padding: 48px 16px 16px; }
 .st-main { flex: 1.25; min-width: 0; display: flex; flex-direction: column; gap: 9px; }
 .st-alert {
   --st-bg: oklch(0.97 0.04 140);
@@ -78,7 +79,7 @@ const css = `
 .st-sliderRow { display: grid; grid-template-columns: 92px 1fr 44px; align-items: center; gap: 8px; font-size: 11.5px; }
 .st-sliderRow input[type="range"] { width: 100%; accent-color: #334155; }
 .st-sliderRow output { text-align: right; font-variant-numeric: tabular-nums; color: #5b6472; }
-.st-note { font-size: 11px; color: #5b6472; line-height: 1.5; margin: 0; }
+.st-note { font-size: 11px; color: var(--text-dim); line-height: 1.5; margin: 0; } /* 写死的 #5b6472 深色主题下只有 3.09:1 → 换站点 token(暗 8.5:1 / 亮 6.6:1) */
 @keyframes st-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 @media (max-width: 560px) {
   .st-scene { flex-direction: column; overflow: auto; }

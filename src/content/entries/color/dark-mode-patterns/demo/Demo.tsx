@@ -43,7 +43,7 @@ const INVERTED = {
 };
 const css = `
 .dp-scene {
-  position: absolute; inset: 0; display: flex; gap: 14px; padding: 16px;
+  position: absolute; inset: 0; display: flex; gap: 14px; padding: 48px 16px 16px; /* V26 顶部安全区:左上角是铭牌(.stage-plate,下缘 40px),内容从 48px 起排 */
   --dp-canvas: var(--dp-canvas-v, #FFFBFE);
   --dp-surface: var(--dp-surface-v, #FFFFFF);
   --dp-fg: var(--dp-fg-v, #1C1B1F);

@@ -111,8 +111,8 @@ const css = `
   font-size: 12px; cursor: pointer; background: transparent; color: rgba(0, 0, 0, 0.65);
 }
 .alc-reshow:hover { color: #1677ff; border-color: #1677ff; }
-.alc-h { margin: 0; font-size: 15px; font-weight: 600; color: rgba(0, 0, 0, 0.88); }
-.alc-p { margin: 0; font-size: 13px; line-height: 1.7; color: rgba(0, 0, 0, 0.65); max-width: 420px; }
+.alc-h { margin: 0; font-size: 15px; font-weight: 600; color: var(--text); }
+.alc-p { margin: 0; font-size: 13px; line-height: 1.7; color: var(--text); max-width: 420px; }
 @keyframes alc-in { from { opacity: 0; translate: 0 -4px; } to { opacity: 1; translate: 0 0; } }
 @media (prefers-reduced-motion: reduce) {
   .alc-alert { animation: none; }

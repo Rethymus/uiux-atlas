@@ -111,7 +111,7 @@ const css = `
   font-family: var(--font-mono, monospace);
   font-size: 11px;
   line-height: 1.7;
-  background: rgba(15, 23, 42, 0.04);
+  background: #f8fafc;
   border: 1px solid rgba(15, 23, 42, 0.12);
   border-radius: 10px;
   padding: 10px 12px;

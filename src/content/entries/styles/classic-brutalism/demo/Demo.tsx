@@ -17,7 +17,7 @@ const css = `
   position: absolute;
   inset: 0;
   overflow: auto;
-  padding: 28px 24px 40px;
+  padding: 52px 24px 40px; /* V26 顶部安全区:左上角是铭牌(.stage-plate,下缘 40px),内容从 48px 起排 */
   background: #ffffff;
   color: #000000;
   font-family: "Times New Roman", Times, Georgia, serif;

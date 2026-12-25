@@ -175,7 +175,7 @@ const css = `
   top: -20px;
   left: 2px;
   font-size: 11px;
-  color: var(--text-faint);
+  color: var(--text-dim);
 }
 @keyframes le-slide {
   from { transform: translateX(0); }

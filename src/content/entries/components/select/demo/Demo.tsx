@@ -108,7 +108,7 @@ const css = `
   bottom: 10px;
   margin: 0;
   font-size: 12px;
-  color: rgba(0, 0, 0, 0.45);
+  color: var(--text-dim);
 }
 @media (prefers-reduced-motion: reduce) {
   .sel-trigger { transition: none; }

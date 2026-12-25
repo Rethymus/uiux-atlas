@@ -63,7 +63,7 @@ const css = `
 .cd-actions button + button { border-left: 1px solid #f0f0f0; }
 .cd-actions button:hover { color: #1677ff; }
 .cd-actions button:focus-visible { outline: 2px solid #1677ff; outline-offset: -2px; }
-.cd-note { margin-top: 10px; font-size: 11px; color: rgba(0, 0, 0, 0.45); text-align: center; }
+.cd-note { margin-top: 10px; font-size: 11px; color: var(--text-dim); text-align: center; }
 @keyframes cd-in { from { opacity: 0; translate: 0 8px; } to { opacity: 1; translate: 0 0; } }
 @media (prefers-reduced-motion: reduce) {
   .cd-card { animation: none; }

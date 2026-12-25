@@ -41,7 +41,7 @@ const css = `
   padding: 12px 16px;
   border: 0;
   background: transparent;
-  color: rgba(0, 0, 0, 0.88);
+  color: var(--text);
   font: inherit;
   font-weight: 500;
   text-align: left;
@@ -54,7 +54,7 @@ const css = `
   flex: none;
   width: 12px;
   font-size: 10px;
-  color: rgba(0, 0, 0, 0.45);
+  color: var(--text-dim);
   transition: rotate 0.2s cubic-bezier(0.645, 0.045, 0.355, 1);
 }
 .cp-btn[aria-expanded="true"] .cp-arrow { rotate: 90deg; }
@@ -77,7 +77,7 @@ const css = `
   padding: 0 16px 12px;
   font-size: 13px;
   line-height: 1.7;
-  color: rgba(0, 0, 0, 0.65);
+  color: var(--text);
   white-space: pre-line;
 }
 .cp-hint {
@@ -86,7 +86,7 @@ const css = `
   bottom: 10px;
   margin: 0;
   font-size: 12px;
-  color: rgba(0, 0, 0, 0.45);
+  color: var(--text-dim);
 }
 @media (prefers-reduced-motion: reduce) {
   .cp-arrow, .cp-body-wrap { transition: none; }

@@ -49,8 +49,8 @@ const css = `
   left: ${(((BAND_MIN - SCALE_MIN) / (SCALE_MAX - SCALE_MIN)) * 100).toFixed(2)}%;
   width: ${(((BAND_MAX - BAND_MIN) / (SCALE_MAX - SCALE_MIN)) * 100).toFixed(2)}%;
   background: color-mix(in srgb, oklch(0.72 0.15 150) 30%, transparent); }
-.m1-band-tick { position: absolute; top: 0; bottom: 0; width: 1px;
-  background: color-mix(in srgb, currentColor 45%, transparent); }
+.m1-band-tick { position: absolute; top: 0; bottom: 0; width: 0;
+  border-left: 1px solid color-mix(in srgb, currentColor 45%, transparent); }
 .m1-band-tick span { position: absolute; top: 2px; left: 4px; font-size: 10px; opacity: 0.75; white-space: nowrap; }
 .m1-needle { position: absolute; top: 4px; bottom: 4px; width: 2px; border-radius: 1px;
   background: currentColor; transition: left 0.25s ease; }

@@ -56,9 +56,9 @@ const css = `
 .wc-scroll {
   position: absolute;
   left: 12px;
-  top: 36px;
+  top: 52px; /* V26:让开左上铭牌 */
   width: min(340px, 52%);
-  max-height: calc(100% - 60px);
+  max-height: calc(100% - 76px);
   overflow: auto;
   display: grid;
   gap: 10px;
@@ -98,7 +98,7 @@ const css = `
   padding: 12px 14px;
   border: 1px solid oklch(0.5 0 0 / 0.25);
   border-radius: 12px;
-  background: oklch(1 0 0 / 0.8);
+  background: color-mix(in srgb, var(--surface) 85%, transparent);
   font-size: 12px;
   line-height: 1.7;
 }
@@ -169,7 +169,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
           <button type="button" onClick={() => setChecked({})} style={{ border: "1px solid oklch(0.5 0 0 / 0.4)", borderRadius: 8, padding: "4px 10px", background: "transparent", cursor: "pointer", fontSize: 12 }}>
             清空 Clear
           </button>
-          <p style={{ margin: "10px 0 0", fontSize: 11, opacity: 0.7 }}>
+          <p style={{ margin: "10px 0 0", fontSize: 11, color: "var(--text-dim)" }}>
             一致性累进:达标 AA 意味着同时满足其下所有 A 条目。
             Conformance is cumulative: meeting AA implies all A items beneath it.
           </p>

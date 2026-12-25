@@ -61,29 +61,22 @@ function pxAt(s: StepInfo, viewportPx: number): number {
 }
 
 const css = `
-.fts-wrap { width: 100%; display: flex; flex-direction: column; gap: 12px; }
-.fts-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
-  gap: 12px;
-  align-items: stretch;
-}
+.fts-wrap { width: 100%; display: flex; flex-direction: column; gap: 6px; padding-top: 20px; } /* V26 顶部安全区:代码块让开左上铭牌(下缘 40px);说明段同步收成三行,整体仍落进舞台 */
 .fts-code {
   margin: 0;
-  padding: 12px 14px;
+  padding: 8px 12px;
   border: 1px solid color-mix(in srgb, currentColor 22%, transparent);
   border-radius: 10px;
   background: color-mix(in srgb, currentColor 7%, transparent);
-  font: 12px/1.75 ui-monospace, "Cascadia Code", Menlo, Consolas, monospace;
+  font: 11px/1.5 ui-monospace, "Cascadia Code", Menlo, Consolas, monospace;
   white-space: pre;
   overflow-x: auto;
 }
 .fts-preview {
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
   gap: 6px;
-  padding: 12px 14px;
+  padding: 8px 12px;
   border: 1px dashed color-mix(in srgb, currentColor 30%, transparent);
   border-radius: 10px;
 }
@@ -92,20 +85,19 @@ const css = `
   flex: none;
   width: 58px;
   font: 11px/1.4 ui-monospace, Menlo, Consolas, monospace;
-  opacity: 0.6;
+  color: var(--text-dim);
 }
 .fts-sample { line-height: 1.15; overflow-wrap: anywhere; min-width: 0; }
 .fts-px {
   flex: none;
   margin-left: auto;
   font: 11px/1.4 ui-monospace, Menlo, Consolas, monospace;
-  opacity: 0.72;
+  color: var(--text-dim);
   white-space: nowrap;
 }
 .fts-sim { display: flex; align-items: center; gap: 10px; font-size: 12px; }
 .fts-sim input { flex: 1; min-width: 0; }
-.fts-hint { margin: 0; font-size: 12px; opacity: 0.7; line-height: 1.6; }
-@media (max-width: 760px) { .fts-grid { grid-template-columns: 1fr; } }
+.fts-hint { margin: 0; font-size: 12px; color: var(--text-dim); line-height: 1.45; }
 `;
 
 /**
@@ -141,7 +133,6 @@ export default function Demo({ entryId, schema }: DemoProps) {
   return (
     <DemoStage entryId={entryId} schema={schema}>
       <div className="fts-wrap">
-        <div className="fts-grid">
           <pre className="fts-code" role="group" tabIndex={0} aria-label="生成的 clamp 代码 generated clamp code">
             {steps.map((s) => `--step-${s.n}: ${clampValue(s)};`).join("\n")}
           </pre>
@@ -149,7 +140,8 @@ export default function Demo({ entryId, schema }: DemoProps) {
             {steps.map((s) => (
               <div className="fts-row" key={s.n}>
                 <span className="fts-label">--step-{s.n}</span>
-                <span className="fts-sample" style={{ fontSize: `var(--step-${s.n})` }}>
+                {/* 预览按 0.75× 展示收进舞台;相对级差不变,精确 px 见右侧读数 */}
+                <span className="fts-sample" style={{ fontSize: `calc(var(--step-${s.n}) * 0.75)` }}>
                   排版 Fluid Type Aa 123
                 </span>
                 <span className="fts-px">
@@ -158,7 +150,6 @@ export default function Demo({ entryId, schema }: DemoProps) {
               </div>
             ))}
           </div>
-        </div>
         <label className="fts-sim">
           <span>
             模拟视口宽度 Simulated viewport <strong>{simVw}px</strong>
@@ -174,8 +165,10 @@ export default function Demo({ entryId, schema }: DemoProps) {
           />
         </label>
         <p className="fts-hint">
-          预览字号由生成的 clamp() 变量驱动,直接缩放浏览器窗口即可看到插值;右侧数值为模拟视口宽度下按同一公式换算的实际 px。
-          The preview sizes are driven by the generated clamp() variables — resize the browser to see interpolation; the badges show px values computed by the same formula at the simulated width.
+          预览字号由生成的 clamp() 变量驱动,缩放浏览器窗口即可看到插值;右侧是模拟视口宽度下按同一公式换算的实际 px;
+          舞台内预览按 0.75× 显示(级差不变)。 Preview sizes come from the generated clamp() variables — resize the browser to
+          see interpolation; badges show px computed by the same formula at the simulated width; the in-stage preview is shown at
+          0.75× (same ratios).
         </p>
       </div>
       <style>{css}</style>

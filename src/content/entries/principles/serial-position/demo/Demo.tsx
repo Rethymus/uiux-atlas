@@ -26,12 +26,12 @@ const css = `
   place-items: center;
   border: 1px solid oklch(0.5 0 0 / 0.25);
   border-radius: 14px;
-  background: oklch(1 0 0 / 0.8);
+  background: color-mix(in srgb, var(--surface) 85%, transparent);
   font-size: 26px;
   font-weight: 700;
   padding: 10px;
 }
-.sp-progress { font-size: 11px; opacity: 0.55; font-weight: 400; margin-top: 6px; }
+.sp-progress { font-size: 11px; color: var(--text-dim); font-weight: 400; margin-top: 6px; }
 .sp-recall {
   position: absolute;
   left: 50%;
@@ -66,10 +66,11 @@ const css = `
   padding: 10px 12px 6px;
   border: 1px solid oklch(0.5 0 0 / 0.25);
   border-radius: 12px;
-  background: oklch(1 0 0 / 0.72);
+  background: color-mix(in srgb, var(--surface) 80%, transparent);
   font-size: 11px;
 }
 .sp-chart h4 { margin: 0 0 4px; font-size: 12px; }
+.sp-chart svg text { color: var(--text-dim); fill: currentColor; }
 .sp-nums { font-variant-numeric: tabular-nums; line-height: 1.6; margin: 4px 0 0; }
 .sp-hint {
   position: absolute;
@@ -78,7 +79,7 @@ const css = `
   max-width: 34%;
   font-size: 11px;
   line-height: 1.5;
-  opacity: 0.6;
+  color: var(--text-dim);
 }
 .sp-live {
   position: absolute;
@@ -183,7 +184,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
               </span>
             </span>
           )}
-          {phase === "recall" && <span style={{ fontSize: 14, opacity: 0.6 }}>凭记忆输入(任意顺序,空格分隔)</span>}
+          {phase === "recall" && <span style={{ fontSize: 14, color: "var(--text-dim)" }}>凭记忆输入(任意顺序,空格分隔)</span>}
           {phase === "scored" && (
             <span style={{ fontSize: 14 }}>
               命中 {hits.filter(Boolean).length}/{items} ·{" "}
@@ -226,7 +227,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
               return (
                 <g key={i}>
                   <rect x={i * (barW + 4)} y={50 - h} width={barW} height={Math.max(h, 1)} rx="2" fill="oklch(0.55 0.13 250)" />
-                  <text x={i * (barW + 4) + barW / 2} y={64} textAnchor="middle" fontSize="8" fill="oklch(0.4 0 0)">
+                  <text x={i * (barW + 4) + barW / 2} y={64} textAnchor="middle" fontSize="8">
                     {i + 1}
                   </text>
                 </g>
@@ -237,7 +238,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
             {tally.length > 0 && positions.map((i) => `P${i + 1}:${tally[i] ?? 0}`).join(" · ")}
           </p>
           {rounds > 0 && (
-            <button type="button" className="sp-btn" style={{ background: "oklch(0.5 0 0 / 0.4)", padding: "3px 8px", fontSize: 11 }} onClick={resetTally}>
+            <button type="button" className="sp-btn" style={{ background: "var(--surface-2)", color: "var(--text)", padding: "3px 8px", fontSize: 11 }} onClick={resetTally}>
               清零统计 Reset
             </button>
           )}

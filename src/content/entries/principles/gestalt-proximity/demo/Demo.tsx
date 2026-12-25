@@ -50,13 +50,13 @@ const css = `
   padding: 10px 12px;
   border: 1px solid oklch(0.5 0 0 / 0.25);
   border-radius: 12px;
-  background: oklch(1 0 0 / 0.72);
+  background: color-mix(in srgb, var(--surface) 80%, transparent);
   font-size: 12px;
   line-height: 1.7;
   font-variant-numeric: tabular-nums;
 }
-.gp-verdict[data-strong="true"] { color: oklch(0.45 0.13 150); }
-.gp-verdict[data-strong="false"] { color: oklch(0.55 0.19 25); }
+.gp-verdict[data-strong="true"] { color: var(--ok); }
+.gp-verdict[data-strong="false"] { color: var(--danger); }
 .gp-hint {
   position: absolute;
   left: 12px;
@@ -64,7 +64,7 @@ const css = `
   max-width: 34%;
   font-size: 11px;
   line-height: 1.5;
-  opacity: 0.6;
+  color: var(--text-dim);
 }
 @media (max-width: 480px) {
   .gp-readout { display: none; }

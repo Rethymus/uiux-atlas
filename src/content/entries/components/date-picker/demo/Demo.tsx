@@ -155,7 +155,7 @@ const css = `
   bottom: 10px;
   margin: 0;
   font-size: 12px;
-  color: rgba(0, 0, 0, 0.45);
+  color: var(--text-dim);
   white-space: nowrap;
 }
 @media (prefers-reduced-motion: reduce) {

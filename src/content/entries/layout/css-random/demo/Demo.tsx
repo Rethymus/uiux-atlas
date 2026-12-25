@@ -30,7 +30,7 @@ const css = `
   align-items: stretch;
   justify-content: center;
   gap: 18px;
-  padding: 16px;
+  padding: 48px 16px 16px; /* V26 顶部安全区:散布场让开左上铭牌(贴纸掷到 top 0–5% 时会落进铭牌下) */
 }
 .cr-field {
   position: relative;
@@ -105,7 +105,7 @@ const css = `
 }
 .cr-controls button:hover { border-color: var(--accent, #6750a4); color: var(--accent, #6750a4); }
 .cr-controls button:focus-visible { outline: 2px solid var(--accent, #6750a4); outline-offset: 2px; }
-.cr-controls button[aria-pressed="true"] { background: color-mix(in srgb, var(--accent, #6750a4) 18%, transparent); border-color: var(--accent, #6750a4); color: var(--accent, #6750a4); font-weight: 600; }
+.cr-controls button[aria-pressed="true"] { background: color-mix(in srgb, var(--accent, #6750a4) 18%, transparent); border-color: var(--accent, #6750a4); color: light-dark(var(--accent-strong), var(--accent, #6750a4)); font-weight: 600; }
 /* 本条零动画:prefers-reduced-motion 下视觉不变(散布即终态) */
 `;
 

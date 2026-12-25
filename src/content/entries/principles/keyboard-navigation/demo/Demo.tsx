@@ -17,16 +17,17 @@ const css = `
   top: 8px;
   translate: -50% -200%;
   z-index: 5;
-  border: 0;
+  border: 1px solid var(--accent);
   border-radius: 9px;
   padding: 7px 16px;
-  background: oklch(0.3 0.05 250);
-  color: #fff;
+  background: var(--accent-dim);
+  color: var(--text);
   font-size: 12px;
   cursor: pointer;
   transition: translate 0.15s ease;
 }
 .kn-skip:focus-visible { translate: -50% 0; }
+/* 场景卡是普通卡片:面随主题,文字用 token——原先半透明白底继承主题浅色字,深色主题下洗白 */
 .kn-scene {
   position: absolute;
   left: 50%;
@@ -34,35 +35,37 @@ const css = `
   translate: -50% -50%;
   width: min(300px, calc(100% - 210px));
   padding: 16px 18px;
-  border: 1px solid oklch(0.5 0 0 / 0.3);
+  border: 1px solid var(--border);
   border-radius: 14px;
-  background: oklch(1 0 0 / 0.85);
+  background: var(--surface);
+  color: var(--text);
   font-size: 13px;
 }
 .kn-scene h3 { margin: 0 0 10px; font-size: 14px; }
 .kn-toolbar { display: flex; gap: 6px; }
 .kn-tb-btn {
-  border: 1px solid oklch(0.55 0 0 / 0.45);
+  border: 1px solid var(--border);
   border-radius: 9px;
   padding: 6px 10px;
-  background: oklch(0.96 0.005 250);
-  color: oklch(0.3 0.02 260); /* 浅底上的字写死深色,不随站点主题(V25) */
+  background: var(--surface-2);
+  color: var(--text);
   font-size: 12.5px;
   cursor: pointer;
 }
 .kn-tb-btn[tabindex="-1"] { opacity: 0.72; }
 .kn-tabbar { display: flex; gap: 4px; margin-bottom: 8px; }
 .kn-tab {
-  border: 1px solid oklch(0.55 0 0 / 0.45);
+  border: 1px solid var(--border);
   border-bottom: 0;
   border-radius: 8px 8px 0 0;
   padding: 5px 12px;
-  background: oklch(0.94 0.005 250);
+  background: var(--surface-2);
+  color: var(--text);
   font-size: 12.5px;
   cursor: pointer;
 }
-.kn-tab[aria-selected="true"] { background: oklch(0.55 0.13 250); color: #fff; font-weight: 650; }
-.kn-panelbox { border: 1px solid oklch(0.55 0 0 / 0.45); border-radius: 0 8px 8px 8px; padding: 10px; min-height: 56px; font-size: 12px; }
+.kn-tab[aria-selected="true"] { background: var(--accent-dim); border-color: var(--accent); color: var(--text); font-weight: 650; }
+.kn-panelbox { border: 1px solid var(--border); border-radius: 0 8px 8px 8px; padding: 10px; min-height: 56px; font-size: 12px; }
 /* strong 焦点环(仅 ring=strong 时) */
 .kn-field[data-ring="strong"] .kn-tb-btn:focus-visible,
 .kn-field[data-ring="strong"] .kn-tab:focus-visible,
@@ -75,11 +78,11 @@ const css = `
 }
 .kn-open {
   margin-top: 12px;
-  border: 0;
+  border: 1px solid var(--accent);
   border-radius: 9px;
   padding: 7px 14px;
-  background: oklch(0.55 0.13 250);
-  color: #fff;
+  background: var(--accent-dim);
+  color: var(--text);
   font-size: 12.5px;
   cursor: pointer;
 }
@@ -96,7 +99,9 @@ const css = `
   width: min(260px, 80%);
   padding: 16px;
   border-radius: 12px;
-  background: oklch(0.99 0 0);
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
   font-size: 12.5px;
   box-shadow: 0 12px 40px oklch(0.2 0.02 260 / 0.4);
 }
@@ -104,10 +109,11 @@ const css = `
 .kn-dialog-row { display: flex; gap: 6px; margin-top: 10px; }
 .kn-dialog-btn,
 .kn-x {
-  border: 1px solid oklch(0.55 0 0 / 0.5);
+  border: 1px solid var(--border);
   border-radius: 8px;
   padding: 5px 12px;
-  background: oklch(0.97 0 0);
+  background: var(--surface-2);
+  color: var(--text);
   font-size: 12px;
   cursor: pointer;
 }
@@ -120,9 +126,10 @@ const css = `
   max-height: calc(100% - 60px);
   overflow: auto;
   padding: 10px 12px;
-  border: 1px solid oklch(0.5 0 0 / 0.25);
+  border: 1px solid var(--border);
   border-radius: 12px;
-  background: oklch(1 0 0 / 0.72);
+  background: var(--surface);
+  color: var(--text);
   font-size: 11px;
   line-height: 1.7;
 }
@@ -135,7 +142,7 @@ const css = `
   max-width: 34%;
   font-size: 11px;
   line-height: 1.5;
-  opacity: 0.6;
+  color: var(--text-dim);
 }
 .kn-live {
   position: absolute;
@@ -335,7 +342,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
         <aside className="kn-log" aria-hidden="false" aria-label="按键日志 Key log">
           <b>按键日志 Key log</b>
           <ul>
-            {log.length === 0 && <li style={{ opacity: 0.6 }}>用键盘试试… try the keyboard…</li>}
+            {log.length === 0 && <li style={{ color: "var(--text-dim)" }}>用键盘试试… try the keyboard…</li>}
             {log.map((l, i) => (
               <li key={i}>
                 <b>[{l.key}]</b> {l.effect}

@@ -25,7 +25,7 @@ const css = `
   box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.08);
 }
 .os-blur .os-cell svg { filter: blur(1.5px); }
-.os-cell figcaption { font-size: 12px; color: rgba(0, 0, 0, 0.5); white-space: nowrap; }
+.os-cell figcaption { font-size: 12px; color: var(--text-dim); white-space: nowrap; }
 .os-blurbtn {
   border: 1px solid rgba(15, 23, 42, 0.18);
   background: #fff;
@@ -44,13 +44,13 @@ const css = `
   max-width: 460px;
   font-size: 12px;
   line-height: 1.7;
-  color: rgba(0, 0, 0, 0.45);
+  color: var(--text-dim);
   text-align: center;
 }
 .os-readout {
   font-family: var(--font-mono, monospace);
   font-size: 12px;
-  color: rgba(0, 0, 0, 0.55);
+  color: var(--text-dim);
   text-align: center;
 }
 `;

@@ -43,7 +43,8 @@ const css = `
 }
 .ap-btn {
   position: absolute;
-  right: 16px;
+  /* 离右缘 96px:浮层宽 230px、默认 area = bottom center 居中落在按钮下方,按钮贴角时浮层伸出舞台右缘 25px 被裁(V26) */
+  right: 96px;
   bottom: 16px;
   anchor-name: --ap-btn;   /* 命名锚点(不支持的浏览器忽略此声明) */
   border: 1px solid color-mix(in srgb, currentColor 35%, transparent);

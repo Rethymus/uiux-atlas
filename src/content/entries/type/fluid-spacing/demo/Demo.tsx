@@ -54,28 +54,28 @@ function pxAt(t: TokenInfo, viewportPx: number): number {
 }
 
 const css = `
-.fsp-wrap { width: 100%; display: flex; flex-direction: column; gap: 12px; }
+.fsp-wrap { width: 100%; display: flex; flex-direction: column; gap: 8px; padding-top: 10px; }
 .fsp-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
-  gap: 12px;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 10px;
   align-items: stretch;
 }
 .fsp-code {
   margin: 0;
-  padding: 12px 14px;
+  padding: 6px 12px;
   border: 1px solid color-mix(in srgb, currentColor 22%, transparent);
   border-radius: 10px;
   background: color-mix(in srgb, currentColor 7%, transparent);
-  font: 11px/1.8 ui-monospace, "Cascadia Code", Menlo, Consolas, monospace;
+  font: 11px/1.5 ui-monospace, "Cascadia Code", Menlo, Consolas, monospace;
   white-space: pre;
   overflow-x: auto;
 }
 .fsp-bars {
   display: flex;
   flex-direction: column;
-  gap: 7px;
-  padding: 12px 14px;
+  gap: 4px;
+  padding: 4px 10px;
   border: 1px dashed color-mix(in srgb, currentColor 30%, transparent);
   border-radius: 10px;
   justify-content: space-between;
@@ -83,19 +83,20 @@ const css = `
 .fsp-bar-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .fsp-token {
   flex: none;
-  width: 52px;
+  width: 86px;
+  white-space: nowrap;
   font: 11px/1.4 ui-monospace, Menlo, Consolas, monospace;
-  opacity: 0.75;
+  color: var(--text-dim);
 }
 .fsp-bar {
-  height: 12px;
+  height: 10px;
   border-radius: 3px;
   background: linear-gradient(90deg, color-mix(in srgb, currentColor 55%, transparent), color-mix(in srgb, currentColor 30%, transparent));
-  flex: none;
+  flex: 0 1 auto; /* 可收缩:最宽档在窄列里整体等比缩,读数不被挤出 */
 }
 .fsp-val {
   font: 10px/1.3 ui-monospace, Menlo, Consolas, monospace;
-  opacity: 0.7;
+  color: var(--text-dim);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -117,10 +118,9 @@ const css = `
   background: color-mix(in srgb, currentColor 8%, transparent);
 }
 .fsp-chip strong { font-size: 15px; }
-.fsp-sim { display: flex; align-items: center; gap: 10px; font-size: 12px; }
+.fsp-sim { display: flex; align-items: center; gap: 10px; font-size: 11.5px; }
 .fsp-sim input { flex: 1; min-width: 0; }
-.fsp-hint { margin: 0; font-size: 12px; opacity: 0.7; line-height: 1.6; }
-@media (max-width: 760px) { .fsp-grid { grid-template-columns: 1fr; } }
+.fsp-hint { margin: 0; font-size: 11.5px; color: var(--text-dim); line-height: 1.4; columns: 2; column-gap: 16px; }
 `;
 
 /**

@@ -62,7 +62,7 @@ const css = `
   border: 1px solid color-mix(in srgb, currentColor 30%, transparent); }
 .fd-btn { border: 1px solid color-mix(in srgb, currentColor 30%, transparent); border-radius: 999px;
   padding: 5px 14px; font-size: 12px; cursor: pointer; background: transparent; color: inherit; }
-.fd-btn-primary { background: color-mix(in srgb, oklch(0.55 0.15 260) 75%, transparent);
+.fd-btn-primary { background: oklch(0.46 0.15 260); /* V26:原 75% 透明,浅色舞台上洗浅(白字 3.27:1) */
   border-color: transparent; color: #fff; }
 .fd-note { margin: 0; font-size: 12px; opacity: 0.7; line-height: 1.6; }
 @media (prefers-reduced-motion: reduce) {

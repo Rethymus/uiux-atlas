@@ -15,7 +15,7 @@ const css = `
   display: flex;
   flex-direction: column;
   gap: 12px;
-  padding: 16px;
+  padding: 48px 16px 16px; /* V26 顶部安全区:左上角是铭牌(.stage-plate,下缘 40px),内容从 48px 起排 */
   overflow: auto;
 }
 .lp-cards {
@@ -94,8 +94,8 @@ const css = `
   font-variant-numeric: tabular-nums;
   opacity: 0.85;
 }
-.lp-readout strong { font-weight: 650; color: oklch(0.62 0.15 250); }
-.lp-hint { font-size: 11px; opacity: 0.55; margin: 0; }
+.lp-readout strong { font-weight: 650; color: light-dark(var(--accent-strong), var(--accent)); }
+.lp-hint { font-size: 11px; color: var(--text-dim); margin: 0; }
 @keyframes lp-in {
   from { opacity: 0; transform: translateY(8px); }
   to { opacity: 1; transform: none; }

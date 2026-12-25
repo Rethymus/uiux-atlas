@@ -21,12 +21,13 @@ const css = `
 }
 .ft-hint {
   position: absolute;
-  left: 12px;
+  /* 从「起点」按钮右侧起排(left 20 + 宽 95 + 13):说明有三行,原先从 left 12 起排时头一行半被按钮盖住(V26 目检) */
+  left: 128px;
   bottom: 10px;
   max-width: 40%;
   font-size: 11px;
   line-height: 1.5;
-  opacity: 0.6;
+  color: var(--text-dim);
 }
 .ft-field {
   position: absolute;
@@ -71,10 +72,10 @@ const css = `
   padding: 10px 12px;
   border: 1px solid oklch(0.5 0 0 / 0.25);
   border-radius: 12px;
-  background: oklch(1 0 0 / 0.72);
+  background: color-mix(in srgb, var(--surface) 80%, transparent);
   font-size: 12px;
 }
-.ft-panel dt { opacity: 0.6; }
+.ft-panel dt { color: var(--text-dim); }
 .ft-panel dd { margin: 0 0 4px; font-weight: 650; font-variant-numeric: tabular-nums; }
 .ft-log {
   margin: 6px 0 0;

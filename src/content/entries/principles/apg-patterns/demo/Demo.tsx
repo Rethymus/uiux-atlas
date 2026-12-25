@@ -54,7 +54,7 @@ const css = `
 .apg-chips {
   position: absolute;
   left: 12px;
-  top: 36px;
+  top: 48px;
   width: min(330px, 52%);
   display: flex;
   flex-wrap: wrap;
@@ -76,24 +76,26 @@ const css = `
   border-color: oklch(0.45 0.12 250);
   color: #fff;
 }
+/* 卡片是普通预览面板:面随主题(surface/border),文字用 token——原先半透明白底继承了主题浅色字,深色主题下洗白 */
 .apg-card {
   position: absolute;
   right: 12px;
-  top: 34px;
+  top: 48px;
   width: min(240px, 40%);
-  max-height: calc(100% - 70px);
+  max-height: calc(100% - 84px);
   overflow: auto;
   padding: 12px 14px;
-  border: 1px solid oklch(0.5 0 0 / 0.3);
+  border: 1px solid var(--border);
   border-radius: 12px;
-  background: oklch(1 0 0 / 0.85);
+  background: var(--surface);
+  color: var(--text);
   font-size: 12px;
   line-height: 1.6;
 }
 .apg-card h4 { margin: 0 0 2px; font-size: 14px; }
-.apg-card .apg-zh { opacity: 0.65; font-size: 11.5px; margin: 0 0 8px; }
+.apg-card .apg-zh { color: var(--text-dim); font-size: 11.5px; margin: 0 0 8px; }
 .apg-sec { margin-top: 8px; }
-.apg-sec b { font-size: 11px; opacity: 0.7; display: block; }
+.apg-sec b { font-size: 11px; color: var(--text-dim); display: block; }
 .apg-sec p { margin: 2px 0 0; }
 .apg-hint {
   position: absolute;
@@ -102,7 +104,7 @@ const css = `
   max-width: 46%;
   font-size: 11px;
   line-height: 1.5;
-  opacity: 0.6;
+  color: var(--text-dim);
 }
 @media (max-width: 480px) {
   .apg-chips { width: calc(100% - 24px); }

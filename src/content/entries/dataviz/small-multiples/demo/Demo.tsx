@@ -30,7 +30,8 @@ const PM = { top: 34, right: 12, bottom: 26, left: 38 };
 const GRID_OP = 0.09;
 
 const css = `
-.sm-stage { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 10px; padding: 16px 18px 10px; }
+/* 顶部 48px 安全距:给左上角舞台铭牌(.stage-plate,y 13–40)让位,首行面板标题不得压入 */
+.sm-stage { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 10px; padding: 48px 18px 12px; }
 .sm-grid {
   flex: 1; min-height: 0;
   display: grid; grid-template-columns: repeat(2, 1fr); grid-template-rows: repeat(2, 1fr);

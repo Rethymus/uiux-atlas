@@ -73,9 +73,9 @@ const css = `
   font-size: 12px; line-height: 1.55;
 }
 .psy-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-.psy-chip { padding: 2px 9px; border-radius: 999px; border: 1px solid rgb(128 138 160 / 0.35); background: rgb(255 255 255 / 0.55); font-variant-numeric: tabular-nums; }
-.psy-pass { color: oklch(0.52 0.14 150); font-weight: 600; }
-.psy-fail { color: oklch(0.55 0.2 25); font-weight: 600; }
+.psy-chip { padding: 2px 9px; border-radius: 999px; border: 1px solid rgb(128 138 160 / 0.35); background: color-mix(in srgb, var(--surface-2) 88%, transparent); font-variant-numeric: tabular-nums; }
+.psy-pass { color: var(--ok); font-weight: 600; }
+.psy-fail { color: var(--danger); font-weight: 600; }
 .psy-edit {
   font-size: 11px; padding: 7px 10px; border-radius: 8px;
   border: 1px dashed rgb(128 138 160 / 0.55); opacity: 0.85;

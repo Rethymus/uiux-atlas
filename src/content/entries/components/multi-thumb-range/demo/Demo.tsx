@@ -36,7 +36,7 @@ const css = `
   font-size: 14px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-  color: var(--accent, #6db2ff);
+  color: light-dark(var(--accent-strong), var(--accent));
   background: var(--accent-dim, rgba(109, 178, 255, 0.14));
   border: 1px solid color-mix(in srgb, var(--accent, #6db2ff) 28%, transparent);
   padding: 3px 10px;

@@ -55,9 +55,13 @@ const css = `
 }
 .aa-verdict { font-size: 12px; margin: 0; }
 .aa-verdict b { font-weight: 600; }
-.aa-ok { color: #15803d; }
-.aa-bad { color: #c2410c; }
-.aa-warn { color: #a16207; }
+.aa-ok { color: light-dark(color-mix(in srgb, var(--ok) 80%, black), var(--ok)); }
+.aa-bad { color: var(--danger); }
+.aa-warn { color: var(--warn); }
+/* 结论行落在固定浅色面板(.aa-panel #f8fafc)上:字色固定深色,不随主题 */
+.aa-verdict.aa-ok { color: #15803d; }
+.aa-verdict.aa-bad { color: #c2410c; }
+.aa-verdict.aa-warn { color: #a16207; }
 .aa-table { border-collapse: collapse; width: min(480px, 100%); font-size: 12px; }
 .aa-table th, .aa-table td {
   border: 1px solid rgba(15, 23, 42, 0.12);
@@ -67,7 +71,7 @@ const css = `
 }
 .aa-table th { background: rgba(15, 23, 42, 0.04); font-weight: 600; }
 .aa-table tr[data-active="true"] { background: rgba(37, 99, 235, 0.08); }
-.aa-note { font-size: 12px; line-height: 1.7; color: rgba(0, 0, 0, 0.45); max-width: 480px; text-align: center; }
+.aa-note { font-size: 12px; line-height: 1.7; color: var(--text-dim); max-width: 480px; text-align: center; }
 `;
 
 function StarIcon({ hidden }: { hidden: boolean }) {

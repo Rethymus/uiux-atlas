@@ -96,8 +96,8 @@ const css = `
   white-space: pre; overflow: auto; flex: 0 0 auto;
 }
 .p3-meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 12px; }
-.p3-chip { padding: 2px 9px; border-radius: 999px; border: 1px solid rgb(128 138 160 / 0.35); background: rgb(255 255 255 / 0.55); font-variant-numeric: tabular-nums; }
-.p3-chip-warn { color: oklch(0.55 0.18 30); border-color: currentColor; }
+.p3-chip { padding: 2px 9px; border-radius: 999px; border: 1px solid rgb(128 138 160 / 0.35); background: color-mix(in srgb, var(--surface-2) 88%, transparent); font-variant-numeric: tabular-nums; }
+.p3-chip-warn { color: var(--danger); border-color: currentColor; }
 @media (max-width: 480px) {
   .p3-scene { padding: 10px; }
   .p3-trio { font-size: 9.5px; }

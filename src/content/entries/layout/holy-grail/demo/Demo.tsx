@@ -38,11 +38,11 @@ const AREA_PRESETS: Record<string, { areas: string; cols: string; rows: string; 
 };
 
 const css = `
-.hg-wrap { width: 100%; display: flex; flex-direction: column; gap: 12px; }
+.hg-wrap { width: 100%; display: flex; flex-direction: column; gap: 8px; padding-top: 14px; }
 .hg-page {
   display: grid;
   gap: var(--hg-gap);
-  min-height: 340px;
+  min-height: 214px;
   border: 1px solid color-mix(in srgb, currentColor 25%, transparent);
   border-radius: 12px;
   padding: 12px;
@@ -51,12 +51,12 @@ const css = `
 .hg-cell {
   border: 1px solid color-mix(in srgb, currentColor 28%, transparent);
   border-radius: 10px;
-  padding: 8px 12px;
+  padding: 6px 10px;
   background: color-mix(in srgb, currentColor 6%, transparent);
   font-size: 12px;
 }
-.hg-cell b { display: block; font-size: 12.5px; margin-bottom: 2px; }
-.hg-cell span { opacity: 0.7; font-size: 11.5px; line-height: 1.5; }
+.hg-cell b { display: block; font-size: 12px; margin-bottom: 2px; }
+.hg-cell span { color: var(--text-dim); font-size: 11.5px; line-height: 1.45; }
 .hg-header { background: color-mix(in srgb, oklch(0.66 0.13 250) 24%, transparent); }
 .hg-footer { background: color-mix(in srgb, oklch(0.66 0.13 250) 16%, transparent); }
 .hg-side { background: color-mix(in srgb, oklch(0.68 0.15 160) 18%, transparent); }
@@ -76,14 +76,14 @@ const css = `
 }
 .hg-code {
   margin: 0;
-  padding: 8px 12px;
+  padding: 6px 10px;
   border: 1px solid color-mix(in srgb, currentColor 22%, transparent);
   border-radius: 10px;
   background: color-mix(in srgb, currentColor 7%, transparent);
-  font: 12px/1.6 ui-monospace, Menlo, Consolas, monospace;
+  font: 12px/1.45 ui-monospace, Menlo, Consolas, monospace;
   white-space: pre-wrap;
 }
-.hg-hint { margin: 0; font-size: 12px; opacity: 0.7; line-height: 1.6; }
+.hg-hint { margin: 0; font-size: 12px; color: var(--text-dim); line-height: 1.45; }
 @media (prefers-reduced-motion: reduce) {
   .hg-chip { transition: none; }
 }

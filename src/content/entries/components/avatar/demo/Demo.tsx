@@ -43,9 +43,9 @@ const css = `
   font-size: calc(var(--av-size, 32px) * 0.34);
   font-variant-numeric: tabular-nums;
 }
-.av-note { font-size: 11px; color: rgba(0, 0, 0, 0.45); text-align: center; }
+.av-note { font-size: 11px; color: var(--text-dim); text-align: center; }
 .av-single { display: flex; gap: 14px; align-items: center; margin-top: 4px; }
-.av-single .av-label { font-size: 12px; color: rgba(0, 0, 0, 0.65); }
+.av-single .av-label { font-size: 12px; color: var(--text); }
 @keyframes av-in { from { opacity: 0; translate: 0 8px; } to { opacity: 1; translate: 0 0; } }
 @media (prefers-reduced-motion: reduce) { .av-group { animation: none; } }
 `;

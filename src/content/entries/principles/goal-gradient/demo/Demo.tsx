@@ -19,6 +19,7 @@ const css = `
   line-height: 1.5;
   opacity: 0.65;
 }
+/* 集章卡是普通卡片:面随主题,文字用 token——原先半透明白底继承主题浅色字,深色主题下洗白 */
 .gg-card {
   position: absolute;
   left: 44%;
@@ -26,9 +27,10 @@ const css = `
   translate: -50% -50%;
   width: 336px;
   padding: 16px 18px;
-  border: 1px solid oklch(0.5 0 0 / 0.3);
+  border: 1px solid var(--border);
   border-radius: 14px;
-  background: oklch(1 0 0 / 0.85);
+  background: var(--surface);
+  color: var(--text);
 }
 .gg-card h3 { margin: 0 0 10px; font-size: 14px; font-weight: 650; }
 .gg-stamps { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 12px; }
@@ -37,31 +39,31 @@ const css = `
   height: 30px;
   display: grid;
   place-items: center;
-  border: 1.5px dashed oklch(0.5 0 0 / 0.4);
+  border: 1.5px dashed var(--border);
   border-radius: 50%;
   font-size: 11px;
-  color: oklch(0.4 0 0 / 0.55);
+  color: var(--text-faint);
   background: transparent;
 }
 .gg-stamp[data-pre="true"] {
   border-style: solid;
-  border-color: oklch(0.62 0.12 85 / 0.65);
-  background: oklch(0.62 0.12 85 / 0.16);
-  color: oklch(0.45 0.1 85);
+  border-color: color-mix(in oklab, var(--warn) 65%, transparent);
+  background: color-mix(in oklab, var(--warn) 16%, transparent);
+  color: var(--warn);
   animation: gg-pop 0.25s ease-out both;
 }
 .gg-stamp[data-hit="true"] {
   border-style: solid;
-  border-color: oklch(0.55 0.13 250);
-  background: oklch(0.55 0.13 250 / 0.16);
-  color: oklch(0.45 0.12 250);
+  border-color: var(--accent);
+  background: var(--accent-dim);
+  color: var(--accent);
   font-weight: 700;
   animation: gg-pop 0.25s ease-out both;
 }
 .gg-progress {
   height: 10px;
   border-radius: 5px;
-  background: oklch(0.9 0.01 250);
+  background: var(--surface-2);
   overflow: hidden;
   margin-bottom: 4px;
 }
@@ -69,28 +71,32 @@ const css = `
   display: block;
   height: 100%;
   border-radius: 5px;
-  background: oklch(0.55 0.13 250);
+  background: var(--accent);
   transition: width 0.3s ease;
 }
 .gg-readout { margin: 0 0 10px; font-size: 12px; }
 .gg-readout b { font-variant-numeric: tabular-nums; }
 .gg-punch {
   width: 100%;
-  border: 0;
+  border: 1px solid var(--accent);
   border-radius: 10px;
   padding: 9px 0;
   font-size: 13px;
   font-weight: 650;
-  color: #fff;
-  background: oklch(0.55 0.13 250);
+  color: var(--text);
+  background: var(--accent-dim);
   cursor: pointer;
 }
-.gg-punch[data-done="true"] { background: oklch(0.62 0.14 145); }
+.gg-punch[data-done="true"] {
+  border-color: var(--ok);
+  color: var(--ok);
+  background: color-mix(in oklab, var(--ok) 14%, transparent);
+}
 .gg-done {
   margin: 0 0 10px;
   font-size: 12px;
   font-weight: 650;
-  color: oklch(0.45 0.13 145);
+  color: var(--ok);
   animation: gg-pop 0.3s ease-out both;
 }
 .gg-panel {
@@ -99,9 +105,10 @@ const css = `
   top: 36px;
   width: 196px;
   padding: 10px 12px;
-  border: 1px solid oklch(0.5 0 0 / 0.25);
+  border: 1px solid var(--border);
   border-radius: 12px;
-  background: oklch(1 0 0 / 0.72);
+  background: var(--surface);
+  color: var(--text);
   font-size: 12px;
 }
 .gg-panel h4 { margin: 0 0 8px; font-size: 12px; }
@@ -111,7 +118,7 @@ const css = `
   gap: 3px;
   height: 64px;
   padding-bottom: 2px;
-  border-bottom: 1px solid oklch(0.5 0 0 / 0.3);
+  border-bottom: 1px solid var(--border);
   margin-bottom: 8px;
 }
 .gg-bars i {
@@ -119,11 +126,11 @@ const css = `
   min-width: 6px;
   max-width: 14px;
   border-radius: 2px 2px 0 0;
-  background: oklch(0.55 0.13 250 / 0.8);
+  background: var(--accent);
   transition: height 0.3s ease;
 }
-.gg-stats { margin: 0; font-size: 11px; line-height: 1.6; opacity: 0.8; font-variant-numeric: tabular-nums; }
-.gg-cap { margin: 8px 0 0; font-size: 10px; line-height: 1.5; opacity: 0.6; }
+.gg-stats { margin: 0; font-size: 11px; line-height: 1.6; color: var(--text-dim); font-variant-numeric: tabular-nums; }
+.gg-cap { margin: 8px 0 0; font-size: 10px; line-height: 1.5; color: var(--text-dim); }
 @keyframes gg-pop {
   from { transform: scale(0.5); opacity: 0.3; }
   to { transform: scale(1); opacity: 1; }

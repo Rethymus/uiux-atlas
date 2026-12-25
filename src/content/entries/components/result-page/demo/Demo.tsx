@@ -69,7 +69,7 @@ const css = `
   gap: 14px;
   border: 1px solid var(--border);
   border-radius: 12px;
-  background: var(--bg-raised);
+  background: var(--surface);
   overflow: hidden;
   text-align: center;
   padding: 18px 22px;
@@ -122,7 +122,7 @@ const css = `
 }
 .rp-shape[data-tier="403"] .lock-hole {
   position: absolute; left: 46%; top: 56%; width: 8%; height: 22%;
-  background: var(--bg-raised);
+  background: var(--surface);
   border-radius: 4px;
 }
 .rp-shape[data-tier="403"] .shackle {
@@ -153,9 +153,11 @@ const css = `
   padding: 3px 10px;
   border: 1.5px solid var(--rp-tone);
   border-radius: 999px;
-  color: var(--rp-tone);
+  /* 深色下把 tone 就近提亮作字色(toneColor 参数可调任意色,四档预置色均通过);
+     浅色保持原 tone(对白面 5.3:1) */
+  color: light-dark(var(--rp-tone), color-mix(in srgb, var(--rp-tone) 62%, white));
   font: 600 14px/1.4 var(--font-mono, ui-monospace, monospace);
-  background: var(--bg-raised);
+  background: var(--surface);
 }
 .rp-title {
   margin: 0;
@@ -208,7 +210,7 @@ const css = `
   gap: 8px;
   border: 1px solid var(--border);
   border-radius: 12px;
-  background: var(--bg-raised);
+  background: var(--surface);
   padding: 12px 14px;
   overflow: hidden;
 }

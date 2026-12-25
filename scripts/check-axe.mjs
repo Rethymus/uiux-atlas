@@ -29,6 +29,34 @@
 //   在 isModalOpen() 为真时直接放行——「文档里有可见的 dialog / [role=dialog]」即算 modal open,带可见 dialog 的页面上那条
 //   规则是空的。实测:motion/overlay-entrance 关闭态的两个按钮一直在 Tab 序,却因为该 demo 的减动效分支把关闭态填成
 //   opacity 1(像个开着的 dialog)而漏报,只有机器负载重、动画停在起点(opacity 0)的那一轮才露出来。补充检查不看 modal。
+// 站内补充检查(V26,规则 id 记作 stage-text-contrast / stage-layout):舞台内文字的实际可读性与版面。axe 的
+//   color-contrast 对「底色牵涉舞台」的文字一律记 incomplete(舞台底是网格渐变 + --bg-elev,axe 不做逐层合成),
+//   「写死的深色字直接落在深色舞台上(深色主题下 1.0–1.1:1,等于看不见)」「浅色字落在半透明白卡片上(洗白)」
+//   这类全站性缺陷从未被机检过——V26 用自写探针做过全量普查并修复,判据落成这两条(探针的归因部分不进门禁)。
+//   stage-text-contrast:舞台内每个「自己带文字节点」的可见元素(不在 .stage-plate / dkc- 控制条里;被 display /
+//   visibility / content-visibility、clip-path:inset(50%)、text-indent:-9999px 藏起来的除外),底色链从元素往上收集
+//   「有背景的层」到首个不透明层或舞台为止、再自下而上合成,层的不透明度 = 自身 alpha × 链上累计 opacity;中间有
+//   非舞台层的图片 / 渐变底、文字下压着 img / canvas / video 时算不了,跳过(axe 同样记 incomplete);底色不来自舞台
+//   (演示自己的不透明面板)的不归这里——那是 axe 的范围。文字色按 alpha × 累计 opacity(< 0.12 跳过)与合成底算
+//   对比度(颜色一律经 1×1 canvas 转 sRGB,宽色域裁到 sRGB 与屏幕呈现一致),大字(≥24px,或 ≥18.66px 且字重 ≥700)
+//   3:1、其余 4.5:1,不足即命中;整层 opacity < 0.75 的文字照样判(刻意的弱化走豁免)。比值取两位小数再判(与
+//   summary 里显示的一致):AntD 的 #1677ff 对深色舞台 raw 4.495…,显示 4.50 却判败,是舍入边界的抖动,不是缺陷。
+//   stage-layout:舞台内带文字节点或交互元素(button/a/input/select/textarea/[role=button]/svg/img/canvas)的可见
+//   元素,盒子与铭牌 .stage-plate 相交(压铭牌)或伸出舞台 >1px(会被 overflow:hidden 裁掉)即命中。判定盒:自己有可见
+//   盒的(底色 / 描边 / 替换元素)用元素盒——面板被边缘裁掉是缺陷;只是文字容器的取自身文字节点范围的包围盒(整行
+//   容器比舞台宽、文字其实在台内的不算);再被舞台之内的滚动 / 裁切容器裁一道(滚出去的行、收起的面板本来就看
+//   不见),裁空的、整块落在舞台外的都不判(关着的抽屉 / 待入场的 toast 有意停在台外);自身没有文字节点的大盒子
+//   (整块卡片 / 瓷砖,只是左上角被铭牌压到一点)不判——无文字的交互 / 图形元素只在芯片 / 按钮量级(≤120×60)才判;
+//   自身或祖先 opacity:0、被 clip 裁成零面积的视觉上不存在,不判;版面只记最外层(祖先已记过的后代不重复记)。
+//   祖先的 overflow 只裁「包含块落在它或它之下」的后代:absolute 元素到它的包含块为止、fixed 元素到建立其包含块的祖先
+//   (有 transform / filter / contain 等)为止,中间那些 overflow 容器裁不到它;一路遇到的 absolute / fixed 祖先也一样,
+//   要替它重新找包含块(实测例 layout/anchor-positioning 的 .ap-pop:position: fixed,DOM 上在 overflow:hidden 的容器里,
+//   却画在它外面、伸出舞台右缘 25px——按祖先链一路裁会把它裁空而漏检,V26 目检才发现)。
+//   只在桌面档判(1440×900,舞台 842×560):演示按这个舞台设计,移动端档(360×740,舞台 294×320)的溢出是站点级
+//   议题——V26 对 46 条改动条目的 sweep 里 24 条只在移动端档命中——留待专门一波处理,不逐条豁免;
+//   stage-text-contrast 各档照判。
+//   豁免登记:与 axe 规则共用同一张 EXEMPT(rule 写这两个 id,scope = 页面前缀 × 目标选择器子串,理由写在 why;
+//   新命中的条目先修、确属刻意的才登记)。
 // 页面路径的归一:walk 只收 index.html,rel 去掉末尾的 index.html(首页记作 index.html,英文首页记作 en/)——
 //   KEY_MOBILE 与 --only 都要写归一后的路径。首版把英文首页写成 en/index.html,永远匹配不上,默认移动端因此
 //   少跑一页(2026-12-22 链内实跑 9 次而非 10 次);同日改正,同一产物链外复跑刷新证据。
@@ -46,7 +74,14 @@
 // 变异自测(2026-12-22 实跑,见 MUTATIONS):img-alt / contrast / landmark / heading / button-name 5 项全部逮住;
 //   对照 none(什么都不注入)不报。hidden-focusable 变异同时贴一个可见的 [role=dialog],验证站内补充检查在 axe 自己的
 //   aria-hidden-focus 被放行时仍能逮住(实测:3 / 3 逮住)。hidden-focusable-self:自身带 aria-hidden 的按钮——补充检查
-//   把「元素自身」也算进来之后才逮得住(axe 只查后代;2026-12-23 补)。
+//   把「元素自身」也算进来之后才逮得住(axe 只查后代;2026-12-23 补)。stage 四项(2026-12-24 补,见 MUTATIONS):
+//   stage-contrast / stage-plate-overlap / stage-clip 各往舞台里注入一个绝对定位元素——.demo-stage 是岛屿水合后才
+//   挂上,mutate 里用 MutationObserver 等它出现再注入。components/avatar 实跑(--only,3 次任务):三项都是桌面深 /
+//   浅 2 次 FAIL、exit 1;移动端档那一次 3 / 3 PASS——注入点 left:320px 超出 294px 宽的移动端舞台(整块在台外 =
+//   看不见),且 stage-layout 本就只在桌面档判;对照 none 违规 0、exit 0,舞台注入机制不引入额外命中。
+//   stage-clip-fixed(同日补):overflow:hidden 的定位容器里藏一个 fixed 白底面板、伸出舞台右缘——验证上面「按包含块判
+//   祖先裁切」那一条(判据改进之前,同构的 layout/anchor-positioning 实页是 PASS)。实跑:桌面深 / 浅 2 次 FAIL
+//   (「伸出舞台 168px」)、exit 1,移动端档 PASS;其余三项在判据改进后复跑仍 3 / 3 逮住。
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join, relative } from "node:path";
 import { DESKTOP_VIEWPORT, sleep } from "./lib/shot.mjs";
@@ -125,6 +160,30 @@ const EXEMPT = [
     why: "水印瓦片是纯装饰(WCAG 1.4.3 对纯装饰文字不设对比度要求),弱对比正是水印的功能",
     scopes: [[/^components\/watermark\/$/, /\.wm-tile/]],
   },
+  {
+    rule: "stage-text-contrast",
+    where: "演示的受测对象(水印)",
+    why: "水印瓦片 .wm-tile 的弱对比正是被演示的功能本身(与上方 color-contrast 的「纯装饰文字」同一件事;V26 起站内补充检查不再经 axe,要单独登记一次),其余舞台内低对比文字照判",
+    scopes: [[/^components\/watermark\/$/, /\.wm-tile/]],
+  },
+  {
+    rule: "stage-text-contrast",
+    where: "第三方官方默认色",
+    why: "components/rate-score 的星形是 AntD Rate 的默认色(灰底星 #d9d9d9、金色 #faad14),演示逐字复刻、两色不随主题换——浅色舞台上实测 1.21 / 1.63:1,不达 3:1;条目正文如实标注,--rate-active 参数可调;数值与含义由 radio 的 aria-label 与下方文字给出,不靠星形颜色(与 axe color-contrast 的「第三方官方默认色」同类,V26 起舞台内文字不再经 axe,要单独登记一次)",
+    scopes: [[/^components\/rate-score\/$/, /\.rate-(glyph|fill)/]],
+  },
+  {
+    rule: "stage-layout",
+    where: "标准形态的跳转链接",
+    why: "principles/keyboard-navigation 的 .kn-skip(「跳到主内容」)默认钉在舞台上缘外、聚焦时滑入——WCAG 的标准做法,默认态「伸出舞台」是有意的视觉隐藏,不是被裁的内容缺陷;stage-text-contrast 对舞台外文字本就不判,这里只需登记 stage-layout",
+    scopes: [[/^principles\/keyboard-navigation\/$/, /\.kn-skip/]],
+  },
+  {
+    rule: "stage-layout",
+    where: "演示的受测对象(水印)",
+    why: "components/watermark 的 .wm-tile 平铺满整个场景(水印的用法就是满铺),左上角那一格被铭牌压到一角——瓦片是 aria-hidden 的装饰文字,没有任何信息落在铭牌下;与上方 stage-text-contrast 的水印豁免是同一件事的两面",
+    scopes: [[/^components\/watermark\/$/, /\.wm-tile/]],
+  },
 ];
 
 /** 变异自测的注入项(文档创建时装上,DOMContentLoaded 后往 body 末尾贴一个固定定位的元素) */
@@ -136,6 +195,10 @@ const MUTATIONS = {
   "button-name": "无名称的 <button>(button-name)",
   "hidden-focusable": "aria-hidden 容器里的 <button>,外加一个可见的 [role=dialog](站内补充检查;axe 自己的 aria-hidden-focus 会被那个 dialog 放行)",
   "hidden-focusable-self": "自身带 aria-hidden 的 <button>,外加一个可见的 [role=dialog](站内补充检查;axe 的 aria-hidden-focus 只查后代,自身可聚焦它不报)",
+  "stage-contrast": "舞台内注入写死的深色半透明字(站内补充检查 stage-text-contrast;axe 的 color-contrast 对底色牵涉舞台的文字记 incomplete,深浅主题都必须逮住)",
+  "stage-plate-overlap": "舞台内注入压在铭牌区域上的文字(站内补充检查 stage-layout)",
+  "stage-clip": "舞台内注入伸出舞台下沿的文字(站内补充检查 stage-layout)",
+  "stage-clip-fixed": "overflow:hidden 的定位容器里藏一个 fixed 白底面板,伸出舞台右缘(站内补充检查 stage-layout;验证祖先裁切按包含块判——按祖先链一路裁会把它裁空而漏检)",
   none: "对照:什么都不注入",
 };
 const MUTATE_CSS = "position:fixed;left:4px;bottom:4px;z-index:2147483647;font-size:13px;padding:4px 8px;";
@@ -168,11 +231,61 @@ function mutate(name, css) {
       if (name === "hidden-focusable") add("div", "", '<button type="button">变异探针 probe</button>').setAttribute("aria-hidden", "true");
       else add("button", "font-size:13px;", "变异探针 probe").setAttribute("aria-hidden", "true");
     }
+    if (name === "stage-contrast" || name === "stage-plate-overlap" || name === "stage-clip" || name === "stage-clip-fixed") {
+      // .demo-stage 是 client:load 岛屿水合后才挂上,DOMContentLoaded 时多半还不在:MutationObserver 等它出现再注入。
+      // 注入元素自己带文字节点(textContent)、14px(按普通文字 4.5:1 判),position:absolute 以舞台为包含块
+      // (css 参数的 fixed 定位是给 body 徽章用的,舞台注入不用它)
+      const inject = (stage) => {
+        if (getComputedStyle(stage).position === "static") stage.style.position = "relative";
+        const el = document.createElement("div");
+        el.textContent = "变异探针 stage probe";
+        el.style.cssText = "position:absolute;z-index:2147483647;font-size:14px;padding:2px 6px;";
+        if (name === "stage-clip-fixed") {
+          // 容器(position: relative + overflow: hidden,整块在台内)裁不到 fixed 面板——fixed 的包含块在容器之上。
+          // 面板定位到舞台右缘往里 20px 处、宽约 200px:右缘伸出约 180px,被舞台 overflow:hidden 裁掉
+          // (实测同构例 layout/anchor-positioning 的 .ap-pop,修判据之前这一页是 PASS)
+          const wrap = document.createElement("div");
+          wrap.style.cssText = "position:absolute;left:320px;top:220px;width:100px;height:60px;overflow:hidden;";
+          el.textContent = "变异探针 stage probe fixed";
+          el.style.cssText = "position:fixed;left:0;top:0;z-index:2147483647;font-size:14px;padding:2px 6px;background:#fff;color:#000;white-space:nowrap;";
+          wrap.appendChild(el);
+          stage.appendChild(wrap);
+          const sr = stage.getBoundingClientRect();
+          const er = el.getBoundingClientRect();
+          el.style.left = `${sr.right - 20 - er.left}px`;
+          el.style.top = `${sr.top + 220 - er.top}px`;
+          return;
+        }
+        if (name === "stage-contrast") {
+          // 无底 + 写死的深色半透明字:深浅主题都低于 4.5:1;放在舞台中部,不碰铭牌、不出界,只打 contrast 一条
+          el.style.cssText += "left:320px;top:220px;color:rgba(0,0,0,0.5);";
+        } else {
+          // 不透明白底 + 黑字:stage-text-contrast 不判它(底色来自元素自己的不透明面板,是 axe 的范围),版面只看盒子
+          el.style.cssText += "background:#fff;color:#000;";
+          if (name === "stage-plate-overlap") el.style.cssText += "left:14px;top:14px;";
+          // 下缘探出舞台 9px(面板高约 21px,大半在台内):整块停在台外的关闭态不算缺陷,所以变异要「一部分看得见、被裁掉一截」
+          if (name === "stage-clip") el.style.cssText += "left:320px;bottom:-9px;";
+        }
+        stage.appendChild(el);
+      };
+      const stage = document.querySelector(".demo-stage");
+      if (stage) inject(stage);
+      else {
+        const obs = new MutationObserver(() => {
+          const s = document.querySelector(".demo-stage");
+          if (s) {
+            obs.disconnect();
+            inject(s);
+          }
+        });
+        obs.observe(document.documentElement, { childList: true, subtree: true });
+      }
+    }
   });
 }
 
 /** 页面侧:跑 axe,把每个违规节点补上「是否在演示舞台内」;再跑站内补充检查 */
-const runAxe = () =>
+const runAxe = (stageLayout) =>
   axe.run(document, { resultTypes: ["violations"] }).then((r) => {
     const violations = r.violations.map((v) => ({
       id: v.id,
@@ -225,6 +338,247 @@ const runAxe = () =>
         help: "站内补充检查:aria-hidden 元素自身不得可聚焦、不得含可聚焦后代(axe 的 aria-hidden-focus 在页面有可见 dialog 时放行,这里不放行)",
         nodes: extra,
       });
+    }
+    /* 站内补充检查(V26):舞台内文字的实际对比度(stage-text-contrast)与舞台版面(stage-layout)。
+       axe 的 color-contrast 对「底色牵涉舞台」的文字一律记 incomplete(舞台底是网格渐变 + --bg-elev,axe 不做
+       逐层合成),写死的深色字直接落在深色舞台上(深色主题 1.0–1.1:1)从没被机检过——按 V26 普查探针的判据:
+       颜色经 1×1 canvas 转 sRGB;底色链自上而下收集、遇不透明层或舞台为止,再自下而上合成,层的不透明度 =
+       自身 alpha × 累计 opacity;中间有非舞台层的图片 / 渐变底或文字下压着媒体元素时算不了,跳过(axe 同样
+       记 incomplete);底色不来自舞台(演示自己的不透明面板)的不归这里——axe 能算 */
+    const stageEl = document.querySelector(".demo-stage");
+    if (stageEl) {
+      const cv = document.createElement("canvas");
+      cv.width = cv.height = 1;
+      const cx = cv.getContext("2d", { willReadFrequently: true });
+      const colors = new Map();
+      const parse = (c) => {
+        const key = String(c);
+        if (colors.has(key)) return colors.get(key);
+        cx.clearRect(0, 0, 1, 1);
+        cx.fillStyle = "#010203";
+        cx.fillStyle = key;
+        let out = null;
+        if (cx.fillStyle !== "#010203") {
+          cx.fillRect(0, 0, 1, 1);
+          const d = cx.getImageData(0, 0, 1, 1).data;
+          out = { r: d[0], g: d[1], b: d[2], a: Number((d[3] / 255).toFixed(4)) };
+        }
+        colors.set(key, out);
+        return out;
+      };
+      const lin = (v) => {
+        const s = v / 255;
+        return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+      };
+      const lum = (c) => 0.2126 * lin(c.r) + 0.7152 * lin(c.g) + 0.0722 * lin(c.b);
+      const ratio = (a, b) => {
+        const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x);
+        return (hi + 0.05) / (lo + 0.05);
+      };
+      const over = (top, under) => ({ r: top.a * top.r + (1 - top.a) * under.r, g: top.a * top.g + (1 - top.a) * under.g, b: top.a * top.b + (1 - top.a) * under.b, a: 1 });
+      const rgb = (c) => (c ? `rgb(${Math.round(c.r)},${Math.round(c.g)},${Math.round(c.b)})` : "?");
+      const tag = (el) => {
+        const cls = String(el.getAttribute("class") ?? "").split(/\s+/).filter(Boolean);
+        return el.tagName.toLowerCase() + (cls[0] ? `.${cls[0]}` : "");
+      };
+      // target 用从舞台到该元素的「tag.首个类名」短链,与 EXEMPT 的 target 子串匹配方式相容
+      const chainOf = (el) => {
+        const parts = [];
+        for (let n = el; n && n !== stageEl; n = n.parentElement) parts.unshift(tag(n));
+        return parts.join(" > ");
+      };
+      const stageCs = getComputedStyle(stageEl);
+      const stageBg = parse(stageCs.backgroundColor);
+      const sRect = stageEl.getBoundingClientRect();
+      const plate = stageEl.querySelector(".stage-plate");
+      const pRect = plate && plate.getClientRects().length ? plate.getBoundingClientRect() : null;
+      const contrast = [];
+      const layout = [];
+      const hitEls = new Set(); // 版面只记最外层:祖先已记过的后代不重复记
+      for (const el of stageEl.querySelectorAll("*")) {
+        if (el.closest(".stage-plate") || el.closest("[class^='dkc-']")) continue;
+        const cs = getComputedStyle(el);
+        if (cs.display === "none" || cs.visibility === "hidden" || cs.contentVisibility === "hidden") continue;
+        if (cs.opacity === "0") continue; // 自身整层透明:视觉上不存在(对比度路径本就会被 alpha < 0.12 跳过)
+        if (cs.textIndent === "-9999px") continue;
+        // 被裁成零面积的也跳过(视觉上不存在):clip-path 的 inset(50%…) 或旧式 clip: rect(0px, 0px, 0px, 0px)
+        if (/^inset\(50%(\s+50%){0,3}\)$/.test(cs.clipPath) || cs.getPropertyValue("clip") === "rect(0px, 0px, 0px, 0px)") continue; // 旧式 clip 走 getPropertyValue 读:TS 把 .clip 标为 deprecated,属性本身浏览器照样算
+        const rect = el.getBoundingClientRect();
+        if (rect.width < 2 || rect.height < 2) continue;
+        const text = [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join(" ").replace(/\s+/g, " ").trim();
+        const interactive = el.matches("button, a, input, select, textarea, [role='button'], svg, img, canvas");
+        if (!text && !interactive) continue;
+        const box = `${Math.round(rect.left - sRect.left)},${Math.round(rect.top - sRect.top)} ${Math.round(rect.width)}×${Math.round(rect.height)}`;
+        const html = el.outerHTML.replace(/\s+/g, " ").slice(0, 160);
+        let nested = false;
+        for (let n = el.parentElement; n && n !== stageEl; n = n.parentElement) {
+          if (hitEls.has(n) || getComputedStyle(n).opacity === "0") {
+            nested = true; // 祖先已记过(只记最外层)/ 祖先整层透明(视觉上不存在)
+            break;
+          }
+        }
+        if (!nested && stageLayout) {
+          // 两个判定盒:
+          // · 文字盒 = 自身文字节点范围的包围盒(带文字节点的元素才有)。「压铭牌」看它——铭牌盖住的是不是文字;整块
+          //   大卡片 / 色条只是左上角被铭牌压到一点、文字并不在铭牌下的不算(实测例 motion/view-transitions 的
+          //   button.vt-card,盒 3,5 412×251)。自身没有文字节点的用元素盒。
+          // · 可见盒:「伸出舞台」看它——自己有可见盒的(底色 / 描边 / 替换元素)用元素盒(面板被舞台边缘裁掉是缺陷),
+          //   只是文字容器的用文字盒(整行容器比舞台宽、文字其实在台内的不算)。
+          // 自身没有文字节点的(button / svg / img 等)只在芯片 / 按钮量级(宽 ≤120px 且高 ≤60px)才判。两个盒都再被
+          // 舞台之内的滚动 / 裁切容器裁一道(滚出去的行、收起的面板本来就看不见),裁空的、整块落在舞台外的不判
+          // (关着的抽屉 / 待入场的 toast 有意停在台外)。
+          const ownBg = parse(cs.backgroundColor);
+          const boxed = Boolean(ownBg && ownBg.a > 0) || parseFloat(cs.borderTopWidth) > 0 || parseFloat(cs.borderLeftWidth) > 0 || el.matches("img, svg, canvas, video, input, select, textarea, hr");
+          let tbox = null;
+          if (text) {
+            const rng = document.createRange();
+            let u = null;
+            for (const n of el.childNodes) {
+              if (n.nodeType !== 3 || !n.textContent.trim()) continue;
+              rng.selectNodeContents(n);
+              const tr = rng.getBoundingClientRect();
+              if (!tr.width && !tr.height) continue;
+              u = u ? { left: Math.min(u.left, tr.left), top: Math.min(u.top, tr.top), right: Math.max(u.right, tr.right), bottom: Math.max(u.bottom, tr.bottom) } : { left: tr.left, top: tr.top, right: tr.right, bottom: tr.bottom };
+            }
+            if (u) tbox = { ...rect, left: u.left, top: u.top, right: u.right, bottom: u.bottom, width: u.right - u.left, height: u.bottom - u.top };
+          }
+          // 祖先的 overflow 只裁「包含块落在它或它之下」的后代:absolute 元素到它的包含块(最近的定位祖先)为止、fixed 元素到
+          // 建立其包含块的祖先(有 transform / filter / contain 等)为止,中间那些 overflow 容器裁不到它;一路遇到的 absolute /
+          // fixed 祖先也一样,要替它重新找包含块(实测例 layout/anchor-positioning 的 .ap-pop:position: fixed,DOM 上在
+          // overflow:hidden 的 .ap-stage 里,却画在它外面、伸出舞台右缘 25px——按祖先链一路裁会把它裁空而漏检)。
+          // static / relative / sticky 每个祖先都裁;到了包含块(含)之后,再往上的祖先照裁。
+          const makesCB = (acs) =>
+            acs.transform !== "none" ||
+            acs.perspective !== "none" ||
+            acs.filter !== "none" ||
+            acs.backdropFilter !== "none" ||
+            /\b(layout|paint|strict|content)\b/.test(acs.contain) ||
+            acs.containerType !== "normal" ||
+            /transform|perspective|filter/.test(acs.willChange);
+          const elPos = cs.position;
+          // armed = 当前祖先的 overflow 裁得到 el;want = 还在等哪一种包含块
+          let armed = elPos !== "absolute" && elPos !== "fixed";
+          let want = elPos;
+          const clipUp = (b) => {
+            let r = b;
+            for (let a = el.parentElement; a && a !== stageEl && r; a = a.parentElement) {
+              const acs = getComputedStyle(a);
+              if (!armed && (want === "fixed" ? makesCB(acs) : acs.position !== "static" || makesCB(acs))) armed = true;
+              if (!armed) continue;
+              const ox = acs.overflowX !== "visible";
+              const oy = acs.overflowY !== "visible";
+              if (ox || oy) {
+                const ar = a.getBoundingClientRect();
+                const nr = { left: ox ? Math.max(r.left, ar.left) : r.left, right: ox ? Math.min(r.right, ar.right) : r.right, top: oy ? Math.max(r.top, ar.top) : r.top, bottom: oy ? Math.min(r.bottom, ar.bottom) : r.bottom };
+                r = nr.right - nr.left <= 0 || nr.bottom - nr.top <= 0 ? null : { ...nr, width: nr.right - nr.left, height: nr.bottom - nr.top };
+              }
+              if (acs.position === "absolute" || acs.position === "fixed") {
+                armed = false;
+                want = acs.position;
+              }
+            }
+            return r;
+          };
+          const tboxC = tbox ? clipUp(tbox) : null;
+          const lrect = clipUp(boxed || !tbox ? rect : tbox);
+          const judged = Boolean(text) || (rect.width <= 120 && rect.height <= 60);
+          const under = (b) => b && pRect && b.left < pRect.right && b.right > pRect.left && b.top < pRect.bottom && b.bottom > pRect.top;
+          const fmtBox = (b) => `${Math.round(b.left - sRect.left)},${Math.round(b.top - sRect.top)} ${Math.round(b.width)}×${Math.round(b.height)}`;
+          const pbox = text ? tboxC : lrect;
+          if (judged && under(pbox)) {
+            hitEls.add(el);
+            layout.push({
+              target: chainOf(el),
+              inside: true,
+              html,
+              summary: `站内补充检查:压在铭牌下(元素盒 ${fmtBox(pbox)},铭牌盒 ${Math.round(pRect.left - sRect.left)},${Math.round(pRect.top - sRect.top)} ${Math.round(pRect.width)}×${Math.round(pRect.height)})——铭牌占住左上角,内容从铭牌下缘起排`,
+            });
+          }
+          // 伸出舞台 >1px = 会被 overflow:hidden 裁掉;整块在舞台外的不算(有意停在台外的关闭态,看不见)
+          if (judged && lrect) {
+            const partlyInside = lrect.bottom > sRect.top && lrect.top < sRect.bottom && lrect.right > sRect.left && lrect.left < sRect.right;
+            const beyond = partlyInside ? Math.max(sRect.left - lrect.left, lrect.right - sRect.right, sRect.top - lrect.top, lrect.bottom - sRect.bottom) : 0;
+            if (beyond > 1) {
+              hitEls.add(el);
+              layout.push({
+                target: chainOf(el),
+                inside: true,
+                html,
+                summary: `站内补充检查:伸出舞台 ${Math.round(beyond)}px(元素盒 ${fmtBox(lrect)},舞台 ${Math.round(sRect.width)}×${Math.round(sRect.height)})——舞台 overflow:hidden,超界部分会被裁掉`,
+              });
+            }
+          }
+        }
+        // 对比度:只判自己带文字节点的元素;完全在舞台外的部分看不见,不判
+        if (!text) continue;
+        if (rect.bottom <= sRect.top || rect.top >= sRect.bottom || rect.right <= sRect.left || rect.left >= sRect.right) continue;
+        // 照片底:img / canvas / video 压在文字下(不是文字的祖先 / 后代)→ 底色算不了(axe 同样记 incomplete)
+        const photo = [...stageEl.querySelectorAll("img, canvas, video")].some((m) => {
+          if (m.contains(el) || el.contains(m)) return false;
+          const mr = m.getBoundingClientRect();
+          return mr.width > 2 && mr.height > 2 && mr.left < rect.right && mr.right > rect.left && mr.top < rect.bottom && mr.bottom > rect.top;
+        });
+        // 底色链:自上而下收集「有背景的层」,遇不透明层或到舞台为止;中间有非舞台层的图片 / 渐变底算不了
+        let node = el;
+        let fade = 1;
+        let unknown = false;
+        const layers = [];
+        while (node) {
+          const c2 = getComputedStyle(node);
+          fade *= Number(c2.opacity);
+          const bg = parse(c2.backgroundColor);
+          const hasImage = c2.backgroundImage && c2.backgroundImage !== "none";
+          if (bg && bg.a > 0) {
+            if (hasImage && node !== stageEl) unknown = true;
+            layers.push({ el: node, eff: { ...bg, a: Math.min(1, bg.a * fade) }, isStage: node === stageEl, css: c2.backgroundColor });
+            if (bg.a >= 0.999) break;
+          } else if (hasImage && node !== stageEl) {
+            unknown = true;
+          }
+          if (node === stageEl) break;
+          node = node.parentElement;
+        }
+        if (unknown || photo || !stageBg || !layers.length) continue;
+        // 自下而上合成;收集在最后的不透明层(或舞台)处停,列表最后一层就是不透明底
+        let acc = null;
+        for (let i = layers.length - 1; i >= 0; i--) acc = acc ? over(layers[i].eff, acc) : { ...layers[i].eff };
+        const baseLayer = layers[layers.length - 1];
+        if (!baseLayer.isStage) continue; // 底色来自演示自己的不透明面板——axe 能算,不归这里
+        const backdrop = baseLayer.eff.a < 0.999 ? over(acc, stageBg) : acc;
+        const fg = parse(cs.color);
+        const alpha = fg ? fg.a * fade : 0;
+        if (alpha < 0.12) continue; // 近乎透明:骨架屏 / 有意的弱化,不在这里判
+        const size = parseFloat(cs.fontSize);
+        const weight = Number(cs.fontWeight);
+        const large = size >= 24 || (size >= 18.66 && weight >= 700);
+        const need = large ? 3 : 4.5;
+        const fgC = over({ ...fg, a: alpha }, backdrop);
+        // 取两位小数再判(与下面显示的一致),舍入边界的抖动不算缺陷
+        const r = Math.round(ratio(fgC, backdrop) * 100) / 100;
+        if (r >= need) continue;
+        contrast.push({
+          target: chainOf(el),
+          inside: true,
+          html,
+          summary: `站内补充检查:对比度 ${r.toFixed(2)}:1 < ${need}:1(${Math.round(size * 10) / 10}px / 字重 ${weight}${fade < 1 ? `,整层 opacity ${Number(fade.toFixed(2))} 照判` : ""});字色 ${cs.color} ×${alpha.toFixed(2)} → ${rgb(fgC)},合成底色 ${rgb(backdrop)}(链:${layers.map((l) => `${l.isStage ? "舞台" : tag(l.el)}:${l.css}`).join(" < ")});元素盒 ${box}`,
+        });
+      }
+      if (contrast.length) {
+        violations.push({
+          id: "stage-text-contrast",
+          impact: "serious",
+          help: "站内补充检查:舞台内文字与合成底色的对比度不足(axe 的 color-contrast 对底色牵涉舞台的文字记 incomplete,这里按逐层合成算;大字 3:1、其余 4.5:1;刻意弱化走 EXEMPT)",
+          nodes: contrast,
+        });
+      }
+      if (layout.length) {
+        violations.push({
+          id: "stage-layout",
+          impact: "moderate",
+          help: "站内补充检查:舞台内文字 / 交互元素压在铭牌下或伸出舞台边界(会被 overflow:hidden 裁掉;铭牌 .stage-plate 占住左上角,内容从铭牌下缘起排)",
+          nodes: layout,
+        });
+      }
     }
     return { version: axe.version, demo: (() => (document.querySelector(".demo-stage-wrap") ? !document.querySelector(".demo-stage-wrap astro-island[ssr]") : null))(), violations };
   });
@@ -298,7 +652,7 @@ async function measure(pool, origin, base, job) {
     await sleep(SETTLE_MS);
     await at("等动画收尾", () => page.waitForFunction(finiteAnimationsDone, { timeout: ANIM_WAIT_MS }).catch(() => {}));
     await at("注入 axe", () => page.addScriptTag({ content: measure.axeSource }));
-    return await at("跑规则", async () => ({ ...(await page.evaluate(runAxe)), rel: job.rel }));
+    return await at("跑规则", async () => ({ ...(await page.evaluate(runAxe, job.vp !== "mobile")), rel: job.rel }));
   } catch (err) {
     throw new Error(`卡在「${step}」:${String(err?.message ?? err).slice(0, 160)}`);
   } finally {

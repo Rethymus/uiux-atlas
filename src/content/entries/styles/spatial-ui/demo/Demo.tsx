@@ -43,6 +43,9 @@ const css = `
 .sp-win {
   position: absolute;
   background-color: var(--sp-fill);
+  /* V26 可读性霜层:环境层(.sp-env)是兄弟层,合成对比度算不到它;
+     叠一层白霜把玻璃面的合成亮度托高,深墨在两个主题下都稳(配方 --sp-fill 55% 不动) */
+  background-image: linear-gradient(rgb(255 255 255 / 0.35), rgb(255 255 255 / 0.35));
   -webkit-backdrop-filter: blur(var(--sp-blur)) saturate(var(--sp-sat));
   backdrop-filter: blur(var(--sp-blur)) saturate(var(--sp-sat));
   border-radius: var(--sp-radius);
@@ -102,7 +105,8 @@ const css = `
   top: 12px;
   padding: 4px;
   border-radius: 999px;
-  background: rgb(255 255 255 / 0.18);
+  /* V26:白玻璃条在浅色主题下兜不住白字,换成固定深色底(字固定浅色) */
+  background: light-dark(rgb(12 16 24 / 0.86), rgb(12 16 24 / 0.72)); /* V26:浅色舞台上 72% 合成底偏亮(白字 4.0:1) */
   -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
 }

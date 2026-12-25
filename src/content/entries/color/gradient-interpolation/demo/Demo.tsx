@@ -34,7 +34,7 @@ const css = `
 }
 .gi-caption {
   font-size: 12px;
-  color: #5b6472;
+  color: var(--text-dim);
   font-family: ui-monospace, "JetBrains Mono", Consolas, monospace;
   overflow-wrap: anywhere;
 }
@@ -77,8 +77,8 @@ const css = `
   font-size: 12px;
   color: #5b6472;
 }
-.gi-label strong { display: block; color: #232a35; font-size: 12.5px; }
-.gi-hueNote { font-size: 11px; color: #8a93a3; }
+.gi-label strong { display: block; color: var(--text); font-size: 12.5px; }
+.gi-hueNote { font-size: 11px; color: var(--text-dim); }
 `;
 
 /**

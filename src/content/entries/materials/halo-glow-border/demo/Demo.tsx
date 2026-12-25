@@ -42,7 +42,9 @@ const css = `
   width: min(320px, calc(100% - 48px));
   padding: 22px 24px;
   border-radius: 18px;
-  background: rgb(255 255 255 / 0.06);
+  /* V26:卡面改为自带深色底(原 6% 白只靠背后照片兜底,浅色主题/亮照片下白字失对比);
+     光晕环与玻璃模糊仍是主体,面固定深色、字固定浅色 */
+  background: light-dark(rgb(15 22 34 / 0.88), rgb(15 22 34 / 0.7));
   -webkit-backdrop-filter: blur(12px) saturate(1.4);
   backdrop-filter: blur(12px) saturate(1.4);
   color: #f5f7fa;
@@ -101,7 +103,7 @@ const css = `
   gap: 2px;
   padding: 3px;
   border-radius: 999px;
-  background: rgba(0, 0, 0, 0.35);
+  background: light-dark(rgb(12 16 24 / 0.86), rgb(12 16 24 / 0.72)); /* V26:浅色舞台上 72% 合成底偏亮(白字 4.27:1) */
   -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
 }
@@ -122,7 +124,10 @@ const css = `
   margin: 0;
   max-width: 62%;
   font-size: 11px;
-  color: rgba(255, 255, 255, 0.62);
+  padding: 3px 10px;
+  border-radius: 8px;
+  background: rgb(15 20 30 / 0.66);
+  color: rgb(255 255 255 / 0.85);
 }
 @media (max-width: 480px) {
   .hg-note { display: none; }
@@ -222,7 +227,7 @@ const css = `
 .bb-chip {
   padding: 1px 9px;
   border-radius: 999px;
-  background: rgba(0, 0, 0, 0.42);
+  background: rgb(12 16 24 / 0.66);
   -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
   color: rgba(255, 255, 255, 0.85);

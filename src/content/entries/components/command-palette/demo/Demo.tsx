@@ -49,6 +49,20 @@ const css = `
   white-space: nowrap;
 }
 .cp-status strong { color: var(--accent); font-weight: 600; }
+/* 可读性覆盖:面板本体(site 级)的 kbd/星级/副标题/分类字色用了占位档
+   --text-ghost(dark 3.93 / light 3.24:1,仅禁用态豁免)与 --text-faint
+   (浅色选中行 4.25:1),本条目舞台内换成达 AA 的正文/次要 token;
+   分类字色 --cat 在浅色 tint 选中行上 4.44/4.14:1,就近加深/提亮同色相。
+   (仅本演示作用域,不动全站面板) */
+.cp-scene .cmdk-kbd { color: var(--text-faint); }
+.cp-scene .cmdk-opt-sub { color: var(--text-dim); }
+.cp-scene .cmdk-opt-stars { color: var(--text-dim); }
+.cp-scene .cmdk-opt-cat {
+  color: light-dark(
+    color-mix(in srgb, var(--cat, var(--accent)) 80%, black),
+    color-mix(in srgb, var(--cat, var(--accent)) 80%, white)
+  ) !important;
+}
 `;
 
 /**

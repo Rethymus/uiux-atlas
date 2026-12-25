@@ -16,13 +16,13 @@ const css = `
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 12px;
+  gap: 7px;
   width: 100%;
-  padding: 12px;
+  padding: 8px;
 }
 /* —— 模拟浏览器标签条:随 scheme 一起翻暗,还原真实观感 —— */
 .fav-chrome {
-  width: min(520px, 100%);
+  width: min(560px, 100%);
   border-radius: 12px 12px 0 0;
   padding: 8px 10px 0;
   background: #d7dde5;
@@ -35,7 +35,7 @@ const css = `
   align-items: center;
   gap: 6px;
   max-width: 150px;
-  padding: 5px 10px;
+  padding: 4px 10px;
   border-radius: 8px 8px 0 0;
   font-size: 11px;
   background: #f4f6f9;
@@ -53,7 +53,7 @@ const css = `
   display: block;
 }
 .fav-chrome-body {
-  height: 46px;
+  height: 30px;
   border-radius: 0;
   background: #ffffff;
   display: flex;
@@ -66,24 +66,24 @@ const css = `
 /* —— 三档图标面板 —— */
 .fav-panels {
   display: flex;
-  gap: 14px;
+  gap: 12px;
   flex-wrap: wrap;
   justify-content: center;
-  width: min(520px, 100%);
+  width: min(560px, 100%);
 }
 .fav-card {
   border: 1px solid rgba(15, 23, 42, 0.12);
   border-radius: 12px;
   background: #fff;
-  padding: 10px 12px 12px;
-  width: 148px;
+  padding: 8px 10px 9px;
+  width: 172px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
 }
 .fav-card h4 { margin: 0; font-size: 11px; font-weight: 650; color: rgba(15, 23, 42, 0.7); text-align: center; }
-.fav-card p { margin: 0; font-size: 10.5px; line-height: 1.55; color: rgba(15, 23, 42, 0.66); text-align: center; } /* 白底 5.9:1(V25) */
+.fav-card p { margin: 0; font-size: 10.5px; line-height: 1.45; color: rgba(15, 23, 42, 0.66); text-align: center; } /* 白底 5.9:1(V25) */
 /* apple-touch:180 画布,显示 96px(×0.533);内边距随 --fav-padding 同比缩放 */
 .fav-touch {
   position: relative;
@@ -141,29 +141,39 @@ const css = `
 }
 .fav-circle svg { width: 62%; height: 62%; }
 .fav-warn {
-  width: min(520px, 100%);
+  width: min(560px, 100%);
   margin: 0;
   font-size: 11px;
   line-height: 1.65;
-  color: #c2410c;
+  color: var(--warn);
   min-height: 0;
 }
-.fav-warn[data-empty="true"] { visibility: hidden; }
-/* —— <head> 接线清单 —— */
+.fav-warn[data-empty="true"] { display: none; }
+/* —— <head> 接线清单 + 备注:并排收进舞台 —— */
+.fav-bottom {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  width: 100%;
+}
 .fav-code {
-  width: min(520px, 100%);
+  flex: 1.15;
+  min-width: 0;
   margin: 0;
   font-family: var(--font-mono, monospace);
   font-size: 11px;
-  line-height: 1.7;
-  background: rgba(15, 23, 42, 0.04);
-  border: 1px solid rgba(15, 23, 42, 0.12);
+  line-height: 1.5;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
   border-radius: 10px;
-  padding: 10px 12px;
+  padding: 8px 10px;
   white-space: pre-wrap;
-  color: rgba(15, 23, 42, 0.8);
+  color: var(--text-dim);
 }
-.fav-notes { margin: 0; padding-inline: 18px; font-size: 11px; line-height: 1.7; color: rgba(15, 23, 42, 0.6); width: min(520px, 100%); }
+.fav-notes { flex: 1; min-width: 0; margin: 0; padding-inline: 0; font-size: 11px; line-height: 1.55; color: var(--text-dim); width: 100%; }
+@media (max-width: 640px) {
+  .fav-bottom { flex-direction: column; }
+}
 @media (prefers-reduced-motion: reduce) {
   .fav-chrome { transition: none; }
 }
@@ -274,12 +284,14 @@ export default function Demo({ entryId, schema }: DemoProps) {
           {padWarn ? `内边距 ${padding}px < 12px:系统遮罩一旦更激进的圆角就会裁进 glyph(Evil Martians 建议 ≈20px)` : ""}
           {!padWarn && !safeOn ? "未显示安全区 = 「没标 purpose:\"maskable\"」的裸图状态" : ""}
         </p>
-        <pre className="fav-code">{HEAD_CODE}</pre>
-        <ul className="fav-notes">
-          <li>favicon.ico 固定 32×32、放根目录:RSS 阅读器只认 /favicon.ico 路径;sizes="32x32" 顺带修 Chrome 忽略 SVG 的 bug;</li>
-          <li>manifest.webmanifest 仅 PWA 需要;icon-192.png 给常规场景,512×512 那张声明 purpose:"maskable";</li>
-          <li>rel="shortcut icon" 从来不是有效写法,现代浏览器只认 rel="icon"。</li>
-        </ul>
+        <div className="fav-bottom">
+          <pre className="fav-code">{HEAD_CODE}</pre>
+          <ul className="fav-notes">
+            <li>favicon.ico 固定 32×32、放根目录:RSS 阅读器只认 /favicon.ico 路径;sizes="32x32" 顺带修 Chrome 忽略 SVG 的 bug;</li>
+            <li>manifest.webmanifest 仅 PWA 需要;icon-192.png 给常规场景,512×512 那张声明 purpose:"maskable";</li>
+            <li>rel="shortcut icon" 从来不是有效写法,现代浏览器只认 rel="icon"。</li>
+          </ul>
+        </div>
         <style>{css}</style>
       </div>
     </DemoStage>

@@ -31,7 +31,7 @@ const css = `
   --snap-stop: always;
   --snap-padding: 16px;
 }
-.ss-stage { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 10px; padding: 18px 20px; overflow: hidden; }
+.ss-stage { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 10px; padding: 48px 20px 18px; overflow: hidden; } /* V26 顶部安全区:左上角是铭牌(.stage-plate,下缘 40px),内容从 48px 起排 */
 .ss-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 12px; color: var(--text-dim); }
 .ss-btn {
   border: 1px solid var(--border);

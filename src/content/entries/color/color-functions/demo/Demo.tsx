@@ -11,17 +11,19 @@ interface DemoProps {
 type Space = "oklab" | "srgb" | "oklch" | "srgb-linear";
 
 const css = `
-.cf-scene { position: absolute; inset: 0; overflow: auto; padding: 16px; display: flex; flex-direction: column; gap: 12px; font-size: 12px; }
+/* 顶部 44px 安全距:首段小标题不得压进左上角舞台铭牌(.stage-plate,y 13–40 且宽达 377px);
+   四段卡片(含相对颜色行)须整体落在 560px 舞台内,内距/间隙按新预算收紧 */
+.cf-scene { position: absolute; inset: 0; overflow: auto; padding: 44px 16px 8px; display: flex; flex-direction: column; gap: 6px; font-size: 12px; }
 .cf-sec {
   border: 1px solid rgba(0, 0, 0, 0.1); border-radius: 12px; background: #fff; color: #1c1b1f; /* 白色分区的字写死深色,不随站点主题 (V25) */
-  padding: 11px 13px; display: flex; flex-direction: column; gap: 8px;
+  padding: 7px 12px; display: flex; flex-direction: column; gap: 4px;
   animation: cf-in 0.4s ease-out both;
 }
 .cf-sec b.cf-title { font-size: 12.5px; }
 .cf-sec p { margin: 0; font-size: 11px; color: #5b6472; line-height: 1.5; }
 .cf-strip { display: flex; flex-wrap: wrap; gap: 8px; }
 .cf-chip {
-  min-width: 96px; flex: 1; border-radius: 10px; padding: 9px 10px;
+  min-width: 96px; flex: 1; border-radius: 10px; padding: 6px 10px;
   display: flex; flex-direction: column; gap: 2px; font-size: 10.5px; line-height: 1.35;
   box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08);
 }
@@ -43,7 +45,7 @@ const css = `
 }
 /* ── 空间实验室:data-space 四档显式规则(var 直接进插值空间位置的兼容性不作假设)── */
 .cf-labRow { display: flex; flex-wrap: wrap; gap: 8px; }
-.cf-swatch { flex: 1; min-width: 108px; border-radius: 10px; padding: 24px 10px 8px; text-align: center; font-size: 10.5px; color: #1c1b1f; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08); position: relative; }
+.cf-swatch { flex: 1; min-width: 108px; border-radius: 10px; padding: 12px 10px 6px; text-align: center; font-size: 10.5px; color: #1c1b1f; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08); position: relative; }
 .cf-swatch small { display: block; font-size: 9.5px; }
 .cf-mixCur  { background: #93a6b5; }
 .cf-mixSrgb { background: color-mix(in srgb, #0088F2, oklch(0.72 0.19 140) 50%); }
@@ -58,7 +60,7 @@ const css = `
 /* ── 百分比归一化(补研 12§11 三规则)── */
 .cf-normRow { display: flex; flex-wrap: wrap; gap: 8px; }
 .cf-norm {
-  flex: 1; min-width: 96px; border-radius: 10px; padding: 20px 10px 8px; text-align: center;
+  flex: 1; min-width: 96px; border-radius: 10px; padding: 12px 10px 6px; text-align: center;
   font-size: 10.5px; color: #1c1b1f; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08);
   background:
     repeating-conic-gradient(rgba(0, 0, 0, 0.08) 0% 25%, transparent 0% 50%) 0 0 / 14px 14px,
@@ -77,12 +79,12 @@ const css = `
 /* ── 相对颜色行:整体 @supports 探测(MDN 原文探针,补研 12§8)── */
 .cf-relWrap { display: none; }
 .cf-relBtn {
-  border: 0; border-radius: 999px; padding: 8px 18px; font-size: 12.5px; font-weight: 600; cursor: pointer;
+  border: 0; border-radius: 999px; padding: 6px 16px; font-size: 12.5px; font-weight: 600; cursor: pointer;
   background: #0088F2; color: #fff;
 }
 .cf-relBtn:hover { background: #0072CC; }
 .cf-alpha {
-  border-radius: 10px; padding: 14px 12px; font-size: 11px; color: #0b3a63;
+  border-radius: 10px; padding: 10px 12px; font-size: 11px; color: #0b3a63;
   background: repeating-conic-gradient(rgba(0, 0, 0, 0.08) 0% 25%, transparent 0% 50%) 0 0 / 14px 14px, #ffffff;
 }
 @supports (color: rgb(from red r g calc(b + 30%))) {
@@ -99,7 +101,7 @@ const css = `
 }
 .cf-chips { display: flex; gap: 2px; padding: 3px; border-radius: 999px; background: #e6e9ee; align-self: flex-start; }
 .cf-chips button {
-  border: 0; border-radius: 999px; padding: 4px 12px; font-size: 11.5px; cursor: pointer;
+  border: 0; border-radius: 999px; padding: 3px 11px; font-size: 11.5px; cursor: pointer;
   color: #374151; background: transparent;
 }
 .cf-chips button[aria-pressed="true"] { background: #fff; font-weight: 650; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.14); }

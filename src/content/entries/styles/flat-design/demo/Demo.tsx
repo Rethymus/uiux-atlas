@@ -78,12 +78,12 @@ const css = `
   animation: fd-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 /* ornament 档位:严格扁平纪律 vs flat 2.0 微渐变/柔和投影 */
-.fd-scene[data-ornament="gradient"] .fd-tile-accent { background-image: linear-gradient(to bottom, oklch(1 0 0 / 0.14), transparent 55%); }
+.fd-scene[data-ornament="gradient"] .fd-tile[aria-pressed="true"] { background-image: linear-gradient(to bottom, oklch(1 0 0 / 0.14), transparent 55%); }
 .fd-scene[data-ornament="gradient"] .fd-switch .fd-knob,
 .fd-scene[data-ornament="gradient"] .fd-btn-primary { background-image: linear-gradient(to bottom, oklch(1 0 0 / 0.12), transparent 60%); }
 .fd-scene[data-ornament="shadow"] .fd-panel { box-shadow: 0 4px 14px oklch(0 0 / 0.12); border-color: transparent; }
 .fd-scene[data-ornament="shadow"] .fd-btn-primary,
-.fd-scene[data-ornament="shadow"] .fd-tile-accent { box-shadow: 0 2px 6px oklch(0 0 / 0.18); }
+.fd-scene[data-ornament="shadow"] .fd-tile[aria-pressed="true"] { box-shadow: 0 2px 6px oklch(0 0 / 0.18); }
 .fd-head {
   display: flex;
   align-items: center;

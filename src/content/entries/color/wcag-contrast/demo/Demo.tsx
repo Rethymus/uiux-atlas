@@ -103,7 +103,7 @@ const css = `
 }
 .wc-ratioRow { display: flex; align-items: baseline; gap: 10px; font-variant-numeric: tabular-nums; }
 .wc-ratio { font-size: 24px; font-weight: 700; }
-.wc-lum { color: #5b6472; font-size: 11.5px; font-family: ui-monospace, Consolas, monospace; }
+.wc-lum { color: var(--text-dim); font-size: 11.5px; font-family: ui-monospace, Consolas, monospace; }
 .wc-badges { display: flex; flex-wrap: wrap; gap: 6px; }
 .wc-badge {
   padding: 3px 10px;
@@ -133,7 +133,7 @@ const css = `
   background: transparent;
 }
 .wc-scale button[aria-pressed="true"] { background: #fff; font-weight: 600; box-shadow: 0 1px 3px rgba(0,0,0,0.14); }
-.wc-note { font-size: 11.5px; color: #5b6472; line-height: 1.5; }
+.wc-note { font-size: 11.5px; color: var(--text-dim); line-height: 1.5; }
 .wc-invalid { color: oklch(0.55 0.19 25); font-size: 12px; }
 @media (prefers-reduced-motion: reduce) {
   .wc-preview { transition: none; }

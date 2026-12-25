@@ -16,7 +16,7 @@ const css = `
 .gc-list {
   position: absolute;
   left: 12px;
-  top: 36px;
+  top: 52px; /* V26:让开左上铭牌 */
   width: min(220px, 46%);
   display: grid;
   gap: 4px;
@@ -31,7 +31,7 @@ const css = `
   border-radius: 9px;
   background: transparent;
   font-size: 12.5px;
-  color: oklch(0.3 0.02 250);
+  color: var(--text);
   cursor: pointer;
   text-align: left;
 }
@@ -47,12 +47,12 @@ const css = `
   border-radius: 50%;
   background: oklch(0.6 0.15 250);
 }
-.gc-row[data-marked="true"][data-cue="color"] { color: oklch(0.45 0.14 250); }
+.gc-row[data-marked="true"][data-cue="color"] { color: light-dark(var(--accent-strong), var(--accent)); }
 .gc-row[data-marked="true"][data-cue="shape"] { color: oklch(0.32 0.03 250); }
 .gc-row[data-marked="true"][data-cue="color"] .gc-ico { border-radius: 4px; background: oklch(0.6 0.15 250); }
 .gc-row[data-marked="true"][data-cue="shape"] .gc-ico { border-radius: 50%; background: oklch(0.45 0 0 / 0.55); }
 .gc-row:hover { background: oklch(0.5 0 0 / 0.08); }
-.gc-caption { font-size: 11px; opacity: 0.6; margin: 4px 0 0; }
+.gc-caption { font-size: 11px; color: var(--text-dim); margin: 4px 0 0; }
 
 .gc-closure {
   position: absolute;
@@ -89,7 +89,7 @@ const css = `
 }
 .gc-verdict[data-ok="false"] { color: oklch(0.55 0.19 25); opacity: 1; }
 @media (max-width: 480px) {
-  .gc-list { width: calc(100% - 24px); top: 34px; }
+  .gc-list { width: calc(100% - 24px); top: 52px; }
   .gc-closure { position: relative; margin: 16px auto 0; top: auto; translate: none; right: auto; display: block; }
 }
 `;

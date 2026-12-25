@@ -26,7 +26,7 @@ const css = `
   display: flex;
   flex-direction: column;
   gap: 12px;
-  padding: 18px;
+  padding: 48px 18px 18px; /* V26 顶部安全区:左上角是铭牌(.stage-plate,下缘 40px),内容从 48px 起排 */
 }
 .r60-strip {
   display: flex;
@@ -48,7 +48,7 @@ const css = `
 }
 .r60-total {
   font-size: 11.5px;
-  color: #5b6472;
+  color: var(--text-dim);
   font-variant-numeric: tabular-nums;
 }
 .r60-frame {

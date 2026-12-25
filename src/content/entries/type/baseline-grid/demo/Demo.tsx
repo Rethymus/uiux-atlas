@@ -9,9 +9,12 @@ interface DemoProps {
 }
 
 const css = `
-.bl-stage { position: relative; padding: 12px; }
+.bl-stage { position: relative; padding: 8px; display: flex; flex-wrap: wrap;
+  gap: 12px; align-items: flex-start; }
 .bl-frame { position: relative; overflow: hidden; border-radius: 10px;
+  flex: 1 1 380px; min-width: 0;
   border: 1px solid color-mix(in srgb, currentColor 18%, transparent); }
+.bl-side { flex: 0 0 300px; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
 .bl-overlay { position: absolute; inset: 0; pointer-events: none; }
 .bl-grid, .bl-base { position: absolute; inset: 0; opacity: 0; transition: opacity 0.2s ease; }
 .bl-grid {
@@ -50,22 +53,22 @@ const css = `
 .bl-list { padding-inline-start: calc(var(--bl-unit) * 2.5);
   margin-block-end: calc(var(--bl-unit) * 2); }
 .bl-list li { margin-block: calc(var(--bl-unit) * 0.5); }
-.bl-meta { font-size: 12px; opacity: 0.6; line-height: var(--bl-unit); }
+.bl-meta { font-size: 12px; color: var(--text-dim); line-height: calc(var(--bl-unit) * 1.5); }
 .bl-audit { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0;
   list-style: none; font-size: 12px; }
 .bl-audit li { display: flex; gap: 8px; align-items: baseline;
   font-variant-numeric: tabular-nums; }
-.bl-audit [data-ok="true"] { color: oklch(0.62 0.13 155); }
-.bl-audit [data-ok="false"] { color: oklch(0.6 0.19 30); }
+.bl-audit [data-ok="true"] { color: var(--ok); }
+.bl-audit [data-ok="false"] { color: var(--danger); }
 .bl-audit .bl-val { opacity: 0.72; margin-inline-start: auto; white-space: nowrap; }
 .bl-note { margin: 0; font-size: 12px; opacity: 0.7; line-height: 1.6; }
-.bl-toolbar { display: flex; flex-wrap: wrap; gap: 6px; margin-block-end: 8px; }
+.bl-toolbar { display: flex; flex-wrap: wrap; gap: 6px; }
 .bl-toolbar button { border: 1px solid color-mix(in srgb, currentColor 30%, transparent);
   background: transparent; color: inherit; border-radius: 999px;
   padding: 4px 12px; font-size: 12px; cursor: pointer; }
 .bl-toolbar button[aria-pressed="true"] {
-  background: color-mix(in srgb, oklch(0.55 0.15 260) 60%, transparent); color: #fff;
-  border-color: transparent; }
+  background: var(--accent-dim); color: var(--text); /* 站点 token:两主题下按压态字色均达 AA */
+  border-color: var(--accent); }
 @media (prefers-reduced-motion: reduce) {
   .bl-grid, .bl-base { transition: none; }
 }
@@ -134,19 +137,6 @@ export default function Demo({ entryId, schema }: DemoProps) {
   return (
     <DemoStage entryId={entryId} schema={schema}>
       <div className="bl-stage" data-overlay={overlay}>
-        <div className="bl-toolbar" role="group" aria-label="叠加层开关 Overlay switch">
-          {OVERLAYS.map((o) => (
-            <button
-              key={o.id}
-              type="button"
-              aria-pressed={overlay === o.id}
-              title={o.en}
-              onClick={() => store.set("overlay", o.id)}
-            >
-              {o.zh}
-            </button>
-          ))}
-        </div>
         <div className="bl-frame">
           <div className="bl-overlay" aria-hidden="true">
             <div className="bl-grid" />
@@ -182,23 +172,39 @@ export default function Demo({ entryId, schema }: DemoProps) {
             </p>
           </div>
         </div>
-        <div className="bl-panel" style={{ marginBlockStart: "8px" }}>
-          <ul className="bl-audit" aria-live="polite">
-            {audit.map((r) => (
-              <li key={r.name}>
-                <span data-ok={r.ok}>{r.ok ? "✓" : "✗"}</span>
-                <span>{r.name}</span>
-                <span className="bl-val">{fmt(r.px)} · 偏移 {r.px.toFixed(1)}px</span>
-              </li>
+        {/* 侧栏:开关 + 偏移审计 + 判据,与字样框并排——场景压进舞台安全高度,不再上下裁切 */}
+        <div className="bl-side">
+          <div className="bl-toolbar" role="group" aria-label="叠加层开关 Overlay switch">
+            {OVERLAYS.map((o) => (
+              <button
+                key={o.id}
+                type="button"
+                aria-pressed={overlay === o.id}
+                title={o.en}
+                onClick={() => store.set("overlay", o.id)}
+              >
+                {o.zh}
+              </button>
             ))}
-          </ul>
-          <p className="bl-note">
-            判据:偏移为步长整数倍或半步(unit/2,即 4/8 规则)。基线线画在行盒 ~80%
-            处,是教学近似——基线在行盒内的精确位置由字体度量决定。
-            Criterion: offsets are integer multiples of the step or half-steps (unit/2, the 4/8
-            rule). Baseline lines sit at ~80% of the line box — a teaching approximation, since the
-            exact baseline position depends on font metrics.
-          </p>
+          </div>
+          <div className="bl-panel">
+            <ul className="bl-audit" aria-live="polite">
+              {audit.map((r) => (
+                <li key={r.name}>
+                  <span data-ok={r.ok}>{r.ok ? "✓" : "✗"}</span>
+                  <span>{r.name}</span>
+                  <span className="bl-val">{fmt(r.px)} · 偏移 {r.px.toFixed(1)}px</span>
+                </li>
+              ))}
+            </ul>
+            <p className="bl-note">
+              判据:偏移为步长整数倍或半步(unit/2,即 4/8 规则)。基线线画在行盒 ~80%
+              处,是教学近似——基线在行盒内的精确位置由字体度量决定。
+              Criterion: offsets are integer multiples of the step or half-steps (unit/2, the 4/8
+              rule). Baseline lines sit at ~80% of the line box — a teaching approximation, since the
+              exact baseline position depends on font metrics.
+            </p>
+          </div>
         </div>
       </div>
       <style>{css}</style>

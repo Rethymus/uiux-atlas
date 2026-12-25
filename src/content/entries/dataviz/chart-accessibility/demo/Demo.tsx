@@ -28,14 +28,14 @@ const PLOT_H = H - M.top - M.bottom;
 const TICK_LEN = 5;
 
 const css = `
-.ac-stage { position: absolute; inset: 0; padding: 16px 18px 10px; min-height: 0; }
-.ac-fig { display: flex; gap: 14px; height: 100%; min-height: 0; }
+.ac-stage { position: absolute; inset: 0; padding: 16px 18px 6px; min-height: 0; }
+.ac-fig { display: flex; gap: 14px; height: 100%; min-height: 0; margin: 0; }
 .ac-plot { flex: 1.3; min-width: 0; min-height: 0; display: flex; }
-.ac-plot svg { flex: 1; min-height: 0; width: 100%; color: var(--text); }
+.ac-plot svg { min-height: 0; width: 100%; height: auto; align-self: center; color: var(--text); }
 /* figcaption = 长描述载体(WAI 首选:对所有人可见) */
 .ac-fig figcaption {
   flex: 1; min-width: 0; min-height: 0;
-  display: flex; flex-direction: column; gap: 8px;
+  display: flex; flex-direction: column; gap: 7px;
   font-size: 12px; color: var(--text-dim);
 }
 .ac-tabs { display: flex; gap: 4px; }
@@ -157,7 +157,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
       <div className="ac-stage">
         <figure className="ac-fig">
           <div className="ac-plot">
-            <svg role="img" aria-label={`柱状图:示例站点 2025 年 3-8 月访问量(${UNIT}),总体上升,详见长描述`}>
+            <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`柱状图:示例站点 2025 年 3-8 月访问量(${UNIT}),总体上升,详见长描述`}>
               <title>示例站点访问量柱状图</title>
               <desc>3 月 42 千次起步,7 月达峰值 74 千次,8 月 69 千次,整体上升;柱高即值,详见 figcaption 长描述。</desc>
               <defs>

@@ -62,7 +62,7 @@ const css = `
   padding: 10px 12px;
   border: 1px solid oklch(0.5 0 0 / 0.25);
   border-radius: 12px;
-  background: oklch(1 0 0 / 0.72);
+  background: color-mix(in srgb, var(--surface) 80%, transparent);
   font-size: 12px;
   line-height: 1.8;
   font-variant-numeric: tabular-nums;
@@ -74,7 +74,7 @@ const css = `
   max-width: 34%;
   font-size: 11px;
   line-height: 1.5;
-  opacity: 0.6;
+  color: var(--text-dim);
 }
 @media (max-width: 480px) {
   .vr-score { display: none; }
@@ -145,7 +145,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
           {phase === "show" && "仔细看… Watch closely…"}
           {phase === "mask" && !feedback && "哪个位置不一样? Which position was different?"}
           {feedback && (
-            <span style={{ color: feedback.ok ? "oklch(0.45 0.13 150)" : "oklch(0.55 0.19 25)" }}>
+            <span style={{ color: feedback.ok ? "var(--ok)" : "var(--danger)" }}>
               {feedback.ok ? "✔ 正确 Correct" : "✕ 错了 Wrong"} — 下一轮…
             </span>
           )}

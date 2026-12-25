@@ -52,7 +52,7 @@ const css = `
   padding: 4px 12px;
   cursor: pointer;
 }
-.gui-scenarios button[aria-pressed="true"] { background: color-mix(in srgb, var(--accent) 12%, transparent); border-color: var(--accent); color: var(--accent); }
+.gui-scenarios button[aria-pressed="true"] { background: color-mix(in srgb, var(--accent) 12%, transparent); border-color: var(--accent); color: light-dark(var(--accent-strong), var(--accent)); }
 .gui-scenarios button:focus-visible, .gui-run:focus-visible, .gui-head:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .gui-card { border: 1px solid var(--border); border-radius: 12px; background: var(--bg-elev); overflow: hidden; }
 .gui-head {

@@ -38,11 +38,11 @@ const css = `
 .au-note {
   position: absolute;
   left: 12px;
-  top: 36px;
-  max-width: 26%;
+  top: 44px;
+  max-width: 150px;
   font-size: 11px;
   line-height: 1.5;
-  opacity: 0.65;
+  color: var(--text-dim);
 }
 .au-cards {
   position: absolute;
@@ -54,7 +54,8 @@ const css = `
   align-items: stretch;
   flex-wrap: wrap;
   justify-content: center;
-  max-width: calc(100% - 32px);
+  /* 显式宽度:abspos 收缩适配可用宽只有右半幅,两张卡会被挤成竖排溢出舞台 */
+  width: min(500px, calc(100% - 32px));
 }
 .au-card {
   position: relative;
@@ -71,7 +72,7 @@ const css = `
   font-weight: 650;
   letter-spacing: 0.02em;
 }
-.au-task { margin: 0 0 10px; font-size: 11px; opacity: 0.7; }
+.au-task { margin: 0 0 10px; font-size: 11px; color: #47546b; }
 .au-menu { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .au-menu button {
   border: 1px solid oklch(0.5 0 0 / 0.35);
@@ -86,10 +87,12 @@ const css = `
 .au-status {
   margin: 10px 0 8px;
   font-size: 11px;
-  opacity: 0.75;
+  color: #47546b;
   min-height: 1.5em;
 }
 .au-rate { display: flex; align-items: center; gap: 8px; font-size: 11px; }
+/* 评分行的标签不参与收缩:面板窄时它被压成一个字一行(「感知易用性」折成 2×2 + 1,V26 目检) */
+.au-rate > span { flex: none; white-space: nowrap; }
 .au-rate input[type="range"] { flex: 1; accent-color: oklch(0.5 0.05 250); }
 .au-rate b { min-width: 2.4em; text-align: right; }
 .au-again {
@@ -165,11 +168,12 @@ const css = `
   padding: 8px 12px;
   border: 1px solid oklch(0.5 0 0 / 0.25);
   border-radius: 12px;
-  background: oklch(1 0 0 / 0.72);
+  background: oklch(1 0 0 / 0.92);
+  color: #1d242f; /* 固定浅色对照面板:墨色写死,不随站点主题(V25 约定) */
   font-size: 12px;
   text-align: center;
 }
-.au-compare .au-cap { display: block; margin-top: 2px; font-size: 10px; opacity: 0.6; }
+.au-compare .au-cap { display: block; margin-top: 2px; font-size: 10px; color: #5b6472; }
 
 @media (max-width: 560px) {
   .au-note { display: none; }

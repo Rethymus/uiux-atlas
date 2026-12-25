@@ -79,7 +79,8 @@ const css = `
   background: #1677ff; color: #fff; cursor: pointer;
 }
 .tb-empty button:hover { background: #4096ff; } /* antd blue-5 hover 档 */
-.tb-note { margin-top: 10px; font-size: 11px; color: rgba(0, 0, 0, 0.66); text-align: right; } /* 白底 7:1;原 0.45 只有 3.4(V25) */
+.tb-note { margin-top: 10px; font-size: 11px; color: var(--text); text-align: right; } /* 舞台上的注随主题(V26);原 0.45 只有 3.4(V25) */
+.tb-scene table caption.tb-note { color: rgba(0, 0, 0, 0.66); margin-top: 0; background: #fff; } /* 表题(caption-side: top)画在表格白底的外面,V26 给它自己的白底——否则深色主题下墨字落在深色舞台上(V25 只按 axe 的底色链把它加深,没发现这一点);字色固定深色(白底 7:1) */
 @keyframes tb-in { from { opacity: 0; translate: 0 8px; } to { opacity: 1; translate: 0 0; } }
 @media (prefers-reduced-motion: reduce) {
   .tb-table-wrap, .tb-empty { animation: none; }
@@ -136,7 +137,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
               data-bordered={bordered}
               data-striped={striped}
             >
-              <caption className="tb-note" style={{ captionSide: "top", textAlign: "left", padding: "0 0 6px" }}>
+              <caption className="tb-note" style={{ captionSide: "top", textAlign: "left", padding: "8px 16px 6px" }}>
                 文具与家居库存(内存数据 8 条,当前渲染 {rows.length} 行)
               </caption>
               <thead>

@@ -27,7 +27,7 @@ const css = `
 .ts-badge[data-pass="false"] { background: color-mix(in srgb, oklch(0.68 0.19 30) 18%, transparent); }
 .ts-btn { border: 1px solid color-mix(in srgb, currentColor 30%, transparent); border-radius: 999px;
   padding: 5px 14px; font-size: 12px; cursor: pointer; background: transparent; color: inherit; }
-.ts-btn-primary { background: color-mix(in srgb, oklch(0.55 0.15 260) 75%, transparent); border-color: transparent; color: #fff; }
+.ts-btn-primary { background: oklch(0.46 0.15 260); /* V26:原 75% 透明,浅色舞台上洗浅(白字 3.27:1) */ border-color: transparent; color: #fff; }
 .ts-prose {
   max-width: 62ch;
   line-height: var(--ts-line-height);

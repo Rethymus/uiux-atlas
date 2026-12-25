@@ -46,7 +46,7 @@ const css = `
   -webkit-backdrop-filter: blur(12px) saturate(1.4);
   backdrop-filter: blur(12px) saturate(1.4);
   box-shadow:
-    inset 0 0 18px 2px hsl(var(--ig-hue) 90% 78% / calc(var(--ig-bleed) / 100)),
+    inset 0 0 18px 2px color-mix(in srgb, hsl(var(--ig-hue) 90% 78%) calc(var(--ig-bleed)), transparent),
     0 12px 40px rgb(0 0 0 / 0.25);
   color: #f5f7fa;
   animation: ig-in 0.45s ease-out both;

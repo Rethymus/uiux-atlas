@@ -31,7 +31,7 @@ const hexToRgb01 = (h: string): Rgb01 => {
 };
 
 const css = `
-.bc-scene { position: absolute; inset: 0; display: flex; gap: 14px; padding: 16px; overflow: auto; }
+.bc-scene { position: absolute; inset: 0; display: flex; gap: 14px; padding: 48px 16px 12px; overflow: auto; } /* V26 顶部安全区:左上角是铭牌(.stage-plate,下缘 40px),内容从 48px 起排 */
 .bc-main { flex: 1.4; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
 .bc-brand {
   display: flex; align-items: center; gap: 12px; padding: 12px 14px;
@@ -45,7 +45,7 @@ const css = `
 .bc-brandMeta { display: flex; flex-direction: column; gap: 3px; font-variant-numeric: tabular-nums; }
 .bc-brandMeta b { font-size: 13.5px; color: rgba(0, 0, 0, 0.88); } /* 白卡上的字写死深色:原先继承站点主题色,深色主题下浅字落在白卡上 (V25) */
 .bc-brandMeta span { color: #5b6472; font-size: 11.5px; }
-.bc-rampLabel { font-size: 11.5px; color: #5b6472; }
+.bc-rampLabel { font-size: 11.5px; color: var(--text-dim); }
 .bc-ramp { display: grid; grid-template-columns: repeat(13, 1fr); gap: 3px; }
 .bc-tone { position: relative; border-radius: 7px; aspect-ratio: 0.82; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 3px; font-size: 9px; font-weight: 600; font-variant-numeric: tabular-nums; animation: bc-in 0.4s ease-out both; }
 .bc-tone[data-dark="true"] { color: rgba(255, 255, 255, 0.85); }
@@ -57,7 +57,7 @@ const css = `
   background: #ffffff; border: 1px solid rgba(0, 0, 0, 0.18); border-radius: 999px; padding: 1px 7px;
   z-index: 1;
 }
-.bc-note { font-size: 11.5px; color: #5b6472; line-height: 1.55; margin: 0; }
+.bc-note { font-size: 11.5px; color: var(--text-dim); line-height: 1.55; margin: 0; }
 .bc-panel { flex: 1; min-width: 250px; display: flex; flex-direction: column; gap: 8px; font-size: 12px; }
 .bc-row {
   display: flex; align-items: center; gap: 9px; padding: 8px 10px;

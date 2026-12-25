@@ -17,7 +17,9 @@ const CHANNELS = [
 const css = `
 .ck-stage { width: min(300px, calc(100% - 48px)); }
 .ck-group { border: 1px solid #f0f0f0; border-radius: 8px; padding: 12px 16px 8px; background: #fff; margin: 0; }
-.ck-group legend { font-size: 14px; font-weight: 500; color: rgba(0, 0, 0, 0.88); padding: 0 4px; }
+/* legend 默认骑在 fieldset 边框上(上半截落在深色舞台上看不见):float:left 让它落回卡片内部 */
+.ck-group legend { float: left; font-size: 14px; font-weight: 500; color: rgba(0, 0, 0, 0.88); padding: 0 4px; }
+.ck-group::after { content: ""; display: block; clear: both; }
 .ck-row {
   display: flex;
   align-items: center;
@@ -26,6 +28,7 @@ const css = `
   font-size: 14px;
   color: rgba(0, 0, 0, 0.88);
   cursor: pointer;
+  clear: both; /* legend 已浮动,行从其下方起排 */
 }
 .ck-row input {
   appearance: none;
@@ -67,7 +70,7 @@ const css = `
   bottom: 10px;
   margin: 0;
   font-size: 12px;
-  color: rgba(0, 0, 0, 0.45);
+  color: var(--text-dim);
 }
 @media (prefers-reduced-motion: reduce) {
   .ck-row input { transition: none; }

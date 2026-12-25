@@ -68,7 +68,7 @@ const css = `
 .pp-player-media { height: 168px; display: flex; align-items: center; justify-content: center; background: color-mix(in srgb, currentColor 7%, transparent); }
 .pp-strip { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 4px 12px; font-size: 12px; }
 .pp-strip-text { flex: 1; }
-.pp-elev { position: absolute; left: 18px; bottom: 18px; width: 218px; border-radius: 12px; border: 1px solid color-mix(in srgb, currentColor 22%, transparent); background: var(--bg-elev, #fff); padding: 10px 12px; box-shadow: 0 4px 14px rgba(0,0,0,.16); z-index: 60; }
+.pp-elev { position: absolute; left: 18px; bottom: 256px; width: 218px; border-radius: 12px; border: 1px solid color-mix(in srgb, currentColor 22%, transparent); background: var(--bg-elev, #fff); padding: 10px 12px; box-shadow: 0 4px 14px rgba(0,0,0,.16); z-index: 60; } /* bottom 18→256(V26):z 标签行(卡片顶部 25px)整体抬到默认 16:9 小窗上缘之上、留 10px 余量,完整可读;卡片下部仍真实压进小窗(遮挡实测重叠区保持 ✓;更高比例档小窗盖过整卡=反例面本体,读数如实播报) */
 .pp-elev-tag { font-size: 10.5px; font-weight: 700; letter-spacing: .04em; opacity: .75; margin-bottom: 6px; }
 .pp-mini { position: absolute; width: var(--pip-width, 400px); border-radius: 12px; border: 1px solid color-mix(in srgb, currentColor 24%, transparent); background: var(--bg-elev, #fff); box-shadow: 0 10px 28px rgba(0,0,0,.26); overflow: hidden; z-index: 40; transition: left .26s ease, right .26s ease, top .26s ease, bottom .26s ease, width .2s ease; }
 .pp-mini[data-ontop="force"] { z-index: 80; }
@@ -92,14 +92,14 @@ const css = `
 .pp-btn { min-height: 44px; min-width: 44px; border: 1px solid var(--border, #ccc); border-radius: 10px; background: var(--bg-elev, #fff); color: var(--text, #111); font: inherit; font-size: 12px; padding: 0 12px; cursor: pointer; }
 .pp-btn:hover { border-color: var(--accent, #6750a4); color: var(--accent, #6750a4); }
 .pp-btn:focus-visible { outline: 2px solid var(--accent, #6750a4); outline-offset: 2px; }
-.pp-btn[aria-pressed="true"] { background: color-mix(in srgb, var(--accent, #6750a4) 18%, transparent); border-color: var(--accent, #6750a4); color: var(--accent, #6750a4); font-weight: 600; }
+.pp-btn[aria-pressed="true"] { background: color-mix(in srgb, var(--accent, #6750a4) 18%, transparent); border-color: var(--accent, #6750a4); color: var(--accent-strong, #4b74d8); font-weight: 600; } /* 浅色淡底上用加深档(V26) */
 .pp-ask { display: flex; gap: 4px; }
 .pp-panel { width: min(230px, 34%); display: flex; flex-direction: column; gap: 8px; font-size: 12px; overflow: auto; }
 .pp-badge { align-self: flex-start; padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 600; border: 1px solid color-mix(in srgb, currentColor 30%, transparent); }
 .pp-badge[data-ok="true"] { border-color: var(--accent, #6750a4); color: var(--accent, #6750a4); }
 .pp-code { font-family: ui-monospace, "JetBrains Mono", Consolas, monospace; font-size: 11px; line-height: 1.55; padding: 7px 9px; border-radius: 8px; background: color-mix(in srgb, currentColor 8%, transparent); border: 1px solid color-mix(in srgb, currentColor 18%, transparent); overflow-wrap: anywhere; white-space: pre-wrap; }
 .pp-hint { margin: 0; font-size: 11.5px; line-height: 1.6; opacity: .72; }
-.pp-controls { position: absolute; right: 12px; top: 12px; display: flex; gap: 4px; z-index: 90; }
+.pp-controls { position: static; display: flex; flex-wrap: wrap; gap: 4px; } /* V26:入读数面板文档流首位,不再绝对定位压住徽标 */
 .pp-controls .pp-btn { border-radius: 999px; }
 @media (prefers-reduced-motion: reduce) { .pp-mini { transition: none; } }
 `;
@@ -533,6 +533,19 @@ export default function Demo({ entryId, schema }: DemoProps) {
           )}
         </div>
         <div className="pp-panel" role="group" tabIndex={0} aria-label="读数条 Readouts">
+          <div className="pp-controls" role="group" aria-label="演示控制 Demo controls">
+            <button type="button" className="pp-btn" ref={floatBtnRef} onClick={pipOn ? doReturn : doFloat}>
+              {pipOn ? "返回主区 Return" : "悬浮播放 Float"}
+            </button>
+            <button
+              type="button"
+              className="pp-btn"
+              aria-pressed={pipPath === "simulated"}
+              onClick={() => store.set("pipPath", pipPath === "simulated" ? "auto" : "simulated")}
+            >
+              {pipPath === "simulated" ? "模拟路径" : "路径 auto"}
+            </button>
+          </div>
           <span className="pp-badge" data-ok={pipOn ? "true" : undefined}>
             {support === null && !pipOn ? "路径检测中…" : pathBadge}
           </span>
@@ -548,19 +561,6 @@ export default function Demo({ entryId, schema }: DemoProps) {
             <br />
             The real path passes width/height to requestWindow (needs a user gesture); unsupported browsers fall back to the simulated window. Simulated path: drag the header to snap to a corner, arrow keys switch corners, occlusion is probed with elementFromPoint; at alwaysOnTop=auto the elevated card can cover the window (the counter-example face).
           </p>
-        </div>
-        <div className="pp-controls" role="group" aria-label="演示控制 Demo controls">
-          <button type="button" className="pp-btn" ref={floatBtnRef} onClick={pipOn ? doReturn : doFloat}>
-            {pipOn ? "返回主区 Return" : "悬浮播放 Float"}
-          </button>
-          <button
-            type="button"
-            className="pp-btn"
-            aria-pressed={pipPath === "simulated"}
-            onClick={() => store.set("pipPath", pipPath === "simulated" ? "auto" : "simulated")}
-          >
-            {pipPath === "simulated" ? "模拟路径" : "路径 auto"}
-          </button>
         </div>
       </div>
       <style>{css}</style>

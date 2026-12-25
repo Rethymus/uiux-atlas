@@ -28,11 +28,12 @@ const TAU = Math.PI * 2;
 const css = `
 /* demo-clock 舞台:canvas 横向铺满、内部逻辑 720×405(DPR 缩放出清晰位图);
    ≤900 单栏档顶部预留铭牌带 --plate-h,与 slot-spring 同纪律(绝对填充不压铭牌) */
-.dc-stage { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 8px; }
+.dc-stage { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 8px; }
 @media (max-width: 900px) {
   .dc-stage { position: static; width: 100%; padding: var(--plate-h, 40px) 8px 8px; }
 }
-.dc-canvas-wrap { width: min(720px, calc(100% - 16px)); }
+.dc-canvas-wrap { width: min(640px, calc(100% - 16px)); } /* V26:原 720px(高 405)时画布上沿被舞台裁掉 15px、第二段说明被下沿裁掉;收到 640px 后画布 + 控制条 + 两段说明整体落进舞台 */
+.dc-stage > .dkc-bar { width: 100%; } /* 控制条与舞台内容同宽(见 JSX 里的说明) */
 .dc-canvas {
   display: block; width: 100%; height: auto; aspect-ratio: 16 / 9;
   border: 1px solid var(--border); border-radius: 10px; background: var(--surface);
@@ -250,15 +251,16 @@ export default function Demo({ entryId, schema }: DemoProps) {
             role="img"
             aria-label={`确定性演示台:seed ${params.seed},${params.particles} 枚粒子 + ${params.waves} 层波形,固定步长 16.67ms`}
           />
-          <DemoControlBar
-            clock={clock}
-            seed={{ value: params.seed, min: 1, max: 9999, onChange: (v) => store.set("seed", v) }}
-            speed={{ value: params.speed, onChange: (v) => store.set("speed", String(v)) }}
-            getCanvas={() => canvasRef.current}
-            recordSeconds={4}
-            recordName="demo-clock"
-          />
         </div>
+        {/* V26:控制条移出画布包裹层、与舞台内容同宽——画布收窄到 640px 后,同宽的控制条排不进一行会折成两行 */}
+        <DemoControlBar
+          clock={clock}
+          seed={{ value: params.seed, min: 1, max: 9999, onChange: (v) => store.set("seed", v) }}
+          speed={{ value: params.speed, onChange: (v) => store.set("speed", String(v)) }}
+          getCanvas={() => canvasRef.current}
+          recordSeconds={4}
+          recordName="demo-clock"
+        />
         <p className="dc-hint">
           场景 = f(seed, step) 纯函数:粒子与波形全部由 mulberry32(seed) 派生流解析重绘,scrub 倒拖也逐帧精确;
           时钟固定步长 16.67ms,0.5×/1×/2× 只改真实时间→步数的换算。

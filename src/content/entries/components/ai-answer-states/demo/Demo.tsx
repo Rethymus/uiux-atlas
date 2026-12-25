@@ -45,7 +45,7 @@ const css = `
   padding: 4px 12px;
   cursor: pointer;
 }
-.ans-tab[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.ans-tab[aria-pressed="true"] { border-color: var(--accent); color: light-dark(var(--accent-strong), var(--accent)); background: color-mix(in srgb, var(--accent) 10%, transparent); }
 .ans-tab:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .ans-card {
   border: 1px solid var(--border);

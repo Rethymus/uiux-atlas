@@ -14,7 +14,7 @@ const css = `
   inset: 0;
   display: flex;
   gap: 14px;
-  padding: 16px;
+  padding: 48px 16px 16px; /* V26 顶部安全区:左上角是铭牌(.stage-plate,下缘 40px),内容从 48px 起排 */
   /* Tailwind 默认间距基准:scroll-fade 的带尺寸/收程均以 var(--spacing) 表达(源码口径) */
   --spacing: 0.25rem;
 }
@@ -52,7 +52,7 @@ const css = `
   font-size: 13px;
   line-height: 1.5;
 }
-.cs-row b { font-variant-numeric: tabular-nums; opacity: 0.45; font-weight: 500; min-width: 2.2em; }
+.cs-row b { font-variant-numeric: tabular-nums; color: light-dark(var(--text-dim), var(--text-faint)); font-weight: 500; min-width: 2.2em; }
 .cs-row span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cs-side { flex: none; width: 240px; display: flex; flex-direction: column; gap: 10px; }
 .cs-readout {
@@ -64,7 +64,7 @@ const css = `
   border-radius: 8px;
   padding: 8px 10px;
 }
-.cs-readout strong { font-weight: 650; color: oklch(0.62 0.15 250); }
+.cs-readout strong { font-weight: 650; color: light-dark(var(--accent-strong), var(--accent)); }
 .cs-warning {
   font-size: 12px;
   line-height: 1.6;
@@ -132,7 +132,7 @@ const css = `
 }
 .cs-fbtn:hover { border-color: oklch(0.62 0.15 250); color: oklch(0.62 0.15 250); }
 .cs-fbtn:focus-visible { outline: 2px solid oklch(0.62 0.15 250); outline-offset: 1px; }
-.cs-hint { font-size: 11px; opacity: 0.55; margin: 0; line-height: 1.6; }
+.cs-hint { font-size: 11px; color: var(--text-dim); margin: 0; line-height: 1.6; }
 @keyframes cs-in {
   from { opacity: 0; transform: translateY(8px); }
   to { opacity: 1; transform: none; }

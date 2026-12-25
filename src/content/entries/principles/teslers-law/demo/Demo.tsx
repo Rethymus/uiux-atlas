@@ -22,6 +22,7 @@ const FIELD_POOL = [
 
 const css = `
 .tl-field { position: absolute; inset: 0; }
+/* 表单卡是普通卡片:面随主题,文字用 token——原先半透明白底继承主题浅色字,深色主题下洗白 */
 .tl-card {
   position: absolute;
   left: 50%;
@@ -29,9 +30,10 @@ const css = `
   translate: -50% -50%;
   width: min(340px, calc(100% - 200px));
   padding: 16px 18px;
-  border: 1px solid oklch(0.5 0 0 / 0.3);
+  border: 1px solid var(--border);
   border-radius: 14px;
-  background: oklch(1 0 0 / 0.8);
+  background: var(--surface);
+  color: var(--text);
   font-size: 12.5px;
 }
 .tl-form-title { margin: 0 0 10px; font-size: 14px; }
@@ -41,39 +43,39 @@ const css = `
   justify-content: space-between;
   gap: 8px;
   padding: 6px 0;
-  border-bottom: 1px dashed oklch(0.5 0 0 / 0.15);
+  border-bottom: 1px dashed var(--border);
 }
 .tl-row label { font-weight: 600; }
-.tl-value { font-size: 12px; color: oklch(0.3 0.02 250); }
+.tl-value { font-size: 12px; color: var(--text-dim); }
 .tl-fill {
-  border: 1px solid oklch(0.55 0.13 250 / 0.6);
+  border: 1px solid color-mix(in oklab, var(--accent) 60%, transparent);
   border-radius: 8px;
   padding: 3px 10px;
   background: transparent;
-  color: oklch(0.45 0.12 250);
+  color: var(--accent);
   font-size: 12px;
   cursor: pointer;
 }
 .tl-lock {
   font-size: 11px;
-  color: oklch(0.45 0.1 150);
+  color: var(--ok);
   white-space: nowrap;
 }
 .tl-unlock {
   border: 0;
   background: transparent;
-  color: oklch(0.5 0 0 / 0.6);
+  color: var(--accent);
   font-size: 11px;
   cursor: pointer;
   text-decoration: underline;
 }
 .tl-actions { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
 .tl-btn {
-  border: 0;
+  border: 1px solid var(--accent);
   border-radius: 9px;
   padding: 7px 14px;
-  background: oklch(0.55 0.13 250);
-  color: #fff;
+  background: var(--accent-dim);
+  color: var(--text);
   font-size: 12.5px;
   cursor: pointer;
 }
@@ -102,9 +104,10 @@ const css = `
   top: 34px;
   width: 170px;
   padding: 10px 12px;
-  border: 1px solid oklch(0.5 0 0 / 0.25);
+  border: 1px solid var(--border);
   border-radius: 12px;
-  background: oklch(1 0 0 / 0.72);
+  background: var(--surface);
+  color: var(--text);
   font-size: 12px;
   line-height: 1.7;
   font-variant-numeric: tabular-nums;
@@ -221,7 +224,12 @@ export default function Demo({ entryId, schema }: DemoProps) {
             <button type="button" className="tl-btn" onClick={autoFill} disabled={allReady}>
               演示填写 Auto-fill demo
             </button>
-            <button type="button" className="tl-btn" disabled={!allReady} style={{ background: allReady ? "oklch(0.6 0.13 150)" : undefined }}>
+            <button
+              type="button"
+              className="tl-btn"
+              disabled={!allReady}
+              style={allReady ? { background: "color-mix(in oklab, var(--ok) 22%, transparent)", borderColor: "var(--ok)", color: "var(--ok)" } : undefined}
+            >
               提交 Submit
             </button>
           </div>

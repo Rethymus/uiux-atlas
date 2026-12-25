@@ -18,12 +18,14 @@ const css = `
   display: grid;
   place-items: center;
 }
+/* 实验卡是普通卡片:面随主题,文字用 token——原先半透明白底继承主题浅色字,深色主题下洗白 */
 .ml-card {
   width: min(420px, calc(100% - 220px));
   padding: 20px 24px;
-  border: 1px solid oklch(0.5 0 0 / 0.25);
+  border: 1px solid var(--border);
   border-radius: 16px;
-  background: oklch(1 0 0 / 0.75);
+  background: var(--surface);
+  color: var(--text);
   font-size: 13px;
 }
 .ml-digits {
@@ -39,9 +41,9 @@ const css = `
   height: 44px;
   display: grid;
   place-items: center;
-  border: 1px solid oklch(0.5 0 0 / 0.3);
+  border: 1px solid var(--border);
   border-radius: 10px;
-  background: oklch(0.95 0.01 250);
+  background: var(--surface-2);
   font-size: 22px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
@@ -56,11 +58,11 @@ const css = `
   flex-wrap: wrap;
 }
 .ml-btn {
-  border: 0;
+  border: 1px solid var(--accent);
   border-radius: 10px;
   padding: 8px 14px;
-  background: oklch(0.55 0.13 250);
-  color: #fff;
+  background: var(--accent-dim);
+  color: var(--text);
   font-size: 13px;
   cursor: pointer;
 }
@@ -68,11 +70,13 @@ const css = `
 .ml-input {
   flex: 1;
   min-width: 140px;
-  border: 1px solid oklch(0.5 0 0 / 0.4);
+  border: 1px solid var(--border);
   border-radius: 10px;
   padding: 8px 10px;
   font-size: 16px;
   letter-spacing: 0.1em;
+  background: var(--surface-2);
+  color: var(--text);
 }
 .ml-score {
   margin: 10px 0 0;
@@ -85,12 +89,20 @@ const css = `
   width: 24px;
   height: 30px;
   margin-right: 3px;
-  border: 1px solid oklch(0.5 0 0 / 0.3);
+  border: 1px solid var(--border);
   border-radius: 6px;
   font-size: 13px;
 }
-.ml-cell[data-hit="true"] { background: oklch(0.85 0.13 150); border-color: oklch(0.5 0.12 150); }
-.ml-cell[data-hit="false"] { background: oklch(0.9 0.1 25 / 0.5); border-color: oklch(0.6 0.18 25); }
+.ml-cell[data-hit="true"] {
+  background: color-mix(in oklab, var(--ok) 22%, transparent);
+  border-color: var(--ok);
+  color: var(--ok);
+}
+.ml-cell[data-hit="false"] {
+  background: color-mix(in oklab, var(--danger) 18%, transparent);
+  border-color: var(--danger);
+  color: var(--danger);
+}
 .ml-hint {
   position: absolute;
   left: 12px;
@@ -98,7 +110,7 @@ const css = `
   max-width: 38%;
   font-size: 11px;
   line-height: 1.5;
-  opacity: 0.6;
+  color: var(--text-dim);
 }
 .ml-toolbar {
   position: absolute;
@@ -106,9 +118,10 @@ const css = `
   top: 34px;
   width: 168px;
   padding: 10px 12px;
-  border: 1px solid oklch(0.5 0 0 / 0.25);
+  border: 1px solid var(--border);
   border-radius: 12px;
-  background: oklch(1 0 0 / 0.72);
+  background: var(--surface);
+  color: var(--text);
   font-size: 12px;
   line-height: 1.6;
 }
@@ -174,7 +187,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
         <div className="ml-card">
           <strong>回忆实验 Recall</strong>
           <div className="ml-digits" aria-label="待记忆数字串 Digit string to memorize">
-            {phase === "idle" && <span style={{ opacity: 0.6 }}>点「开始一轮」生成数字串 / Press Start to generate</span>}
+            {phase === "idle" && <span style={{ color: "var(--text-dim)" }}>点「开始一轮」生成数字串 / Press Start to generate</span>}
             {phase === "showing" &&
               showing.map((d, i) => (
                 <span key={i} style={{ display: "contents" }}>
@@ -184,7 +197,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
                   <span className="ml-digit">{d}</span>
                 </span>
               ))}
-            {phase === "recall" && <span style={{ opacity: 0.6 }}>凭记忆输入 / Type from memory</span>}
+            {phase === "recall" && <span style={{ color: "var(--text-dim)" }}>凭记忆输入 / Type from memory</span>}
             {phase === "scored" &&
               scored.map((c, i) => (
                 <span key={i} className="ml-cell" data-hit={c.hit}>

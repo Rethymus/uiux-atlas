@@ -52,7 +52,7 @@ const css = `
   font-family: var(--font-mono, monospace);
   font-size: 10px;
   line-height: 1.2;
-  color: rgba(15, 23, 42, 0.55);
+  color: var(--text-dim);
 }
 .isd-name[data-bad="true"] { color: #dc2626; font-weight: 600; }
 .isd-mini {
@@ -75,7 +75,7 @@ const css = `
   line-height: 1.6;
 }
 .isd-table th { background: rgba(15, 23, 42, 0.04); font-weight: 600; }
-.isd-ok { color: #15803d; }
+.isd-ok { color: var(--ok); }
 .isd-bad { color: #c2410c; font-weight: 600; }
 .isd-note {
   width: min(560px, 100%);

@@ -38,7 +38,7 @@ const css = `
 .sht-page .sln:nth-child(3n+1) { width: 88%; }
 .sht-page .sln:nth-child(3n+2) { width: 64%; }
 .sht-readout {
-  position: absolute; left: 12px; top: 12px; bottom: 12px; width: min(240px, 38%);
+  position: absolute; left: 12px; top: 52px; bottom: 12px; width: min(240px, 38%); /* V26:读数条让开左上铭牌 */
   z-index: 10; display: flex; flex-direction: column; gap: 7px;
   font-size: 12px; overflow: auto;
 }
@@ -73,7 +73,7 @@ const css = `
 .sht-controls button:focus-visible { outline: 2px solid var(--accent, #6750a4); outline-offset: 2px; }
 .sht-controls button[aria-pressed="true"] {
   background: color-mix(in srgb, var(--accent, #6750a4) 16%, transparent);
-  border-color: var(--accent, #6750a4); color: var(--accent, #6750a4); font-weight: 600;
+  border-color: var(--accent, #6750a4); color: light-dark(var(--accent-strong), var(--accent, #6750a4)); font-weight: 600;
 }
 .sht-mask {
   position: absolute; inset: 0; z-index: 30;

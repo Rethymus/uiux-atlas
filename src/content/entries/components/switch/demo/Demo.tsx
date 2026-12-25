@@ -53,7 +53,12 @@ const css = `
   letter-spacing: 0.04em;
 }
 .sw-glyph.is-on { left: 7px; }
-.sw-glyph.is-off { right: 7px; color: rgba(0, 0, 0, 0.45); }
+/* off 的字落在 25% 黑的灰轨道上(白面板里合成 #bfbfbf):45% 黑按 WCAG 算只有 2.99:1,加深到 75%(7.22:1;按公式算,见 V26 档案 §四.7) */
+.sw-glyph.is-off { right: 7px; color: rgba(0, 0, 0, 0.75); }
+/* 轨道里同一时间只放一枚字 + 滑块:与状态不对应的那一枚藏起来(V26;此前 button 漏了 switch-btn 类,轨道样式整组没生效,
+   两枚字分别贴在舞台左右缘、滑块落在舞台左缘——开关从来没有画成开关) */
+.switch-btn[aria-checked="true"] .sw-glyph.is-off,
+.switch-btn[aria-checked="false"] .sw-glyph.is-on { visibility: hidden; }
 .switch-btn[data-loading="on"] .thumb::after {
   content: "";
   position: absolute;
@@ -65,26 +70,26 @@ const css = `
 }
 .switch-btn[data-disabled="on"], .switch-btn[data-loading="on"] { cursor: not-allowed; }
 .switch-btn[data-disabled="on"] { opacity: 0.45; }
-/* 尺寸档位(md 默认,自绘示意尺寸) */
-.sw-stage[data-size="md"] .switch-btn { width: 40px; height: 22px; }
+/* 尺寸档位(md 默认,自绘示意尺寸)。轨道宽 = 滑块 + 一枚字(「关 OFF」10px 字号实测 35px 宽)+ 间隙;滑块行程 = 轨道宽 − 4 − 滑块宽(两侧各留 2px) */
+.sw-stage[data-size="md"] .switch-btn { width: 66px; height: 22px; }
 .sw-stage[data-size="md"] .thumb { width: 18px; height: 18px; }
-.sw-stage[data-size="md"] .switch-btn { --thumb-travel: 18px; }
+.sw-stage[data-size="md"] .switch-btn { --thumb-travel: 44px; }
 .sw-stage[data-size="md"] .sw-glyph { font-size: 10px; }
-.sw-stage[data-size="sm"] .switch-btn { width: 28px; height: 16px; }
+.sw-stage[data-size="sm"] .switch-btn { width: 54px; height: 16px; }
 .sw-stage[data-size="sm"] .thumb { width: 12px; height: 12px; }
-.sw-stage[data-size="sm"] .switch-btn { --thumb-travel: 12px; }
+.sw-stage[data-size="sm"] .switch-btn { --thumb-travel: 38px; }
 .sw-stage[data-size="sm"] .sw-glyph { font-size: 9px; }
 .sw-stage[data-size="sm"] .sw-glyph.is-on { left: 5px; }
 .sw-stage[data-size="sm"] .sw-glyph.is-off { right: 5px; }
 .sw-stage[data-size="sm"] .switch-btn[data-loading="on"] .thumb::after { inset: 2px; border-width: 1.5px; }
-.sw-state { font-size: 12px; color: rgba(0, 0, 0, 0.45); font-variant-numeric: tabular-nums; }
+.sw-state { font-size: 12px; color: var(--text-dim); font-variant-numeric: tabular-nums; }
 .sw-hint {
   position: absolute;
   left: 12px;
   bottom: 10px;
   margin: 0;
   font-size: 12px;
-  color: rgba(0, 0, 0, 0.45);
+  color: var(--text-dim);
 }
 @keyframes sw-spin { to { rotate: 360deg; } }
 @media (prefers-reduced-motion: reduce) {
@@ -136,6 +141,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
           </span>
           <button
             type="button"
+            className="switch-btn"
             role="switch"
             aria-checked={isChecked}
             aria-labelledby="sw-demo-label"

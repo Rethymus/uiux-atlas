@@ -12,7 +12,7 @@ interface DemoProps {
 const KEYBOARD_STEP = 2; // 方向键步长(%),演示基准值
 
 const css = `
-.sv-scene { position: absolute; inset: 0; display: flex; flex-direction: column; padding: 16px; gap: 10px; }
+.sv-scene { position: absolute; inset: 0; display: flex; flex-direction: column; padding: 48px 16px 16px; gap: 10px; } /* V26 顶部安全区:左上角是铭牌(.stage-plate,下缘 40px),内容从 48px 起排 */
 .sv-split {
   flex: 1;
   min-height: 0;
@@ -115,7 +115,7 @@ const css = `
   font-variant-numeric: tabular-nums;
 }
 .sv-readout strong { font-weight: 650; }
-.sv-hint { font-size: 11px; opacity: 0.55; margin: 0; }
+.sv-hint { font-size: 11px; color: var(--text-dim); margin: 0; }
 @media (max-width: 480px) {
   .sv-split { flex-direction: column; }
   .sv-pane-left { width: 100% !important; min-height: 0; }
@@ -236,7 +236,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
               >
                 <span className="sv-file-dot" style={{ background: f.color }} aria-hidden="true" />
                 <span>{f.id}</span>
-                <span style={{ marginLeft: "auto", opacity: 0.55, fontSize: 11 }}>{f.note}</span>
+                <span style={{ marginLeft: "auto", opacity: 0.75, fontSize: 11 }}>{f.note}</span>
               </button>
             ))}
           </div>

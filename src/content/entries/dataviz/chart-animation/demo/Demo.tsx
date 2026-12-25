@@ -26,7 +26,7 @@ const TICK_LEN = 5; // ECharts axisTick.length 默认 5(坐标轴条目同源)
 const GRID_OP = 0.09; // Grafana getGridColor 9% 公式(坐标轴条目同源,写死)
 
 const css = `
-.ca-stage { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 8px; padding: 16px 18px 10px; }
+.ca-stage { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 8px; padding: 48px 18px 10px; } /* V26 顶部安全区:左上角是铭牌(.stage-plate,下缘 40px),内容从 48px 起排 */
 .ca-chart { flex: 1; min-height: 0; display: flex; justify-content: center; }
 .ca-chart svg { max-width: 100%; max-height: 100%; color: var(--text); }
 /* 动画只落在数据层(.ca-bars);轴/网格层静止 */

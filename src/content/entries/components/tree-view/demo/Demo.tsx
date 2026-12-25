@@ -85,7 +85,7 @@ const css = `
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
-  padding: 14px 16px;
+  padding: 44px 16px 8px; /* 顶部安全区:树首行避开左上铭牌 */
 }
 .tv-field {
   position: relative;
@@ -99,7 +99,7 @@ const css = `
 .tv-tree {
   height: 100%;
   overflow-y: auto;
-  padding: 6px 0;
+  padding: 2px 0; /* 收紧纵向内衬:18 行整树落进舞台,不裁行 */
   outline: none;
 }
 .tv-tree:focus-visible {
@@ -109,7 +109,7 @@ const css = `
   display: flex;
   align-items: center;
   gap: 8px;
-  height: var(--tv-row, 40px);
+  height: var(--tv-row, 28px);
   margin: 0 10px 0 0;
   border-radius: 7px;
   cursor: pointer;

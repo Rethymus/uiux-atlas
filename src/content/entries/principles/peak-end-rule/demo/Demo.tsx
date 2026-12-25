@@ -32,7 +32,7 @@ const css = `
 .pe-dot { fill: oklch(0.55 0.13 250); }
 .pe-dot-peak { fill: oklch(0.62 0.16 300); }
 .pe-dot-end { fill: oklch(0.62 0.16 145); }
-.pe-label { font-size: 11px; fill: oklch(0.35 0.02 250); }
+.pe-label { font-size: 11px; fill: var(--text-dim); }
 .pe-bars {
   position: absolute;
   left: 12px;
@@ -60,14 +60,14 @@ const css = `
   padding: 10px 12px;
   border: 1px solid oklch(0.5 0 0 / 0.25);
   border-radius: 12px;
-  background: oklch(1 0 0 / 0.72);
+  background: color-mix(in srgb, var(--surface) 80%, transparent);
   font-size: 12px;
 }
 .pe-presets button {
   border: 1px solid oklch(0.5 0 0 / 0.35);
   border-radius: 8px;
   padding: 5px 8px;
-  background: oklch(1 0 0 / 0.7);
+  background: color-mix(in srgb, var(--surface-2) 85%, transparent);
   font-size: 12px;
   cursor: pointer;
   text-align: left;

@@ -10,6 +10,7 @@ interface DemoProps {
 
 const css = `
 .jk-field { position: absolute; inset: 0; }
+/* 设置面板是普通卡片:面随主题,文字用 token——原先半透明白底继承主题浅色字,深色主题下洗白 */
 .jk-panel {
   position: absolute;
   left: 50%;
@@ -17,9 +18,10 @@ const css = `
   translate: -50% -50%;
   width: min(330px, calc(100% - 190px));
   padding: 18px 20px;
-  border: 1px solid oklch(0.5 0 0 / 0.3);
+  border: 1px solid var(--border);
   border-radius: 14px;
-  background: oklch(1 0 0 / 0.8);
+  background: var(--surface);
+  color: var(--text);
   font-size: 13px;
 }
 .jk-row {
@@ -28,7 +30,7 @@ const css = `
   justify-content: space-between;
   gap: 10px;
   padding: 9px 0;
-  border-bottom: 1px solid oklch(0.5 0 0 / 0.14);
+  border-bottom: 1px solid var(--border);
 }
 .jk-row label { font-weight: 600; }
 .jk-switch {
@@ -37,7 +39,7 @@ const css = `
   height: 26px;
   border: 0;
   border-radius: 999px;
-  background: oklch(0.7 0 0 / 0.5);
+  background: var(--border);
   cursor: pointer;
   transition: background 0.15s ease;
 }
@@ -53,21 +55,21 @@ const css = `
   translate: 0 0;
   transition: translate 0.15s ease;
 }
-.jk-switch[aria-checked="true"] { background: oklch(0.6 0.14 250); }
+.jk-switch[aria-checked="true"] { background: var(--accent); }
 .jk-switch[aria-checked="true"]::after { translate: 18px 0; }
 .jk-slider {
   width: 150px;
-  accent-color: oklch(0.55 0.13 250);
+  accent-color: var(--accent);
 }
 .jk-slider[data-reversed="true"] { direction: rtl; }
 .jk-save {
   display: block;
   margin: 14px 0 0 auto;
-  border: 0;
+  border: 1px solid var(--accent);
   border-radius: 10px;
   padding: 8px 18px;
-  background: oklch(0.55 0.13 250);
-  color: #fff;
+  background: var(--accent-dim);
+  color: var(--text);
   font-size: 13px;
   cursor: pointer;
 }
@@ -75,7 +77,8 @@ const css = `
 .jk-panel[data-variant="alien"] .jk-row { direction: rtl; border-bottom-style: dashed; }
 .jk-panel[data-variant="alien"] .jk-save {
   background: transparent;
-  color: oklch(0.5 0 0 / 0.55);
+  border-color: transparent;
+  color: var(--text-dim);
   font-size: 11px;
   padding: 4px;
 }
@@ -92,12 +95,12 @@ const css = `
 .jk-note {
   margin: 12px 0 0;
   font-size: 11px;
-  color: oklch(0.55 0.18 25);
+  color: var(--danger);
 }
 .jk-task {
   position: absolute;
   left: 12px;
-  top: 36px;
+  top: 48px;
   max-width: 34%;
   font-size: 12px;
   line-height: 1.6;
@@ -105,10 +108,11 @@ const css = `
 .jk-task strong { display: block; font-size: 13px; }
 .jk-task button {
   margin-top: 6px;
-  border: 1px solid oklch(0.5 0 0 / 0.4);
+  border: 1px solid var(--border);
   border-radius: 8px;
   padding: 4px 10px;
-  background: oklch(1 0 0 / 0.7);
+  background: var(--surface-2);
+  color: var(--text);
   font-size: 12px;
   cursor: pointer;
 }
@@ -118,9 +122,10 @@ const css = `
   top: 34px;
   width: 168px;
   padding: 10px 12px;
-  border: 1px solid oklch(0.5 0 0 / 0.25);
+  border: 1px solid var(--border);
   border-radius: 12px;
-  background: oklch(1 0 0 / 0.72);
+  background: var(--surface);
+  color: var(--text);
   font-size: 12px;
   line-height: 1.7;
   font-variant-numeric: tabular-nums;
@@ -133,7 +138,7 @@ const css = `
   max-width: 34%;
   font-size: 11px;
   line-height: 1.5;
-  opacity: 0.6;
+  color: var(--text-dim);
 }
 @media (max-width: 480px) {
   .jk-score { display: none; }
@@ -208,7 +213,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
               Enable night mode and set volume to minimum.
             </p>
           ) : (
-            <p style={{ margin: 0, opacity: 0.6 }}>提示已隐藏,自己找 / Hint hidden — find it yourself</p>
+            <p style={{ margin: 0, color: "var(--text-dim)" }}>提示已隐藏,自己找 / Hint hidden — find it yourself</p>
           )}
           <button type="button" onClick={startTask}>
             {running ? "重置 Reset" : "开始计时 Start"}
@@ -231,7 +236,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
                 >
                   🌙
                 </button>
-                <span style={{ fontSize: 12, opacity: 0.6 }}>外观 Appearance?</span>
+                <span style={{ fontSize: 12, color: "var(--text-dim)" }}>外观 Appearance?</span>
               </div>
               <div className="jk-row">
                 <input
@@ -244,7 +249,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
                   aria-label="声音(反向:左大声右静音)Sound (reversed: left loud, right quiet)"
                   onChange={(e) => setVolume(Number(e.target.value))}
                 />
-                <span style={{ fontSize: 12, opacity: 0.6 }}>{volume}</span>
+                <span style={{ fontSize: 12, color: "var(--text-dim)" }}>{volume}</span>
               </div>
               <button type="button" className="jk-save" onClick={clickIrrelevant}>
                 ↩ some-text
@@ -274,7 +279,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
                   value={volume}
                   onChange={(e) => setVolume(Number(e.target.value))}
                 />
-                <span style={{ fontSize: 12, opacity: 0.6 }}>{volume}</span>
+                <span style={{ fontSize: 12, color: "var(--text-dim)" }}>{volume}</span>
               </div>
               {/* 完成判定不依赖 Save;此处点击不计误触 */}
               <button type="button" className="jk-save">

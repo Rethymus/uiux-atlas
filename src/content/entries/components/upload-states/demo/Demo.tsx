@@ -38,7 +38,7 @@ const css = `
   border: 1px dashed #d9d9d9;                 /* colorBorder */
   border-radius: 6px;
   background: transparent;
-  color: rgba(0, 0, 0, 0.88);
+  color: var(--text);
   font: inherit;
   cursor: pointer;
   transition: border-color 0.2s cubic-bezier(0.645, 0.045, 0.355, 1),
@@ -52,8 +52,8 @@ const css = `
   background: #E6F4FF;                        /* controlItemBgActive 蓝板第 1 阶 */
 }
 .up-head { font-size: 14px; font-weight: 500; }
-.up-desc { font-size: 12px; color: rgba(0, 0, 0, 0.45); }
-.up-ic { font-size: 20px; color: #1677ff; }
+.up-desc { font-size: 12px; color: var(--text-dim); }
+.up-ic { font-size: 20px; color: light-dark(var(--accent-strong), var(--accent)); }
 .up-btn {
   border: 1px solid #d9d9d9;
   border-radius: 6px;
@@ -77,7 +77,7 @@ const css = `
   white-space: nowrap;
 }
 .up-note { margin: 8px 0 0; font-size: 12px; color: #ff4d4f; min-height: 1.4em; }
-.up-live { margin: 8px 0 0; font-size: 12px; color: rgba(0, 0, 0, 0.45); }
+.up-live { margin: 8px 0 0; font-size: 12px; color: var(--text-dim); }
 .up-list { margin: 10px 0 0; padding: 0; list-style: none; }
 .up-row {
   display: grid;
@@ -149,7 +149,7 @@ const css = `
   bottom: 10px;
   margin: 0;
   font-size: 12px;
-  color: rgba(0, 0, 0, 0.45);
+  color: var(--text-dim);
 }
 @media (prefers-reduced-motion: reduce) {
   .up-drop, .up-btn { transition: none; }

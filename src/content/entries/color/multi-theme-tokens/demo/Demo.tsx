@@ -48,7 +48,7 @@ const WHITE = { l: 1, c: 0, h: 0 };
 
 const css = `
 .tk-scene {
-  position: absolute; inset: 0; display: flex; gap: 14px; padding: 16px; background: #ffffff; color: #0b1220; /* 白底场景的字写死深色,不随站点主题 (V25) */
+  position: absolute; inset: 0; display: flex; gap: 14px; padding: 30px 16px 12px; background: #ffffff; color: #0b1220; /* 白底场景的字写死深色,不随站点主题 (V25) */
   /* ── 第 1 层 primitive(主题相关,data-theme 只换这一行)── */
   --tk-brand: #6b7280; /* 中性灰兜底,@supports 内按主题覆写 */
   /* ── 第 2 层 semantic(主题无关;color-mix 不支持时兜底保持中性灰,不冒认派生)── */
@@ -77,8 +77,9 @@ const css = `
 }
 /* ── 第 3 层 component:零 hex,只消费语义变量 ── */
 .tk-card {
+  align-self: flex-start; /* V26:卡片按内容高、顶对齐——原先随右列拉伸到整栏高,下半张卡是空白 */
   flex: 1.15; min-width: 0; border: 1px solid var(--tk-border); border-radius: 13px;
-  padding: 14px 16px; display: flex; flex-direction: column; gap: 9px; background: #ffffff;
+  padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; background: #ffffff;
   animation: tk-in 0.4s ease-out both;
   transition: border-color 0.25s ease;
 }
@@ -100,27 +101,27 @@ const css = `
   transition: background-color 0.25s ease;
 }
 .tk-btn:hover { background: var(--tk-primary-hover); }
-.tk-panel { flex: 1; min-width: 265px; display: flex; flex-direction: column; gap: 8px; font-size: 12px; }
+.tk-panel { flex: 1; min-width: 265px; display: flex; flex-direction: column; gap: 4px; font-size: 12px; }
 .tk-layer {
-  background: #fff; border: 1px solid rgba(0, 0, 0, 0.1); border-radius: 11px; padding: 8px 11px;
-  display: flex; flex-direction: column; gap: 3px;
+  background: #fff; border: 1px solid rgba(0, 0, 0, 0.1); border-radius: 11px; padding: 5px 10px;
+  display: flex; flex-direction: column; gap: 1px;
   animation: tk-in 0.4s ease-out both;
 }
-.tk-layerTag { font-size: 10.5px; font-weight: 700; letter-spacing: 0.02em; color: #5b6472; }
+.tk-layerTag { font-size: 10px; font-weight: 700; letter-spacing: 0.02em; color: #5b6472; }
 .tk-layerTag[data-active="true"] { color: #0b1220; }
 .tk-layerTag em { font-style: normal; color: #6b7280; font-weight: 500; } /* 白底 4.83:1;原 #9aa3b2 只有 2.5:1 (V25) */
 .tk-code {
-  font-family: ui-monospace, Consolas, monospace; font-size: 10.5px; color: #1c1b1f;
-  white-space: pre-wrap; word-break: break-all; line-height: 1.5;
+  font-family: ui-monospace, Consolas, monospace; font-size: 10px; color: #1c1b1f;
+  white-space: pre-wrap; word-break: break-all; line-height: 1.35;
 }
 .tk-metric {
   display: flex; align-items: center; gap: 8px; background: #fff;
-  border: 1px solid rgba(0, 0, 0, 0.1); border-radius: 11px; padding: 8px 11px;
+  border: 1px solid rgba(0, 0, 0, 0.1); border-radius: 11px; padding: 5px 10px;
   animation: tk-in 0.4s ease-out both;
 }
-.tk-metric b { font-size: 15px; font-variant-numeric: tabular-nums; }
-.tk-metric span { flex: 1; color: #5b6472; font-size: 10.5px; line-height: 1.4; }
-.tk-badge { font-size: 10px; font-weight: 650; border-radius: 999px; padding: 2px 7px; }
+.tk-metric b { font-size: 14px; font-variant-numeric: tabular-nums; }
+.tk-metric span { flex: 1; color: #5b6472; font-size: 10px; line-height: 1.3; }
+.tk-badge { font-size: 10px; font-weight: 650; border-radius: 999px; padding: 1px 6px; }
 .tk-badge[data-ok="true"] { background: oklch(0.86 0.09 150); color: oklch(0.35 0.09 150); }
 .tk-badge[data-ok="false"] { background: oklch(0.88 0.07 25); color: oklch(0.42 0.15 25); }
 .tk-chips { display: flex; gap: 2px; padding: 3px; border-radius: 999px; background: #e6e9ee; align-self: flex-start; }
@@ -129,7 +130,7 @@ const css = `
   color: #374151; background: transparent;
 }
 .tk-chips button[aria-pressed="true"] { background: #fff; font-weight: 650; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.14); }
-.tk-note { font-size: 11px; color: #5b6472; line-height: 1.5; margin: 0; }
+.tk-note { font-size: 10px; color: #5b6472; line-height: 1.35; margin: 0; }
 .tk-off { display: none; padding: 8px 11px; border-radius: 10px; background: #fff4e5; color: #7a4b00; font-size: 11px; }
 @supports not (color: color-mix(in oklab, red, blue)) {
   .tk-off { display: block; }
@@ -180,14 +181,14 @@ export default function Demo({ entryId, schema }: DemoProps) {
   const darkOnSoft = contrastRatio(hexToRgb01("#1C1B1F"), hexToRgb01(softHex));
 
   const semanticCode = [
-    `--tk-primary:        var(--tk-brand);`,
-    `--tk-primary-hover:  color-mix(in oklab, var(--tk-brand),`,
-    `                     black calc(var(--tk-hover-mix)));`,
-    `--tk-primary-soft:   color-mix(in oklab, var(--tk-brand)`,
-    `                     calc(var(--tk-soft-bg)), transparent);`,
-    `--tk-border:         color-mix(in oklab, var(--tk-brand)`,
-    `                     calc(var(--tk-border-mix)), transparent);`,
-    `--tk-on-primary:     color-mix(in oklab, var(--tk-brand), white 85%);`,
+    `--tk-primary: var(--tk-brand);`,
+    `--tk-primary-hover: color-mix(in oklab,`,
+    `  var(--tk-brand), black calc(var(--tk-hover-mix)));`,
+    `--tk-primary-soft: color-mix(in oklab,`,
+    `  var(--tk-brand) calc(var(--tk-soft-bg)), transparent);`,
+    `--tk-border: color-mix(in oklab,`,
+    `  var(--tk-brand) calc(var(--tk-border-mix)), transparent);`,
+    `--tk-on-primary: color-mix(in oklab, var(--tk-brand), white 85%);`,
   ].join("\n");
 
   return (

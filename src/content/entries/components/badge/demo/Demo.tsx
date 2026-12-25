@@ -45,14 +45,15 @@ const css = `
 .bd-toolbar {
   position: absolute; left: 12px; bottom: 12px;
   display: flex; gap: 2px; padding: 3px; border-radius: 999px;
-  background: rgba(0, 0, 0, 0.35);
+  /* V26:35% 黑在浅色舞台上合成成中灰,白字只有 2.2:1——浅色主题加深到 72% */
+  background: light-dark(rgba(0, 0, 0, 0.72), rgba(0, 0, 0, 0.35));
 }
 .bd-toolbar button {
   border: 0; border-radius: 999px; padding: 4px 12px; font-size: 12px;
   cursor: pointer; color: rgba(255, 255, 255, 0.75); background: transparent;
 }
 .bd-toolbar button:hover { color: #fff; }
-.bd-note { font-size: 11px; color: rgba(0, 0, 0, 0.45); text-align: center; }
+.bd-note { font-size: 11px; color: var(--text-dim); text-align: center; }
 @keyframes bd-in { from { opacity: 0; translate: 0 8px; } to { opacity: 1; translate: 0 0; } }
 @keyframes bd-pop { from { scale: 0.6; } to { scale: 1; } }
 @media (max-width: 480px) { .bd-hosts { gap: 22px; } }

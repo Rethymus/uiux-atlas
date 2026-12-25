@@ -15,7 +15,7 @@ const css = `
   background: transparent; color: inherit; border-radius: 999px;
   padding: 4px 12px; font-size: 12px; cursor: pointer; }
 .vr-toolbar button[aria-pressed="true"] {
-  background: color-mix(in srgb, oklch(0.55 0.15 260) 60%, transparent); color: #fff;
+  background: oklch(0.46 0.15 260); color: #fff; /* V26:原 60% 透明,浅色舞台上洗浅(白字 2.59:1) */
   border-color: transparent; }
 .vr-frame { position: relative; overflow: hidden; border-radius: 10px;
   border: 1px solid color-mix(in srgb, currentColor 18%, transparent); }

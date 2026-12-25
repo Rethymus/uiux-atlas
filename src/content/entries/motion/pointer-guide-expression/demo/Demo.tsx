@@ -52,7 +52,7 @@ export function pointerFrameAt(rawStep: number, followMs = 50, fadeInMs = 100): 
 const css = `
 .pge-stage { position: absolute; inset: 0; overflow: hidden; background: #0d1220; color: #eef1f7; }
 .pge-grid { position: absolute; inset: 0; background-image: linear-gradient(rgba(255,255,255,.05) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.05) 1px, transparent 1px); background-size: 32px 32px; }
-.pge-copy { position: absolute; top: 28px; left: 28px; max-width: 420px; }
+.pge-copy { position: absolute; top: 48px; left: 28px; max-width: 420px; }
 .pge-copy strong { display: block; margin-bottom: 8px; font-size: 22px; letter-spacing: -.02em; }
 .pge-copy p { margin: 0; color: #aab4c5; font-size: 13px; line-height: 1.7; }
 .pge-targets { position: absolute; right: 36px; bottom: 32px; display: grid; gap: 12px; }
@@ -193,7 +193,8 @@ export default function Demo({ entryId, schema }: DemoProps) {
         <div className="pge-grid" aria-hidden="true"></div>
         <div className="pge-copy"><strong>Pointer Guide / 指针向导</strong><p>移动指针观察跟随,点击任意目标触发一次表情。向导不拦截点击,也不替代原生光标。</p></div>
         <div className="pge-targets"><button className="pge-target" type="button">Pick a card</button><button className="pge-target" type="button">Tune a value</button><button className="pge-target" type="button">Pour a theme</button></div>
-        <div className="pge-guide" data-pointer-guide-demo ref={guideRef} style={{ "--pge-size": `${params.size}px` } as React.CSSProperties} aria-hidden="true">
+        {/* 初始 rest 点放舞台内安全处(opacity:0 不可见):避免 0,0 落进铭牌区、表情芯片伸出舞台顶 */}
+        <div className="pge-guide" data-pointer-guide-demo ref={guideRef} style={{ "--pge-size": `${params.size}px`, transform: "translate3d(24px, 96px, 0)" } as React.CSSProperties} aria-hidden="true">
           <svg viewBox="0 0 34 34" fill="none"><path d="M7 5.5c0-2 2.4-3.1 4-1.7l14.5 12.7c1.2 1 1.2 2.8 0 3.8L11 30.2c-1.6 1.4-4 .3-4-1.7v-23Z" fill="currentColor" opacity=".16" stroke="currentColor" strokeWidth="1.5"/><circle cx="13" cy="14" r="1.6" fill="currentColor"/><circle cx="20" cy="14" r="1.6" fill="currentColor"/></svg>
           <span className="pge-expression" data-guide-expression ref={expressionRef}>{token}</span>
           <span className="pge-ring" ref={(el) => { ringRefs.current[0] = el; }}></span><span className="pge-ring" ref={(el) => { ringRefs.current[1] = el; }}></span>

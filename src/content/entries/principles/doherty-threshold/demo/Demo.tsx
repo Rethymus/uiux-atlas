@@ -28,17 +28,18 @@ const css = `
   display: grid;
   gap: 8px;
 }
+/* 行卡是普通卡片:面随主题,文字继承 token——原先半透明白底继承主题浅色字,深色主题下洗白 */
 .dt-item {
   display: flex;
   align-items: center;
   gap: 10px;
   padding: 9px 12px;
-  border: 1px solid oklch(0.5 0 0 / 0.25);
+  border: 1px solid var(--border);
   border-radius: 10px;
-  background: oklch(1 0 0 / 0.8);
+  background: var(--surface-2);
   font-size: 12.5px;
 }
-.dt-item[data-state="done"] { border-color: oklch(0.6 0.12 150); background: oklch(0.95 0.04 150); }
+.dt-item[data-state="done"] { border-color: var(--ok); background: color-mix(in oklab, var(--ok) 14%, transparent); }
 .dt-item[data-state="working"] { opacity: 0.75; }
 .dt-title { flex: 1; }
 .dt-approve {
@@ -54,14 +55,14 @@ const css = `
 .dt-approve[disabled] { opacity: 0.5; cursor: default; }
 .dt-badge {
   font-size: 11px;
-  color: oklch(0.45 0.1 150);
+  color: var(--ok);
   white-space: nowrap;
 }
 .dt-skel {
   flex: 1;
   height: 14px;
   border-radius: 6px;
-  background: linear-gradient(90deg, oklch(0.9 0.01 250) 25%, oklch(0.97 0.005 250) 50%, oklch(0.9 0.01 250) 75%);
+  background: linear-gradient(90deg, var(--surface) 25%, var(--surface-2) 50%, var(--surface) 75%);
   background-size: 200% 100%;
   animation: dt-shimmer 1.1s linear infinite;
 }
@@ -71,16 +72,17 @@ const css = `
   top: 34px;
   width: 172px;
   padding: 10px 12px;
-  border: 1px solid oklch(0.5 0 0 / 0.25);
+  border: 1px solid var(--border);
   border-radius: 12px;
-  background: oklch(1 0 0 / 0.72);
+  background: var(--surface);
+  color: var(--text);
   font-size: 12px;
   line-height: 1.7;
   font-variant-numeric: tabular-nums;
 }
 .dt-threshold { font-weight: 700; }
-.dt-threshold[data-ok="true"] { color: oklch(0.45 0.13 150); }
-.dt-threshold[data-ok="false"] { color: oklch(0.55 0.19 25); }
+.dt-threshold[data-ok="true"] { color: var(--ok); }
+.dt-threshold[data-ok="false"] { color: var(--danger); }
 .dt-live {
   position: absolute;
   left: -9999px;
@@ -93,7 +95,7 @@ const css = `
   max-width: 34%;
   font-size: 11px;
   line-height: 1.5;
-  opacity: 0.6;
+  color: var(--text-dim);
 }
 @keyframes dt-shimmer {
   from { background-position: 200% 0; }
@@ -228,7 +230,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
               )}
             </div>
           ))}
-          <button type="button" className="dt-approve" style={{ justifySelf: "start", background: "oklch(0.5 0 0 / 0.35)" }} onClick={reset}>
+          <button type="button" className="dt-approve" style={{ justifySelf: "start", background: "var(--surface)", color: "var(--text)", border: "1px solid var(--border)" }} onClick={reset}>
             重置队列 Reset
           </button>
         </div>

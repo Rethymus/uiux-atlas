@@ -9,28 +9,32 @@ interface DemoProps {
 }
 
 const css = `
-.fp-stage { padding: 12px; }
-.fp-toolbar { display: flex; flex-wrap: wrap; gap: 6px; margin-block-end: 10px; }
+/* 顶部 36px(叠加 DemoStage 24px = 60px)安全距:工具条首枚芯片不得压进左上角舞台铭牌(.stage-plate,y 13–40) */
+.fp-stage { padding: 36px 12px 12px; }
+.fp-toolbar { display: flex; flex-wrap: wrap; gap: 6px; margin-block-end: 8px; }
 .fp-toolbar button { border: 1px solid color-mix(in srgb, currentColor 30%, transparent);
   background: transparent; color: inherit; border-radius: 999px;
-  padding: 4px 12px; font-size: 12px; cursor: pointer; }
+  padding: 3px 11px; font-size: 12px; cursor: pointer; }
+/* 选中态改实底:60% 半透明蓝在浅色主题下混入舞台浅底只剩 2.59:1;实底 oklch(0.55 0.15 260) 对白字 4.90:1,深浅主题同过 AA */
 .fp-toolbar button[aria-pressed="true"] {
-  background: color-mix(in srgb, oklch(0.55 0.15 260) 60%, transparent); color: #fff;
+  background: oklch(0.55 0.15 260); color: #fff;
   border-color: transparent; }
 .fp-card {
   border: 1px solid color-mix(in srgb, currentColor 18%, transparent);
-  border-radius: 10px; padding: 20px 22px;
+  border-radius: 10px; padding: 14px 18px;
 }
-.fp-kicker { margin: 0 0 10px; font-size: 11px; font-weight: 600;
-  letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.62; }
-.fp-h2 { margin: 0 0 12px; font-size: var(--fp-head-size); line-height: 1.15;
+.fp-kicker { margin: 0 0 8px; font-size: 11px; font-weight: 600;
+  letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-dim); }
+  /* 原 opacity 0.62 叠在继承字色上,浅色主题只有 4.24:1 → 改用站点次要 token(暗 8.5 / 亮 6.6:1) */
+.fp-h2 { margin: 0 0 10px; font-size: var(--fp-head-size); line-height: 1.15;
   font-weight: var(--fp-head-weight); letter-spacing: -0.01em; }
-.fp-lead { margin: 0 0 12px; font-size: 15px; line-height: 1.6; font-weight: 500; }
-.fp-body { margin: 0 0 12px; font-size: 14px; line-height: 1.7; max-width: 56ch; }
-.fp-quote { margin: 0 0 12px; padding-inline-start: 14px;
+.fp-lead { margin: 0 0 8px; font-size: 15px; line-height: 1.6; font-weight: 500; }
+.fp-body { margin: 0 0 8px; font-size: 14px; line-height: 1.7; max-width: 56ch; }
+.fp-quote { margin: 0 0 8px; padding-inline-start: 14px;
   border-inline-start: 3px solid color-mix(in srgb, currentColor 30%, transparent);
-  font-size: 15px; line-height: 1.6; opacity: 0.85; }
-.fp-caption { margin: 0; font-size: 12px; opacity: 0.6; }
+  font-size: 15px; line-height: 1.5; opacity: 0.85; }
+.fp-caption { margin: 0; font-size: 12px; color: var(--text-dim); }
+  /* 原 opacity 0.6 同 fp-kicker 问题 → 改用站点次要 token */
 /* 衬线栈:零第三方依赖,泛型收尾;中文落宋体一类系统衬线,因平台而异 */
 .fp-stage[data-pairing="serif-head"] .fp-h2,
 .fp-stage[data-pairing="serif-head"] .fp-quote { font-family: Georgia, "Times New Roman", "Songti SC", SimSun, serif; }
@@ -39,10 +43,10 @@ const css = `
 /* 单字族:全部继承站点无衬线,层级只动字重/字号/色彩(Apple HIG 原则) */
 .fp-stage[data-pairing="single"] .fp-h2 { font-family: inherit; }
 .fp-badge { display: inline-flex; align-items: center; gap: 6px; font-size: 12px;
-  padding: 3px 10px; border-radius: 999px;
+  padding: 2px 9px; border-radius: 999px;
   border: 1px solid color-mix(in srgb, currentColor 30%, transparent);
-  margin-block-end: 10px; }
-.fp-badges { display: flex; flex-wrap: wrap; gap: 6px; margin-block-end: 4px; }
+  margin-block-end: 8px; }
+.fp-badges { display: flex; flex-wrap: wrap; gap: 4px; margin-block-end: 2px; }
 `;
 
 const PAIRINGS = [

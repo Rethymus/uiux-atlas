@@ -39,7 +39,10 @@ const css = `
   --mg-blur: calc(2px + 38px * var(--mg-d));    /* 2 → 40px */
   --mg-fill: calc(0.05 + 0.35 * var(--mg-d));   /* .05 → .40 */
   --mg-sat: calc(1.9 - 1.0 * var(--mg-d));      /* 1.9 → 0.9(雾要降饱和) */
-  background: color-mix(in srgb, var(--mg-base) calc(var(--mg-fill) * 100%), transparent);
+  /* V26 可读性地板:fill 混合的第二站从 transparent 改为半透明白——
+     卡面墨色写死深色(标本面不随主题),低 fill 档在深色照片上仍保住 4.5:1;
+     fill 公式(.05+.35×d)本身不动。 */
+  background: color-mix(in srgb, var(--mg-base) calc(var(--mg-fill) * 100%), rgb(255 255 255 / 0.62));
   -webkit-backdrop-filter: blur(var(--mg-blur)) saturate(var(--mg-sat)) contrast(var(--mg-ct));
   backdrop-filter: blur(var(--mg-blur)) saturate(var(--mg-sat)) contrast(var(--mg-ct));
   box-shadow:
@@ -76,7 +79,7 @@ const css = `
   gap: 2px;
   padding: 3px;
   border-radius: 999px;
-  background: rgba(0, 0, 0, 0.35);
+  background: light-dark(rgb(12 16 24 / 0.86), rgb(12 16 24 / 0.72)); /* V26:浅色舞台上 72% 合成底偏亮(白字 4.27:1) */
   -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
 }
@@ -97,7 +100,10 @@ const css = `
   margin: 0;
   max-width: 62%;
   font-size: 11px;
-  color: rgba(255, 255, 255, 0.62);
+  padding: 3px 10px;
+  border-radius: 8px;
+  background: rgb(15 20 30 / 0.66);
+  color: rgb(255 255 255 / 0.85);
 }
 @media (max-width: 480px) {
   .mg-note { display: none; }

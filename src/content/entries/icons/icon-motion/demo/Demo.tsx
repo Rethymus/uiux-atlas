@@ -85,7 +85,7 @@ const css = `
 .im-readout {
   font-family: var(--font-mono, monospace);
   font-size: 12px;
-  color: rgba(0, 0, 0, 0.55);
+  color: var(--text-dim);
   text-align: center;
 }
 .im-warn { color: #c2410c; }
@@ -93,7 +93,7 @@ const css = `
   max-width: 470px;
   font-size: 12px;
   line-height: 1.7;
-  color: rgba(0, 0, 0, 0.45);
+  color: var(--text-dim);
   text-align: center;
 }
 `;

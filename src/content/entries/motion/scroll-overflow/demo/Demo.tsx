@@ -15,7 +15,7 @@ const css = `
 .so-stage { position: absolute; inset: 0; }
 .so-outer {
   position: absolute; inset: 0; overflow-y: auto; overscroll-behavior: contain;
-  padding: 34px 14px 54px;
+  padding: 48px 14px 54px; /* V26 顶部安全区:左上角是铭牌(.stage-plate,下缘 40px),内容从 48px 起排 */
   scrollbar-width: thin;
 }
 .so-outer[data-locked="true"] { overflow: hidden; }

@@ -73,7 +73,7 @@ const PLOT_W = W - M.left - M.right;
 const PLOT_H = H - M.top - M.bottom;
 
 const css = `
-.at-scene { position: absolute; inset: 0; overflow: hidden; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+.at-scene { position: absolute; inset: 0; overflow: hidden; padding: 48px 12px 12px; display: flex; flex-direction: column; gap: 10px; } /* V26 顶部安全区:左上角是铭牌(.stage-plate,下缘 40px),内容从 48px 起排 */
 .at-main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.02fr) minmax(0, 1fr); gap: 10px; }
 .at-card {
   position: relative;

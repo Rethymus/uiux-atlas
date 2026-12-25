@@ -17,7 +17,7 @@ const css = `
 .sc-liga { font-size: 17px; font-variant-ligatures: var(--sc-lig); margin: 0 0 6px; }
 .sc-zero { font-family: var(--font-mono, ui-monospace, monospace); font-size: 15px;
   font-variant-numeric: var(--sc-zero); margin: 0; }
-.sc-caption { margin: 6px 0 0; font-size: 12px; opacity: 0.62; line-height: 1.55; }
+.sc-caption { margin: 6px 0 0; font-size: 12px; color: var(--text-dim); line-height: 1.55; }
 .sc-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0; }
 .sc-pair span { border: 1px dashed color-mix(in srgb, currentColor 25%, transparent);
   border-radius: 8px; padding: 6px 10px; font-size: 15px; }

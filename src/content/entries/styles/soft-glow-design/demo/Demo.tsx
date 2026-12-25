@@ -26,7 +26,8 @@ const css = `
   flex-direction: column;
   /* SJ-02:底部为 .sgd-note 预留一行——note 为 absolute bottom:8px 的两行文案,
      560px 定高舞台上曾与流内最后一个子项 .sgd-content 同基线叠印 */
-  padding: 14px 16px 48px;
+  /* 顶部 48px 安全距:导航条 logo(◆ AURORA)不得压进左上角舞台铭牌(.stage-plate,y 13–40) */
+  padding: 48px 16px 48px;
   gap: 14px;
 }
 /* 玻璃层通用配方:渗光 + 泛光 + 受光亮边(调研 17 §1.3),全场单一主光色 */

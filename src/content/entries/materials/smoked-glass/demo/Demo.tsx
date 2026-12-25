@@ -46,7 +46,7 @@ const css = `
     saturate(calc(1.9 - var(--sm-density)))
     contrast(calc(1 - 0.15 * var(--sm-density)));
   box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / calc(var(--sm-highlight) / 100)),
+    inset 0 1px 0 color-mix(in srgb, rgb(255 255 255) calc(var(--sm-highlight)), transparent),
     0 12px 40px rgb(0 0 0 / 0.25);
   color: #f5f7fa;
   animation: sm-in 0.45s ease-out both;
@@ -70,7 +70,7 @@ const css = `
   pointer-events: none;
   background:
     repeating-linear-gradient(100deg, rgb(255 255 255 / 0.05) 0 1px, transparent 1px 4px),
-    linear-gradient(180deg, rgb(255 255 255 / calc(var(--sm-highlight) / 100)), transparent 48%);
+    linear-gradient(180deg, color-mix(in srgb, rgb(255 255 255) calc(var(--sm-highlight)), transparent), transparent 48%);
 }
 /* 回退:§3.4 mist 思路,填充层提到 .96 不透明——烟熏本体深色,回退几乎无损 */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {

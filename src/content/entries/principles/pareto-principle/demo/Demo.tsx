@@ -60,8 +60,8 @@ const css = `
 }
 .pp-ref { stroke: oklch(0.5 0 0 / 0.45); stroke-dasharray: 4 4; }
 .pp-base { stroke: oklch(0.5 0 0 / 0.3); }
-.pp-label { font-size: 9px; fill: oklch(0.35 0.02 250); }
-.pp-axis { font-size: 9px; fill: oklch(0.45 0.05 145); }
+.pp-label { font-size: 9px; fill: var(--text-dim); }
+.pp-axis { font-size: 9px; fill: var(--ok); }
 .pp-inline {
   margin: 4px 0 0;
   font-size: 11px;
@@ -77,7 +77,7 @@ const css = `
   padding: 10px 12px;
   border: 1px solid oklch(0.5 0 0 / 0.25);
   border-radius: 12px;
-  background: oklch(1 0 0 / 0.72);
+  background: color-mix(in srgb, var(--surface) 80%, transparent);
   font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
@@ -96,9 +96,9 @@ const css = `
   padding: 0 4px;
   border-radius: 4px;
   border: 1px solid oklch(0.55 0.13 250);
-  color: oklch(0.45 0.12 250);
+  color: light-dark(var(--accent-strong), var(--accent));
 }
-.pp-cap { margin: 8px 0 0; font-size: 10px; line-height: 1.5; opacity: 0.6; }
+.pp-cap { margin: 8px 0 0; font-size: 10px; line-height: 1.5; color: var(--text-dim); }
 @media (max-width: 720px) {
   .pp-note { display: none; }
   .pp-panel { display: none; }

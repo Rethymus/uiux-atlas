@@ -70,7 +70,7 @@ const css = `
   font-family: inherit; margin: 0; white-space: nowrap;
 }
 .dt-stage[data-mode="auto"] .dt-line { letter-spacing: var(--dt-auto, 0em); }
-.dt-caption { margin: 8px 0 0; font-size: 12px; opacity: 0.62; }
+.dt-caption { margin: 8px 0 0; font-size: 12px; color: var(--text-dim); }
 .dt-panels { display: flex; flex-wrap: wrap; gap: 10px; align-items: stretch; }
 .dt-chart { border: 1px solid color-mix(in srgb, currentColor 16%, transparent);
   border-radius: 10px; padding: 10px 12px; }
@@ -134,10 +134,10 @@ export default function Demo({ entryId, schema }: DemoProps) {
               <polyline points={POLYLINE} fill="none" stroke="currentColor" strokeOpacity="0.8" strokeWidth="1.5" />
               <circle className="dot" cx={dotX} cy={dotY} r="4"
                 fill="oklch(0.62 0.17 255)" stroke="none" />
-              <text x="4" y={CHART_H - 2} fontSize="9" fill="currentColor" opacity="0.6">8px</text>
-              <text x={CHART_W - 26} y={CHART_H - 2} fontSize="9" fill="currentColor" opacity="0.6">96px</text>
-              <text x="4" y="10" fontSize="9" fill="currentColor" opacity="0.6">+em</text>
-              <text x="4" y={CHART_H / 2 - 3} fontSize="9" fill="currentColor" opacity="0.6">0</text>
+              <text x="4" y={CHART_H - 2} fontSize="9" fill="currentColor" opacity="0.85">8px</text>
+              <text x={CHART_W - 26} y={CHART_H - 2} fontSize="9" fill="currentColor" opacity="0.85">96px</text>
+              <text x="4" y="10" fontSize="9" fill="currentColor" opacity="0.85">+em</text>
+              <text x="4" y={CHART_H / 2 - 3} fontSize="9" fill="currentColor" opacity="0.85">0</text>
             </svg>
           </div>
           <div className="dt-read">

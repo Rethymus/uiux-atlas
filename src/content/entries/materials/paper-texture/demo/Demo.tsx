@@ -40,8 +40,8 @@ const css = `
   inset: 0;
   pointer-events: none;
   background:
-    repeating-linear-gradient(0deg, rgb(38 34 28 / calc(var(--pt-grid) / 100)) 0 1px, transparent 1px 24px),
-    repeating-linear-gradient(90deg, rgb(38 34 28 / calc(var(--pt-grid) / 100)) 0 1px, transparent 1px 24px);
+    repeating-linear-gradient(0deg, color-mix(in srgb, rgb(38 34 28) calc(var(--pt-grid)), transparent) 0 1px, transparent 1px 24px),
+    repeating-linear-gradient(90deg, color-mix(in srgb, rgb(38 34 28) calc(var(--pt-grid)), transparent) 0 1px, transparent 1px 24px);
 }
 /* 噪点层:feTurbulence data-URI 平铺(配方 0.65/3 为调研 06 已核验的 CSS-Tricks 值) */
 .pt-poster::after {

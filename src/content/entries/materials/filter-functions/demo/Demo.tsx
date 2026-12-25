@@ -43,12 +43,12 @@ const css = `
   --ff-contrast: 100%;
   --ff-hue: 0deg;
 }
-.ff-scene { position: absolute; inset: 0; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+.ff-scene { position: absolute; inset: 0; padding: 48px 12px 12px; display: flex; flex-direction: column; gap: 10px; }
 .ff-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .ff-title { margin: 0; font-size: 13px; font-weight: 600; color: inherit; opacity: 0.75; }
-.ff-toolbar { display: flex; gap: 2px; padding: 3px; border-radius: 999px; background: rgb(0 0 0 / 0.35); }
-.ff-toolbar button { border: 0; border-radius: 999px; padding: 3px 12px; font-size: 12px; cursor: pointer; color: rgb(255 255 255 / 0.75); background: transparent; }
-.ff-toolbar button[aria-pressed="true"] { background: rgb(255 255 255 / 0.25); color: #fff; }
+.ff-toolbar { display: flex; gap: 2px; padding: 3px; border-radius: 999px; background: rgb(0 0 0 / 0.6); }
+.ff-toolbar button { border: 0; border-radius: 999px; padding: 3px 12px; font-size: 12px; cursor: pointer; color: rgb(255 255 255 / 0.85); background: transparent; }
+.ff-toolbar button[aria-pressed="true"] { background: rgb(255 255 255 / 0.92); color: #10141b; }
 .ff-grid { flex: 1; display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(2, 1fr); gap: 10px; min-height: 0; }
 .ff-tile {
   position: relative; margin: 0; overflow: hidden; border-radius: 12px;

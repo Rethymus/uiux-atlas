@@ -34,7 +34,7 @@ const css = `
   min-width: 0;
 }
 .sf-tile:hover { background: rgba(0, 0, 0, 0.04); }
-.sf-tile-label { font-size: 12px; color: rgba(0, 0, 0, 0.45); white-space: nowrap; }
+.sf-tile-label { font-size: 12px; color: var(--text-dim); white-space: nowrap; }
 /* strokeWidth 为 CSS 变量型参数(--sf-stroke);stroke-width 是继承属性,设在 svg 根即可 */
 .sf-ic {
   width: 44px;
@@ -56,13 +56,13 @@ const css = `
   max-width: 460px;
   font-size: 12px;
   line-height: 1.7;
-  color: rgba(0, 0, 0, 0.45);
+  color: var(--text-dim);
   text-align: center;
 }
 .sf-readout {
   font-family: var(--font-mono, monospace);
   font-size: 12px;
-  color: rgba(0, 0, 0, 0.45);
+  color: var(--text-dim);
 }
 `;
 

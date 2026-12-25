@@ -60,6 +60,7 @@ const css = `
   gap: 12px;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: flex-end; /* V26:读数行靠右,让开左上铭牌 */
   font: 12px/1.5 ui-monospace, Menlo, Consolas, monospace;
 }
 .mc-chip {

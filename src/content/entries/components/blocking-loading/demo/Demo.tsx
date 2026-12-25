@@ -61,7 +61,7 @@ const css = `
 /* 录制模式:圆环不走文档时间线,按步设角(角度是 step 的纯函数,同一步像素可复现) */
 html[data-rec="true"] .sp-busy .bl-ring { animation: none; transform: rotate(var(--bl-angle, 0deg)); }
 @keyframes bl-rotate { to { transform: rotate(360deg); } }
-.bl-text { margin: 0; font-size: 14px; color: var(--text); }
+.bl-text { margin: 0; font-size: 14px; color: #fff; } /* 遮罩固定黑色,字色不随主题(V26 前跟随 --text,浅色主题 1.67:1) */
 .bl-btn { min-height: 44px; min-width: 128px; padding: 0 18px; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--bg-elev); color: var(--text); font-size: 13px; cursor: pointer; } /* 站内没有 --bg-raised(原为透明底):改不透明表面,遮罩上的字才可读 (V25) */
 .bl-btn:hover:not(:disabled) { border-color: var(--accent); }
 .bl-btn:disabled { cursor: not-allowed; opacity: 0.55; }

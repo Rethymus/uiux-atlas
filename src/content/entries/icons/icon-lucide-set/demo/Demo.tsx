@@ -61,12 +61,12 @@ const css = `
 .ls-mini:focus-visible { outline: 2px solid #2563eb; outline-offset: 1px; }
 .ls-mini[aria-pressed="true"] {
   border-color: #2563eb;
-  background: rgba(37, 99, 235, 0.06);
+  background: #eef3fe; /* V26:原 6% 透明的蓝——按钮是固定浅底的,选中态也要不透明,否则深色主题下透出舞台 */
 }
 .ls-mini em {
   font-style: normal;
   font-size: 11px;
-  color: rgba(0, 0, 0, 0.55);
+  color: rgba(0, 0, 0, 0.66); /* 按钮固定浅底,字色固定深色(V26 误换成 token 后深色主题 2.17:1;0.55 黑在浅蓝选中底上 4.48:1) */
 }
 .ls-mini i {
   font-style: normal;
@@ -74,12 +74,12 @@ const css = `
   padding: 0 6px;
   border-radius: 999px;
   background: rgba(15, 23, 42, 0.06);
-  color: rgba(0, 0, 0, 0.66); /* 10px 小字:50% 黑只有 3.6:1(V25) */
+  color: rgba(0, 0, 0, 0.66); /* 10px 小字:50% 黑只有 3.6:1(V25);按钮固定白底,字色不随主题 */
 }
 .ls-readout {
   font-family: var(--font-mono, monospace);
   font-size: 12px;
-  color: rgba(0, 0, 0, 0.5);
+  color: var(--text-dim);
 }
 `;
 

@@ -57,13 +57,13 @@ const css = `
   max-width: 480px;
   font-size: 12px;
   line-height: 1.7;
-  color: rgba(0, 0, 0, 0.45);
+  color: var(--text-dim);
   text-align: center;
 }
 .sp-readout {
   font-family: var(--font-mono, monospace);
   font-size: 12px;
-  color: rgba(0, 0, 0, 0.5);
+  color: var(--text-dim);
 }
 @media (prefers-reduced-motion: reduce) {
   .sp-chip { transition: none; }

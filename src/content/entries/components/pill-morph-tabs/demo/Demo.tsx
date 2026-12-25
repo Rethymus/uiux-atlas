@@ -108,7 +108,7 @@ const PILL_H = TAB_H - INSET * 2;
 const css = `
 .pm-stage {
   position: absolute; inset: 0; display: flex; flex-direction: column;
-  align-items: center; justify-content: center; gap: 12px; padding: 8px;
+  align-items: center; justify-content: center; gap: 8px; padding: 6px 8px; /* V26:间距收紧,说明段落进舞台下沿 */
 }
 @media (max-width: 900px) {
   .pm-stage { position: static; width: 100%; padding: var(--plate-h, 40px) 8px 8px; }

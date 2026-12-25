@@ -61,7 +61,7 @@ const css = `
 .bl-label {
   position: absolute;
   left: 20px;
-  top: 18px;
+  top: 52px; /* V26:让开左上铭牌 */
   z-index: 2;
   font-size: 12px;
   font-weight: 600;

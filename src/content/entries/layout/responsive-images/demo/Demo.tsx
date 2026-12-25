@@ -9,7 +9,7 @@ interface DemoProps {
 }
 
 const css = `
-.ri-scene { position: absolute; inset: 0; display: flex; gap: 14px; padding: 14px; overflow: auto; }
+.ri-scene { position: absolute; inset: 0; display: flex; gap: 14px; padding: 48px 14px 14px; overflow: auto; } /* V26 顶部安全区:左上角是铭牌(.stage-plate,下缘 40px),内容从 48px 起排 */
 .ri-left { flex: 1.4; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
 .ri-right { flex: 1; min-width: 220px; display: flex; flex-direction: column; gap: 10px; }
 .ri-frame-outer { flex: 1; min-height: 0; display: flex; justify-content: center; overflow: hidden; }
@@ -52,9 +52,9 @@ const css = `
   padding: 8px 10px;
   overflow-wrap: anywhere;
 }
-.ri-readout strong { font-weight: 650; color: oklch(0.62 0.15 250); }
+.ri-readout strong { font-weight: 650; color: light-dark(var(--accent-strong), var(--accent)); }
 .ri-readout .ri-hit { color: oklch(0.62 0.15 160); }
-.ri-sub { font-size: 11px; opacity: 0.6; margin: 0; }
+.ri-sub { font-size: 11px; color: var(--text-dim); margin: 0; }
 .ri-code {
   font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
   font-size: 11px;

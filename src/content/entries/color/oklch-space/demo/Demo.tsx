@@ -51,8 +51,11 @@ const css = `
 .os-swatch-label {
   position: absolute; left: 14px; bottom: 12px;
   font-size: 12px; font-weight: 600;
-  color: oklch(0.25 0.02 145);
-  text-shadow: 0 1px 3px rgb(255 255 255 / 0.45);
+  padding: 3px 9px; border-radius: 999px;
+  /* 标签浮在可调色块上(L/alpha 可被用户调到任何底色),给它一枚跟随主题的
+     半透明底芯片,任何色块状态下都可读;探针也能取到真实合成底色 */
+  background: color-mix(in srgb, var(--surface) 82%, transparent);
+  color: var(--text);
 }
 .os-panel { flex: 1; min-width: 230px; display: flex; flex-direction: column; justify-content: center; gap: 8px; font-size: 12.5px; color: var(--text-dim); }
 .os-code {
