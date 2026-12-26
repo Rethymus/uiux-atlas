@@ -24,7 +24,7 @@ export const STUDIO_CSS = `
 @media (max-width: 1099px) {
   .wb-app { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto auto auto; height: auto; }
   .wb-canvas-viewport { height: min(62vh, 620px); }
-  /* 单栏档:条目库自身限高滚动,不让 272 行把页面撑长 */
+  /* 单栏档:条目库自身限高滚动,不让 274 行把页面撑长 */
   .wb-palette { max-height: 420px; }
 }
 

@@ -1,0 +1,109 @@
+## Structure & DOM
+
+The demo is **a ladder plus a sample card**. The left column draws the chosen system's official scale as horizontal bars whose length is proportional to the px value; a scan line sits at the "wanted gap" and the nearest token is highlighted. In the sample card on the right every piece of whitespace takes the same value: the nearest token when snapping, the raw value otherwise. Under the card is the intersection of the four scales.
+
+```html
+<div class="spsc-lrow spsc-near" aria-hidden="true">
+  <span class="spsc-lname">$spacing-04</span>
+  <span class="spsc-track"><span class="spsc-bar"></span><span class="spsc-mark"></span></span>
+  <span class="spsc-lval">12</span>
+</div>
+<p class="spsc-readout"><b>$spacing-04 = 12px</b><span>nearest token $spacing-04 (12px), 2px below 14px</span></p>
+```
+
+Key points:
+
+- The ladder and the sample card are `aria-hidden`; the same information is given as real text in the readout. A screen-reader user gets "which token is nearest and by how much", not a picture;
+- The "wanted gap" is a native range input inside the stage. It shares one store value with the parameter panel on the right, so the two paths are equivalent;
+- The token table is a constant in the demo. Every value is copied from an official page (see "Real-world examples"); none is an approximation.
+
+## Styling & Parameters
+
+Three parameters: `system` (one of the four), `want` (the wanted gap, 0–160px) and `snap` (whether to snap to the scale).
+
+**① The scale as CSS custom properties** (IBM Carbon here; the official table also gives rem):
+
+```css
+:root {
+  --space-01: 0.125rem; /* 2px   */  --space-02: 0.25rem;  /* 4px   */
+  --space-03: 0.5rem;   /* 8px   */  --space-04: 0.75rem;  /* 12px  */
+  --space-05: 1rem;     /* 16px  */  --space-06: 1.5rem;   /* 24px  */
+  --space-07: 2rem;     /* 32px  */  --space-08: 2.5rem;   /* 40px  */
+  --space-09: 3rem;     /* 48px  */  --space-10: 4rem;     /* 64px  */
+  --space-11: 5rem;     /* 80px  */  --space-12: 6rem;     /* 96px  */
+  --space-13: 10rem;    /* 160px */
+}
+.card { padding: 16px; gap: 12px; }                          /* literal values first */
+.card { padding: var(--space-05); gap: var(--space-04); }   /* then tokens, so legacy browsers cascade back */
+```
+
+**② How the nearest token is picked** (ties resolve to the smaller value, so 14px snaps to 12, not 16):
+
+```ts
+function nearest(tokens: number[], want: number) {
+  let best = tokens[0];
+  for (const v of tokens) if (Math.abs(v - want) < Math.abs(best - want)) best = v;
+  return best;
+}
+```
+
+**③ The four scales side by side** (fetched 2026-12-25, values in px):
+
+| System | Stated base unit | Steps | Range | Values |
+| --- | --- | --- | --- | --- |
+| IBM Carbon | 8px mini unit | 13 | 2–160 | 2 4 8 12 16 24 32 40 48 64 80 96 160 |
+| Microsoft Fluent 2 | 4px | 17 (incl. 0) | 0–56 | 0 2 4 6 8 10 12 16 20 24 28 32 36 40 48 52 56 |
+| Atlassian | 8px | 14 (incl. 0) | 0–80 | 0 2 4 6 8 12 16 20 24 32 40 48 64 80 |
+| Ant Design | not stated on the token page | 8 | 4–48 | 4 8 12 16 20 24 32 48 |
+
+The intersection of all four is **4, 8, 12, 16, 24, 32 and 48**. The chip row at the bottom of the demo is computed from these four rows, not typed by hand.
+Apple HIG and M3 publish no discrete scale: M3 gives a density step of 4dp and a 48×48 minimum target, and Apple hands page margins to the system layout guides. Neither appears in this entry's `system` options.
+
+## Motion & Interaction
+
+- **Drag the "wanted gap"**: the scan line travels along the ladder, the nearest token switches, and the whitespace in the sample card rewrites with it;
+- **The 14px tie**: 12 and 16 are equally close, and the tie rule snaps to 12;
+- **Switch snapping off**: the card's whitespace becomes the raw 14px and the readout turns red with the distance to the nearest token. This is literally what happens on the page when an agent writes spacing by feel;
+- **Switch system**: the same 14px snaps to 12px in all four systems, only the token names differ. At 20px they part ways: Fluent 2, Atlassian and Ant all have that step, Carbon does not and falls back to 16px;
+- No transition: whitespace changes are instantaneous. Under `prefers-reduced-motion` only the entrance fade is removed.
+
+## Real-world examples
+
+- **IBM Carbon**: the scale uses "multiples of two, four, and eight". The tokens do not change with screen width, but the guidance explicitly allows stepping at breakpoints: "it is acceptable at page breakpoints to jump a step(s) on the spacing scale";
+- **Microsoft Fluent 2**: "The base unit is four pixels". The values 2, 6 and 10 in the ramp are padding reserved for Fluent icons, so icons land on the 4px grid;
+- **Atlassian**: the only one that tiers by use. 0–8px for gaps between small icons and text and for the padding of small components; 12–24px for the padding of larger components such as buttons; 32–80px for page-level whitespace;
+- **Ant Design**: the margin and padding token groups share one set of values, 4 through 48;
+- **Apple HIG and M3**: principles only. Apple talks about alignment, indentation and grouping through negative space; M3 says spacing adapts to breakpoints and density. Neither publishes a numeric scale you can cite.
+
+## Landing it in DESIGN.md
+
+The [DESIGN.md](https://github.com/google-labs-code/design.md) format from Google Labs (checked 2026-12-26, version alpha) keeps tokens in YAML and has a `spacing` section where each value is written as "step: size". IBM Carbon's scale dropped in unchanged looks like this; the other three have the same shape with different names and values:
+
+```yaml
+spacing:
+  carbon:
+    space-01: 2px
+    space-02: 4px
+    space-03: 8px
+    space-04: 12px
+    space-05: 16px
+    space-06: 24px
+    space-07: 32px
+    space-08: 40px
+    space-09: 48px
+    space-10: 64px
+    space-11: 80px
+    space-12: 96px
+    space-13: 160px
+```
+
+Two cautions. The format's linter checks the document itself (token references, contrast, section order); it does not check whether the generated pages really use only these values. The format is still alpha and its fields may change.
+
+## Common misconceptions
+
+| Misconception | Fact |
+| --- | --- |
+| "Carbon's scale runs from 2px to 64px" | It runs to 160px in 13 steps; 64px is the tenth |
+| Mixing two systems' scales | Only 7 values are shared; Carbon has no 20, Ant has no 40 |
+| Same token name, same value | Carbon's md label maps to `$spacing-05` = 16px, while Ant's `marginMD` is 20px |
+| Applying another vendor's scale to an Apple or M3 project and calling it official | Neither publishes a scale; label it "project-defined" |

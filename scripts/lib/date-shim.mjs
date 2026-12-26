@@ -7,7 +7,7 @@
 // 页面侧:无参 new Date() / Date() / Date.now() = 固定瞬间 + __vnow;带参构造、Date.parse / Date.UTC 走原生。
 // 实例仍是原生 Date 对象(原型相同),instanceof Date 与第三方库的判断不受影响。
 
-/** 固定瞬间:2026-12-22 12:00(UTC+8)——现有 272 张入库参考图的采集日 */
+/** 固定瞬间:2026-12-22 12:00(UTC+8)——现有 274 张入库参考图的采集日 */
 export const DATE_EPOCH_MS = Date.UTC(2026, 11, 22, 4, 0, 0);
 export const DATE_TIMEZONE = "Asia/Shanghai";
 

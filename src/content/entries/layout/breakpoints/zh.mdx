@@ -1,0 +1,102 @@
+## 结构与 DOM
+
+demo 是**一条 0–2000px 的轴**。所选体系的各档画成色带,色带上印着档名与官方范围;一条视口标线停在当前宽度上,落点所在的档用强调色填满。开启对照后,轴下方并排六条轨道,每条只画自家阈值的位置。底部左侧是当前档的示意图,右侧是读数:同一个宽度,六家各归哪一档。
+
+```html
+<div class="brk-band" aria-hidden="true">
+  <div class="brk-seg" style="left: 30%; width: calc(42% - 30%)"><b>Medium</b><span>600–839dp</span></div>
+  <div class="brk-seg brk-active" style="left: 42%; width: calc(60% - 42%)"><b>Expanded</b><span>840–1199dp</span></div>
+</div>
+<ul class="brk-readout">
+  <li class="brk-active"><span>Material 3</span><span>Expanded · 840–1199dp</span></li>
+  <li><span>Carbon</span><span>Medium · ≥ 672px</span></li>
+</ul>
+```
+
+关键点:
+
+- 色带、轨道与示意图整体 `aria-hidden`,结论用读数区的真文字给出;
+- 舞台内的视口滑杆和右栏参数面板共用同一个 store 值,两条通道等价;
+- 各档范围是官方页面印出的原文(Material 3 用 dp,其余用 px),没有换算,没有四舍五入。
+
+## 样式与参数
+
+三个参数:`system`(六家之一)、`viewport`(视口宽度,320–1920px)、`compare`(是否叠放六家阈值)。
+
+**① 断点落成 CSS 自定义属性加媒体查询**(以 Material 3 为例;媒体查询用 em,用户放大浏览器字号时它跟着走):
+
+```css
+:root {
+  --bp-medium: 600px; --bp-expanded: 840px; --bp-large: 1200px; --bp-xl: 1600px;
+}
+.layout { display: grid; grid-template-columns: 1fr; }                   /* Compact:单 pane */
+@media (min-width: 37.5em) { .layout { grid-template-columns: 1fr 1fr; } } /* Medium 600px:可分两栏 */
+@media (min-width: 75em)   { .layout { grid-template-columns: 1fr 2fr; } } /* Large 1200px:栏宽比例自定 */
+```
+
+换算口径是 1em = 16px:600 ÷ 16 = 37.5em,840 ÷ 16 = 52.5em,1200 ÷ 16 = 75em。栏宽比例是示意,不是官方数值。
+
+**② 六家阈值对照**(2026-12-25 抓取):
+
+| 体系 | 档位与阈值 |
+| --- | --- |
+| Material 3 | Compact &lt; 600dp · Medium 600–839 · Expanded 840–1199 · Large 1200–1599 · Extra-large 1600+ |
+| Fluent 2 | small 320–479 · medium 480–639 · large 640–1023 · x-large 1024–1365 · xx-large 1366–1919 · xxx-large 1920+ |
+| IBM Carbon | Small ≥ 320 · Medium ≥ 672 · Large ≥ 1056 · X-Large ≥ 1312 · Max ≥ 1584 |
+| Atlassian | xxs 320–479 · xs 480–767 · s 768–1023 · m 1024–1439 · l 1440–1767 · xl 1768+ |
+| Ant Design | xs &lt; 576 · sm ≥ 576 · md ≥ 768 · lg ≥ 992 · xl ≥ 1200 · xxl ≥ 1600 · xxxl ≥ 1920 |
+| Apple HIG | 不用像素:compact 与 regular 两个尺寸类,由系统按设备、窗口与多任务状态给出 |
+
+**③ 各档的栅格数值,只有两家公布全**:
+
+| 体系 | 各档列数 | 槽 | 边距 |
+| --- | --- | --- | --- |
+| IBM Carbon | 4 / 8 / 16 / 16 / 16 | 不设槽;设槽时合计 32px | 0 / 16 / 16 / 16 / 24(另各有 padding 16px) |
+| Atlassian | 2 / 6 / 6 / 12 / 12 / 12 | 12 / 12 / 12 / 16 / 16 / 16 | 16 / 16 / 16 / 32 / 32 / 32 |
+| Material 3 | 未公布(只给 pane 数建议:1 / 1–2 / 1–2 / 1–2 / 1–3) | 未公布 | 未公布 |
+| Fluent 2 | 未公布,只说 12 列框架常见 | 应为基准单位的倍数,无数值 | 未公布 |
+| Ant Design | 恒为 24 栅格,各档 span 自行分配 | 推荐 (16 + 8n) px | 未公布 |
+| Apple HIG | 不适用 | 不适用 | 交给系统 layout guide |
+
+Carbon 的断点只印单值(320 / 672 / 1056 / 1312 / 1584),页面没写每个断点的上下限,demo 里的分界按「到达即进入」处理。
+
+**④ 参数敏感度**:`viewport` 每挪 1px 都可能跨过一个阈值,读数里对应那一行随之变档。576 到 672 之间挤着四家的阈值(Ant 576、M3 600、Fluent 2 640、Carbon 672),这一段拖起来变档最密。
+
+## 动效与交互
+
+- **拖视口滑杆**:标线沿轴移动,落点所在的色带切换强调色,示意图按新档位重排。选 Carbon 看列数从 4 跳到 8 再到 16,选 Material 3 看 pane 数从 1 到 2 再到 3;
+- **停在 1024px**:读数给出六种答案。M3 是 Expanded,Fluent 2 是 x-large,Carbon 还是 Medium,Atlassian 是 m,Ant 是 lg。同一个「平板横屏」的宽度,五家五个档名;
+- **开「叠放六家阈值」**:六条轨道并排,一眼看出阈值在哪扎堆、哪里是空白;
+- **选 Apple HIG**:色带换成斜纹,读数写「尺寸类随设备,无像素断点」。它和另外五家不是同一类东西;
+- 无 transition;`prefers-reduced-motion` 下只关闭入场淡入。
+
+## 真实产品案例
+
+- **Material 3**:"A breakpoint (previously window size class) is the window size at which a layout needs to change"。同一页还要求 "keep text between 40–60 characters per line";
+- **Atlassian**:"Breakpoints are based on the viewport width, not the width of the main content area",侧栏开合不改变断点。最大宽度两档:fixed-wide 1296px、fixed-narrow 864px,均含边距;
+- **IBM Carbon**:几何的基本单位是 "the 8-pixel square mini unit",margin 与 padding 永远取它的整数倍;
+- **Fluent 2**:断点只是 "a subset of common device or viewport dimensions","They don't target every use case";
+- **Ant Design**:"Referring to the Bootstrap responsive design",七档 xs 到 xxxl;
+- **Apple HIG**:"Determine layout based on size classes, not device type or orientation"。
+
+## 落到 DESIGN.md
+
+Google Labs 的 [DESIGN.md](https://github.com/google-labs-code/design.md) 格式(2026-12-26 查,版本 alpha)令牌表只有 colors、typography、rounded、spacing、motion、components 六段,**没有断点段**。断点只能写进 `## Layout` 的正文,而这正是 agent 最容易跳过的形态。写进去时带上数值和「到这一档出现什么」,别只写档名:
+
+```md
+## Layout
+
+Breakpoints (Material 3, dp): Compact < 600; Medium 600–839; Expanded 840–1199; Large 1200–1599; Extra-large 1600+.
+At Medium a second pane may appear; at Extra-large up to three panes are recommended.
+```
+
+想让断点也变成机器可读的值,只能在项目里自己落成 CSS 自定义属性(见上文 ①),再用 lint 规则守住。
+
+## 常见误区
+
+| 误区 | 事实 |
+| --- | --- |
+| 「移动 / 平板 / 桌面」各有一套通用断点 | 六家阈值互不相同;1024px 在五家分属五个不同的档名 |
+| 把 Carbon 和 Ant Design 的断点混在同一个项目里 | Carbon 是 320/672/1056/1312/1584,Ant 是 576/768/992/1200/1600,没有一个是重合的 |
+| 断点跟着内容区宽度走 | Atlassian 明确按视口宽;组件级响应该用容器查询,见 `container-queries` 条目 |
+| 替 M3 或 Fluent 2 补「官方列数」 | 两家只在图里画了列,文字未给数值;要数值只能标注为项目自定 |

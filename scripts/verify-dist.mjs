@@ -49,7 +49,8 @@ const EXPECTED = {
   // layout container-queries + b10 批(布局补全)8 条 + b16-layout2 批 6 条
   // + 公式批(b25-math)grid-math 1 条,共 16 个
   // (与 scripts/verify-entries.mjs 的 layout 同一清单)。
-  layout: ["container-queries", "auto-fit-minmax", "subgrid", "position-sticky", "safe-area", "grid-lanes", "masonry-columns", "holy-grail", "anchor-positioning", "split-view", "aspect-ratio", "responsive-images", "logical-properties", "writing-modes", "custom-scrollbar", "grid-math", "css-random"],
+  // + V28 地基层 2 条(spacing-scale / breakpoints,调研 out/design-study/v28-foundation),共 19 个。
+  layout: ["container-queries", "auto-fit-minmax", "subgrid", "position-sticky", "safe-area", "grid-lanes", "masonry-columns", "holy-grail", "anchor-positioning", "split-view", "aspect-ratio", "responsive-images", "logical-properties", "writing-modes", "custom-scrollbar", "grid-math", "css-random", "spacing-scale", "breakpoints"],
   // 第七分类 components:24 个 slug + 二批 6 条(cascader / collapse-panel / rate-score /
   // stepper / timeline / upload-states)+ 命令面板条目(command-palette,站点全站
   // Ctrl+K 的组件本体)+ AI 界面子分组 6 条(ai-streaming-response / ai-generative-ui /

@@ -1,0 +1,102 @@
+## Structure & DOM
+
+The demo is **one axis from 0 to 2000px**. The chosen system's classes are drawn as bands labelled with the class name and the official range; a viewport marker sits at the current width and the band containing it is filled with the accent color. With comparison on, six lanes stack under the axis, each showing only its own thresholds. At the bottom left is a schematic of the current class; on the right is the readout: at this one width, which class each of the six systems is in.
+
+```html
+<div class="brk-band" aria-hidden="true">
+  <div class="brk-seg" style="left: 30%; width: calc(42% - 30%)"><b>Medium</b><span>600–839dp</span></div>
+  <div class="brk-seg brk-active" style="left: 42%; width: calc(60% - 42%)"><b>Expanded</b><span>840–1199dp</span></div>
+</div>
+<ul class="brk-readout">
+  <li class="brk-active"><span>Material 3</span><span>Expanded · 840–1199dp</span></li>
+  <li><span>Carbon</span><span>Medium · ≥ 672px</span></li>
+</ul>
+```
+
+Key points:
+
+- The bands, lanes and schematic are `aria-hidden`; the conclusion is given as real text in the readout;
+- The in-stage viewport slider shares one store value with the parameter panel on the right, so the two paths are equivalent;
+- Each range is copied from the official page (Material 3 prints dp, the others px) with no conversion and no rounding.
+
+## Styling & Parameters
+
+Three parameters: `system` (one of the six), `viewport` (viewport width, 320–1920px) and `compare` (whether to overlay all six systems' thresholds).
+
+**① Breakpoints as CSS custom properties plus media queries** (Material 3 here; media queries use em so they follow the user's browser font size):
+
+```css
+:root {
+  --bp-medium: 600px; --bp-expanded: 840px; --bp-large: 1200px; --bp-xl: 1600px;
+}
+.layout { display: grid; grid-template-columns: 1fr; }                   /* Compact: one pane */
+@media (min-width: 37.5em) { .layout { grid-template-columns: 1fr 1fr; } } /* Medium 600px: may split in two */
+@media (min-width: 75em)   { .layout { grid-template-columns: 1fr 2fr; } } /* Large 1200px: ratio is the project's own */
+```
+
+The conversion is 1em = 16px: 600 ÷ 16 = 37.5em, 840 ÷ 16 = 52.5em, 1200 ÷ 16 = 75em. The column ratio is illustrative, not an official number.
+
+**② The six sets of thresholds** (fetched 2026-12-25):
+
+| System | Classes and thresholds |
+| --- | --- |
+| Material 3 | Compact &lt; 600dp · Medium 600–839 · Expanded 840–1199 · Large 1200–1599 · Extra-large 1600+ |
+| Fluent 2 | small 320–479 · medium 480–639 · large 640–1023 · x-large 1024–1365 · xx-large 1366–1919 · xxx-large 1920+ |
+| IBM Carbon | Small ≥ 320 · Medium ≥ 672 · Large ≥ 1056 · X-Large ≥ 1312 · Max ≥ 1584 |
+| Atlassian | xxs 320–479 · xs 480–767 · s 768–1023 · m 1024–1439 · l 1440–1767 · xl 1768+ |
+| Ant Design | xs &lt; 576 · sm ≥ 576 · md ≥ 768 · lg ≥ 992 · xl ≥ 1200 · xxl ≥ 1600 · xxxl ≥ 1920 |
+| Apple HIG | No pixels: the two size classes compact and regular are decided by the system from the device, window and multitasking state |
+
+**③ Per-class grid numbers: only two systems publish them in full**:
+
+| System | Columns per class | Gutters | Margins |
+| --- | --- | --- | --- |
+| IBM Carbon | 4 / 8 / 16 / 16 / 16 | None unless gutters are used; 32px total when they are | 0 / 16 / 16 / 16 / 24 (plus 16px padding at every class) |
+| Atlassian | 2 / 6 / 6 / 12 / 12 / 12 | 12 / 12 / 12 / 16 / 16 / 16 | 16 / 16 / 16 / 32 / 32 / 32 |
+| Material 3 | Not published (only a pane-count recommendation: 1 / 1–2 / 1–2 / 1–2 / 1–3) | Not published | Not published |
+| Fluent 2 | Not published; it only says a 12-column framework is common | A multiple of the base unit, no number | Not published |
+| Ant Design | Always a 24-column grid; spans are assigned per class by the user | (16 + 8n) px recommended | Not published |
+| Apple HIG | Not applicable | Not applicable | Left to the system layout guides |
+
+Carbon prints one value per breakpoint (320 / 672 / 1056 / 1312 / 1584) and no explicit upper or lower bounds; the demo treats each boundary as "reached means entered".
+
+**④ Parameter sensitivity**: moving `viewport` by 1px can cross a threshold, and the matching readout row changes class. Four systems crowd their thresholds between 576 and 672 (Ant 576, M3 600, Fluent 2 640, Carbon 672), so that stretch changes class most often.
+
+## Motion & Interaction
+
+- **Drag the viewport slider**: the marker travels along the axis, the band under it takes the accent color and the schematic re-lays out. Pick Carbon to watch the column count step 4, 8, 16; pick Material 3 to watch the pane count go 1, 2, 3;
+- **Stop at 1024px**: the readout gives six answers. M3 is Expanded, Fluent 2 is x-large, Carbon is still Medium, Atlassian is m, Ant is lg. At one "tablet landscape" width the five pixel-based systems use five different class names;
+- **Turn on "overlay six systems"**: six lanes side by side show where thresholds cluster and where the gaps are;
+- **Pick Apple HIG**: the band turns into hatching and the readout says "size classes follow the device, no pixel thresholds". It is not the same kind of thing as the other five;
+- No transition; under `prefers-reduced-motion` only the entrance fade is removed.
+
+## Real-world examples
+
+- **Material 3**: "A breakpoint (previously window size class) is the window size at which a layout needs to change". The same page asks you to "keep text between 40–60 characters per line";
+- **Atlassian**: "Breakpoints are based on the viewport width, not the width of the main content area", so opening or closing a sidebar does not change the breakpoint. Two maximum widths: fixed-wide 1296px and fixed-narrow 864px, margins included;
+- **IBM Carbon**: the basic unit of the geometry is "the 8-pixel square mini unit", and margin and padding always take whole multiples of it;
+- **Fluent 2**: breakpoints are only "a subset of common device or viewport dimensions" and "They don't target every use case";
+- **Ant Design**: "Referring to the Bootstrap responsive design", seven classes from xs to xxxl;
+- **Apple HIG**: "Determine layout based on size classes, not device type or orientation".
+
+## Landing it in DESIGN.md
+
+The token schema of Google Labs' [DESIGN.md](https://github.com/google-labs-code/design.md) format (checked 2026-12-26, version alpha) has six sections, colors, typography, rounded, spacing, motion and components, and **no breakpoint section**. Breakpoints can only live in the prose of `## Layout`, which is exactly the form an agent is most likely to skip. When you write them there, include the numbers and what appears at each class, not just the class names:
+
+```md
+## Layout
+
+Breakpoints (Material 3, dp): Compact < 600; Medium 600–839; Expanded 840–1199; Large 1200–1599; Extra-large 1600+.
+At Medium a second pane may appear; at Extra-large up to three panes are recommended.
+```
+
+To make breakpoints machine-readable values, a project has to land them as its own CSS custom properties (see ① above) and guard them with a lint rule.
+
+## Common misconceptions
+
+| Misconception | Fact |
+| --- | --- |
+| There is one universal set of "mobile / tablet / desktop" breakpoints | The six sets share no scheme; at 1024px the five pixel-based systems use five different class names |
+| Mixing Carbon and Ant Design breakpoints in one project | Carbon is 320/672/1056/1312/1584, Ant is 576/768/992/1200/1600; not one value coincides |
+| Breakpoints should follow the content area's width | Atlassian goes by viewport width; for component-level responsiveness use container queries, see the `container-queries` entry |
+| Supplying "official column counts" for M3 or Fluent 2 | Both only draw columns in figures and give no numbers in text; any number must be labelled project-defined |

@@ -1,14 +1,14 @@
 // V21|白板·全条目上板体检(测量脚本,不入 check:all 链)。
 // 用法:node scripts/measure/studio-entries.mjs [--width 1440] [--only a,b,c]
 //   需要 dist 已构建(pnpm run build);跑的期间不要重建 dist。
-// 做什么:打开 /studio/,把 272 个条目逐个加到画布上(单节点、默认参数),每个记:
+// 做什么:打开 /studio/,把 274 个条目逐个加到画布上(单节点、默认参数),每个记:
 //   · w / h:节点几何(应为 432×318:顶条 32 + 舞台 560×430/842,全条目同值)
 //   · native:节点内 demo 舞台是否按条目页原尺寸 842×560 布局(再整体等比缩放)
 //   · errors:该条目上板期间的控制台错误 / 未捕获异常(条数 + 首条)
 //   · still:默认态 700ms 两帧截图是否逐字节一致(false = 默认态有常驻动画)
 //   · missing:条目没有 demo
 // 产出:out/design-study/v21/studio-entries.json(逐条目 + 汇总)。
-// 这是「272 个 Demo 不改一行即可上板」这句结论的证据来源;demo 批量改动后复跑。
+// 这是「274 个 Demo 不改一行即可上板」这句结论的证据来源;demo 批量改动后复跑。
 import { mkdirSync, writeFileSync, readdirSync, existsSync, statSync } from "node:fs";
 import { join, resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";

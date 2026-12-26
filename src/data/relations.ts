@@ -21,6 +21,7 @@ import { partNavB } from "./relations.parts/part-nav-b";
 import { partNavC } from "./relations.parts/part-nav-c";
 import { partV14 } from "./relations.parts/part-v14";
 import { partRefresh } from "./relations.parts/part-refresh";
+import { partFoundation } from "./relations.parts/part-foundation";
 
 /**
  * 「条目关系」数据层 —— 站内条目关系网络(条目页推荐面板 + /graph/ 知识图谱页;
@@ -403,6 +404,7 @@ export const curatedRelationSources: CuratedRelationSource[] = [
   { file: "src/data/relations.parts/part-nav-c.ts", enforceEvidence: true, relations: partNavC },
   { file: "src/data/relations.parts/part-v14.ts", enforceEvidence: true, relations: partV14 },
   { file: "src/data/relations.parts/part-refresh.ts", enforceEvidence: true, relations: partRefresh },
+  { file: "src/data/relations.parts/part-foundation.ts", enforceEvidence: true, relations: partFoundation },
 ];
 
 /** 合并后的精选注册表(守卫 / 推荐面板 / 图谱边共用;构建期一次性拼接) */

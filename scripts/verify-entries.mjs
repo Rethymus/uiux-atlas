@@ -188,6 +188,10 @@ const EXPECTED = {
     "grid-math",
     // 24 号前沿刷新批次 1(R1-A):CSS random() 原生随机值。
     "css-random",
+    // V28 地基层(调研 out/design-study/v28-foundation/research.md):四家官方间距刻度对照、
+    // 六家官方断点对照。
+    "spacing-scale",
+    "breakpoints",
   ],
   components: COMPONENT_SLUGS,
   icons: ICONS_SLUGS,

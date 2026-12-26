@@ -422,7 +422,7 @@ const CATEGORY_TOOLS: Record<CategoryId, DeepLink[]> = {
     },
     {
       label: { zh: "MDN 可变字体指南", en: "MDN variable fonts guide" },
-      url: "https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_fonts/Variable_fonts_guide",
+      url: "https://developer.mozilla.org/en-US/docs/Web/CSS/Guides/Fonts/Variable_fonts",
     },
   ],
   layout: [
@@ -464,7 +464,7 @@ const CATEGORY_TOOLS: Record<CategoryId, DeepLink[]> = {
     },
     {
       label: { zh: "Carbon 数据可视化色板", en: "Carbon dataviz palettes" },
-      url: "https://carbondesignsystem.com/data-visualization/color-palettes/",
+      url: "https://www.carbondesignsystem.com/building-blocks/data-visualization/color-palettes",
     },
   ],
   /* principles:第十分类(条目未接线);URL 纪律同上 —— APG patterns 与 RESOURCES

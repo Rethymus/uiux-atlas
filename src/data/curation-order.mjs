@@ -81,4 +81,5 @@ export const CURATION_ORDER = Object.freeze([
   "components/result-page", "components/tree-view", "components/spinner", "components/validation-message",
   "dataviz/sparkline", "dataviz/stat", "components/blocking-loading", "components/tags-input",
   "components/editable", "components/search-field", "components/segment-display", "components/ticker",
+  "layout/spacing-scale", "layout/breakpoints",
 ]);

@@ -1,0 +1,298 @@
+{
+  "name": "Spacing Scale",
+  "nameZh": "间距刻度",
+  "aliases": [
+    "间距刻度",
+    "间距令牌",
+    "space tokens",
+    "spacing tokens",
+    "spacing ramp",
+    "4px 栅格间距"
+  ],
+  "category": "layout",
+  "techniques": [
+    "semantic-token-layers",
+    "css-custom-properties"
+  ],
+  "system": "component-lib",
+  "star": 3,
+  "tagline": {
+    "zh": "把间距收敛成一套有名有值的刻度:Carbon、Fluent 2、Atlassian、Ant 的官方数值逐档对照,Apple 与 M3 如实标注为未公布。",
+    "en": "Collapse spacing into a named, valued scale: the official numbers from Carbon, Fluent 2, Atlassian and Ant rung by rung, with Apple and M3 honestly marked as unpublished."
+  },
+  "origin": {
+    "zh": "数值逐条取自四家官方页(2026-12-25 抓取,底稿 out/design-study/v28-foundation/research.md §1):IBM Carbon 13 档、Microsoft Fluent 2 17 档、Atlassian 14 档、Ant Design 的 margin 与 padding 令牌 8 档。Apple HIG 与 M3 未公布离散刻度,不进刻度表。",
+    "en": "Every value is copied from the four official pages (fetched 2026-12-25, notes in out/design-study/v28-foundation/research.md §1): IBM Carbon 13 steps, Microsoft Fluent 2 17 steps, Atlassian 14 steps, and the 8 shared margin/padding values of Ant Design. Apple HIG and M3 publish no discrete scale and are left out of the table."
+  },
+  "params": [
+    {
+      "name": "system",
+      "type": "enum",
+      "effect": {
+        "zh": "选择哪一家的官方刻度。切换后阶梯图的档数、令牌名与取值整体替换,最近令牌按新表重算。",
+        "en": "Which vendor's official scale to show. Switching replaces the ladder's steps, token names and values, and the nearest token is recomputed against the new table."
+      },
+      "options": [
+        {
+          "value": "carbon",
+          "label": {
+            "zh": "IBM Carbon",
+            "en": "IBM Carbon"
+          }
+        },
+        {
+          "value": "fluent",
+          "label": {
+            "zh": "Microsoft Fluent 2",
+            "en": "Microsoft Fluent 2"
+          }
+        },
+        {
+          "value": "atlassian",
+          "label": {
+            "zh": "Atlassian",
+            "en": "Atlassian"
+          }
+        },
+        {
+          "value": "antd",
+          "label": {
+            "zh": "Ant Design",
+            "en": "Ant Design"
+          }
+        }
+      ],
+      "default": "carbon"
+    },
+    {
+      "name": "want",
+      "type": "dimension",
+      "unit": "px",
+      "min": 0,
+      "max": 160,
+      "step": 1,
+      "default": 14,
+      "effect": {
+        "zh": "你心里想要的那个间距。扫描线停在它上面;吸附时卡片留白取离它最近的令牌,平局取较小值,所以 14px 落到 12px。",
+        "en": "The gap you have in mind. The scan line sits on it; when snapping, the card takes the nearest token, with ties resolving to the smaller value, so 14px lands on 12px."
+      }
+    },
+    {
+      "name": "snap",
+      "type": "enum",
+      "effect": {
+        "zh": "是否把留白吸附到刻度。关闭后卡片用原始值,读数标红并写出与最近令牌的差。",
+        "en": "Whether whitespace snaps to the scale. Off, the card uses the raw value and the readout turns red with the distance to the nearest token."
+      },
+      "options": [
+        {
+          "value": "on",
+          "label": {
+            "zh": "吸附到刻度",
+            "en": "Snap to scale"
+          }
+        },
+        {
+          "value": "off",
+          "label": {
+            "zh": "用原始值",
+            "en": "Raw value"
+          }
+        }
+      ],
+      "default": "on"
+    }
+  ],
+  "browserSupport": {
+    "note": {
+      "zh": "无特殊 API:刻度表是普通常量,演示只用 CSS 自定义属性与原生 range 输入,任何常青浏览器可用。",
+      "en": "No special API: the scale is a plain constant and the demo uses only CSS custom properties and a native range input, so any evergreen browser works."
+    },
+    "baseline": "Widely available (CSS custom properties, native range input)"
+  },
+  "fallback": {
+    "zh": "不支持 CSS 自定义属性时,先写字面值声明再写令牌声明,旧浏览器按级联回退。禁 JS 时演示不渲染,正文里的四家对照表与 CSS 代码块照常可读。",
+    "en": "Without CSS custom properties, declare literal values first and tokens second so legacy browsers cascade back. Without JS the demo does not render; the comparison table and CSS blocks in the article remain readable."
+  },
+  "scenarios": {
+    "use": [
+      {
+        "zh": "新项目冷启动:先选一家刻度并落成 --space-* 令牌,再开始画页面",
+        "en": "Cold start: pick one scale, land it as --space-* tokens, then start drawing pages"
+      },
+      {
+        "zh": "把刻度作为约束交给写前端的 agent:留白只取刻度值,少走几轮「太挤 / 没对齐」",
+        "en": "Hand the scale to a frontend-writing agent as a constraint: whitespace takes token values only, saving rounds of 'too cramped / misaligned'"
+      },
+      {
+        "zh": "评审时判断某个手写间距离哪一档最近、差多少",
+        "en": "In review, see which step a hand-written gap is closest to and by how much"
+      },
+      {
+        "zh": "密度随断点变化:Carbon 明确允许在断点处跳一档",
+        "en": "Density across breakpoints: Carbon explicitly allows jumping a step at a breakpoint"
+      }
+    ],
+    "avoid": [
+      {
+        "zh": "两家刻度混用:交集只有 7 个值,同名令牌数值也不同",
+        "en": "Mixing two vendors' scales: only 7 values are shared and same-named tokens differ"
+      },
+      {
+        "zh": "给 Apple 或 M3 项目硬套别家刻度还声称是官方值,两家未公布刻度",
+        "en": "Forcing another vendor's scale onto an Apple or M3 project and calling it official; neither publishes one"
+      },
+      {
+        "zh": "把刻度当成越大越好的留白:间距表达的是分组与层级,Atlassian 0–8px 那一档就是给紧凑控件用的",
+        "en": "Treating the scale as 'bigger is more premium': spacing expresses grouping and hierarchy, and Atlassian's 0–8px tier exists precisely for compact controls"
+      },
+      {
+        "zh": "把令牌写死成不可覆盖的 px:WCAG 1.4.12 要求用户能放大文本间距",
+        "en": "Freezing tokens as px that cannot be overridden: WCAG 1.4.12 requires that users can enlarge text spacing"
+      }
+    ]
+  },
+  "a11y": {
+    "zh": "阶梯图与样例卡片 aria-hidden,读数区用真文字给出「最近令牌是谁、差多少」,信息不只靠颜色;舞台内滑杆是原生 input[type=range],带可见标签与 aria-label,高度 44px,键盘方向键可调,与参数面板等价;WCAG 1.4.12 Text Spacing:令牌不要写 !important,用户放大行距与字距时间距要能跟着走;最小触控目标按 Fluent 2 原话是 iOS 与 Web 44×44、Android 48×48,刻度再小也不能把目标压到这条线以下。",
+    "en": "The ladder and sample card are aria-hidden; the readout gives 'which token is nearest and by how much' as real text, so nothing rides on color alone. The in-stage control is a native input[type=range] with a visible label, a matching aria-label and a 44px height; arrow keys work and it is equivalent to the parameter panel. WCAG 1.4.12 Text Spacing: never write tokens with !important, so spacing follows the user's enlarged line and letter spacing. Per Fluent 2's own words the minimum touch target is 44×44 on iOS and web and 48×48 on Android; no step of any scale may push a target below that line."
+  },
+  "sources": [
+    "https://carbondesignsystem.com/building-blocks/foundations/spacing/overview",
+    "https://fluent2.microsoft.design/layout",
+    "https://atlassian.design/foundations/spacing/",
+    "https://ant.design/docs/react/customize-theme",
+    "https://developer.apple.com/design/human-interface-guidelines/layout",
+    "https://m3.material.io/foundations/layout/grids-spacing/spacing",
+    "https://www.w3.org/WAI/WCAG22/Understanding/text-spacing.html",
+    "https://github.com/google-labs-code/design.md"
+  ],
+  "promptTemplate": {
+    "goal": {
+      "zh": "为一个项目生成一套间距刻度令牌:从 Carbon、Fluent 2、Atlassian、Ant 中选定一家的官方数值,落成 --space-* 自定义属性,并让页面里所有 margin、padding、gap 只取刻度值。",
+      "en": "Generate a spacing-scale token set for a project: take one vendor's official numbers from Carbon, Fluent 2, Atlassian or Ant, land them as --space-* custom properties, and make every margin, padding and gap on the page take a scale value."
+    },
+    "scene": {
+      "zh": "刻度复刻:四家官方间距刻度画成阶梯条,右侧一张样例卡片。拖「想要的间距」滑杆从 14px 扫到 24px:扫描线扫过阶梯,最近的令牌高亮,卡片留白同步改写;切到不吸附,14px 就落在 $spacing-04 与 $spacing-05 之间;再切换体系,同一位置在 Atlassian 命中 space.150。",
+      "en": "A scale replication: four official spacing scales drawn as stepped bars, with a sample card on the right. Drag the 'wanted gap' slider from 14px to 24px: the scan line sweeps the ladder, the nearest token lights up and every gap in the card rewrites with it; switch snapping off and 14px lands between $spacing-04 and $spacing-05; switch system and the same spot hits space.150 on Atlassian."
+    },
+    "interface": {
+      "zh": "栈:令牌表为 TS 常量(数值逐条取自各官方页),React 只做查表与最近令牌计算;刻度以 CSS 自定义属性输出,映射进宿主项目自己的语义令牌名,不覆盖既有设计体系;零第三方依赖;留白变化无 transition,prefers-reduced-motion 下只关闭入场淡入。",
+      "en": "Stack: the token table is a TS constant (values copied from the official pages); React only looks up tokens and picks the nearest. The scale is emitted as CSS custom properties and maps into the host project's own semantic token names without overwriting an existing design system. Zero third-party dependencies. Whitespace changes carry no transition; under prefers-reduced-motion only the entrance fade is removed."
+    },
+    "acceptance": [
+      {
+        "zh": "刻度数值逐条等于官方表:Carbon 13 档 2–160px、Fluent 2 17 档 0–56px、Atlassian 14 档 0–80px、Ant 8 档 4–48px",
+        "en": "The token table equals the official pages step by step: Carbon 13 steps 2–160px, Fluent 2 17 steps 0–56px, Atlassian 14 steps 0–80px, Ant 8 steps 4–48px"
+      },
+      {
+        "zh": "最近令牌按绝对差最小选取,平局取较小值,读数给出带符号的差值",
+        "en": "The nearest token is the smallest absolute difference, ties resolve to the smaller value, and the readout gives the signed delta"
+      },
+      {
+        "zh": "吸附关闭且原始值不在刻度上时,读数必须标出「不在刻度上」并写出最近令牌",
+        "en": "With snapping off and the raw value off the scale, the readout must say 'off-scale' and name the nearest token"
+      },
+      {
+        "zh": "四家交集 4、8、12、16、24、32、48 由四张表求交得出,不手写",
+        "en": "The intersection 4, 8, 12, 16, 24, 32, 48 is computed from the four tables, not typed by hand"
+      },
+      {
+        "zh": "所有留白只取刻度值,不出现刻度外的手写 px(1px 细线除外)",
+        "en": "Every piece of whitespace takes a scale value; no hand-written px outside the scale (1px hairlines excepted)"
+      },
+      {
+        "zh": "Apple HIG 与 M3 标注为「未公布刻度」,不得替它们编造数值",
+        "en": "Apple HIG and M3 are labelled as publishing no scale; never invent numbers on their behalf"
+      }
+    ],
+    "schemaVersion": 2,
+    "visualChecks": [
+      "阶梯条长度与各档 px 值成正比 / bar length is proportional to each step's px value",
+      "最近令牌那一行用强调色高亮并加粗 / the nearest token row is highlighted with the accent color and bold text",
+      "不吸附且不在刻度上时,读数与卡片说明用 danger 色 / when unsnapped and off-scale, the readout and card caption use the danger color",
+      "底部交集 chip 恰好 7 个:4 8 12 16 24 32 48 / the intersection row holds exactly 7 chips: 4 8 12 16 24 32 48"
+    ],
+    "acceptanceEvidence": [
+      {
+        "id": "ev-v18-contract",
+        "checkIds": [
+          "contract-structure",
+          "site-mcp-parity",
+          "capture-manifest"
+        ],
+        "method": "hybrid",
+        "target": "layout/spacing-scale",
+        "threshold": {
+          "contractVersion": 1,
+          "captureMode": "static",
+          "siteMcpByteParity": true
+        },
+        "artifact": "evidence/layout-contract.json",
+        "environment": "build + Chromium",
+        "required": true
+      }
+    ],
+    "interaction": {
+      "version": 1,
+      "trigger": {
+        "zh": "把间距收敛成一套有名有值的刻度:Carbon、Fluent 2、Atlassian、Ant 的官方数值逐档对照,Apple 与 M3 如实标注为未公布。",
+        "en": "Collapse spacing into a named, valued scale: the official numbers from Carbon, Fluent 2, Atlassian and Ant rung by rung, with Apple and M3 honestly marked as unpublished."
+      },
+      "states": [
+        {
+          "zh": "刻度数值逐条等于官方表:Carbon 13 档 2–160px、Fluent 2 17 档 0–56px、Atlassian 14 档 0–80px、Ant 8 档 4–48px",
+          "en": "The token table equals the official pages step by step: Carbon 13 steps 2–160px, Fluent 2 17 steps 0–56px, Atlassian 14 steps 0–80px, Ant 8 steps 4–48px"
+        },
+        {
+          "zh": "最近令牌按绝对差最小选取,平局取较小值,读数给出带符号的差值",
+          "en": "The nearest token is the smallest absolute difference, ties resolve to the smaller value, and the readout gives the signed delta"
+        },
+        {
+          "zh": "吸附关闭且原始值不在刻度上时,读数必须标出「不在刻度上」并写出最近令牌",
+          "en": "With snapping off and the raw value off the scale, the readout must say 'off-scale' and name the nearest token"
+        },
+        {
+          "zh": "四家交集 4、8、12、16、24、32、48 由四张表求交得出,不手写",
+          "en": "The intersection 4, 8, 12, 16, 24, 32, 48 is computed from the four tables, not typed by hand"
+        }
+      ],
+      "interruption": {
+        "zh": "不适用：未声明瞬态交互状态；变更直接生效并保留当前任务。",
+        "en": "Not applicable: no transient interaction state is declared; changes apply directly and preserve the current task."
+      },
+      "keyboard": {
+        "zh": "阶梯图与样例卡片 aria-hidden,读数区用真文字给出「最近令牌是谁、差多少」,信息不只靠颜色;舞台内滑杆是原生 input[type=range],带可见标签与 aria-label,高度 44px,键盘方向键可调,与参数面板等价;WCAG 1.4.12 Text Spacing:令牌不要写 !important,用户放大行距与字距时间距要能跟着走;最小触控目标按 Fluent 2 原话是 iOS 与 Web 44×44、Android 48×48,刻度再小也不能把目标压到这条线以下。",
+        "en": "The in-stage control is a native input[type=range] with a visible label, a matching aria-label and a 44px height; arrow keys work and it is equivalent to the parameter panel."
+      },
+      "pointerTouch": {
+        "zh": "阶梯图与样例卡片 aria-hidden,读数区用真文字给出「最近令牌是谁、差多少」,信息不只靠颜色;舞台内滑杆是原生 input[type=range],带可见标签与 aria-label,高度 44px,键盘方向键可调,与参数面板等价;WCAG 1.4.12 Text Spacing:令牌不要写 !important,用户放大行距与字距时间距要能跟着走;最小触控目标按 Fluent 2 原话是 iOS 与 Web 44×44、Android 48×48,刻度再小也不能把目标压到这条线以下。",
+        "en": "Per Fluent 2's own words the minimum touch target is 44×44 on iOS and web and 48×48 on Android; no step of any scale may push a target below that line."
+      },
+      "focus": {
+        "zh": "不适用：未声明自定义焦点编排；保留原生焦点顺序与焦点环。",
+        "en": "Not applicable: no custom focus choreography is declared; preserve native focus order and focus ring."
+      },
+      "feedback": {
+        "zh": "阶梯图与样例卡片 aria-hidden,读数区用真文字给出「最近令牌是谁、差多少」,信息不只靠颜色;舞台内滑杆是原生 input[type=range],带可见标签与 aria-label,高度 44px,键盘方向键可调,与参数面板等价;WCAG 1.4.12 Text Spacing:令牌不要写 !important,用户放大行距与字距时间距要能跟着走;最小触控目标按 Fluent 2 原话是 iOS 与 Web 44×44、Android 48×48,刻度再小也不能把目标压到这条线以下。",
+        "en": "The ladder and sample card are aria-hidden; the readout gives 'which token is nearest and by how much' as real text, so nothing rides on color alone."
+      },
+      "motionProfile": "standard",
+      "reducedCalm": {
+        "zh": "不适用：未声明非必要动效；Calm mode 不改变视觉结果。",
+        "en": "Not applicable: no nonessential motion is declared; Calm mode leaves the visual result unchanged."
+      },
+      "fallback": {
+        "zh": "不支持 CSS 自定义属性时,先写字面值声明再写令牌声明,旧浏览器按级联回退。禁 JS 时演示不渲染,正文里的四家对照表与 CSS 代码块照常可读。",
+        "en": "Without CSS custom properties, declare literal values first and tokens second so legacy browsers cascade back. Without JS the demo does not render; the comparison table and CSS blocks in the article remain readable."
+      },
+      "character": {
+        "zh": "不适用：未声明角色层；不得为增加趣味而叠加角色。",
+        "en": "Not applicable: no character layer is declared; do not add a character merely for decoration."
+      },
+      "provenance": {
+        "source": "derived",
+        "review": "pending"
+      }
+    }
+  }
+}

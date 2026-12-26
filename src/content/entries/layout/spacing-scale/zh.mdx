@@ -1,0 +1,109 @@
+## 结构与 DOM
+
+demo 是**一张阶梯图加一张样例卡片**。左列把所选体系的官方刻度逐档画成横条,条长与 px 值成正比;一条扫描线停在「想要的间距」上,离它最近的令牌高亮。右列的样例卡片里,所有留白取同一个值:吸附时取最近令牌,不吸附时取原始值。卡片下方是四家刻度的交集。
+
+```html
+<div class="spsc-lrow spsc-near" aria-hidden="true">
+  <span class="spsc-lname">$spacing-04</span>
+  <span class="spsc-track"><span class="spsc-bar"></span><span class="spsc-mark"></span></span>
+  <span class="spsc-lval">12</span>
+</div>
+<p class="spsc-readout"><b>$spacing-04 = 12px</b><span>最近令牌 $spacing-04(12px),与 14px 差 -2px</span></p>
+```
+
+关键点:
+
+- 阶梯图与样例卡片整体 `aria-hidden`,同样的信息在读数区以真文字给出。读屏用户拿到的是「最近令牌是谁、差多少」,不是一张图;
+- 「想要的间距」是舞台内的原生滑杆,和右栏参数面板共用同一个 store 值,两条通道等价;
+- 令牌表是 demo 里的常量,数值逐条取自官方页(见「真实产品案例」),不是近似值。
+
+## 样式与参数
+
+三个参数:`system`(四家之一)、`want`(想要的间距,0–160px)、`snap`(是否吸附到刻度)。
+
+**① 刻度写成 CSS 自定义属性**(以 IBM Carbon 为例,官方同时给出 rem):
+
+```css
+:root {
+  --space-01: 0.125rem; /* 2px   */  --space-02: 0.25rem;  /* 4px   */
+  --space-03: 0.5rem;   /* 8px   */  --space-04: 0.75rem;  /* 12px  */
+  --space-05: 1rem;     /* 16px  */  --space-06: 1.5rem;   /* 24px  */
+  --space-07: 2rem;     /* 32px  */  --space-08: 2.5rem;   /* 40px  */
+  --space-09: 3rem;     /* 48px  */  --space-10: 4rem;     /* 64px  */
+  --space-11: 5rem;     /* 80px  */  --space-12: 6rem;     /* 96px  */
+  --space-13: 10rem;    /* 160px */
+}
+.card { padding: 16px; gap: 12px; }                          /* 先写字面值 */
+.card { padding: var(--space-05); gap: var(--space-04); }   /* 再写令牌,旧浏览器级联回退 */
+```
+
+**② 最近令牌怎么选**(平局取较小值,所以 14px 吸附到 12 而不是 16):
+
+```ts
+function nearest(tokens: number[], want: number) {
+  let best = tokens[0];
+  for (const v of tokens) if (Math.abs(v - want) < Math.abs(best - want)) best = v;
+  return best;
+}
+```
+
+**③ 四家对照**(2026-12-25 抓取,单位 px):
+
+| 体系 | 官方基准 | 档数 | 范围 | 各档取值 |
+| --- | --- | --- | --- | --- |
+| IBM Carbon | 8px mini unit | 13 | 2–160 | 2 4 8 12 16 24 32 40 48 64 80 96 160 |
+| Microsoft Fluent 2 | 4px | 17(含 0) | 0–56 | 0 2 4 6 8 10 12 16 20 24 28 32 36 40 48 52 56 |
+| Atlassian | 8px | 14(含 0) | 0–80 | 0 2 4 6 8 12 16 20 24 32 40 48 64 80 |
+| Ant Design | 令牌页未声明 | 8 | 4–48 | 4 8 12 16 20 24 32 48 |
+
+四家的交集是 **4、8、12、16、24、32、48**,demo 底部那排 chip 就是由这四行求交算出来的。
+Apple HIG 与 M3 没有公布离散刻度:M3 给了密度步长 4dp 与最小目标 48×48,Apple 把页边距交给系统 layout guide。两家都不在本条的 `system` 选项里。
+
+## 动效与交互
+
+- **拖「想要的间距」**:扫描线沿阶梯走,最近令牌随之切换,样例卡片的留白同步改写;
+- **14px 的平局**:12 与 16 离它一样近,平局规则让它吸附到 12;
+- **切到「不吸附」**:卡片留白变成原始的 14px,读数标红并写出与最近令牌的差。agent 凭感觉写间距时,页面上发生的就是这件事;
+- **切换体系**:同一个 14px 在四家都吸附到 12px,只是令牌名不同;换成 20px 就分家了,Fluent 2、Atlassian、Ant 都有这一档,Carbon 没有,它会落到 16px;
+- 无 transition,留白变化即时发生;`prefers-reduced-motion` 下只关闭入场淡入。
+
+## 真实产品案例
+
+- **IBM Carbon**:刻度是 "multiples of two, four, and eight"。令牌本身不随屏宽变,但官方明确允许在断点处跳一档,原句是 "it is acceptable at page breakpoints to jump a step(s) on the spacing scale";
+- **Microsoft Fluent 2**:"The base unit is four pixels"。刻度里的 2、6、10 是为 Fluent 图标留的补白,用来把图标对齐到 4px 栅格;
+- **Atlassian**:唯一按用途分档的一家。0–8px 给小图标与文字的间隙、小组件内边距;12–24px 给按钮这类较大组件的内边距;32–80px 给页面级留白;
+- **Ant Design**:margin 与 padding 两组令牌取同一组值,4 到 48;
+- **Apple HIG 与 M3**:只有原则。Apple 讲对齐、缩进与用负空间表达分组,M3 讲间距随断点与密度变化,都没有可引用的数值刻度。
+
+## 落到 DESIGN.md
+
+Google Labs 的 [DESIGN.md](https://github.com/google-labs-code/design.md) 格式(2026-12-26 查,版本 alpha)把令牌放在 YAML 里,其中就有 `spacing` 段,每个值写成「档名: 尺寸」。把 IBM Carbon 的刻度原样搬进去是这样;另外三家同形,只是档名与取值不同:
+
+```yaml
+spacing:
+  carbon:
+    space-01: 2px
+    space-02: 4px
+    space-03: 8px
+    space-04: 12px
+    space-05: 16px
+    space-06: 24px
+    space-07: 32px
+    space-08: 40px
+    space-09: 48px
+    space-10: 64px
+    space-11: 80px
+    space-12: 96px
+    space-13: 160px
+```
+
+两点提醒。该格式的 lint 检查的是这份文档本身(令牌引用、对比度、段落顺序),不检查生成的页面是否真的只用了这些值。格式仍在 alpha,字段可能变。
+
+## 常见误区
+
+| 误区 | 事实 |
+| --- | --- |
+| 「Carbon 的刻度是 2px 到 64px」 | 官方到 160px 共 13 档,64px 是第 10 档 |
+| 两家刻度混着用 | 交集只有 7 个值;Carbon 没有 20,Ant 没有 40 |
+| 令牌名相同,数值就相同 | Carbon 的 md 尺寸标签对应 `$spacing-05` = 16px,Ant 的 `marginMD` = 20px |
+| 给 Apple 或 M3 项目硬套别家刻度并声称是官方值 | 两家未公布刻度,只能标注为「本项目自定」 |

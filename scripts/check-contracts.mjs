@@ -83,7 +83,7 @@ for (const category of readdirSync(entriesRoot, { withFileTypes: true })) {
 }
 const offenders = (list) => (list.length ? ` — ${list.length}: ${list.slice(0, 8).join(" | ")}${list.length > 8 ? " …" : ""}` : "");
 check("contract-gate-reference", Object.values(CONTRACT_DEFAULTS).every((pair) => isNotApplicable("zh", pair.zh) && isNotApplicable("en", pair.en)), "paired defaults carry the 不适用 / Not applicable marker on both sides");
-check("contract-roster", contractGate.contracts === 272 && contractGate.badProvenance.length === 0, `${contractGate.contracts} contracts: ${contractGate.approved} approved, ${contractGate.derivedPending} derived pending${offenders(contractGate.badProvenance)}`);
+check("contract-roster", contractGate.contracts === 274 && contractGate.badProvenance.length === 0, `${contractGate.contracts} contracts: ${contractGate.approved} approved, ${contractGate.derivedPending} derived pending${offenders(contractGate.badProvenance)}`);
 check("contract-bilingual-pairing", contractGate.pairing.length === 0, `${contractGate.fieldValues} bilingual field values, zh/en default-or-not agrees everywhere${offenders(contractGate.pairing)}`);
 check("contract-no-trailing-bang", contractGate.trailingBang.length === 0, `${contractGate.fieldValues} field values, none ends with '!'${offenders(contractGate.trailingBang)}`);
 check("contract-brackets-balanced", contractGate.brackets.length === 0, `${contractGate.extractedValues} extracted field values, brackets paired${offenders(contractGate.brackets)}`);
@@ -105,14 +105,14 @@ check("workbench-label-split-rendered", !/\bsummaryV2\s*:/.test(uiSource) && !/\
 // The tile grid (src/styles/global.css) is laid out for 9 tiles: 3×3 on desktop, 2 columns with a full-width last tile on mobile.
 const tileCount = (workbenchSource.match(/<div><strong>\{summary\.[A-Za-z0-9]+\}<\/strong><span>\{copy\.[A-Za-z0-9]+\}<\/span><\/div>/g) ?? []).length;
 check("workbench-tile-grid", tileCount === 9 && zhUi.includes('summaryInteraction: "交互契约"') && enUi.includes('summaryInteraction: "Interaction contracts"'), `${tileCount} metric tiles (grid expects 9)`);
-check("workbench-label-census", contractGate.approved === 5 && contractGate.derivedPending === 267, `${contractGate.approved} 已签审 + ${contractGate.derivedPending} 派生待审 = ${contractGate.contracts}`);
+check("workbench-label-census", contractGate.approved === 5 && contractGate.derivedPending === 269, `${contractGate.approved} 已签审 + ${contractGate.derivedPending} 派生待审 = ${contractGate.contracts}`);
 
 const ledger = readJson("out/v18-debt-ledger.json");
-check("ledger-entries", ledger.metrics.entries === 272, String(ledger.metrics.entries));
-check("ledger-v2", ledger.metrics.promptV2Entries === 272, String(ledger.metrics.promptV2Entries));
-check("ledger-interaction", ledger.metrics.interactionContracts === 272, String(ledger.metrics.interactionContracts));
-check("ledger-capture", ledger.metrics.captureManifests === 272, String(ledger.metrics.captureManifests));
-check("ledger-evidence", ledger.metrics.promptEvidenceEntries === 272, String(ledger.metrics.promptEvidenceEntries));
+check("ledger-entries", ledger.metrics.entries === 274, String(ledger.metrics.entries));
+check("ledger-v2", ledger.metrics.promptV2Entries === 274, String(ledger.metrics.promptV2Entries));
+check("ledger-interaction", ledger.metrics.interactionContracts === 274, String(ledger.metrics.interactionContracts));
+check("ledger-capture", ledger.metrics.captureManifests === 274, String(ledger.metrics.captureManifests));
+check("ledger-evidence", ledger.metrics.promptEvidenceEntries === 274, String(ledger.metrics.promptEvidenceEntries));
 // notices = 清单字数提示(5 条 promptTemplate.scene.zh 超出 50–130 词,来自 2026-12-14 的 69b04954,非致命;
 // 2026-12-20 重生成台账后如实钉 5——此前钉 0 对的是陈旧台账)
 check("ledger-notices", ledger.metrics.notices === 5, String(ledger.metrics.notices));
@@ -179,12 +179,12 @@ const gate = defineGate({
     })));
     const splitTiles = (tiles, approvedLabel, derivedLabel) => tiles.length === 9
       && tiles.find((tile) => tile.label === approvedLabel)?.value === 5
-      && tiles.find((tile) => tile.label === derivedLabel)?.value === 267;
+      && tiles.find((tile) => tile.label === derivedLabel)?.value === 269;
     const splitDetail = (tiles) => `${tiles.length} tiles: ${tiles.map((tile) => `${tile.value} ${tile.label}`).join(" / ")}`;
 
     await zh.goto(`${ctx.origin}${ctx.base}contracts/`, { waitUntil: "networkidle2" });
     check("zh-title", (await zh.$eval("h1", (node) => node.textContent?.trim() ?? "")) === "交互契约工作台");
-    check("zh-rows", (await zh.$$eval("[data-contract-row]", (nodes) => nodes.length)) === 272);
+    check("zh-rows", (await zh.$$eval("[data-contract-row]", (nodes) => nodes.length)) === 274);
     const zhTiles = await summaryTiles(zh);
     check("zh-summary", splitTiles(zhTiles, "Prompt v2 · 已签审", "Prompt v2 · 派生待审"), splitDetail(zhTiles));
     await zh.screenshot({ path: join(outDir, "contracts-zh-dark-1440.png"), fullPage: false });
@@ -208,7 +208,7 @@ const gate = defineGate({
     await en.setViewport({ width: 1440, height: 900, deviceScaleFactor: 1 });
     await en.goto(`${ctx.origin}${ctx.base}en/contracts/`, { waitUntil: "networkidle2" });
     check("en-title", (await en.$eval("h1", (node) => node.textContent?.trim() ?? "")) === "Interaction Contract Workbench");
-    check("en-rows", (await en.$$eval("[data-contract-row]", (nodes) => nodes.length)) === 272);
+    check("en-rows", (await en.$$eval("[data-contract-row]", (nodes) => nodes.length)) === 274);
     const enTiles = await summaryTiles(en);
     check("en-summary", splitTiles(enTiles, "Prompt v2 · approved", "Prompt v2 · derived, pending review"), splitDetail(enTiles));
     await en.close();
@@ -216,7 +216,7 @@ const gate = defineGate({
     const noJs = await browser.newPage();
     await noJs.setJavaScriptEnabled(false);
     await noJs.goto(`${ctx.origin}${ctx.base}contracts/`, { waitUntil: "load" });
-    check("no-js-rows", (await noJs.$$eval("[data-contract-row]", (nodes) => nodes.length)) === 272);
+    check("no-js-rows", (await noJs.$$eval("[data-contract-row]", (nodes) => nodes.length)) === 274);
     await noJs.close();
 
     check("runtime-errors", errors.length === 0, errors.join(" | "));
