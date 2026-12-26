@@ -4,7 +4,10 @@
 //   --force-derived  additionally re-derive every contract whose provenance.source is
 //                    "derived" (interaction and captureManifest), plus the `interface`
 //                    fields this script derived from them. Contracts with
-//                    provenance.source "authored" are never rewritten.
+//                    provenance.source "authored" are never rewritten. Default is a dry run:
+//                    it only reports what would change and exits 1 while anything is pending;
+//                    add --write to land it.
+//   captureManifest 缺失即默认(round31 清理 C3):不带 --force-derived 时不会给缺这个字段的条目补写。
 import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -153,6 +156,12 @@ function deriveEvidence(schema, captureManifest, id) {
 }
 
 const forceDerived = process.argv.includes("--force-derived");
+const write = process.argv.includes("--write");
+// 不带 --force-derived 时沿用原行为(只补缺失字段,直接落盘);带了就先演练,--write 才落盘。
+// 2026-12-26 实测:--force-derived 会改写 30 份派生契约(+1415 / −542 行)——编译器输出与磁盘上
+// 标着 derived 的契约有漂移,此前这个开关一跑就静默落盘。
+const wouldWrite = !forceDerived || write;
+const pending = [];
 const isDerived = (contract) => contract?.provenance?.source === "derived";
 const isAuthored = (contract) => contract?.provenance?.source === "authored";
 let changed = 0;
@@ -187,18 +196,29 @@ for (const category of readdirSync(entriesRoot, { withFileTypes: true })) {
       }
     }
     if (isAuthored(schema.promptTemplate.interaction) && isAuthored(schema.promptTemplate.captureManifest)) authoredKept += 1;
-    schema.promptTemplate.schemaVersion = 2;
+    if ((schema.promptTemplate.schemaVersion ?? 0) < 2) schema.promptTemplate.schemaVersion = 2;
     schema.promptTemplate.interaction ??= authored[id] ?? compiled.interaction;
-    schema.promptTemplate.captureManifest ??= {
-      ...compiled.captureManifest,
-      provenance: authored[id] ? { source: "authored", review: "approved" } : compiled.captureManifest.provenance,
-    };
+    // round31 清理 C3 之后数据层不再落 static captureManifest:逐条重复的那份由读取方回退
+    // DEFAULT_CAPTURE_MANIFEST(zod 侧 .default() 回填),只有自定义的条目保留字段。缺失即默认,
+    // 这里不补写;--force-derived 也只重派生磁盘上已有的那份(上面以 isDerived(现有值) 为前提)。
+    // 2026-12-26 之前这里写的是 `captureManifest ??= {…}`,全量重跑会给 263 份既有 schema.json
+    // 补回被清理掉的静态清单——V28 收口时踩到,263 份全部还原后改的这里。
+    const manifest = schema.promptTemplate.captureManifest ?? compiled.captureManifest;
     schema.promptTemplate.interface ??= deriveInterface(schema, schema.promptTemplate.interaction);
-    schema.promptTemplate.acceptanceEvidence ??= deriveEvidence(schema, schema.promptTemplate.captureManifest, id);
+    schema.promptTemplate.acceptanceEvidence ??= deriveEvidence(schema, manifest, id);
     if (JSON.stringify(schema) !== before) {
-      writeFileSync(schemaPath, `${JSON.stringify(schema, null, 2)}\n`);
-      changed += 1;
+      if (wouldWrite) {
+        writeFileSync(schemaPath, `${JSON.stringify(schema, null, 2)}\n`);
+        changed += 1;
+      } else {
+        pending.push(id);
+      }
     }
   }
 }
-console.log(`migrate-v18-contracts: ${changed} schemas updated (force-derived: ${forceDerived ? `on, re-derived ${rederived.interaction} interactions + ${rederived.captureManifest} capture manifests + ${rederived.interface} template interfaces` : "off"}; authored contracts kept untouched: ${authoredKept})`);
+console.log(`migrate-v18-contracts: ${changed} schemas updated (force-derived: ${forceDerived ? `on${write ? "" : " (dry run)"}, re-derived ${rederived.interaction} interactions + ${rederived.captureManifest} capture manifests + ${rederived.interface} template interfaces` : "off"}; authored contracts kept untouched: ${authoredKept})`);
+if (pending.length) {
+  console.log(`migrate-v18-contracts: dry run — ${pending.length} 份会被改写,未落盘;逐份看过再加 --write:`);
+  for (const id of pending) console.log(`  ${id}`);
+  process.exit(1);
+}
