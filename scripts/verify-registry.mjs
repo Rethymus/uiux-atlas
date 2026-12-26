@@ -1,7 +1,9 @@
-// shadcn registry 发布件门禁:校验 public/registry/ 下的 71 个 item JSON 与 registry index。
+// shadcn registry 发布件门禁:校验 public/registry/ 下的 75 个 item JSON 与 registry index,
+// 并核对发布件「新鲜」——与生成器当前的结果逐字节相同(V29 起入链)。
 // 任一 problem 即 exit 1(先 generate:registry 再跑本门禁)。
 // 用法:pnpm -C uiux-atlas run verify:registry
 import { readdirSync, readFileSync, existsSync } from "node:fs";
+import { execFileSync } from "node:child_process";
 import { join, dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -10,16 +12,9 @@ const root = resolve(scriptDir, "..");
 const entriesRoot = join(root, "src", "content", "entries", "components");
 const regDir = join(root, "public", "registry");
 
-// 48 = components 分类部件条目数:24 基础 + 二批 6(cascader / collapse-panel /
-// rate-score / stepper / timeline / upload-states)+ command-palette + AI 界面 6
-// (ai-answer-states / ai-generative-ui / ai-streaming-response / ai-streaming-table /
-// ai-suggestion-chips / ai-thinking-indicator)+ 滑杆与拖拽控件族 11
-// (slider-fill / thumb-value-bubble / jelly-thumb / tick-snap-slider / wheel-picker /
-// multi-thumb-range / vertical-fader / arc-dial / scrub-zoom / haptic-click-slider /
-// m3-slider-spec)+ 导航与标签指示器族 5 条(gooey-tabs / pill-morph-tabs /
-// m3-navigation-pill / magic-line / dock-magnify)
-// (清单 mcp-registry-stale:三口径同步后与 verify-entries.mjs 的 COMPONENT_SLUGS 对齐;
-// 若部件清单增删,与 generate-registry.mjs、verify-entries.mjs 三处同步修订)
+// 期望条数 = components 分类当前的全部部件条目(2026-12-26 为 75;清单随分类增长,
+// 增删条目时与 generate-registry.mjs 里写死的条数、verify-entries.mjs 的 COMPONENT_SLUGS 同步修订)
+// (清单 mcp-registry-stale:条目谓词三口径同步——生成器 / 本门禁 / MCP 的条目加载同一口径)
 const EXPECTED_COUNT = 75;
 
 const problems = [];
@@ -125,7 +120,27 @@ if (!existsSync(regDir)) {
   }
 }
 
-const summary = { expected: EXPECTED_COUNT, items: Object.keys(items).length, problems: problems.length };
+// ── 新鲜度(V29):入库的发布件必须与生成器当前的结果逐字节相同 ──
+// 来由:本门禁此前只查结构与数量,demo 改了而没人重跑生成器时它照样绿
+// (实测:public/registry 最后一次重新生成是 2026-12-14,之后 V27 改过的 33 个部件 demo 都没进发布件,
+// 而生成器自 2026-12-14 起因未登记的内部模块一直跑不通)。生成器的 --check 只比对不落盘,
+// 比对前归一换行(scripts/lib/eol.mjs)。结构有问题时先报结构,不叠加新鲜度的噪声。
+let fresh = null;
+if (problems.length === 0) {
+  try {
+    execFileSync(process.execPath, [join(root, "scripts", "generate-registry.mjs"), "--check"], {
+      cwd: root,
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+    fresh = true;
+  } catch (e) {
+    fresh = false;
+    problems.push(`发布件陈旧或生成器跑不通(先跑 pnpm run generate:registry):${String(e?.stderr ?? e?.message ?? e).trim().slice(0, 600)}`);
+  }
+}
+
+const summary = { expected: EXPECTED_COUNT, items: Object.keys(items).length, problems: problems.length, fresh };
 if (problems.length > 0) {
   console.error(JSON.stringify({ ...summary, problems }, null, 2));
   process.exit(1);
