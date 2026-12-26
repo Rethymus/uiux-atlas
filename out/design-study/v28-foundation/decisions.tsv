@@ -1,0 +1,31 @@
+时间	阶段	决定	原因	证据	结果
+2026-12-25 23:10	定范围	做 2 条条目(间距刻度、断点),不做第三条「页边距栅格」	断点条目已经承载各档列数/槽/边距;Carbon 与 Atlassian 的栅格数值随断点走,单拆一条会重复	out/design-study/v28-foundation/research.md §2	已执行
+2026-12-25 23:20	调研	子任务并发从 4 降到 0,改为自己串行抓	4 个并发子任务里 3 个被限流打掉(进行中的请求过多)	会话记录	已执行
+2026-12-25 23:50	调研	M3 与 Apple 用无头 Edge 渲染后取 innerText	两站纯 JS 渲染,curl 只得 31–45 字符	.research-cache/foundation-v28/raw/*.rendered.txt	已执行
+2026-12-26 00:10	调研	只在图里出现的数值按「未公布」处理	项目纪律是只写抓到过的数值;不目测图片补数	research.md §0、§4	已执行
+2026-12-26 00:20	设计	间距刻度条目的 system 选项只收四家	Apple HIG 与 M3 未公布离散刻度	research.md §1.5、§1.6	已执行
+2026-12-26 00:40	设计	条目交互契约用迁移脚本派生,不手写 authored/pending	check-contracts 只认 approved 或 derived/pending 两种出处	scripts/check-contracts.mjs:59-62	已执行
+2026-12-26 00:45	修复	迁移脚本改写了 263 份既有 schema.json,全部 git checkout 还原;新条目里它补回的 captureManifest 手动删除	脚本会把 round31 清理时删掉的 static captureManifest 重新写回;数据层约定是「缺失即默认」	scripts/migrate-v18-contracts.mjs:196-199;src/lib/schema.ts:242	已还原
+2026-12-26 00:45	登记	顺手发现:migrate-v18-contracts.mjs 相对 round31 清理已过期,全量重跑会重写 263 份 schema	不在本次范围,只登记不修,收尾时报告	scripts/migrate-v18-contracts.mjs	未决
+2026-12-26 01:10	接线	关系分片补两条入向(grid-math→间距刻度、wcag-checklist→间距刻度)	check-relations 报 spacing-scale 可用推荐 2 条 < 3;单向建边没有反向推荐	out/reference-proof 无关;gate-check-relations.log	稀疏 0
+2026-12-26 01:40	调研	核实 DS 转述的 DESIGN.md 生态:格式与 CLI 属实(npm v0.5.0,alpha,lint/diff/export);两仓库星数与 ACM 95.08%% 只到搜索摘要级;arXiv 46.7–69.4%% 属实但范围为一家企业三轮技术栈	用户转来 DS 的看法,问有无没想到的内容	.research-cache/foundation-v28/raw/designmd-readme.txt、arxiv-2607.13156.txt	已核实
+2026-12-26 01:50	设计	两条条目各加「落到 DESIGN.md」一节;间距给 spacing 令牌块,断点写明格式里没有断点段	DESIGN.md 的令牌表有 spacing 无断点;断点只能进 Layout 散文	src/content/entries/layout/{spacing-scale,breakpoints}/{zh,en}.mdx	已执行
+2026-12-26 01:50	未决	「图集输出整份 DESIGN.md」「来源新鲜度门禁」两项待所有者拍板,先跑完当前批的门禁	格式仍是 alpha;新工具与新门禁属范围扩张	out/design-study/v28-foundation/decisions.tsv	未决
+2026-12-26 01:25	修复	两条新条目的状态类改成条目内独有(spsc-* / brk-*),MDX 结构片段同步,条目备注重新生成	两个演示的全局 <style> 用了 is-active / is-off 这类通用状态类名,与别的演示同板会互扰;check:studio 的条目备注扫描报与源码不同步	src/data/studio-entry-notes.mjs(内容回到提交时:172 条 / 107 对)	已执行
+2026-12-26 01:38	中断	首轮全站链在 axe 全量途中被会话重启打断(已过 10 道,唯一失败是上一条未重建导致的 check:studio)	后台任务随会话终止	full-gates-summary.tsv	改为冻结的树上重跑整链
+2026-12-26 01:28	仪器	写来源新鲜度审计 scripts/check-sources-fresh.mjs(check:sources;联网、不进链、手动跑)	DS 那句「静态文档会过期」在本站同样成立:没有任何门禁看 sources 指向的页面还在不在,README 只有一句提醒;用户四次要求不计代价交付	scripts/check-sources-fresh.mjs	已执行
+2026-12-26 10:40	仪器	首轮读数作废;仪器改六处:逐主机串行并退避重试 / 新增 blocked 态(401 403 429 = 测不成)/ 只差查询串、www.、末尾斜杠不算跳转 / 只差语言前缀不算跳转 / 维基百科与 w3.org 改发带说明的 UA / 403 也重试	首轮 6 并发把维基百科打成 429、w3.org 53 条 403 都被记成失效;每组修正都有对照实测(完整 Chrome UA 隔 6 分钟单发仍 403、说明性 UA 隔 3 秒连发 200)	.research-cache/foundation-v28/sources-fresh-run{1..5}.log	最终 535 来源:ok 531 / blocked 3 / unreachable 1
+2026-12-26 10:22	处置	跳转 93 条 + 死链 1 条按审定计划逐字替换;MDN 保留原地址的语言前缀写法	目标地址 94 个逐条校验(200 且不再跳转)后才应用;四处疑似换了内容的逐个核实为站点定向映射(CopilotKit 编造路径返回 404、html5rocks → web.dev 官方合并、React Spectrum v3 旧文档、Evil Martians slug 改回 2021);不带前缀的 MDN 地址按浏览器语言跳转,中文读者落到 zh-CN 译页	out/source-freshness/redirect-plan-2026-12-26.tsv	108 文件 167 处
+2026-12-26 10:45	处置	w3.org 能测之后露出第二条死链(components/input 引的 APG patterns/textbox/),改引 ARIA 1.2 的 textbox 角色	APG 模式索引已无 textbox 页(0 处提及,text-input 等候选 404);正文写的是「原生元素已经内置了 textbox 角色」,规范角色定义与之对应;为此停掉已跑 8 分钟的最终链,改完重启	同上计划文件末行;apg-index-raw 探针	1 文件 1 处
+2026-12-26 10:50	门禁	来源审计写基线;--gate 两条路径都实跑过	无基线时判败(run 4:相对基线新增 2,exit 1),有基线时通过(run 5:新增 0,exit 0)	out/source-freshness/baseline.json	PASS
+2026-12-26 10:15	门禁	视觉基线重建 6 张:4 张归本波(首页 272→274 在 768 / 390 / 360 越线、graph +2 节点),2 张归工作树里未提交的 V27 窄屏档铭牌隐藏	双跑 20/20、9/9 逐字节一致;login-form-mascot-390 与 README glassmorphism-360 的差异是铭牌带消失,两条条目本波未动(git status 无改动),global.css 的 V27 注释写明是有意设计	scripts/check-visual.mjs 头部记录	20/20、9/9 通过
+2026-12-26 10:30	取证	两条新条目补测上板体检,「272 个 Demo 一行不改即可上板」延到 274	README 这句是现状表述,新条目没测过就不能写 274;测量脚本只认一个输出路径,先备份 V21 证据、测完还原	out/design-study/v28-foundation/studio-entries-v28.json	2/2:432×318、原生舞台 842×560、静置、0 错误
+2026-12-26 10:50	未决	「图集输出整份 DESIGN.md」仍不做,留待所有者拍板	格式仍是 alpha;要新增一条从 DTCG 令牌与条目正文拼装 DESIGN.md 的产物线并以 designmd lint 把关,属范围扩张,且现有三条 Agent 通道已覆盖同样的信息	out/design-study/v28-foundation/research.md §5	未决
+2026-12-26 10:58	中断	最终链第 2 轮在行为模糊器失败(components/blocking-loading seed-1002 台架异常 + 3 条 404),判为环境干扰、不是回归	失败时间窗与我为看 360px 效果额外起的一个无头 Edge 作业重合(10:56:58–10:57:05);V25 有同类先例(单跑即过);教训:链在跑时不起第二个浏览器作业	.research-cache/foundation-v28/final-check-all-2.log	重跑
+2026-12-26 11:00	修复	两条新演示声明画布下限 560px(窄屏档舞台画布机制,与 holy-grail / table 等同写法)+ 单栏档舞台最小高 500px;breakpoints 的示意图画框改为 min(280px, 100%)	360px 目检:spacing-scale 右列(读数 + 样张)整列落到舞台外,breakpoints 的读数列伸出舞台底部 343px;axe 点名没报是因为溢出部分被滚动口裁掉、看不见;舞台在单栏档没有定高、只保底 320px	.research-cache/foundation-v28/mobile-360-d/ 截图与探针读数	360 / 640 / 900 三档 0 溢出;参考图 2/2 逐字节未变
+2026-12-26 11:10	门禁	最终链第 3 轮在冻结的树上重跑,跑的期间不起任何浏览器作业	第 1 轮为改死链主动停掉,第 2 轮被环境干扰打断,其后又改了两条演示的样式	.research-cache/foundation-v28/final-check-all-3.log	待读数
+2026-12-26 12:43	门禁	最终链第 3 轮在冻结的树上全绿:35 道,退出码 0,11:08:20–12:43:29(约 95 分钟);链外同日复跑 check:contracts 35/35、check:demo-tour、check:live 本地干跑 610/610	源码自链启动起零改动(find -newer 复核)	.research-cache/foundation-v28/final-check-all-3.clean.log;research.md §8	全绿
+2026-12-26 12:50	发现	README 的 Prompt v2 断言数与入库报告对不上(记录 4,083 @ 2026-12-21,入库 4,039 @ 2026-12-23);本次 4,061,相对入库报告多的 22 项逐项比对正是两条新条目各 11 项	读证据时发现;两个旧读数之间的差没核对,README 与档案如实写明	out/prompt-test/v2-report.json;v2-report-HEAD.json(仓外)	已记录,未核对
+2026-12-26 12:55	未决	提交与推送没有做,等所有者确认;「图集输出整份 DESIGN.md」仍待拍板	工作树里同时有 V27(另一会话)与本波的未提交改动,提交怎么分应由所有者决定	—	未决
+2026-12-26 13:10	更正	README 里那两行 LF 行尾不是 V27 留下的,是本波的更新脚本写出的;档案与 check-visual.mjs 头部的相关表述已改	先前没核对就归因给了 V27;核对后:V27 的独立工作树里 README 未改动,HEAD 的 README 全是 CRLF,主树 README 的 32 + 27 个改动块全是 V28	uiux-atlas-v27 的 git status;git diff -U0 HEAD -- README.md	已更正
+2026-12-26 13:20	提交	main 上只提交 V28,按仓库惯例分 feat(v28) 与 docs(v28) 两笔;V27 的 81 个文件不提交,留给 v27 分支	V27 已另开独立工作树 uiux-atlas-v27 与分支 v27,且那边的 Base.astro / global.css / check-axe.mjs 比主树里的新——把主树里的旧快照提交到 main 会与 v27 分支冲突;用临时索引算树验证过:296 = 81 + 141 + 74,两笔之后剩下的恰好是 V27 那一组	.research-cache/foundation-v28/split/(paths-feat / paths-docs / paths-v27)	已执行
