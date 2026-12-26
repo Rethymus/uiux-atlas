@@ -136,6 +136,11 @@ const css = `
   color: var(--text-faint);
 }
 .sti-diag span[data-ok="true"] { border-color: var(--accent); color: var(--accent); }
+/* V27 窄屏档(≤900px):舞台高度随内容收缩(桌面档定高 560、内容垂直居中,top:-38px 落在富余里;
+   窄屏档富余消失,工具钮伸出舞台顶 12–13px 被裁)——改入文档流,右对齐挂在卡片上方 */
+@media (max-width: 900px) {
+  .sti-tools { position: static; justify-content: flex-end; margin: 0 2px 6px; }
+}
 @media (prefers-reduced-motion: reduce) {
   .sti-shimmer, .sti-shimmer[data-cadence="motionWait"] {
     animation: none;

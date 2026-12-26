@@ -238,6 +238,21 @@ const css = `
   gap: 4px;
 }
 .pp-hint { margin: 0; flex: none; font-size: 10.5px; line-height: 1.45; opacity: 0.72; }
+/* V27 窄屏档:舞台改文档流随内容长高(单栏档舞台只有 320 高:场地被压成一条、气泡放不下、读数与提示被裁);
+   场地拿到整行宽度并保住桌面档的高度,气泡与触发器的相对位置不变 */
+@media (max-width: 900px) {
+  .pp-stage { position: static; width: 100%; }
+  .pp-main { flex: none; }
+  .pp-field { min-height: 350px; }
+}
+/* 手机档:并排放不下 → 读数面板挪到场地下方;气泡宽度不超过场地(变窄后折行更多,场地再高一些) */
+@media (max-width: 640px) {
+  .pp-stage { padding: 0; }
+  .pp-main { flex-direction: column; }
+  .pp-panel { flex: none; min-width: 0; max-width: none; }
+  .pp-field { min-height: 390px; }
+  .pp-pop { width: min(var(--pop-width, 260px), calc(100% - 16px)); }
+}
 @media (prefers-reduced-motion: reduce) {
   .pp-pop, .pp-tip { transition: none; }
 }

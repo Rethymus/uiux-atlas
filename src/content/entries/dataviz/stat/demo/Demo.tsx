@@ -155,6 +155,33 @@ const css = `
   border-top: 1px solid var(--border);
   padding-top: 8px;
 }
+/* V27 窄屏档:舞台改文档流随内容长高——单栏档舞台只有 320 高,场地 / 读数面板 360px 的保底高度伸到台外,底部的操作行 / 日志被舞台裁掉
+   (components/result-page 768 / 900 档操作按钮整行掉到台外,截图目检才发现);手机档场地(340)与面板(300)并排放不下,面板折到场地下方,
+   不超出舞台宽、高度钉住(日志在面板内滚动) */
+@media (max-width: 900px) {
+  .st-stage { position: static; width: 100%; }
+}
+@media (max-width: 640px) {
+  .st-panel { max-width: 100%; height: 240px; min-height: 0; }
+}
+/* V27 手机档:统计卡最小宽度 300px,比 360 档的场地(262)还宽,居中后被场地的 overflow 裁掉左右各 19px(大数字首位被裁;成品目检发现) */
+@media (max-width: 640px) {
+  .st-card { min-width: 0; max-width: 100%; }
+}
+/* V27 补:768 档(场地内容区 654px)里场地 340 + 面板 300 + 间距 12 + 边框 4 = 656,差 2px 就折行、读数面板孤零零落在场地下方;
+   场地基准宽度收到 300px,768 / 900 两档并排放得下(更窄时照旧折行) */
+@media (max-width: 900px) {
+  .st-field { flex-basis: 300px; }
+}
+/* V27 补(版面转储):卡片最小宽 300px + 场景自带 16px 左右内边距,768 档场景内容区只有 604px——场地 300 + 面板 300 + 间距 12 = 612,
+   差 8px 折行、舞台被拉到 810 高(上一轮把缩略联系表看成了并排)。内边距收到 8px;卡片定宽 300、放不下时收到场地内;
+   场地的 flex-grow 给 999、面板给 1(并排时面板仍是 300,真折行时面板独占一行);面板最小高度 240 */
+@media (max-width: 900px) {
+  .st-stage { padding-inline: 8px; }
+  .st-field { flex-grow: 999; }
+  .st-card { min-width: 0; width: 300px; max-width: 100%; }
+  .st-panel { flex-grow: 1; min-height: 240px; }
+}
 `;
 
 export default function Demo({ entryId, schema }: DemoProps) {

@@ -69,6 +69,13 @@ const css = `
   text-align: center;
   overflow-wrap: anywhere;
 }
+/* V27 窄屏档(≤640px):5 列轨道最小 60px(5×60+间距 = 332px)装不进 360 档 220px 的网格盒,
+   第 4 列压线伸出舞台 2–3px、第 5 列整列落在舞台外被裁——改 4 列自适应轨道收回容器内,
+   标签允许折行(双语标签换行为「中文 / English」)。桌面档(≥641px)仍为 5 列 */
+@media (max-width: 640px) {
+  .icon-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .icon-tile-label { white-space: normal; }
+}
 `;
 
 /** 自绘 24×24 描边图标集(非任何官方图标库拷贝),stroke 走 currentColor */

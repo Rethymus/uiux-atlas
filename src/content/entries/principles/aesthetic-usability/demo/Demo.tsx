@@ -182,6 +182,19 @@ const css = `
 @media (prefers-reduced-motion: reduce) {
   .au-menu button { transition: none; }
 }
+/* V27 窄屏档:场地改文档流纵向排——单栏档舞台只有 320 高,两张卡在 360 档上下叠放约 580 高,居中后上卡被裁 142px、
+   对比条被裁;说明 / 卡组 / 对比条依次入文档流(说明 ≤560 仍按原规则隐藏) */
+@media (max-width: 900px) {
+  .au-field { position: static; width: 100%; display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 12px 16px 16px; }
+  .au-note, .au-cards, .au-compare { position: static; translate: none; }
+  .au-note { max-width: none; }
+  .au-compare { width: 100%; }
+}
+/* V27 手机档:评分行(标签 + 滑杆 + 读数)在 202px 宽的卡内放不下,读数被顶出卡片右缘 → 滑杆可收缩,放不下再折行 */
+@media (max-width: 640px) {
+  .au-rate { flex-wrap: wrap; }
+  .au-rate input[type="range"] { min-width: 0; }
+}
 `;
 
 export default function Demo({ entryId, schema }: DemoProps) {

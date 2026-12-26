@@ -107,6 +107,14 @@ const css = `
 .cr-controls button:focus-visible { outline: 2px solid var(--accent, #6750a4); outline-offset: 2px; }
 .cr-controls button[aria-pressed="true"] { background: color-mix(in srgb, var(--accent, #6750a4) 18%, transparent); border-color: var(--accent, #6750a4); color: light-dark(var(--accent-strong), var(--accent, #6750a4)); font-weight: 600; }
 /* 本条零动画:prefers-reduced-motion 下视觉不变(散布即终态) */
+/* V27 窄屏档:散布场与读数列纵向堆叠(并排时读数列被压成细条、文字一字一行、代码块伸出舞台),舞台改文档流随内容长高;
+   铭牌已隐藏,顶边不再留 48px 让位;重掷 / 复位钮改入文档流排在最前 */
+@media (max-width: 900px) {
+  .cr-stage { position: static; width: 100%; flex-direction: column; padding: 12px; }
+  .cr-field { flex: none; max-width: none; }
+  .cr-panel { width: 100%; }
+  .cr-controls { position: static; order: -1; }
+}
 `;
 
 /** 生成原生路径的规则文本:每枚贴纸两行 random();孪生两枚共享同一 <random-key>。 */

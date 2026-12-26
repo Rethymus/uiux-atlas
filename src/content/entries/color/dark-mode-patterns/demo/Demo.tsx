@@ -125,9 +125,23 @@ const css = `
 @media (max-width: 560px) {
   .dp-scene { flex-direction: column; overflow: auto; }
 }
+@media (max-width: 900px) {
+  /* V27 窄屏(≤900px,桌面档不受影响):场景原先 absolute inset:0 不把舞台撑高,
+     320px 定高装不下「窗口样例 + 读数面板」双列,768 档策略切换按钮伸出舞台下缘 3px。
+     改文档流让舞台随内容长高;窄屏档舞台铭牌已由站点整档隐藏,48px 顶部安全区一并让位。
+     面板 min-width 240 一并放开:561–700 视口下双列按可用宽度均分,不再硬挤。 */
+  .dp-scene { position: static; padding: 16px; }
+  .dp-panel { min-width: 0; }
+}
 @media (prefers-reduced-motion: reduce) {
   .dp-bar, .dp-card, .dp-metric { animation: none; }
   .dp-bar, .dp-card, .dp-btn, .dp-badgeChip, .dp-figure, .dp-figure::after { transition: none; }
+}
+/* V27 补(成品目检):策略切换的三枚按钮(「浅色参照 / 直接反转 / 语义四模式」)在 212px 的面板里差约 20px 放不下,
+   按钮文字折成「语义四模 / 式」;手机档三枚等分一行、不折行 */
+@media (max-width: 640px) {
+  .dp-chips { align-self: stretch; }
+  .dp-chips button { flex: 1 1 0; min-width: 0; padding-inline: 4px; white-space: nowrap; }
 }
 `;
 

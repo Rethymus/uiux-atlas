@@ -67,6 +67,11 @@ const css = `
 @media (max-width: 640px) {
   .ac-fig { flex-direction: column; }
 }
+/* V27 窄屏档:舞台改文档流随内容长高——360 档图与长描述上下叠放后比 320 的舞台高,摘要芯片被舞台下沿裁掉 */
+@media (max-width: 900px) {
+  .ac-stage { position: static; width: 100%; padding: 12px 16px 16px; }
+  .ac-fig { height: auto; }
+}
 `;
 
 type Params = { decal: string; directLabel: string; longDesc: string };

@@ -86,6 +86,12 @@ const css = `
   .tb-table-wrap, .tb-empty { animation: none; }
   .tb-table tbody tr { transition: none; }
 }
+/* V27 窄屏档:场景改文档流随内容长高——表格 + 表题 + 脚注约 600 高,320 的舞台居中后上下各裁掉一百多像素。
+   画布下限(机制不限档位,双栏档 901–1100 的舞台同样受益):表格最小内容宽约 300px,手机档 294 宽的舞台放不下 → 舞台横向可拖 */
+@media (max-width: 900px) {
+  .tb-scene { position: static; width: 100%; padding: 12px 16px 16px; }
+}
+.demo-stage { --stage-min-width: 400px; }
 `;
 
 /**

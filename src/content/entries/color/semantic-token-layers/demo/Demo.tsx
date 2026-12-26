@@ -100,6 +100,13 @@ const css = `
 .st-meta { display: flex; flex-wrap: wrap; gap: 6px; font-size: 12px; }
 .st-chip { padding: 2px 9px; border-radius: 999px; border: 1px solid rgb(128 138 160 / 0.35); background: color-mix(in srgb, var(--surface-2) 88%, transparent); }
 .st-note { font-size: 11px; opacity: 0.75; }
+@media (max-width: 900px) {
+  /* V27 窄屏档:场景改文档流(舞台随之变高)。此前 absolute inset 0 钉死 320px 舞台下限,
+     而卡片 + 10 行映射面板 + 徽标行本身就有 ~400px,st-panel 被裁掉 67–96px;
+     顶部 48px 安全区同时让位——铭牌在单栏档已由站点隐藏 */
+  .demo-stage { flex-direction: column; align-items: stretch; }
+  .st-scene { position: static; padding: 16px; }
+}
 @media (max-width: 480px) {
   .st-scene { padding: 10px; }
   .st-panel { font-size: 9.5px; }

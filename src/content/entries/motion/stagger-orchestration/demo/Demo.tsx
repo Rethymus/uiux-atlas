@@ -105,6 +105,10 @@ const css = `
 }
 .st-btn:hover { border-color: var(--accent); color: var(--accent); }
 .st-hint { text-align: center; font-size: 12px; color: var(--text-faint); line-height: 1.5; }
+/* V27 窄屏档:场景改文档流,舞台随内容长高(8 项清单 + 读出区在 320 高档放不下) */
+@media (max-width: 900px) {
+  .st-stage { position: static; width: 100%; padding: 12px; }
+}
 `;
 
 /** mulberry32 种子随机:可复现的伪随机流(站内用);Motion 原实现用 Math.random 洗牌,不可复现——如实标注差异 */

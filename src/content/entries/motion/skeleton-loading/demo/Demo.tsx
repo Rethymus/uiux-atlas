@@ -111,10 +111,18 @@ const css = `
 .sk-item-val { font-variant-numeric: tabular-nums; color: var(--text-dim); }
 
 .sk-note { margin: 14px 0 0; font-size: 12px; line-height: 1.6; color: var(--text-faint); }
+/* V27 窄屏档:场景改文档流,卡片随内容长高(绝对填充 + 垂直居中会把状态行/说明上下裁掉几像素) */
+@media (max-width: 900px) {
+  .sk-stage { position: static; width: 100%; padding: 12px; }
+}
 
 @media (prefers-reduced-motion: reduce) {
   .sk-block::after { animation: none; }
   .sk-content { animation: none; }
+}
+/* V27 窄屏档:.sk-scene 是整行宽的块级容器,卡片(360px)靠左——居中 */
+@media (max-width: 900px) {
+  .sk-card { margin-inline: auto; }
 }
 `;
 

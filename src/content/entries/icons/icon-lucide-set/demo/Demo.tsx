@@ -81,6 +81,15 @@ const css = `
   font-size: 12px;
   color: var(--text-dim);
 }
+/* V27 窄屏档:.ls-meta 的最小宽度 210px 加上图标预览,比 360 档的内容区(220)还宽,说明段右缘伸出 3px → 允许收缩 */
+@media (max-width: 640px) {
+  .ls-meta { min-width: 0; }
+}
+/* V27 补(成品目检):说明列收到 60px 宽之后,规格与说明一字两字一行(「Feather 社 / 区作 全家 / 族 9 款精」)——
+   手机档图标与说明上下排,说明占满卡片宽 */
+@media (max-width: 640px) {
+  .ls-main { flex-direction: column; align-items: center; gap: 10px; padding: 14px 16px; }
+}
 `;
 
 /** 四枚图形 × 五种画法(自绘示意,非官方库拷贝):lineA=Lucide/Feather 系,lineB=Heroicons 系,lineC=Material 系,solidA=Phosphor 系,solidB=经典 Material 系 */

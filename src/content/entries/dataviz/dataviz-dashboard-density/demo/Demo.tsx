@@ -84,6 +84,9 @@ const css = `
 .dd-readout { display: flex; flex-wrap: wrap; gap: 6px 8px; justify-content: center; font-size: 12px; color: var(--text-dim); }
 .dd-chip { padding: 2px 10px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); font-variant-numeric: tabular-nums; }
 .dd-chip b { color: var(--text); font-weight: 600; }
+/* V27 画布下限(机制不限档位,双栏档 901–1100 的舞台同样受益):24 列栅格的仪表盘,首行 5 列宽的面板在 294 宽的舞台里只有
+   54px,45px 的 callout 被面板裁掉——密度对照是本条的立论本身,舞台横向可拖,不压扁 */
+.demo-stage { --stage-min-width: 760px; }
 `;
 
 /**

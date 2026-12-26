@@ -72,6 +72,16 @@ html[data-rec="true"] .sp-busy .bl-ring { animation: none; transform: rotate(var
 .bl-log li { font-size: 12px; line-height: 1.5; color: var(--text-soft); font-variant-numeric: tabular-nums; }
 .bl-log li[data-kind="event"] { color: var(--accent); }
 .bl-status { margin: 0; font-size: 12px; color: var(--text); border-top: 1px solid var(--border); padding-top: 8px; }
+/* V27 窄屏档(≤900px):.bl-stage 原为 absolute inset:0 铺满,不把舞台撑高——360px 内容(min-height 360)
+   两行叠出 732px 全部悬在 320px 舞台外(768/900 单行时状态行也伸出底缘 42px 被裁)。改入文档流:
+   舞台自身是 flex 行,行为时间线(.bh-timeline)与 .bl-stage 同排,故一并改纵向堆叠;盒子改矮
+   (min-height 280),读数面板改可收缩(flex 1 1 240px),360 档两块上下叠放且完整可见 */
+@media (max-width: 900px) {
+  .demo-stage { flex-direction: column; align-items: stretch; }
+  .bl-stage { position: static; }
+  .bl-content { min-height: 280px; }
+  .bl-panel { flex: 1 1 240px; min-height: 280px; }
+}
 `;
 
 /**

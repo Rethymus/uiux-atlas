@@ -451,6 +451,20 @@ const css = `
 @media (prefers-reduced-motion: reduce) {
   .ht-row { transition: none; }
 }
+@media (max-width: 900px) {
+  /* V27 窄屏(≤900px,桌面档不受影响):场景原先 absolute inset:0 不把舞台撑高,
+     320px 定高装不下「13 档阶梯 + HCT 读数面板」,读数说明在 360/768/900 档分别伸出
+     舞台下缘 69px / 16px / 8px 被裁。改文档流让舞台随内容长高;窄屏档舞台铭牌已由
+     站点整档隐藏,48px 顶部安全区一并让位。面板 min-width 215 放开,双列随可用宽度分配。 */
+  .ht-stage { position: static; padding: 16px; }
+  .ht-panel { min-width: 0; }
+}
+@media (max-width: 640px) {
+  /* ≤640 视口双列挤压(面板压到 215px 下限时阶梯只剩 ~30px 宽):改纵向堆叠,
+     阶梯在上、读数在下;阶梯行给个下限高度,不随文档流塌成纯文字行 */
+  .ht-stage { flex-direction: column; }
+  .ht-row { min-height: 22px; }
+}
 `;
 
 /** 同一列内的角色档位标注(库内 contrastLevel 0 约定) */

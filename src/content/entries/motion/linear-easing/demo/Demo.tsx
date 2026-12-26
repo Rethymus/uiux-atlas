@@ -215,8 +215,17 @@ const css = `
 }
 .le-btn:hover { border-color: var(--accent); color: var(--accent); }
 .le-hint { font-size: 12px; color: var(--text-faint); line-height: 1.5; }
+/* V27 窄屏档:场景改文档流,舞台随内容长高(绝对填充时过高的代码块/提示被舞台上下裁掉) */
+@media (max-width: 900px) {
+  .le-stage { position: static; width: 100%; padding: 12px; }
+}
 @media (prefers-reduced-motion: reduce) {
   .le-box { animation: none; transform: translateX(var(--le-travel, 240px)); }
+}
+/* V27 补(成品目检):轨道标签在轨道上方靠左,终点线上的「终点 target」小字也在上方、贴着终点线——手机档轨道只有 220px 宽,
+   标签(约 155px)与它叠在一起(门禁只看盒子出界,不看互相遮挡);手机档把终点小字挪到轨道下方 */
+@media (max-width: 640px) {
+  .le-goal::after { top: auto; bottom: -12px; }
 }
 `;
 

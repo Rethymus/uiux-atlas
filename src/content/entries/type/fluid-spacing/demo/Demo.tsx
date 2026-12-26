@@ -121,6 +121,16 @@ const css = `
 .fsp-sim { display: flex; align-items: center; gap: 10px; font-size: 11.5px; }
 .fsp-sim input { flex: 1; min-width: 0; }
 .fsp-hint { margin: 0; font-size: 11.5px; color: var(--text-dim); line-height: 1.4; columns: 2; column-gap: 16px; }
+/* V27 手机档:代码块与条形读数左右并排时各只有 ~100px——代码块只看得到「--space-3xs: clamp(」,条形与数值整列看不见,
+   说明段的两栏各 ~100px(门禁不报:代码块自己横向可滚、数值是省略号)。改单列:代码块可折行,读数行 = 令牌名 | (条形 / 数值),说明段单栏 */
+@media (max-width: 640px) {
+  .fsp-grid { grid-template-columns: minmax(0, 1fr); }
+  .fsp-code { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .fsp-bar-row { display: grid; grid-template-columns: 86px minmax(0, 1fr); gap: 2px 8px; align-items: center; }
+  .fsp-bar { grid-column: 2; justify-self: start; flex: none; }
+  .fsp-val { grid-column: 2; white-space: normal; overflow: visible; text-overflow: clip; }
+  .fsp-hint { columns: 1; }
+}
 `;
 
 /**

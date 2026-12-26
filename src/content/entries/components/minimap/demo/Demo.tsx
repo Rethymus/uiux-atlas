@@ -154,6 +154,14 @@ const css = `
   border-top: 1px solid var(--border);
   padding-top: 8px;
 }
+/* V27 手机档:三栏并排放不下(读数面板定宽 300px,把文档挤成一条、状态行伸出舞台)→ 文档 + 小窗在上、
+   读数面板在下,舞台改文档流随内容长高;文档区给定高(自身滚动),事件日志限高免得越滚越长 */
+@media (max-width: 640px) {
+  .mm-stage { position: static; width: 100%; flex-direction: column; padding: 12px; }
+  .mm-doc-wrap { flex: none; height: 380px; min-height: 0; } /* 定高:文档区自身滚动(列向上 flex: 1 的 0% 基准会随内容长到两千多像素) */
+  .mm-panel { flex: none; }
+  .mm-log { max-height: 150px; }
+}
 `;
 
 export default function Demo({ entryId, schema }: DemoProps) {

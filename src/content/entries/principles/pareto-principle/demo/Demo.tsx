@@ -107,6 +107,14 @@ const css = `
 @media (prefers-reduced-motion: reduce) {
   .pp-bar, .pp-cum { transition: none; }
 }
+/* V27 窄屏档:场地改文档流——单栏档舞台只有 320 高,右侧读数面板(340 高)伸出舞台下沿 44px;面板与图表同行排,不再钉在四角 */
+@media (max-width: 900px) {
+  .pp-field { position: static; width: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; padding: 12px 16px 16px; }
+  .pp-note, .pp-chart, .pp-panel { position: static; translate: none; }
+  .pp-note { max-width: none; flex-basis: 100%; }
+  .pp-chart { width: min(380px, 100%); }
+  .pp-panel { width: 176px; max-width: 100%; }
+}
 `;
 
 export default function Demo({ entryId, schema }: DemoProps) {

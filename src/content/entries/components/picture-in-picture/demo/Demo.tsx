@@ -101,6 +101,29 @@ const css = `
 .pp-hint { margin: 0; font-size: 11.5px; line-height: 1.6; opacity: .72; }
 .pp-controls { position: static; display: flex; flex-wrap: wrap; gap: 4px; } /* V26:入读数面板文档流首位,不再绝对定位压住徽标 */
 .pp-controls .pp-btn { border-radius: 999px; }
+/* V27 窄屏档:宿主页与读数列纵向堆叠(并排时读数列被压成细条、文字一字一行、伸出舞台被裁),
+   舞台改文档流随内容长高;宿主页保住桌面档的高度(小窗与抬升卡片是绝对定位,靠高度让位),
+   小窗宽度不超过宿主页、抬升卡片整体落在小窗上方 */
+@media (max-width: 900px) {
+  .pp-stage { position: static; width: 100%; flex-direction: column; padding: 12px; }
+  .pp-host { max-width: none; min-height: 520px; }
+  .pp-panel { width: 100%; }
+  .pp-mini { width: min(var(--pip-width, 400px), calc(100% - 2 * var(--pip-gap, 16px))); }
+  .pp-elev { left: 12px; width: min(218px, calc(100% - 24px)); bottom: 310px; }
+}
+/* 手机档:宿主页只有 222 宽——播放条的说明占满一行、按钮折到下一行;小窗媒体面改两行排(按钮 + 进度条 / 进度文字),
+   16:9 的媒体盒(约 105px 高)才装得下;小窗头部按钮收窄,标题与两枚按钮都留在窗内 */
+@media (max-width: 640px) {
+  .pp-strip { flex-wrap: wrap; }
+  .pp-strip-text { flex-basis: 100%; }
+  .pp-media-face { flex-direction: row; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px; }
+  .pp-track { order: 2; flex: 1 1 0; width: auto; }
+  .pp-progress-text { order: 3; flex-basis: 100%; text-align: center; }
+  .pp-mini-head { padding: 0 4px 0 8px; gap: 2px; }
+  .pp-mini-head .pp-btn { padding: 0 6px; font-size: 11px; }
+  .pp-media-face { padding: 6px 8px; }
+  .pp-progress-text { font-size: 10.5px; line-height: 1.35; }
+}
 @media (prefers-reduced-motion: reduce) { .pp-mini { transition: none; } }
 `;
 

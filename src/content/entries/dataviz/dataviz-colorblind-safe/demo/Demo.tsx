@@ -79,6 +79,12 @@ const css = `
 .cb-charts figcaption { font-size: 11px; color: var(--text-dim); text-align: center; margin-top: 2px; }
 .cb-charts svg { display: block; max-width: 100%; }
 .cb-note { text-align: center; font-size: 11.5px; line-height: 1.5; color: var(--text-faint); }
+/* V27 窄屏档:舞台改文档流随内容长高——360 档两张图上下折行后远高于 320 的舞台,图区(flex: 1)被压成 55px 高、两图叠在一起;
+   铭牌已隐藏,顶边不再留 52px 让位 */
+@media (max-width: 900px) {
+  .cb-stage { position: static; width: 100%; padding: 12px 16px 16px; }
+  .cb-charts { flex: none; }
+}
 `;
 
 /** 折线标记形状(冗余编码) */

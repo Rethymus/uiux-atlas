@@ -91,7 +91,9 @@ const PILL_INSET = 8;
 const css = `
 .ml-stage { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 20px; }
 @media (max-width: 900px) {
-  .ml-stage { position: static; padding: var(--plate-h, 40px) 12px 12px; }
+  /* V27:单栏档铭牌已隐藏,顶边不再让位;min-width: 0 让舞台收得比导航的最小内容窄(导航自己横向滚动,
+     此前舞台被撑到约 520 宽、居中溢出,提示行左右各被裁 21px) */
+  .ml-stage { position: static; min-width: 0; padding: 12px; }
 }
 .ml-bar {
   width: min(640px, 100%);

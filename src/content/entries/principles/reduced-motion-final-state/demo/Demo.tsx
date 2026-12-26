@@ -120,6 +120,16 @@ const css = `
   font-weight: 600;
 }
 .rmf-hint { margin: 0; font-size: 11.5px; line-height: 1.6; opacity: 0.72; }
+/* V27 窄屏档:舞台改文档流随内容长高——单栏档舞台只有 320 高,三张卡片 + 状态 + 徽章 + 编排读数 + 说明合计约 540 高,
+   居中后卡片被舞台上沿裁掉 93px、说明被裁掉 90px;右上角的演示控制钮改入文档流排在编排读数之后 */
+@media (max-width: 900px) {
+  .rmf-stage { position: static; width: 100%; justify-content: flex-start; padding: 12px 16px 16px; }
+  .rmf-controls { position: static; max-width: none; justify-content: flex-start; }
+}
+/* V27 手机档:三张卡并排在 246px 里每张只有 62px、文字折成一两个字一行 → 纵向逐张排(交错入场照旧) */
+@media (max-width: 640px) {
+  .rmf-board { flex-direction: column; }
+}
 `;
 
 const TILES = [

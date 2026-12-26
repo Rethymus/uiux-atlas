@@ -140,6 +140,14 @@ const css = `
   .tk-scene { flex-direction: column; overflow: auto; }
   .tk-panel { min-width: 0; }
 }
+@media (max-width: 900px) {
+  /* V27 窄屏(≤900px,桌面档不受影响):场景原先 absolute inset:0 不把舞台撑高,
+     320px 定高装不下「样例卡 + 三层 token 读数 + 对比度读数卡」,768 档 primitive 层
+     标注、900 档 component 层代码分别伸出舞台下缘 4px / 19px。改文档流让舞台随内容
+     长高;窄屏档舞台铭牌已由站点整档隐藏,30px 顶部安全区一并让位。 */
+  .tk-scene { position: static; padding: 16px; }
+  .tk-panel { min-width: 0; }
+}
 @media (prefers-reduced-motion: reduce) {
   .tk-card, .tk-layer, .tk-metric { animation: none; }
   .tk-btn, .tk-dot, .tk-chip, .tk-card { transition: none; }

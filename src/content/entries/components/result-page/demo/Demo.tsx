@@ -244,6 +244,34 @@ const css = `
   border-top: 1px solid var(--border);
   padding-top: 8px;
 }
+/* V27 窄屏档:舞台改文档流随内容长高——单栏档舞台只有 320 高,场地 / 读数面板 380px 的保底高度伸到台外,底部的操作行 / 日志被舞台裁掉
+   (components/result-page 768 / 900 档操作按钮整行掉到台外,截图目检才发现);手机档场地(340)与面板(300)并排放不下,面板折到场地下方,
+   不超出舞台宽、高度钉住(日志在面板内滚动) */
+@media (max-width: 900px) {
+  .rp-stage { position: static; width: 100%; }
+}
+@media (max-width: 640px) {
+  .rp-panel { max-width: 100%; height: 240px; min-height: 0; }
+}
+/* V27 补:768 档(场地内容区 654px)里场地 340 + 面板 300 + 间距 12 + 边框 4 = 656,差 2px 就折行、读数面板孤零零落在场地下方;
+   场地基准宽度收到 300px,768 / 900 两档并排放得下(更窄时照旧折行) */
+@media (max-width: 900px) {
+  .rp-page { flex-basis: 300px; }
+}
+/* V27 补:这条的场景也自带 16px 左右内边距——768 档场景内容区只有 604px,场地 300 + 面板 300 + 间距 12 = 612,差 8px 折行、读数面板孤零零落在
+   场地下方(上一轮把缩略联系表看成了并排,成品原尺寸截图才看出来);内边距收到 8px(620px)并排放得下。场地的 flex-grow 给 999、面板给 1:
+   并排时空余几乎全归场地(面板仍是 300),真放不下折行时面板独占一行、撑满行宽;面板最小高度 240(并排时仍随场地拉到同高) */
+@media (max-width: 900px) {
+  .rp-stage { padding-inline: 8px; }
+  .rp-page { flex-grow: 999; }
+  .rp-panel { flex-grow: 1; min-height: 240px; }
+}
+/* V27 补(版面转储):这条的场地类名是 .rp-page——上面两条写成 .rp-field 的规则一直没生效(768 档仍折行),已改名。
+   手机档两枚按钮(各最小 120px + 间距 12)比卡片内容区(182px)宽,被卡片自己的 overflow 裁掉左右各 13px、圆角成了直角(门禁不报:
+   中间容器的裁切按「有意为之」不判)→ 按钮允许收缩、内边距收到 8px,两枚并排仍放得下;「竖排」参数照旧生效 */
+@media (max-width: 640px) {
+  .rp-btn { min-width: 0; padding-inline: 8px; }
+}
 `;
 
 export default function Demo({ entryId, schema }: DemoProps) {

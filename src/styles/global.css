@@ -2608,6 +2608,64 @@ button.hero-open { font-family: var(--font-sans); }
   }
 }
 
+/* V27 窄屏档的演示舞台(画布机制各档通用;铭牌只在单栏档 ≤900px 隐藏,与 .workbench 的断点一致)
+   ① 铭牌让位:舞台铭牌(宽 143–258px)在 294 宽的舞台上占住顶行大半,V27 普查里 272 条有 91 条的内容在 360 档
+      压在它下面、768 档仍有 35 条(V26 的版面门禁当时只在桌面档判,这一类此前没有机检)。条目标题就在舞台上方,
+      铭牌在单栏档是冗余的,整档隐藏;桌面档照旧。
+   ② 画布可拖(按需):横向构图就是立论本身的条目(排版样张、多栏布局、宽表格)可以声明窄屏画布下限——在条目
+      自己的样式里写 .demo-stage { --stage-min-width: <px> },舞台比滚动口宽时 .demo-stage-wrap 成为横向滚动容器,
+      内容不被裁。机制不限档位:桌面双栏档在 901–1100 视口间舞台只有 480–680 宽,声明了下限的条目在那里同样可拖
+      (此前是被裁掉,且没有任何门禁看这一段)。初始滚动位置 / 键盘可达 / 边缘渐隐由 Base.astro「窄屏档舞台画布」
+      脚本标记(data-pan / data-pan-start / data-pan-end);零 JS 照常可拖,只是从左端起、没有渐隐。
+      不声明的条目舞台随滚动口宽(与此前一致),永远不会出现滚动。
+   渐隐带沿用 SJ-01「预留渐隐带」处方:可拖时滚动口左右各留 --space-6 空白,滚到头的那一侧渐隐只落在空白里、
+      不压内容;滚动条隐藏(触屏本就不可见,桌面窄窗靠渐隐与被裁开的画布边作提示;html 上的 scrollbar-width: thin
+      会继承到这里,故显式关掉)。 */
+.demo-stage-wrap {
+  overflow-x: auto;
+  /* 拖到头时不再把横向过滚交给浏览器(Chrome Android 的左右滑返回 / 前进手势) */
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+}
+.demo-stage {
+  min-width: var(--stage-min-width, 0px);
+}
+/* Studio 白板的标本节点里也渲染 .demo-stage:条目声明的画布下限不能带进去(白板按节点等比缩放,另行取舍) */
+.wb-node .demo-stage {
+  --stage-min-width: 0px;
+}
+/* 可拖时铭牌跟着画布走会被滚动口裁开半截——隐藏(单栏档本就整档隐藏,这条管的是双栏档里的可拖) */
+.demo-stage-wrap[data-pan] .stage-plate {
+  display: none;
+}
+.demo-stage-wrap[data-pan] {
+  padding-inline: var(--space-6);
+  scroll-padding-inline: var(--space-4);
+  scrollbar-width: none;
+}
+.demo-stage-wrap[data-pan-end] {
+  -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - var(--space-6)), transparent);
+  mask-image: linear-gradient(90deg, #000 calc(100% - var(--space-6)), transparent);
+}
+.demo-stage-wrap[data-pan-start]:not([data-pan-end]) {
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 var(--space-6));
+  mask-image: linear-gradient(90deg, transparent, #000 var(--space-6));
+}
+.demo-stage-wrap[data-pan-start][data-pan-end] {
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 var(--space-6), #000 calc(100% - var(--space-6)), transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 var(--space-6), #000 calc(100% - var(--space-6)), transparent);
+}
+.demo-stage-wrap[data-pan]:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -3px;
+  border-radius: calc(var(--radius-l) - 1px);
+}
+@media (max-width: 900px) {
+  .demo-stage-wrap .stage-plate {
+    display: none;
+  }
+}
+
 /* toast 条目演示触发钮(.tst-btn;遗留收口·dark-7):条目自带的 ::after 透明扩边
    (inset -5px)只让 35px 视觉高度拿到 ≈43px 命中区(::after 以 padding box 为
    包含块,1px 边框两侧各占 1px;实测 43.5px),而 ≤899px 单栏档即触控档,要求

@@ -72,6 +72,13 @@ const css = `
 .sd-field[data-error="true"] { border-color: oklch(0.62 0.2 25); }
 .sd-field[data-shake="true"] { animation: sd-shake var(--sd-total, 500ms) ease-in-out both; }
 .sd-hint { max-width: 580px; font-size: 12px; color: var(--text-faint); line-height: 1.6; text-align: center; }
+/* V27 窄屏档:场景改文档流,舞台随内容长高;轨道标签行/表单允许换行,错误框占满可用宽 */
+@media (max-width: 900px) {
+  .sd-stage { position: static; width: 100%; padding: 12px; }
+  .sd-lane-label { flex-wrap: wrap; }
+  .sd-form { flex-wrap: wrap; }
+  .sd-field { width: min(260px, 100%); }
+}
 @media (prefers-reduced-motion: reduce) {
   .sd-field[data-shake="true"] { animation: none; }
 }

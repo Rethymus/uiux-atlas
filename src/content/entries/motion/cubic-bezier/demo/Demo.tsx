@@ -55,6 +55,15 @@ const css = `
 .cb-scene[data-reduced="true"] .cb-ball { animation: none; transform: translateX(var(--cb-dist, 300px)); }
 .cb-scene[data-reduced="true"] .cb-dot-x { animation: none; transform: translateX(100px); }
 .cb-scene[data-reduced="true"] .cb-dot-y { animation: none; transform: translateY(-100px); }
+/* V27 窄屏档:场景改文档流随内容长高——360 档曲线编辑器 + 轨道 + 读数 + 重播钮比 320 的舞台高,居中后重播钮被舞台下沿裁掉 24px */
+@media (max-width: 900px) {
+  .cb-scene { position: static; width: 100%; }
+}
+/* V27 手机档:轨道 + 读数与曲线编辑器并排时左列只剩 114px 宽(说明折成一字两字一行)→ 上下排,编辑器居中 */
+@media (max-width: 640px) {
+  .cb-row { flex-direction: column; align-items: stretch; gap: 12px; }
+  .cb-preview { align-self: center; }
+}
 `;
 
 /**

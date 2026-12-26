@@ -3,9 +3,10 @@
 // 此前只有静态四项(img alt / 图标钮具名 / 恰一 h1 / lang)与 8 个页面的 V14 浏览器检查,没有跑过权威规则集。
 //
 // 用法:
-//   node scripts/check-axe.mjs                 全部页面 × 桌面深色 + 桌面浅色;另对 KEY_MOBILE 各跑一次移动端深色
-//   可选:--mobile          全部页面再加一遍移动端深色(360×740;全量较慢,默认只跑 KEY_MOBILE)
-//        --only <页面...>   只查这些页面(dist 相对路径,形如 components/button/ 或 index.html);点名时三种条件都跑
+//   node scripts/check-axe.mjs                 全部页面 × 桌面深色 + 桌面浅色;KEY_MOBILE 各跑一次移动端深色;
+//                                             有演示舞台的页面(条目页 / 配方页)另跑移动端深色,zh 的再跑 768 / 900 两档窄屏深色(V27)
+//   可选:--mobile          全部页面再加一遍移动端深色(360×740;全量较慢,默认只跑 KEY_MOBILE 与有演示舞台的页面)
+//        --only <页面...>   只查这些页面(dist 相对路径,形如 components/button/ 或 index.html);点名时各档都跑
 //        --workers <n>      独立 Edge 实例数(默认 4;见 gate-kit 的 spec.pool)
 //        --mutate <变异名>  自测用:往页面里注入一种违规,验证门禁逮得住(见 MUTATIONS);须与 --only 同用
 //   参数用法错误 exit 2;Edge 缺失默认 exit 1 + 安装指引,ATLAS_ALLOW_NO_BROWSER=1 → SKIP exit 0;
@@ -44,17 +45,27 @@
 //   stage-layout:舞台内带文字节点或交互元素(button/a/input/select/textarea/[role=button]/svg/img/canvas)的可见
 //   元素,盒子与铭牌 .stage-plate 相交(压铭牌)或伸出舞台 >1px(会被 overflow:hidden 裁掉)即命中。判定盒:自己有可见
 //   盒的(底色 / 描边 / 替换元素)用元素盒——面板被边缘裁掉是缺陷;只是文字容器的取自身文字节点范围的包围盒(整行
-//   容器比舞台宽、文字其实在台内的不算);再被舞台之内的滚动 / 裁切容器裁一道(滚出去的行、收起的面板本来就看
-//   不见),裁空的、整块落在舞台外的都不判(关着的抽屉 / 待入场的 toast 有意停在台外);自身没有文字节点的大盒子
+//   容器比舞台宽、文字其实在台内的不算);自带裁切的文字容器(overflow ≠ visible,如省略号截断)文字盒先被自己的
+//   盒子裁一道(V27 补);再被舞台之内的滚动 / 裁切容器裁一道(滚出去的行、收起的面板本来就看
+//   不见),裁空的不判;整块落在舞台外的:absolute / fixed 元素与「定位祖先自己整块在台外」的不判(关着的抽屉 /
+//   待入场的 toast 有意停在台外),文档流里(static / relative / sticky)的元素整块在台外是缺陷(V27 补:被挤 / 被折行
+//   顶出舞台,整块看不见;此前一律不判,components/result-page 768 / 900 档操作按钮整行掉到台外,截图目检才发现);
+//   自身没有文字节点的大盒子
 //   (整块卡片 / 瓷砖,只是左上角被铭牌压到一点)不判——无文字的交互 / 图形元素只在芯片 / 按钮量级(≤120×60)才判;
 //   自身或祖先 opacity:0、被 clip 裁成零面积的视觉上不存在,不判;版面只记最外层(祖先已记过的后代不重复记)。
 //   祖先的 overflow 只裁「包含块落在它或它之下」的后代:absolute 元素到它的包含块为止、fixed 元素到建立其包含块的祖先
 //   (有 transform / filter / contain 等)为止,中间那些 overflow 容器裁不到它;一路遇到的 absolute / fixed 祖先也一样,
 //   要替它重新找包含块(实测例 layout/anchor-positioning 的 .ap-pop:position: fixed,DOM 上在 overflow:hidden 的容器里,
 //   却画在它外面、伸出舞台右缘 25px——按祖先链一路裁会把它裁空而漏检,V26 目检才发现)。
-//   只在桌面档判(1440×900,舞台 842×560):演示按这个舞台设计,移动端档(360×740,舞台 294×320)的溢出是站点级
-//   议题——V26 对 46 条改动条目的 sweep 里 24 条只在移动端档命中——留待专门一波处理,不逐条豁免;
-//   stage-text-contrast 各档照判。
+//   V27 起各档都判(V26 只在桌面档判):单栏档(≤900px)里舞台铭牌整档隐藏(global.css「窄屏档的演示舞台」),
+//   铭牌不可见时「压铭牌」自然不命中;演示可按需声明窄屏画布下限(.demo-stage { --stage-min-width }),
+//   舞台比滚动口宽时 .demo-stage-wrap 是横向滚动容器——判定仍以舞台盒(画布)为准,画布内的内容都拖得到,不算伸出。
+// 窄屏档(V27):有演示舞台的页面(dist 产物里带 .demo-stage-wrap:条目页 zh / en、配方页 zh / en)默认都跑
+//   移动端深色(360×740,舞台 294×320 起);其中 zh 页面再跑单栏档两端——平板竖屏(768×1024,舞台 686×320 起)与
+//   单栏上沿(900×1200,舞台 818×320 起)。后两档抓的是同一类挤压的另一面:舞台够宽、却仍只有 320 高(说明段 /
+//   铺满场景在 320 里放不下),且各有只在自己这一档出现的命中(普查:360 失败 57 条、768 另有 8 条不在 360 名单里;
+//   900 档与 en 两档没有带进新条目)。来由:V27 普查 272 条条目页在移动端档通过 157 / 失败 115(压铭牌 91 条、伸出舞台
+//   56 条),此前没有任何一道门禁看窄屏档的舞台版面。768 / 900 两档只跑 zh(英文页的窄屏差异由移动端档覆盖)。
 //   豁免登记:与 axe 规则共用同一张 EXEMPT(rule 写这两个 id,scope = 页面前缀 × 目标选择器子串,理由写在 why;
 //   新命中的条目先修、确属刻意的才登记)。
 // 页面路径的归一:walk 只收 index.html,rel 去掉末尾的 index.html(首页记作 index.html,英文首页记作 en/)——
@@ -82,6 +93,14 @@
 //   stage-clip-fixed(同日补):overflow:hidden 的定位容器里藏一个 fixed 白底面板、伸出舞台右缘——验证上面「按包含块判
 //   祖先裁切」那一条(判据改进之前,同构的 layout/anchor-positioning 实页是 PASS)。实跑:桌面深 / 浅 2 次 FAIL
 //   (「伸出舞台 168px」)、exit 1,移动端档 PASS;其余三项在判据改进后复跑仍 3 / 3 逮住。
+// V27(2026-12-25,stage-layout 各档都判之后,components/avatar 点名、每项 5 次任务:桌面深 / 浅、360、768、900):
+//   页面级 7 项(img-alt / contrast / landmark / heading / button-name / hidden-focusable / hidden-focusable-self)5 / 5 逮住;
+//   stage-contrast / stage-clip 的注入点原写死 left:320px,360 档(舞台 294 宽)整块在台外、不判——改为 left:min(320px, 45%)
+//   之后 5 / 5 逮住;stage-clip-fixed 5 / 5 逮住;stage-plate-overlap 桌面深 / 浅逮住,360 / 768 / 900 不命中——单栏档铭牌
+//   整档隐藏(global.css「窄屏档的演示舞台」),没有铭牌可压,符合设计;对照 none 5 / 5 PASS。
+//   stage-flow-out(同日补):往舞台里追加静态占位,把一段静态文字整块顶出舞台下沿——验证「文档流里的元素整块掉到台外」
+//   (旧判法不判)。components/avatar 点名 5 次任务全部逮住;对照 none 不报。
+//   2026-12-26 收口前在最终产物上(独立 worktree、冻结树)把 13 项全部复跑一遍,结果同上。
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join, relative } from "node:path";
 import { DESKTOP_VIEWPORT, sleep } from "./lib/shot.mjs";
@@ -105,6 +124,11 @@ const AXE_VERSION = "4.14.1";
 /** 默认也跑移动端深色的页面:每种页面形态各取一页 */
 const KEY_MOBILE = ["index.html", "en/", "styles/", "en/styles/", "components/button/", "en/components/button/", "studio/", "recipes/", "resources/", "404.html"];
 const MOBILE_VIEWPORT = { width: 360, height: 740, deviceScaleFactor: 1 };
+/** 平板竖屏(V27):单栏档里舞台最宽(686px 起)却仍只有 320 高的一档 */
+const TABLET_VIEWPORT = { width: 768, height: 1024, deviceScaleFactor: 1 };
+/** 单栏档上沿(V27):舞台最宽(818px 起)而高度仍只有 320 的一档 */
+const SINGLE_VIEWPORT = { width: 900, height: 1200, deviceScaleFactor: 1 };
+const VIEWPORTS = { desktop: DESKTOP_VIEWPORT, mobile: MOBILE_VIEWPORT, tablet: TABLET_VIEWPORT, single: SINGLE_VIEWPORT };
 const SETTLE_MS = 350;
 /** 等有限动画收尾的上限(毫秒) */
 const ANIM_WAIT_MS = 2500;
@@ -199,6 +223,7 @@ const MUTATIONS = {
   "stage-plate-overlap": "舞台内注入压在铭牌区域上的文字(站内补充检查 stage-layout)",
   "stage-clip": "舞台内注入伸出舞台下沿的文字(站内补充检查 stage-layout)",
   "stage-clip-fixed": "overflow:hidden 的定位容器里藏一个 fixed 白底面板,伸出舞台右缘(站内补充检查 stage-layout;验证祖先裁切按包含块判——按祖先链一路裁会把它裁空而漏检)",
+  "stage-flow-out": "舞台里追加一个静态占位把一段静态文字整块顶出舞台下沿(站内补充检查 stage-layout;验证「文档流里的内容整块掉到台外」——旧判法「整块在台外不判」放行,components/result-page 768 / 900 档同构)",
   none: "对照:什么都不注入",
 };
 const MUTATE_CSS = "position:fixed;left:4px;bottom:4px;z-index:2147483647;font-size:13px;padding:4px 8px;";
@@ -231,7 +256,7 @@ function mutate(name, css) {
       if (name === "hidden-focusable") add("div", "", '<button type="button">变异探针 probe</button>').setAttribute("aria-hidden", "true");
       else add("button", "font-size:13px;", "变异探针 probe").setAttribute("aria-hidden", "true");
     }
-    if (name === "stage-contrast" || name === "stage-plate-overlap" || name === "stage-clip" || name === "stage-clip-fixed") {
+    if (name === "stage-contrast" || name === "stage-plate-overlap" || name === "stage-clip" || name === "stage-clip-fixed" || name === "stage-flow-out") {
       // .demo-stage 是 client:load 岛屿水合后才挂上,DOMContentLoaded 时多半还不在:MutationObserver 等它出现再注入。
       // 注入元素自己带文字节点(textContent)、14px(按普通文字 4.5:1 判),position:absolute 以舞台为包含块
       // (css 参数的 fixed 定位是给 body 徽章用的,舞台注入不用它)
@@ -240,6 +265,20 @@ function mutate(name, css) {
         const el = document.createElement("div");
         el.textContent = "变异探针 stage probe";
         el.style.cssText = "position:absolute;z-index:2147483647;font-size:14px;padding:2px 6px;";
+        if (name === "stage-flow-out") {
+          // 文档流里的内容被顶出舞台:.demo-stage 是行向 flex 容器,追加一个占满一行、自身只有 40px 高的静态包裹
+          // (舞台高度只按它的 40px 算,单栏档内容撑高的舞台也不会跟着长),里面先放一个 120vh 高的静态占位、再放静态文字
+          // ——文字整块落在舞台下沿之外。不透明白底 + 黑字:stage-text-contrast 不判它,版面只看盒子
+          const wrap = document.createElement("div");
+          wrap.style.cssText = "position:static;flex:0 0 100%;height:40px;";
+          const spacer = document.createElement("div");
+          spacer.style.cssText = "height:120vh;";
+          wrap.appendChild(spacer);
+          el.style.cssText = "position:static;font-size:14px;padding:2px 6px;background:#fff;color:#000;";
+          wrap.appendChild(el);
+          stage.appendChild(wrap);
+          return;
+        }
         if (name === "stage-clip-fixed") {
           // 容器(position: relative + overflow: hidden,整块在台内)裁不到 fixed 面板——fixed 的包含块在容器之上。
           // 面板定位到舞台右缘往里 20px 处、宽约 200px:右缘伸出约 180px,被舞台 overflow:hidden 裁掉
@@ -258,13 +297,14 @@ function mutate(name, css) {
         }
         if (name === "stage-contrast") {
           // 无底 + 写死的深色半透明字:深浅主题都低于 4.5:1;放在舞台中部,不碰铭牌、不出界,只打 contrast 一条
-          el.style.cssText += "left:320px;top:220px;color:rgba(0,0,0,0.5);";
+          // 横向位置按舞台宽度取:桌面档仍是 320px,360 档(舞台 294 宽)落在台内——写死 320px 时整块在台外、不判(V27 改)
+          el.style.cssText += "left:min(320px,45%);top:220px;color:rgba(0,0,0,0.5);";
         } else {
           // 不透明白底 + 黑字:stage-text-contrast 不判它(底色来自元素自己的不透明面板,是 axe 的范围),版面只看盒子
           el.style.cssText += "background:#fff;color:#000;";
           if (name === "stage-plate-overlap") el.style.cssText += "left:14px;top:14px;";
           // 下缘探出舞台 9px(面板高约 21px,大半在台内):整块停在台外的关闭态不算缺陷,所以变异要「一部分看得见、被裁掉一截」
-          if (name === "stage-clip") el.style.cssText += "left:320px;bottom:-9px;";
+          if (name === "stage-clip") el.style.cssText += "left:min(320px,45%);bottom:-9px;";
         }
         stage.appendChild(el);
       };
@@ -479,6 +519,32 @@ const runAxe = (stageLayout) =>
             }
             return r;
           };
+          // 自带裁切(overflow ≠ visible)的文字容器:文字盒先被自己的盒子裁一道——省略号截断 / 内部滚动的文字,伸出
+          // 容器的部分本来就看不见。实测例 type/fluid-spacing 的 .fsp-val(text-overflow: ellipsis):文字节点范围比容器
+          // 宽 43px,768 档报「伸出舞台 7px」而页面上什么都没被舞台裁掉(V27 窄屏普查)
+          if (tbox && (cs.overflowX !== "visible" || cs.overflowY !== "visible")) {
+            const cx = cs.overflowX !== "visible";
+            const cy = cs.overflowY !== "visible";
+            const nr = { left: cx ? Math.max(tbox.left, rect.left) : tbox.left, right: cx ? Math.min(tbox.right, rect.right) : tbox.right, top: cy ? Math.max(tbox.top, rect.top) : tbox.top, bottom: cy ? Math.min(tbox.bottom, rect.bottom) : tbox.bottom };
+            tbox = nr.right - nr.left <= 0 || nr.bottom - nr.top <= 0 ? null : { ...tbox, left: nr.left, top: nr.top, right: nr.right, bottom: nr.bottom, width: nr.right - nr.left, height: nr.bottom - nr.top };
+          }
+          // 文档流里的元素是否「整块被顶出舞台」(V27):见下方「整块落在舞台外」
+          const flowOutside = () => {
+            if (elPos !== "static" && elPos !== "relative" && elPos !== "sticky") return false;
+            let pa = stageEl;
+            for (let a = el.parentElement; a && a !== stageEl; a = a.parentElement) {
+              if (getComputedStyle(a).position !== "static") {
+                pa = a;
+                break;
+              }
+            }
+            const pr = pa.getBoundingClientRect();
+            // 与舞台的交叠有一边 ≤2px 的,算「整块在台外」:实测例 components/drawer 关着的抽屉面板(absolute,right: 0 +
+            // translateX(100%)),左缘落在舞台右缘往里 1px 处,按字面是「相交」,其实是停在外面的容器
+            const iw = Math.min(pr.right, sRect.right) - Math.max(pr.left, sRect.left);
+            const ih = Math.min(pr.bottom, sRect.bottom) - Math.max(pr.top, sRect.top);
+            return iw > 2 && ih > 2;
+          };
           const tboxC = tbox ? clipUp(tbox) : null;
           const lrect = clipUp(boxed || !tbox ? rect : tbox);
           const judged = Boolean(text) || (rect.width <= 120 && rect.height <= 60);
@@ -505,6 +571,20 @@ const runAxe = (stageLayout) =>
                 inside: true,
                 html,
                 summary: `站内补充检查:伸出舞台 ${Math.round(beyond)}px(元素盒 ${fmtBox(lrect)},舞台 ${Math.round(sRect.width)}×${Math.round(sRect.height)})——舞台 overflow:hidden,超界部分会被裁掉`,
+              });
+            } else if (!partlyInside && flowOutside()) {
+              // 整块落在舞台外(V27 补):「整块在台外不判」本来只为有意停在台外的关闭态(关着的抽屉 / 待入场的 toast)——那些是
+              // absolute / fixed 定位的,或挂在一个自己整块在台外的定位容器里。文档流里(static / relative / sticky)的元素整块掉到
+              // 台外,是被挤 / 被折行顶出去的,overflow:hidden 之下整块看不见,是缺陷。实测例 components/result-page 768 / 900 档:
+              // 场地 min-height 380px 而舞台只有 320 高,操作按钮整行掉到台外,按旧判法是 PASS(截图目检才发现)。
+              // 判法:自身 static / relative / sticky,且最近的定位祖先(到舞台为止)与舞台相交 → 命中;
+              // absolute / fixed 元素、定位祖先自己整块在台外(有意停在外面的容器)→ 照旧不判。
+              hitEls.add(el);
+              layout.push({
+                target: chainOf(el),
+                inside: true,
+                html,
+                summary: `站内补充检查:整块落在舞台外(元素盒 ${fmtBox(lrect)},舞台 ${Math.round(sRect.width)}×${Math.round(sRect.height)})——舞台 overflow:hidden,整块看不见(文档流里的内容被挤出舞台)`,
               });
             }
           }
@@ -636,7 +716,7 @@ async function measure(pool, origin, base, job) {
   try {
     page = await Promise.race([pool.browser.newPage(), sleep(60_000).then(() => null)]);
     if (!page) throw new Error("开页超过 60 秒");
-    await at("视口", () => page.setViewport(job.vp === "mobile" ? MOBILE_VIEWPORT : DESKTOP_VIEWPORT));
+    await at("视口", () => page.setViewport(VIEWPORTS[job.vp]));
     await page.evaluateOnNewDocument((t) => localStorage.setItem("atlas-theme", t), job.theme);
     await page.emulateMediaFeatures([
       { name: "prefers-reduced-motion", value: "reduce" },
@@ -652,7 +732,8 @@ async function measure(pool, origin, base, job) {
     await sleep(SETTLE_MS);
     await at("等动画收尾", () => page.waitForFunction(finiteAnimationsDone, { timeout: ANIM_WAIT_MS }).catch(() => {}));
     await at("注入 axe", () => page.addScriptTag({ content: measure.axeSource }));
-    return await at("跑规则", async () => ({ ...(await page.evaluate(runAxe, job.vp !== "mobile")), rel: job.rel }));
+    // stage-layout 各档都判(V27 起第二个参数恒为 true;V26 只在桌面档判)
+    return await at("跑规则", async () => ({ ...(await page.evaluate(runAxe, true)), rel: job.rel }));
   } catch (err) {
     throw new Error(`卡在「${step}」:${String(err?.message ?? err).slice(0, 160)}`);
   } finally {
@@ -694,6 +775,12 @@ const gate = defineGate({
     if (installed !== AXE_VERSION) ctx.fail(`axe-core 版本 ${installed} 与门禁钉死的 ${AXE_VERSION} 不符(规则集随版本变;升级须同步改 AXE_VERSION 并重跑全站)`);
     measure.axeSource = readFileSync(join(axeDir, "axe.min.js"), "utf8");
     const all = listPages(ctx.dist);
+    // 有演示舞台的页面(V27 窄屏档的范围):产物 HTML 里带 .demo-stage-wrap(条目页与配方页的舞台外壳是静态标记)
+    const hasStage = (rel) => {
+      const file = rel === "index.html" || rel === "404.html" ? join(ctx.dist, rel) : join(ctx.dist, rel, "index.html");
+      return existsSync(file) && readFileSync(file, "utf8").includes("demo-stage-wrap");
+    };
+    const staged = new Set(all.filter(hasStage));
     const pages = only.length ? only : all;
     const unknown = pages.filter((p) => !all.includes(p));
     if (unknown.length) {
@@ -703,9 +790,15 @@ const gate = defineGate({
     const jobs = [];
     for (const rel of pages) {
       for (const theme of ["dark", "light"]) jobs.push({ rel, theme, vp: "desktop" });
-      if (mobile || only.length || KEY_MOBILE.includes(rel)) jobs.push({ rel, theme: "dark", vp: "mobile" });
+      // V27:有演示舞台的页面都跑移动端深色;zh 的(不带 en/ 前缀)再跑单栏档两端(768 / 900)深色
+      const isDemo = staged.has(rel);
+      if (mobile || only.length || KEY_MOBILE.includes(rel) || isDemo) jobs.push({ rel, theme: "dark", vp: "mobile" });
+      if (only.length || (isDemo && !rel.startsWith("en/"))) {
+        jobs.push({ rel, theme: "dark", vp: "tablet" });
+        jobs.push({ rel, theme: "dark", vp: "single" });
+      }
     }
-    return { jobs, pages: pages.length, axeVersion: installed };
+    return { jobs, pages: pages.length, axeVersion: installed, staged: staged.size };
   },
   async run(ctx) {
     const { jobs, pages } = ctx.pre;
@@ -798,6 +891,8 @@ const gate = defineGate({
       pages,
       jobs: rows.length,
       mobileJobs: rows.filter((r) => r.vp === "mobile").length,
+      tabletJobs: rows.filter((r) => r.vp === "tablet").length,
+      singleJobs: rows.filter((r) => r.vp === "single").length,
       demoPages: rows.filter((r) => r.demo === true).length,
       demoFlagged: rows.filter((r) => typeof r.demo === "boolean").length,
       retried,
@@ -811,12 +906,12 @@ const gate = defineGate({
     };
     const proof = ctx.writeProof(PROOF, {
       ...summary,
-      recipe: { viewport: { desktop: DESKTOP_VIEWPORT, mobile: MOBILE_VIEWPORT }, themes: ["dark", "light"], reducedMotion: "reduce", settleMs: SETTLE_MS, animWaitMs: ANIM_WAIT_MS, fullMobile: mobile, keyMobile: KEY_MOBILE, rules: "axe.run 默认全规则,只取 violations", retry: "瞬时性失败自动重测一次", exempt: EXEMPT.map(({ scopes, onlyInside, ...e }) => ({ ...e, scopes: scopes.map(([rel, target]) => [rel.source, target.source]), onlyInside: Boolean(onlyInside) })), workers },
+      recipe: { viewport: VIEWPORTS, themes: ["dark", "light"], reducedMotion: "reduce", settleMs: SETTLE_MS, animWaitMs: ANIM_WAIT_MS, fullMobile: mobile, keyMobile: KEY_MOBILE, rules: "axe.run 默认全规则,只取 violations", retry: "瞬时性失败自动重测一次", exempt: EXEMPT.map(({ scopes, onlyInside, ...e }) => ({ ...e, scopes: scopes.map(([rel, target]) => [rel.source, target.source]), onlyInside: Boolean(onlyInside) })), workers },
       ruleStats: [...ruleStats.values()].sort((a, b) => b.nodes - a.nodes),
       rows: rows.map(({ violations, ...r }) => ({ ...r, violationNodes: violations?.reduce((s, v) => s + v.nodes.length, 0) ?? 0 })),
     });
     console.log(
-      `axe 实机校核 ${pages} 页 / ${summary.jobs} 次(桌面深色 + 浅色${summary.mobileJobs ? ` · 移动端深色 ${summary.mobileJobs} 次` : ""}):通过 ${summary.passed} · 违规 ${summary.failed}(${summary.nodes} 个节点 / ${summary.rules.length} 条规则${summary.rules.length ? `:${summary.rules.join(" ")}` : ""})· 测不成 ${summary.errors} · 重测 ${summary.retried} · 演示页 ${summary.demoPages}${summary.demoPages !== summary.demoFlagged ? "(≠ 有演示的页面数:有演示页取样时未就位)" : ""} · 豁免命中 ${exemptTotal}${exemptHits.size ? `(${[...exemptHits].map(([k, n]) => `${k} ×${n}`).join(";")})` : ""} · axe ${summary.axeVersion} · 墙钟 ${(summary.wallMs / 1000).toFixed(0)}s${mutation ? ` · 变异 ${mutation}(${MUTATIONS[mutation]})` : ""} · 证据 ${proof}`,
+      `axe 实机校核 ${pages} 页 / ${summary.jobs} 次(桌面深色 + 浅色${summary.mobileJobs ? ` · 移动端深色 ${summary.mobileJobs} 次` : ""}${summary.tabletJobs ? ` · 窄屏深色 ${summary.tabletJobs + summary.singleJobs} 次(768 / 900)` : ""}):通过 ${summary.passed} · 违规 ${summary.failed}(${summary.nodes} 个节点 / ${summary.rules.length} 条规则${summary.rules.length ? `:${summary.rules.join(" ")}` : ""})· 测不成 ${summary.errors} · 重测 ${summary.retried} · 演示页 ${summary.demoPages}${summary.demoPages !== summary.demoFlagged ? "(≠ 有演示的页面数:有演示页取样时未就位)" : ""} · 豁免命中 ${exemptTotal}${exemptHits.size ? `(${[...exemptHits].map(([k, n]) => `${k} ×${n}`).join(";")})` : ""} · axe ${summary.axeVersion} · 墙钟 ${(summary.wallMs / 1000).toFixed(0)}s${mutation ? ` · 变异 ${mutation}(${MUTATIONS[mutation]})` : ""} · 证据 ${proof}`,
     );
     return { ok: ctx.failures.length === 0 };
   },

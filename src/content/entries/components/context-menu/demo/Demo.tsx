@@ -275,6 +275,19 @@ const css = `
   font-weight: 600;
 }
 .cm-hint { margin: 0; flex: none; font-size: 10.5px; line-height: 1.45; opacity: 0.72; }
+/* V27 窄屏档:.cm-stage 原为 absolute inset:0 铺满,不把舞台撑高——320px 定高下读数面板只剩
+   ~190px(内容 ~420px)→ overflow:auto 触发 scrollable-region-focusable,双语文案提示行伸出
+   底缘 61px 被裁。≤900 改入文档流,舞台随内容变高,面板在行内拉伸到与场地同高、不再内滚;
+   ≤640 场地与读数面板纵向堆叠(场地保住可用宽度,默认锚点翻转/钳制后仍「在场地界内」,
+   读数徽章回到 accent 色,对比度同步恢复达 AA)。桌面档(≥901px)一律不变 */
+@media (max-width: 900px) {
+  .cm-stage { position: static; }
+}
+@media (max-width: 640px) {
+  .cm-main { flex-direction: column; }
+  .cm-field { flex: 0 0 300px; min-height: 300px; }
+  .cm-panel { flex: none; min-width: 0; max-width: none; }
+}
 @media (prefers-reduced-motion: reduce) {
   .cm-menu { transition: none; }
 }

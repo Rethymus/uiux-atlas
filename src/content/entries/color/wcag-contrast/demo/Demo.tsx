@@ -135,6 +135,15 @@ const css = `
 .wc-scale button[aria-pressed="true"] { background: #fff; font-weight: 600; box-shadow: 0 1px 3px rgba(0,0,0,0.14); }
 .wc-note { font-size: 11.5px; color: var(--text-dim); line-height: 1.5; }
 .wc-invalid { color: oklch(0.55 0.19 25); font-size: 12px; }
+@media (max-width: 640px) {
+  /* V27 窄屏档:样字区 + 判定面板由左右改上下堆叠。此前 .wc-panel 的 min-width: 230px
+     在 294px 宽的舞台上把面板推出右缘(wc-note 伸出 20px);改文档流 + 纵向后
+     场景随内容变高,不再裁底 */
+  .demo-stage { flex-direction: column; align-items: stretch; }
+  .wc-stage { position: static; flex-direction: column; gap: 14px; padding: 14px 16px; }
+  .wc-preview { flex: 0 0 auto; min-height: 118px; padding: 14px 16px; }
+  .wc-panel { min-width: 0; flex: 1; justify-content: flex-start; }
+}
 @media (prefers-reduced-motion: reduce) {
   .wc-preview { transition: none; }
 }

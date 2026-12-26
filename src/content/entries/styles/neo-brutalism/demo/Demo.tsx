@@ -88,6 +88,10 @@ const css = `
   .nb-scene { animation: none; }
   .nb-btn, .nb-check input { transition: none; }
 }
+/* V27 窄屏档:场景改文档流随内容长高——单栏档舞台只有 320 高,卡片(标题 + 两钮 + 三条勾选)约 440 高,上下被裁 */
+@media (max-width: 900px) {
+  .nb-scene { position: static; width: 100%; padding: 12px 16px 16px; }
+}
 `;
 
 /**

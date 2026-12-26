@@ -63,6 +63,12 @@ const css = `
     color-mix(in srgb, var(--cat, var(--accent)) 80%, white)
   ) !important;
 }
+/* V27 窄屏档(≤900px):状态行原为 nowrap + ellipsis,文字节点的包围盒仍按整行排版宽计算
+   (zh 360 伸出舞台 139px、en 360 396px、en 768 4px,视觉上被 p 自身 overflow 裁掉但门禁按
+   文字盒判)——窄屏档允许折行,两行居中,舞台随内容变高 */
+@media (max-width: 900px) {
+  .cp-status { white-space: normal; }
+}
 `;
 
 /**

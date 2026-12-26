@@ -64,6 +64,11 @@ const css = `
   font-size: 12px;
   color: var(--text-dim);
 }
+/* V27 手机档:图标网格 4 列、每列最小 64px,在 220 宽的内容区里放不下(右侧两格伸出 21px)→ 3 列,标签可换行 */
+@media (max-width: 640px) {
+  .sf-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .sf-tile-label { white-space: normal; text-align: center; }
+}
 `;
 
 /**

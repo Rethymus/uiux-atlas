@@ -59,6 +59,11 @@ const css = `
   font-size: 12px; cursor: pointer; background: var(--accent); color: var(--bg);
 }
 .dc-hint { max-width: 580px; font-size: 12px; color: var(--text-faint); line-height: 1.5; text-align: center; }
+/* V27 窄屏档:舞台改文档流随内容长高——单栏档舞台只有 320 高,读数标签行 + 演示行 + 页脚 + 说明比它高,居中后标签行被
+   舞台上沿裁掉、页脚与说明整块掉到台外(三档都是;接管探针里这一条因 dev server 依赖过期没挂上演示、记成了假 PASS) */
+@media (max-width: 900px) {
+  .dc-stage { position: static; width: 100%; }
+}
 `;
 
 /**

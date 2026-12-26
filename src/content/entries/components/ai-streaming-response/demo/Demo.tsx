@@ -222,8 +222,15 @@ const css = `
 .srd-jump:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .srd-status { margin: 8px 2px 0; font-size: 12px; color: var(--text-faint); }
 .srd-hint { position: absolute; left: 12px; bottom: 10px; margin: 0; font-size: 12px; color: var(--text-faint); }
-@media (max-width: 640px) {
+@media (max-width: 900px) {
+  /* V27 窄屏档:舞台自身是 flex 行 + 居中,行为时间线(.bh-timeline)与 .srd-wrap 同排,
+     360 档把 wrap 挤到 ~143px,重播/停止钮与状态行从左缘伸出被裁——改纵向堆叠,
+     wrap 占满整行、时间线移到下方;tools 的绝对定位(top: -38px)在定高不足的窄屏档
+     伸出舞台顶(768/900 实测 13px),与左下说明段一并改入文档流 */
+  .demo-stage { flex-direction: column; align-items: stretch; }
+  .srd-wrap { width: 100%; }
   .srd-tools { position: static; margin-bottom: 6px; justify-content: flex-end; }
+  .srd-hint { position: static; margin: 8px 2px 0; }
 }
 @media (prefers-reduced-motion: reduce) {
   .srd-body[data-anim] .srd-t { animation: none; }

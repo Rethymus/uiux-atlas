@@ -69,6 +69,15 @@ const css = `
 .ok-stage { animation: ok-in 0.4s ease-out both; }
 @keyframes ok-in { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .ok-stage { animation: none; } }
+@media (max-width: 640px) {
+  /* V27 窄屏(≤640px 视口,桌面档不受影响):294px 舞台扣掉四周 24px 内距后表格只有
+     244px,「128px 名称列 + 22px 色块」把数值列压剩 ~32px,nowrap 数值文本盒伸出
+     舞台右缘最多 83px、折行后又逐行省略号截断。表格左右各外扩 24px 抵消舞台内距
+     (铺满舞台内容区,不越过 overflow:hidden 的裁剪边),数值列回到 ~78px;
+     再允许数值在分隔符(逗号 / 间隔点)处折行,行随内容增高,数值按 token 完整可读。 */
+  .ok-stage { inline-size: calc(100% + 48px); margin-inline: -24px; }
+  .ok-vals { white-space: normal; }
+}
 `;
 
 const fmt = (x: number, d = 4): string => String(+x.toFixed(d));

@@ -68,6 +68,17 @@ const css = `
   text-align: center;
   overflow-wrap: anywhere;
 }
+/* V27 手机档:字阶行 = 刻度芯片(定宽 132px 靠右)+ 不换行的样张。360 档内容区只有 216px,样张分到 70px——h1 / h2 / h3 只剩「文…」
+   (盒子没出界,是样张自己的省略号把它吃掉了,门禁按「容器裁掉 = 有意为之」不判;调研名单里这一条伸出 275px 就是它)。
+   手机档刻度芯片改排在样张上方靠左,样张拿到整行宽(最大的 h1 约露出五个字,六档的大小阶梯仍然成立) */
+@media (max-width: 640px) {
+  .lad-row { flex-direction: column; align-items: flex-start; gap: 2px; }
+  .lad-chip { min-width: 0; text-align: left; }
+}
+/* V27 补:纵向排之后样张不再是行向 flex 项,盒子按最小内容宽(不换行的整行文字,386px)算,伸出舞台 131px(探针报 FAIL)→ 限在行宽内,省略号才生效 */
+@media (max-width: 640px) {
+  .lad-sample { max-width: 100%; }
+}
 `;
 
 const LADDER: { level: string; chip: string }[] = [

@@ -111,7 +111,8 @@ const css = `
   align-items: center; justify-content: center; gap: 8px; padding: 6px 8px; /* V26:间距收紧,说明段落进舞台下沿 */
 }
 @media (max-width: 900px) {
-  .pm-stage { position: static; width: 100%; padding: var(--plate-h, 40px) 8px 8px; }
+  /* V27:单栏档铭牌已隐藏,顶边不再让位 */
+  .pm-stage { position: static; width: 100%; padding: 8px; }
 }
 /* 自带配色:文字对底色与对胶囊都 ≥4.5:1,文字颜色全程不变 */
 .pm-frame {
@@ -161,6 +162,9 @@ const css = `
 }
 .pm-chip { padding: 1px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); }
 .pm-hint { max-width: 560px; margin: 0; font-size: 12px; color: var(--text-faint); line-height: 1.6; text-align: left; }
+/* V27 画布下限(机制不限档位,双栏档 901–1100 的舞台同样受益):四个标签(不换行)约 308px 宽,360 档框架内容区只有 170px,
+   第四个标签「接口参考」整块落在舞台外;胶囊是标签列表的兄弟节点、不能靠列表自身滚动(滚了胶囊不跟着走)→ 舞台横向可拖 */
+.demo-stage { --stage-min-width: 440px; }
 `;
 
 /**

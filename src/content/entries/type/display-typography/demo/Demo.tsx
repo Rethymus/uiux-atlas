@@ -86,6 +86,13 @@ const css = `
 @media (prefers-reduced-motion: reduce) {
   .dt-chart .dot { transition: none; }
 }
+/* V27 窄屏档:.dt-stage 是 .demo-stage(行向 flex 容器)的栅格项,宽度按最小内容算——nowrap 的样张行约 590px,把舞台撑到 617 宽、
+   居中溢出左右各 160px。改为占满舞台宽并允许收缩:面板组自行折行,样张行可换行(字距 / 字号的对照仍成立) */
+@media (max-width: 900px) {
+  .dt-stage { flex: 1; min-width: 0; }
+  .dt-chart svg { max-width: 100%; height: auto; }
+  .dt-line { white-space: normal; overflow-wrap: anywhere; }
+}
 `;
 
 /**

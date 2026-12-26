@@ -311,6 +311,20 @@ const css = `
   font-weight: 600;
 }
 .mb-hint { margin: 0; flex: none; font-size: 10.5px; line-height: 1.45; opacity: 0.72; }
+/* V27 窄屏档:舞台改文档流随内容长高(单栏档舞台只有 320 高:菜单条 + 画布 + 读数挤不下,提示行被裁);
+   铭牌已隐藏,顶边不再留 48px;读数面板挪到场地下方(条本体最小内容宽约 474px,并排时场地放不下整条) */
+@media (max-width: 900px) {
+  .mb-stage { position: static; width: 100%; padding: 12px 16px; }
+  .mb-main { flex: none; flex-direction: column; }
+  .mb-field { min-height: 300px; }
+  .mb-panel { flex: none; min-width: 0; max-width: none; }
+}
+/* 手机档:菜单条比场地宽(5 项约 474px),条自身横向滚动,条本体永远可见 */
+@media (max-width: 640px) {
+  .mb-stage { padding: 0; }
+  .mb-bar { overflow-x: auto; scrollbar-width: none; }
+  .mb-top { flex: none; } /* 条目不收缩(收缩后 nowrap 的文字互相叠印),放不下就整条滚动 */
+}
 @media (prefers-reduced-motion: reduce) {
   .mb-popup { transition: none; }
 }

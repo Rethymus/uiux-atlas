@@ -132,6 +132,11 @@ const css = `
 .gui-error { padding: 10px 12px; border: 1px solid color-mix(in srgb, #ff4d4f 40%, transparent); border-radius: 10px; font-size: 12px; color: #ff4d4f; }
 .gui-status { margin: 8px 2px 0; font-size: 12px; color: var(--text-faint); }
 .gui-hint { position: absolute; left: 12px; bottom: 10px; margin: 0; font-size: 12px; color: var(--text-faint); }
+@media (max-width: 640px) {
+  /* V27 窄屏档:场景钮行允许换行。四个钮压不下 294px 舞台,而 justify-content: flex-end
+     会让放不下的部分从左缘伸出(实测 12px 被裁);换行后逐行排布,舞台随内容变高 */
+  .gui-scenarios { flex-wrap: wrap; justify-content: flex-start; }
+}
 @media (prefers-reduced-motion: reduce) {
   .gui-badge[data-pulse="true"], .gui-caret, .gui-sk { animation: none; }
   .gui-body { transition: none; }

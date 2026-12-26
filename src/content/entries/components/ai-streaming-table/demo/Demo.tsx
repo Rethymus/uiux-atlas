@@ -96,9 +96,20 @@ const css = `
 .stm-tools button:hover { border-color: var(--accent); color: var(--accent); }
 .stm-tools button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .stm-hint { margin: 8px 2px 0; font-size: 12px; color: var(--text-faint); }
+/* V27 窄屏档(≤900px):舞台高度随内容收缩(桌面档定高 560、内容垂直居中,top:-38px 落在富余里;
+   窄屏档富余消失,工具钮伸出舞台顶 13px 被裁)——改入文档流,右对齐挂在卡片上方 */
+@media (max-width: 900px) {
+  .stm-tools { position: static; justify-content: flex-end; margin: 0 2px 6px; }
+}
 @media (prefers-reduced-motion: reduce) {
   .stm-tbl tbody tr, .stm-skel td { animation: none; }
   .stm-skel td { color: var(--text-faint); }
+}
+/* V27 补(成品目检):表格定宽布局、首列占 40%,360 档首列内容宽只剩 54px——表头「指标 Met…」与行名「流式吞吐…」被省略号吃掉;
+   手机档首列占 48%、左右内边距收到 6px、单元格允许折行——首次改法(首列 54% + 不折行)把数值列挤成「41…」,数值才是这张表的读数 */
+@media (max-width: 640px) {
+  .stm-tbl th:first-child { width: 48%; }
+  .stm-tbl th, .stm-tbl td { padding-inline: 6px; white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.35; }
 }
 `;
 

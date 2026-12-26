@@ -102,9 +102,23 @@ const css = `
 }
 .rx-btn:hover { filter: brightness(0.96); }
 .rx-note { font-size: 11px; line-height: 1.6; color: var(--text-faint); }
+@media (max-width: 640px) {
+  /* V27 窄屏档:色阶与迷你卡由左右改上下。此前 .rx-side 的 min-width: 225px 在 294px
+     舞台上把 12 步色阶挤到 ~22px 宽、rx-note 伸出下缘 37px;改文档流 + 纵向后
+     色阶整宽呈现,场景随内容变高不再裁底 */
+  .demo-stage { flex-direction: column; align-items: stretch; }
+  .rx-stage { position: static; flex-direction: column; gap: 12px; padding: 12px; }
+  .rx-ladder { flex: 0 0 auto; }
+  .rx-row { flex: 0 0 auto; min-height: 22px; padding: 2px 8px; }
+  .rx-side { flex: 1; min-width: 0; justify-content: flex-start; }
+}
 @media (prefers-reduced-motion: reduce) {
   .rx-row, .rx-card, .rx-card h4, .rx-card p, .rx-btn { transition: none; }
   .rx-btn:hover { filter: none; }
+}
+/* V27 补(成品目检):色阶行的用途标签(nowrap + 省略号)在 212px 宽的行里被截成「app 背景 / app back…」;手机档允许折行、靠右对齐 */
+@media (max-width: 640px) {
+  .rx-row > .rx-label { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.3; text-align: right; }
 }
 `;
 

@@ -118,6 +118,13 @@ const css = `
 .it-hint { margin: 0; font-size: 11px; line-height: 1.4; opacity: .72; } /* 收紧行距:读数列整体落进舞台,说明段完整可见 */
 .it-overlay .it-code { color: rgba(255,255,255,.85); background: rgba(18,18,22,.6); border-color: rgba(255,255,255,.25); }
 .it-overlay .it-hint { color: rgba(255,255,255,.8); opacity: 1; }
+/* V27 窄屏档:宿主页与读数列纵向堆叠(并排会把读数列压成 min-content 细条、伸出舞台被裁),
+   舞台改文档流随内容长高(.it-overlay 的包含块落到 .demo-stage,开启态仍整台接管) */
+@media (max-width: 900px) {
+  .it-stage { position: static; width: 100%; flex-direction: column; padding: 12px; }
+  .it-host { max-width: none; }
+  .it-panel { width: 100%; }
+}
 @media (prefers-reduced-motion: reduce) {
   .it-fill, .it-ring-fg { transition: none; }
 }

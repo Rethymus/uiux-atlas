@@ -145,6 +145,13 @@ const css = `
   /* 只取消入场动画;渐隐变量由 scroll 时间线驱动(跟随用户滚动,非自主动效),保留 */
   .cs-scroll:not([data-fade="on"]) { animation: none; }
 }
+/* V27 窄屏档:场景改文档流随内容长高(单栏档舞台只有 320 高,读数列的说明段伸出舞台下沿 34px);铭牌已隐藏、顶边不再留
+   48px 安全区;滚动区定高 300px,读数列折到下方占满行宽 */
+@media (max-width: 900px) {
+  .cs-scene { position: static; width: 100%; flex-direction: column; padding: 12px 16px 16px; }
+  .cs-scroll { flex: none; height: 300px; }
+  .cs-side { width: auto; }
+}
 `;
 
 const ROWS = Array.from({ length: 36 }, (_, i) => {

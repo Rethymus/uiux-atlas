@@ -144,6 +144,22 @@ const css = `
   .gg-stamp, .gg-done { animation: none; }
   .gg-progress > i, .gg-bars i { transition: none; }
 }
+/* V27 窄屏档:场地改文档流纵向排——集章卡定宽 336px,比 360 档的舞台(294)还宽;卡片宽度收到舞台内,十枚章折成两行,
+   左上角的说明入文档流排在卡片上方 */
+@media (max-width: 900px) {
+  .gg-field { position: static; width: 100%; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 12px 16px 16px; }
+  .gg-note, .gg-card { position: static; translate: none; }
+  .gg-note { max-width: none; }
+  .gg-card { width: min(336px, 100%); }
+}
+/* V27 补:右上角的读数面板(打卡间隔条形图)原先绝对定位,说明段改入文档流后在 721–900 档压在说明段上 → 一并入流排在卡片下方 */
+@media (max-width: 900px) {
+  .gg-panel { position: static; width: 196px; }
+}
+/* V27 补(成品目检):说明段入文档流后整行宽、靠左,下面的集章卡却是居中的——说明段居中 */
+@media (max-width: 900px) {
+  .gg-note { text-align: center; }
+}
 `;
 
 export default function Demo({ entryId, schema }: DemoProps) {

@@ -98,10 +98,21 @@ const css = `
 .p3-meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 12px; }
 .p3-chip { padding: 2px 9px; border-radius: 999px; border: 1px solid rgb(128 138 160 / 0.35); background: color-mix(in srgb, var(--surface-2) 88%, transparent); font-variant-numeric: tabular-nums; }
 .p3-chip-warn { color: var(--danger); border-color: currentColor; }
+@media (max-width: 900px) {
+  /* V27 窄屏档:场景改文档流(舞台随之变高)。此前 absolute inset 0 + 三件套代码块
+     固定行数把内容压过 320px 舞台下限,p3-meta 末排 chip 伸出下缘 17px 被裁 */
+  .demo-stage { flex-direction: column; align-items: stretch; }
+  .p3-scene { position: static; padding: 14px 12px; }
+  .p3-pair { flex: 0 0 auto; min-height: 150px; }
+  .p3-meta { min-width: 0; }
+  .p3-chip { max-width: 100%; }
+}
 @media (max-width: 480px) {
   .p3-scene { padding: 10px; }
   .p3-trio { font-size: 9.5px; }
 }
+/* V27 补:上面这块起初只到 ≤640,768 / 900 档(舞台 320 高)色块组被 229px 高的代码块挤成 26px 高、标题与代码行整行被裁——
+   被裁的是 overflow: hidden 容器里的文字,门禁按「容器裁掉 = 看不见」不判,成品截图目检才发现 → 断点放到单栏档上沿 */
 `;
 
 /**

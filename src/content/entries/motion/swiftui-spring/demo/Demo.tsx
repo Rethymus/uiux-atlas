@@ -52,6 +52,11 @@ const css = `
   font-size: 12px; cursor: pointer; background: var(--accent); color: var(--bg); border-color: transparent;
 }
 .ss-hint { font-size: 12px; color: var(--text-faint); line-height: 1.5; }
+/* V27 窄屏档:场景改文档流,舞台随内容长高;读数标签行允许换行(长参数芯片伸出舞台) */
+@media (max-width: 900px) {
+  .ss-stage { position: static; width: 100%; padding: 12px; }
+  .ss-lane-label { flex-wrap: wrap; }
+}
 `;
 
 /**

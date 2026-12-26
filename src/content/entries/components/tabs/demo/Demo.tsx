@@ -121,6 +121,16 @@ const css = `
   .tb-panel[data-anim="on"] { animation: none; }
   .tb-list[data-animated="on"] .tb-ink { transition: none; }
 }
+/* V27 窄屏档:场景改文档流随内容长高——单栏档舞台只有 320 高,标签框架(标签轴 + 面板三行)在 360 档约 500 高,
+   居中后上下各被裁掉一截 */
+@media (max-width: 900px) {
+  .tb-scene { position: static; width: 100%; padding: 12px 16px 16px; }
+}
+/* V27 手机档:五个标签(14px、左右各 14px 内边距、不换行)约 310px 宽,比 262px 宽的标签框架还宽 → 标签轴自身横向滚动(墨条随轴走) */
+@media (max-width: 640px) {
+  .tb-list { overflow-x: auto; scrollbar-width: none; }
+  .tb-tab { flex: none; }
+}
 `;
 
 /**

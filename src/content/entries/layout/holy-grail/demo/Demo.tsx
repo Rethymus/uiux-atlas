@@ -87,6 +87,9 @@ const css = `
 @media (prefers-reduced-motion: reduce) {
   .hg-chip { transition: none; }
 }
+/* V27 画布下限(机制不限档位,双栏档 901–1100 的舞台同样受益):三栏示意页在手机档 294 宽的舞台里主栏只剩 62px,
+   栏宽参数(--hg-side / --hg-aside)无从体现——多栏构图是本条的立论本身,舞台横向可拖,不压扁 */
+.demo-stage { --stage-min-width: 600px; }
 `;
 
 /**

@@ -158,6 +158,13 @@ const css = `
   color: var(--text-dim);
   white-space: nowrap;
 }
+/* V27 窄屏档(≤640px):提示行原 absolute + nowrap(360 档文字盒伸出舞台右缘 96px 被裁)。
+   改为横跨舞台宽、允许折行居中;同时给月历档留出底部条带(margin-bottom),浮层(默认展开,
+   底缘 ≈310px)与折行后的提示行不再叠印。桌面档(≥641px)一律不变 */
+@media (max-width: 640px) {
+  .dp-stage { margin-bottom: 48px; }
+  .dp-hint { left: 12px; right: 12px; white-space: normal; text-align: center; }
+}
 @media (prefers-reduced-motion: reduce) {
   .dp-trigger { transition: none; }
   .dp-panel { animation: none; }

@@ -177,6 +177,20 @@ const css = `
 @media (prefers-reduced-motion: reduce) {
   .ld-chip { transition: none; }
 }
+@media (max-width: 640px) {
+  /* V27 窄屏(≤640px 视口,桌面档不受影响):「取色卡 62% + 读数列 34%」在 294px 舞台里
+     互相挤压,读数代码块在 360 档伸出舞台 54px / 51px。改纵向堆叠(取色卡在上、读数在下),
+     场景从 absolute inset:0 改文档流,舞台随内容长高。顶部 56px 让位给两排悬浮切换钮——
+     场景改文档流后它们改锚定到舞台右上角,仍浮在场景内容之上。 */
+  .ld-scene {
+    position: static;
+    flex-direction: column;
+    align-items: stretch;
+    padding: 56px 16px 16px;
+  }
+  .ld-chip, .ld-art, .ld-art-fallback { width: 100%; }
+  .ld-panel { width: 100%; }
+}
 `;
 
 /**

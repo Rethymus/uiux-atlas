@@ -42,6 +42,16 @@ const css = `
 }
 .sm-btn-ghost { background: var(--surface); color: var(--text); border-color: var(--border); }
 .sm-hint { max-width: 580px; font-size: 12px; color: var(--text-faint); line-height: 1.6; text-align: center; }
+/* V27 窄屏档:场景改文档流,舞台随内容长高(标签行本就允许换行) */
+@media (max-width: 900px) {
+  .sm-stage { position: static; width: 100%; padding: 12px; }
+}
+/* V27 补(成品目检):「web.dev 实测 …」这枚标签在手机档折成三行,999px 圆角的胶囊成了圆团、字号随 .sm-actions 是 16px,
+   比上下文都大;手机档按普通圆角标签排、13px、与提示段一起居中 */
+@media (max-width: 640px) {
+  .sm-actions { justify-content: center; }
+  .sm-actions .sm-tag { font-size: 13px; line-height: 1.5; border-radius: 12px; }
+}
 `;
 
 /**

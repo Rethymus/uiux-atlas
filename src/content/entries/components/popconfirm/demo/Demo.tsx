@@ -284,6 +284,20 @@ const css = `
   font-weight: 600;
 }
 .pc-hint { margin: 0; flex: none; font-size: 10.5px; line-height: 1.45; opacity: 0.72; }
+/* V27 窄屏档:舞台改文档流随内容长高(单栏档舞台只有 320 高:场地被压成一条、气泡放不下被场地裁掉、
+   读数与提示被舞台裁掉);场地拿到整行宽度并保住桌面档的高度,气泡与条目卡的相对位置不变 */
+@media (max-width: 900px) {
+  .pc-stage { position: static; width: 100%; }
+  .pc-main { flex: none; }
+  .pc-field { min-height: 398px; }
+}
+/* 手机档:并排放不下(场地 300 + 读数 200)→ 读数面板挪到场地下方,舞台不留内边距给气泡 */
+@media (max-width: 640px) {
+  .pc-stage { padding: 0; }
+  .pc-main { flex-direction: column; }
+  .pc-panel { flex: none; min-width: 0; max-width: none; }
+  .pc-pop { width: min(var(--pc-width, 220px), calc(100% - 16px)); }
+}
 @media (prefers-reduced-motion: reduce) {
   .pc-pop, .pc-item { transition: none; }
 }

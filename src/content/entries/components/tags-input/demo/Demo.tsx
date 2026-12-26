@@ -34,6 +34,28 @@ const css = `
 .ti-log li { font-size: 12px; line-height: 1.5; color: var(--text-soft); font-variant-numeric: tabular-nums; }
 .ti-log li[data-kind="event"] { color: var(--accent); }
 .ti-status { margin: 0; font-size: 12px; color: var(--text); border-top: 1px solid var(--border); padding-top: 8px; }
+/* V27 窄屏档:舞台改文档流随内容长高——单栏档舞台只有 320 高,场地 / 读数面板 360px 的保底高度伸到台外,底部的操作行 / 日志被舞台裁掉
+   (components/result-page 768 / 900 档操作按钮整行掉到台外,截图目检才发现);手机档场地(340)与面板(300)并排放不下,面板折到场地下方,
+   不超出舞台宽、高度钉住(日志在面板内滚动) */
+@media (max-width: 900px) {
+  .ti-stage { position: static; width: 100%; }
+}
+@media (max-width: 640px) {
+  .ti-panel { max-width: 100%; height: 240px; min-height: 0; }
+}
+/* V27 补:768 档(场地内容区 654px)里场地 340 + 面板 300 + 间距 12 + 边框 4 = 656,差 2px 就折行、读数面板孤零零落在场地下方;
+   场地基准宽度收到 300px,768 / 900 两档并排放得下(更窄时照旧折行) */
+@media (max-width: 900px) {
+  .ti-field { flex-basis: 300px; }
+}
+/* V27 补:这条的场景也自带 16px 左右内边距——768 档场景内容区只有 604px,场地 300 + 面板 300 + 间距 12 = 612,差 8px 折行、读数面板孤零零落在
+   场地下方(上一轮把缩略联系表看成了并排,成品原尺寸截图才看出来);内边距收到 8px(620px)并排放得下。场地的 flex-grow 给 999、面板给 1:
+   并排时空余几乎全归场地(面板仍是 300),真放不下折行时面板独占一行、撑满行宽;面板最小高度 240(并排时仍随场地拉到同高) */
+@media (max-width: 900px) {
+  .ti-stage { padding-inline: 8px; }
+  .ti-field { flex-grow: 999; }
+  .ti-panel { flex-grow: 1; min-height: 240px; }
+}
 `;
 
 export default function Demo({ entryId, schema }: DemoProps) {

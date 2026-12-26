@@ -500,8 +500,21 @@ const css = `
   .md-stage { flex-direction: column; overflow: auto; }
   .md-grid { grid-template-columns: 1fr; }
 }
+@media (max-width: 900px) {
+  /* V27 窄屏(≤900px,桌面档不受影响):场景原先 absolute inset:0 不把舞台撑高,
+     320px 定高装不下「样例卡 + 14 角色读数格 + 双语基线注」,读数注在 768/900 档
+     伸出舞台下缘 97px / 89px 被裁。改文档流让舞台随内容长高;≤760 的单列角色格
+     恢复两列(与桌面构图一致,免得 14 格竖排把舞台拉得过长)。 */
+  .md-stage { position: static; }
+  .md-grid { grid-template-columns: 1fr 1fr; }
+}
 @media (prefers-reduced-motion: reduce) {
   .md-card, .md-card h4, .md-card p, .md-chip, .md-btn, .md-fab, .md-cell { transition: none; }
+}
+/* V27 补(成品目检):上面那块把 ≤760 的单列角色格改回两列,在 360 档每格只有 100px 宽——12 个角色名里 9 个被省略号吃掉
+   (「primary-cont…」「on-surface-v…」,角色名是这条的读数本身)。手机档(≤640)恢复单列,641–900 仍是两列 */
+@media (max-width: 640px) {
+  .md-grid { grid-template-columns: 1fr; }
 }
 `;
 

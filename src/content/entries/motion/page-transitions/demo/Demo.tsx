@@ -145,6 +145,11 @@ const css = `
   border: 1px solid var(--border); border-radius: 999px; padding: 4px 13px;
   font-size: 12px; cursor: pointer; background: var(--surface); color: inherit;
 }
+/* V27 窄屏档:场景改文档流,舞台随读出区换行长高;机身改定高(flex:1 在内容定高的列里会塌成 0) */
+@media (max-width: 900px) {
+  .pt-scene { position: static; width: 100%; padding: 12px; }
+  .pt-device { flex: none; height: 300px; }
+}
 `;
 
 /** 骨架块的演示尺寸(布局占位,内容语义) */

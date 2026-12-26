@@ -906,6 +906,181 @@ const ogLocaleAlt = locale === "zh" ? "en" : "zh_CN";
         }
       };
 
+      /* ── V27 演示舞台画布(各档通用;单栏档 ≤900px 之外,双栏档窄视口下同样生效)──────
+         演示可在自己的样式里声明画布下限(.demo-stage { --stage-min-width: <px> },见 global.css
+         「窄屏档的演示舞台」),舞台比滚动口宽时 .demo-stage-wrap 成为横向滚动容器。本段幂等,只做三件事:
+         ① 可拖时给滚动口挂 tabindex=0 + role=region + 名称(键盘可达;axe scrollable-region-focusable),
+            并标 data-pan / data-pan-start / data-pan-end(样式据此留渐隐带、画边缘渐隐);
+         ② 首次可拖、以及滚动口或画布宽度变化时,把初始滚动位置对到「内容权重最大的窗口」:文字盒面积记 1,
+            带底色 / 描边 / 替换元素记 0.3,铺满画布的无字背景层不计,盒先裁到舞台内;按 8px 列累加,取滚动口宽
+            的滑窗和最大者,并列取靠画布中心的一侧。用户拖过之后不回弹——ResizeObserver 不由滚动触发,
+            只有滚动口或画布宽度真变了才重新对位;
+         ③ 滚动时只更新 data-pan-start / data-pan-end。
+         没声明画布下限的条目,舞台永远不比滚动口宽,这段等于没跑;零 JS 时照常可拖,只是从左端起、无渐隐。 ── */
+      interface PanState {
+        stage: HTMLElement | null;
+        ro: ResizeObserver;
+        key: string; // 上次对位时的「滚动口宽 × 画布宽」,变了才重新对位
+      }
+      const PAN_LABELS: Record<string, string> = {
+        zh: "演示舞台,可横向滚动查看完整内容",
+        en: "Demo stage — scroll sideways to see the whole demo",
+      };
+      const panLabel = PAN_LABELS[root.lang.startsWith("zh") ? "zh" : "en"]!;
+      const panStates = new WeakMap<HTMLElement, PanState>();
+      const PAN_BIN = 8;
+
+      /* 内容权重按列分布(8px 一列);总权重为 0(空舞台)时返回 null */
+      const panWeight = (stage: HTMLElement) => {
+        const sr = stage.getBoundingClientRect();
+        const bins = new Array<number>(Math.ceil(sr.width / PAN_BIN) + 1).fill(0);
+        let total = 0;
+        for (const el of stage.querySelectorAll<HTMLElement>("*")) {
+          if (el.closest(".stage-plate") || el.closest("[class^='dkc-']")) continue;
+          const cs = getComputedStyle(el);
+          if (cs.display === "none" || cs.visibility === "hidden" || cs.opacity === "0") continue;
+          const r = el.getBoundingClientRect();
+          if (r.width < 2 || r.height < 2) continue;
+          const textNodes = [...el.childNodes].filter((n) => n.nodeType === 3 && n.textContent?.trim());
+          const boxed =
+            cs.backgroundColor !== "rgba(0, 0, 0, 0)" ||
+            parseFloat(cs.borderTopWidth) > 0 ||
+            parseFloat(cs.borderLeftWidth) > 0 ||
+            el.matches("img, svg, canvas, video, input, select, textarea, hr");
+          // 无文字的容器只在「自己有可见盒」时计;铺满画布的背景层处处等重,不指示主体在哪,不计
+          if (!textNodes.length && (!boxed || (r.width >= sr.width * 0.95 && r.height >= sr.height * 0.9))) continue;
+          let boxes: DOMRect[];
+          let weight = 1;
+          if (textNodes.length) {
+            const rng = document.createRange();
+            boxes = textNodes.flatMap((n) => {
+              rng.selectNodeContents(n);
+              return [...rng.getClientRects()];
+            });
+          } else {
+            boxes = [r];
+            weight = 0.3;
+          }
+          for (const b of boxes) {
+            const left = Math.max(b.left, sr.left);
+            const top = Math.max(b.top, sr.top);
+            const right = Math.min(b.right, sr.right);
+            const bottom = Math.min(b.bottom, sr.bottom);
+            if (right - left < 1 || bottom - top < 1) continue;
+            const area = (right - left) * (bottom - top) * weight;
+            const i0 = Math.max(0, Math.floor((left - sr.left) / PAN_BIN));
+            const i1 = Math.min(bins.length - 1, Math.floor((right - sr.left - 0.01) / PAN_BIN));
+            for (let i = i0; i <= i1; i++) bins[i] += area / (i1 - i0 + 1);
+            total += area;
+          }
+        }
+        return total > 0 ? bins : null;
+      };
+
+      /* 两端还有没有内容:有的一侧才画渐隐 */
+      const panEdges = (wrap: HTMLElement) => {
+        const max = wrap.scrollWidth - wrap.clientWidth;
+        wrap.toggleAttribute("data-pan-start", wrap.scrollLeft > 1);
+        wrap.toggleAttribute("data-pan-end", wrap.scrollLeft < max - 1);
+      };
+
+      /* 初始滚动位置 = 内容权重最大的那个滚动口宽的窗口;并列取靠画布中心的一侧 */
+      const panCenter = (wrap: HTMLElement, stage: HTMLElement) => {
+        const max = wrap.scrollWidth - wrap.clientWidth;
+        const bins = panWeight(stage);
+        if (!bins) {
+          wrap.scrollLeft = max / 2;
+          return;
+        }
+        const win = Math.max(1, Math.round(wrap.clientWidth / PAN_BIN));
+        const sums: number[] = [];
+        for (let i = 0; i + win <= bins.length; i++) {
+          let sum = 0;
+          for (let j = i; j < i + win; j++) sum += bins[j];
+          sums.push(sum);
+        }
+        if (!sums.length) {
+          wrap.scrollLeft = max / 2;
+          return;
+        }
+        let at = 0;
+        for (let i = 1; i < sums.length; i++) {
+          const tie = Math.abs(sums[i] - sums[at]) <= sums[at] * 0.0005;
+          const nearerCenter = Math.abs(i - (sums.length - 1) / 2) < Math.abs(at - (sums.length - 1) / 2);
+          if (sums[i] > sums[at] * 1.0005 || (tie && nearerCenter)) at = i;
+        }
+        const sr = stage.getBoundingClientRect();
+        const wr = wrap.getBoundingClientRect();
+        // 画布左缘在滚动坐标里的位置(与当前滚动位置无关)
+        const canvasLeft = sr.left - wr.left + wrap.scrollLeft - wrap.clientLeft;
+        const winPx = win * PAN_BIN;
+        const target = canvasLeft + at * PAN_BIN - (wrap.clientWidth - winPx) / 2;
+        wrap.scrollLeft = Math.max(0, Math.min(max, target));
+      };
+
+      const panClear = (wrap: HTMLElement) => {
+        for (const a of ["data-pan", "data-pan-start", "data-pan-end", "tabindex", "role", "aria-label"]) wrap.removeAttribute(a);
+      };
+
+      /* 布局没就绪就不判。实测(参考图采集器里复现,见 out/design-study/v27 档案 §七):无头浏览器里脚本的首次执行可以落在
+         视口 1×1 的瞬间(html / body 宽 1px,滚动口只剩 32px 内边距),这时 scrollWidth > clientWidth 说的是「舞台比一个
+         0 宽的滚动口宽」,不是真的可拖——误挂 data-pan 会改内边距,下一帧真实布局到来的那一帧里,演示量到的位置就是错的
+         (components/popconfirm 的气泡在参考图里停在偏左上 8 / 9px 处)。视口宽 < 2px 或滚动口内容宽 < 2px 时跳过,
+         布局就绪后 ResizeObserver 会再来。 */
+      const panReady = (w: HTMLElement) => {
+        if (window.innerWidth < 2) return false;
+        const cs = getComputedStyle(w);
+        return w.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) >= 2;
+      };
+
+      const panSync = (wrap: HTMLElement) => {
+        const state = panStates.get(wrap);
+        const stage = wrap.querySelector<HTMLElement>(".demo-stage");
+        if (!state || !stage) return;
+        if (state.stage !== stage) {
+          if (state.stage) state.ro.unobserve(state.stage);
+          state.ro.observe(stage);
+          state.stage = stage;
+          state.key = "";
+        }
+        if (!panReady(wrap)) {
+          state.key = "";
+          return;
+        }
+        if (wrap.scrollWidth - wrap.clientWidth <= 1) {
+          if (wrap.hasAttribute("data-pan")) {
+            panClear(wrap);
+            wrap.scrollLeft = 0;
+          }
+          state.key = "";
+          return;
+        }
+        if (!wrap.hasAttribute("data-pan")) {
+          // 先挂标记再量:样式据此留出渐隐带(改内边距),滚动范围随之变化
+          wrap.setAttribute("data-pan", "");
+          wrap.setAttribute("tabindex", "0");
+          wrap.setAttribute("role", "region");
+          wrap.setAttribute("aria-label", panLabel);
+          state.key = "";
+        }
+        const key = `${wrap.clientWidth}x${stage.offsetWidth}`;
+        if (key !== state.key) {
+          state.key = key;
+          panCenter(wrap, stage);
+        }
+        panEdges(wrap);
+      };
+
+      if ("ResizeObserver" in window) {
+        for (const wrap of document.querySelectorAll<HTMLElement>(".demo-stage-wrap")) {
+          const state: PanState = { stage: null, ro: new ResizeObserver(() => panSync(wrap)), key: "" };
+          panStates.set(wrap, state);
+          state.ro.observe(wrap);
+          wrap.addEventListener("scroll", () => panEdges(wrap), { passive: true });
+          panSync(wrap);
+        }
+      }
+
       /* ── 正文代码块「复制」钮(清单 code-block-copy-button)──────────────
            Astro 默认 Shiki 产物(<pre class="astro-code …">)没有复制交互,
            astro.config.mjs 也未配 expressive-code——此处客户端增强补齐:

@@ -90,6 +90,17 @@ const css = `
 .lb-hint { margin: 0; font-size: 11.5px; line-height: 1.6; opacity: .72; }
 .lb-lightbox .lb-code { color: rgba(255,255,255,.85); background: rgba(18,18,22,.6); border-color: rgba(255,255,255,.25); }
 .lb-lightbox .lb-hint { color: rgba(255,255,255,.8); opacity: 1; }
+/* V27 窄屏档:宿主页与读数列纵向堆叠(并排时读数列被压成细条、文字一字一行、伸出舞台被裁),
+   舞台改文档流随内容长高(.lb-lightbox 的包含块落到 .demo-stage,开灯时仍整台接管) */
+@media (max-width: 900px) {
+  .lb-stage { position: static; width: 100%; flex-direction: column; padding: 12px; }
+  .lb-host { max-width: none; }
+  .lb-panel { width: 100%; }
+}
+/* 手机档:缩略图墙 5 列在 222 宽的宿主页里每格只剩 31px,改 3 列两行 */
+@media (max-width: 640px) {
+  .lb-wall-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
 @media (prefers-reduced-motion: reduce) { .lb-frame { transition: none; } }
 `;
 

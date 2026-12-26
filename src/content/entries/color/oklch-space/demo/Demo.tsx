@@ -110,6 +110,16 @@ const css = `
 @media (prefers-reduced-motion: reduce) {
   .os-fill, .os-step { transition: none; }
 }
+@media (max-width: 640px) {
+  /* V27 窄屏(≤640px 视口,桌面档不受影响):「色块 1.25 + 读数列 min-width 230」在
+     294px 舞台里把色块挤剩 ~12px 宽、读数代码块伸出舞台右缘。改纵向堆叠(色块在上、
+     读数在下),场景从 absolute inset:0 改文档流,舞台随内容长高;色块是绝对定位铺陈的
+     (棋盘格 + 填色 + 标签),文档流里给它固定高。 */
+  .os-stage { position: static; }
+  .os-top { flex-direction: column; }
+  .os-swatch-wrap { height: 200px; flex: none; }
+  .os-panel { min-width: 0; }
+}
 `;
 
 /**

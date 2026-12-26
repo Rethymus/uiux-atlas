@@ -85,6 +85,12 @@ const css = `
   .psy-scene { padding: 10px; }
   .psy-mood { padding: 12px 14px; }
 }
+@media (max-width: 900px) {
+  /* V27 窄屏(≤900px,桌面档不受影响):场景原先 absolute inset:0 不把舞台撑高,
+     320px 定高装不下「情绪卡 + 读数面板」,卡片正文与编辑性总结在 360 档伸出舞台下缘
+     6px / 2px 被裁。改文档流让舞台随内容长高;窄屏档舞台铭牌已由站点整档隐藏。 */
+  .psy-scene { position: static; }
+}
 @media (prefers-reduced-motion: reduce) {
   .psy-mood { transition: none; }
 }

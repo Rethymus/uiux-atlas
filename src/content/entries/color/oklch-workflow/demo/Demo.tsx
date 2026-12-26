@@ -107,6 +107,17 @@ const css = `
   font-size: 11.5px;
   line-height: 1.45;
 }
+@media (max-width: 640px) {
+  /* V27 窄屏档:色块 + 信息面板由左右改上下堆叠。此前 .oc-panel 的 min-width: 220px
+     在 294px 宽的舞台上把整列推出右缘(oc-code / oc-badge 伸出 9px);舞台自身是
+     flex 行 + 居中,static 化后同时给 .demo-stage 改纵向拉伸,场景随内容变高,
+     不再被 320px 下限裁底 */
+  .demo-stage { flex-direction: column; align-items: stretch; }
+  .oc-stage { position: static; flex-direction: column; gap: 12px; padding: 14px 16px; }
+  .oc-swatch { flex: 0 0 auto; min-height: 118px; padding: 12px 14px; }
+  .oc-panel { min-width: 0; flex: 1; }
+  .oc-contrast { flex-wrap: wrap; }
+}
 @media (prefers-reduced-motion: reduce) {
   .oc-swatch { transition: none; }
 }

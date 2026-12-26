@@ -128,6 +128,13 @@ const css = `
 @media (prefers-reduced-motion: reduce) {
   .tl-bar .user, .tl-bar .sys { transition: none; }
 }
+/* V27 窄屏档:场地改文档流纵向排——单栏档舞台只有 320 高,表单卡(六行 + 操作钮)约 385 高,居中后上下各被裁掉一截;
+   原先四角绝对定位的占比条 / 读数面板 / 说明依次落到卡片下方(≤480 仍按原规则隐藏面板与说明) */
+@media (max-width: 900px) {
+  .tl-field { position: static; width: 100%; display: flex; flex-direction: column; gap: 12px; padding: 12px 16px 16px; }
+  .tl-card, .tl-meter, .tl-panel, .tl-hint { position: static; translate: none; width: 100%; }
+  .tl-hint { max-width: none; }
+}
 `;
 
 export default function Demo({ entryId, schema }: DemoProps) {

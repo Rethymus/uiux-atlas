@@ -81,9 +81,19 @@ const css = `
 .st-sliderRow output { text-align: right; font-variant-numeric: tabular-nums; color: #5b6472; }
 .st-note { font-size: 11px; color: var(--text-dim); line-height: 1.5; margin: 0; } /* 写死的 #5b6472 深色主题下只有 3.09:1 → 换站点 token(暗 8.5:1 / 亮 6.6:1) */
 @keyframes st-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@media (max-width: 900px) {
+  /* V27 窄屏档:场景改文档流(舞台随之变高)。此前 absolute inset 0 钉死 320px 舞台下限,
+     右列(判定表 + 滑杆组 + 说明)本身就有 ~410px,st-note / st-hexes 被裁 22–38px;
+     顶部 48px 安全区同时让位——铭牌在单栏档已由站点隐藏 */
+  .demo-stage { flex-direction: column; align-items: stretch; }
+  .st-scene { position: static; padding: 16px; }
+}
 @media (max-width: 560px) {
   .st-scene { flex-direction: column; overflow: auto; }
   .st-panel { min-width: 0; }
+  /* V27 窄屏档:判定行三列在 ~244px 里放不下,「3:1 ✓/✗」徽标被 .st-grid 的
+     overflow: hidden 裁掉——单元格内换行,徽标落到比值下一行 */
+  .st-cell { flex-wrap: wrap; }
 }
 @media (prefers-reduced-motion: reduce) {
   .st-alert, .st-grid, .st-sliders { animation: none; }

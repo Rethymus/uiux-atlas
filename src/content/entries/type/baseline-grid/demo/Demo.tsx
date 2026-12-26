@@ -72,6 +72,12 @@ const css = `
 @media (prefers-reduced-motion: reduce) {
   .bl-grid, .bl-base { transition: none; }
 }
+/* V27 窄屏档:.bl-stage 是 .demo-stage(行向 flex 容器)的栅格项,宽度按最小内容算——.bl-side 定宽 300px 把它撑到比舞台还宽、
+   居中溢出左右各 11px,审读行的读数(nowrap)伸出 36px。改为占满舞台宽并允许收缩;读数列不超出舞台宽 */
+@media (max-width: 900px) {
+  .bl-stage { flex: 1; min-width: 0; }
+  .bl-side { max-width: 100%; }
+}
 `;
 
 const OVERLAYS = [
