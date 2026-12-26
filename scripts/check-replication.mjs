@@ -16,6 +16,7 @@ import { defineGate, runGates } from "./lib/gate-kit.mjs";
 import { EVENTS_PER_RUN, MAX_GAP_MS, TICK_MS, firstDiff, fuzzRun } from "./lib/behavior-runtime.mjs";
 import { REPLICA_STIMULI, REPLICATION_DRIVERS } from "./lib/replica-drivers.mjs";
 import { briefPath, buildBriefs, replicationDir } from "./lib/replication-brief.mjs";
+import { readTextLf } from "./lib/eol.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -46,9 +47,10 @@ const gate = defineGate({
       const source = readFileSync(html, "utf8");
 
       // ① 简报与接口(静态):简报必须是当前 Prompt 的逐字节产物——契约或 Prompt 一改,复刻件就得重新复核
+      // 换行先归一(V29):autocrlf 把入库的 LF 检出成 CRLF,不归一会把检出换行误报成「简报过期」(见 lib/eol.mjs)
       let brief = "";
       try {
-        brief = readFileSync(briefPath(id), "utf8");
+        brief = readTextLf(briefPath(id));
       } catch {
         brief = "";
       }
@@ -56,7 +58,7 @@ const gate = defineGate({
       check(
         `${id} brief-current`,
         brief === current,
-        brief === current ? `简报 ${current.length} 字符,与当前导出 Prompt 逐字节相同` : `入库简报与当前 Prompt 不同(${brief.length} vs ${current.length} 字符):契约或 Prompt 改动后须重落简报并复核复刻件`,
+        brief === current ? `简报 ${current.length} 字符,与当前导出 Prompt 逐字节相同(CRLF 归一后)` : `入库简报与当前 Prompt 不同(${brief.length} vs ${current.length} 字符):契约或 Prompt 改动后须重落简报并复核复刻件`,
       );
       const missingHooks = HOOKS.filter((hook) => !source.includes(hook));
       const leaks = /_astro|src\/lib\//.test(source);

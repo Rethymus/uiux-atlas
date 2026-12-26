@@ -15,6 +15,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { toLf } from "../lib/eol.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const CHECK = process.argv.includes("--check");
@@ -306,7 +307,8 @@ const outputs = [
 ];
 const same = (p, text) => {
   try {
-    return readFileSync(p, "utf8") === text;
+    // 入库版比对前归一换行(V29,../lib/eol.mjs):autocrlf 把入库的 LF 检出成 CRLF,不归一会把检出换行误报成「与构建器产物不一致」
+    return toLf(readFileSync(p, "utf8")) === text;
   } catch {
     return false;
   }

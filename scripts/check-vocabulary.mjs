@@ -23,6 +23,7 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { defineGate, runGates } from "./lib/gate-kit.mjs";
 import { COVERAGE_OUT, coverageSummary, listCoverage, loadCoverage, renderCoverage, renderSummary, validateCoverage } from "./vocabulary/coverage.mjs";
+import { readTextLf } from "./lib/eol.mjs";
 
 const FAMILIES = ["display", "input", "feedback", "navigation", "window-panel", "overlay", "dial", "behavior"];
 const REQUIRED_COVERAGE = ["hig-motion", "m3-transition-patterns", "waapi-features"];
@@ -173,13 +174,14 @@ const gate = defineGate({
         const problems = validateCoverage(ctx.root, data, conceptIds);
         check(`coverage ${id} 数据自洽`, problems.length === 0 && data.id === id, problems.length ? problems.slice(0, 3).join(" | ") : `${data.items.length} 项逐条通过(锚点在源笔记、已收录指向存在的概念、站内条目存在、非收录带理由)`);
         const file = join(ctx.root, COVERAGE_OUT, `${id}.md`);
-        const current = existsSync(file) ? readFileSync(file, "utf8") : null;
+        // 入库报告与渲染结果比对前归一换行(V29,lib/eol.mjs):autocrlf 把入库的 LF 检出成 CRLF,不归一会把检出换行误报成「报告过期」
+        const current = existsSync(file) ? readTextLf(file) : null;
         check(`coverage ${id} 报告未过期`, current === renderCoverage(data), current === null ? `缺 ${COVERAGE_OUT}/${id}.md(跑 node scripts/vocabulary/coverage.mjs --write)` : current === renderCoverage(data) ? "入库报告与数据逐字节一致" : "数据改过、报告没重生成");
       }
       if (coverageIds.length) {
         const summary = coverageSummary(lists);
         const file = join(ctx.root, COVERAGE_OUT, "summary.md");
-        const current = existsSync(file) ? readFileSync(file, "utf8") : null;
+        const current = existsSync(file) ? readTextLf(file) : null;
         const total = summary.total;
         check("coverage summary 未过期", current === renderSummary(summary), `适用项覆盖率 ${(total.rate * 100).toFixed(0)}%(已收录 ${total.已收录} / 待收录 ${total.待收录} / 有据不收录 ${total.有据不收录},共 ${total.total} 项)${current === renderSummary(summary) ? "" : " — 汇总过期"}`);
         familySummary.coverage = { lists: coverageIds, total };

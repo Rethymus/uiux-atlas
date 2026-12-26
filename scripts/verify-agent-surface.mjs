@@ -3,6 +3,7 @@ import { readFileSync, existsSync, readdirSync, statSync, writeFileSync, mkdirSy
 import { join, dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { referenceFile } from "../src/lib/references.mjs";
+import { readTextLf } from "./lib/eol.mjs";
 
 const scriptDir = dirname(fileURLToPath(import.meta.url));
 const root = resolve(scriptDir, "..");
@@ -77,16 +78,17 @@ const skillDist = join(dist, "skills", "uiux-atlas", "SKILL.md");
 check("skill-source-exists", existsSync(skillSource));
 check("skill-public-exists", existsSync(skillPublic));
 check("skill-dist-exists", existsSync(skillDist));
+// Windows 检出会把 LF 转成 CRLF(core.autocrlf)——Skill 文本的三处比对都先归一化行尾(lib/eol.mjs,V29 起共用),
+// 语义内容不变,避免纯行尾差异误报(2026-12-09:SKILL.md 实测 CRLF 致 frontmatter 误判;
+// 源 / public / dist 三份落在不同时刻被改写时,逐字节比会把换行差当成「不是同一份」)。
 if (existsSync(skillSource) && existsSync(skillPublic)) {
-  check("skill-source-public-identical", readFileSync(skillSource, "utf8") === readFileSync(skillPublic, "utf8"));
+  check("skill-source-public-identical", readTextLf(skillSource) === readTextLf(skillPublic));
 }
 if (existsSync(skillSource) && existsSync(skillDist)) {
-  check("skill-source-dist-identical", readFileSync(skillSource, "utf8") === readFileSync(skillDist, "utf8"));
+  check("skill-source-dist-identical", readTextLf(skillSource) === readTextLf(skillDist));
 }
 if (existsSync(skillSource)) {
-  // Windows 检出会把 LF 转成 CRLF(core.autocrlf)——frontmatter 判定前先归一化行尾,
-  // 语义内容不变,避免纯行尾差异误报(2026-12-09:SKILL.md 实测 CRLF 致 frontmatter 误判)。
-  const skill = readFileSync(skillSource, "utf8").replace(/\r\n/g, "\n");
+  const skill = readTextLf(skillSource);
   check("skill-frontmatter", skill.startsWith("---\n") && skill.includes("name: uiux-atlas") && skill.includes("description:"));
 }
 
