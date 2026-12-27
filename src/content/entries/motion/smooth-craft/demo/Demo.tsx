@@ -78,6 +78,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
   const laneBRef = useRef<HTMLDivElement>(null);
   const xInt = useMotionValue(0);
   const controlsRef = useRef<AnimationPlaybackControls | null>(null);
+  const maxRef = useRef(20); // 轨 B 最近一次量到的终点(点按钮 / 轨宽变化时更新)
   const paramsRef = useRef(params);
   paramsRef.current = params;
   const reducedRef = useRef(reduced);
@@ -150,11 +151,18 @@ export default function Demo({ entryId, schema }: DemoProps) {
     [],
   );
 
+  /** 轨 B 的行程终点(轨宽 − 两侧余量 − 盒宽);窄到放不下盒子时取下限 20 */
+  const laneMax = (): number => {
+    const lane = laneBRef.current;
+    return lane ? Math.max(20, lane.clientWidth - 4 - 40) : 20;
+  };
+
   /** 轨 B:切换目标;spring 从当前值速度续接,tween 从静止重启 */
   const reTarget = () => {
     const lane = laneBRef.current;
     if (!lane) return;
-    const max = Math.max(20, lane.clientWidth - 4 - 40);
+    const max = laneMax();
+    maxRef.current = max;
     const cur = xInt.get();
     const next = cur > max / 2 ? 0 : max;
     controlsRef.current?.stop();
@@ -169,6 +177,29 @@ export default function Demo({ entryId, schema }: DemoProps) {
       controlsRef.current = animate(xInt, next, transition);
     }
   };
+
+  // V31:轨 B 的终点只在点按钮时现量——轨宽变了(舞台变宽变窄)之后,停在旧终点的盒子会停在轨道外。
+  // 盯住轨 B 的盒子变化重量终点:原先停在终点的跟到新的终点,其余位置只钳进新轨;
+  // 窄到放不下盒子的盒子(隐藏 / 截图中途的瞬时视口)不是真实的轨,跳过。无 RO 的环境跳过
+  useEffect(() => {
+    const lane = laneBRef.current;
+    if (!lane || typeof ResizeObserver === "undefined") return;
+    maxRef.current = laneMax();
+    const ro = new ResizeObserver((entries) => {
+      if (entries[0].contentRect.width < 48) return;
+      const prev = maxRef.current;
+      const next = laneMax();
+      if (next === prev) return;
+      maxRef.current = next;
+      const cur = xInt.get();
+      const target = Math.abs(cur - prev) <= 0.5 ? next : Math.min(cur, next);
+      if (target === cur) return;
+      controlsRef.current?.stop();
+      xInt.jump(target);
+    });
+    ro.observe(lane);
+    return () => ro.disconnect();
+  }, []);
 
   return (
     <DemoStage entryId={entryId} schema={schema}>

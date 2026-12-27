@@ -229,6 +229,27 @@ export default function Demo({ entryId, schema }: DemoProps) {
     if (!dragRef.current && !reducedRef.current) release();
   }, [params]);
 
+  // V31:轨道宽度变了(舞台变宽变窄)不触发上面的 effect——墙会停在旧宽度上,轨变窄后球停在墙外
+  // (挂载时球停在左墙,轨一窄就整个掉到舞台左缘之外)。盯住轨道的盒子变化重量一次并把球钳进新墙;
+  // 拖拽进行中不动;窄到放不下球的盒子(隐藏 / 截图中途的瞬时视口)不是真实的轨,跳过。无 RO 的环境跳过
+  useEffect(() => {
+    const el = laneRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver((entries) => {
+      if (entries[0].contentRect.width < BALL + WALL * 2) return;
+      const prev = limitRef.current;
+      const next = measure();
+      if (next === prev || dragRef.current) return;
+      limitRef.current = next;
+      // 原先贴着墙的跟到新的墙(挂载时球就停在左墙);其余位置只钳进新墙
+      const cur = x.get();
+      const atWall = Math.abs(Math.abs(cur) - prev) <= 0.5;
+      x.jump(atWall ? Math.sign(cur || -1) * next : clamp(cur, -next, next));
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
   useMotionValueEvent(x, "change", () => {
     if (velRef.current) {
       velRef.current.textContent = `${Math.round(Math.abs(x.getVelocity()))} px/s`;

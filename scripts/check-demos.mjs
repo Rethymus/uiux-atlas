@@ -30,18 +30,26 @@
 //      且该控件有可见焦点环:落点周边区域内出现与「无焦点参考帧」有像素差的上屏帧,
 //      且落点 :focus-visible 为真。
 //   ⑦ 锚定自洽(2026-12-27,V31)—— 只对 ANCHORED 里登记的条目(靠 JS 量盒子定位的演示:指示条 / 气泡 /
-//      菜单 / 浮层),在另开的全新页面上跑,不与 ⑤⑥ 共用状态。判据分两型:
-//      ink 型(指示条):指示条与活动项沿轴对齐(位置差、长度差各 ≤ 2px)。五个时点各量一次:加载后、
-//        注入字体度量变化后、方向键连切两次、切回之后。
+//      菜单 / 浮层 / 沿轨道运动的活动件),在另开的全新页面上跑,不与 ⑤⑥ 共用状态。判据分三型:
+//      ink 型(指示条):指示条与活动项沿轴对齐(位置差、长度差各 ≤ 2px;inset = 指示条相对活动项的缩进,
+//        胶囊三片那种比标签四周各缩几像素的也要对得上)。五个时点各量一次:加载后、注入字体度量变化后、
+//        方向键连切两次、切回之后。
 //      popup 型(气泡 / 菜单 / 浮层):「强制重算前后位置不变」——刺激之后量一次,再用演示自己的重算路径
 //        强制重算一次,两次的位置差 ≤ 2px;另判浮层可见、浮层与锚点的盒间距 ≤ 48px(加载后与全部恢复后)、
 //        全部恢复后与加载后位置相同。刺激两种:字体度量变化(注入一段 !important 的字体 / 字号)与
 //        舞台收窄(内联 width)。强制重算:有 window resize 监听的派发一次合成 resize;没有的把 offset
 //        滑杆推到另一端再拨回来。
-//      来由:这 7 条演示里,字体换入 / 容器变宽之后指示条与气泡停在旧位(实测 6–170px),menubar 的弹层
+//      track 型(沿轨道运动的活动件:弹簧轨道上的球、分段控件里的胶囊):活动件不越出轨道(四边各 ≤ 2px);
+//        登记了 segments 的再判「正好占一格」(宽 = 轨宽 ÷ 格数,左缘落在格线上)。三个时点各量一次:
+//        加载后、舞台收窄后、舞台恢复后。默认停在轨道正中的演示登记 park(回车弹向对侧墙 / 点一次
+//        「切换目标」),先把它停到一端——停在正中时轨变窄也看不出停旧位。
+//      来由:第一批 7 条里,字体换入 / 容器变宽之后指示条与气泡停在旧位(实测 6–170px),menubar 的弹层
 //        因为 fieldRef 从未挂上而从未打开过——六项断言一条都没看到(⑤ 只改第一个滑杆看舞台变不变)。
+//        第二批 7 条(全量盘点带出):折返墙 / 终点在首发时量一次缓存进 ref,舞台收窄后球越出轨道
+//        (实测 105–242px,inertia-gesture 的球整个掉到舞台左缘之外);分段控件的胶囊比新格位宽 25.5px;
+//        胶囊三片只盯了列表盒,字体换入后指示条长度差 6px。
 //      原因码:anchoring-ink-misaligned / anchoring-stale / anchoring-not-open / anchoring-detached /
-//        anchoring-harness(登记的选择器找不到元素 = 登记表过期,或页面打不开;单列,不并入 harness-error)。
+//        anchoring-off-track / anchoring-harness(登记的选择器找不到元素 = 登记表过期,或页面打不开;单列,不并入 harness-error)。
 //
 // ── 水合信号(实测;2026-11-30,Edg/158.0.4370.33 headless,1440×900,RM reduce,dark)──
 // 探针在 document 创建时(evaluateOnNewDocument)即挂 MutationObserver,对 styles/glassmorphism、
@@ -1259,23 +1267,81 @@ const ANCHORED = {
     fontCss: ".mb-top{font-family:Georgia,'Times New Roman',serif !important;font-size:15px !important;}",
     stageWidth: 700,
   },
+  // 第二批(全量盘点带出):胶囊三片只盯了列表盒;弹簧轨道的墙 / 终点只在首发时量一次
+  "components/pill-morph-tabs": {
+    kind: "ink",
+    ink: ".pm-piece", // 三片(中段 + 两个圆帽)的包围盒才是胶囊位姿
+    inkAll: true,
+    item: '.pm-tab[aria-selected="true"]',
+    inset: 4, // 三片胶囊比标签四周各缩进的量(该演示的常量 INSET)
+    fontCss: ".pm-tab{font-family:Georgia,'Times New Roman',serif !important;font-size:17px !important;}",
+  },
+  "motion/slot-spring": {
+    kind: "track",
+    mover: ".sl-pill",
+    track: ".sl-rail",
+    segments: ".sl-seg",
+    // 轨道宽 min(420px, 100% − 24px):舞台收到 360 以下轨才跟着变窄
+    stageWidth: 360,
+  },
+  "motion/motion-spring": {
+    kind: "track",
+    mover: ".ms-ball",
+    track: ".ms-track",
+    stageWidth: 600,
+    // 默认目标在轨道正中:回车把目标弹向左墙(减动效下直落),停旧位才露得出来
+    park: { focus: ".ms-track", key: "Enter" },
+  },
+  "motion/swiftui-spring": { kind: "track", mover: ".ss-ball-preset", track: ".ss-lane", stageWidth: 600 },
+  "motion/damping-craft": { kind: "track", mover: ".dc-ball-adjust", track: ".dc-lane", stageWidth: 600 },
+  "motion/inertia-gesture": { kind: "track", mover: ".ig-ball", track: ".ig-lane", stageWidth: 600 },
+  "motion/smooth-craft": {
+    kind: "track",
+    mover: ".sm-interrupt",
+    track: ".sm-lane ~ .sm-lane", // 轨 B(第二个 .sm-lane)
+    stageWidth: 600,
+    // 盒子默认停在左端:点一次「中途切换目标」把它送到右端
+    park: { click: ".sm-btn-ghost" },
+  },
 };
 const PROBE_ANCHOR_INK = (a) => {
-  const ink = document.querySelector(a.ink);
+  // inkAll:取全部命中的包围盒(胶囊三片这种拼出来的指示条)
+  const inks = a.inkAll ? [...document.querySelectorAll(a.ink)] : [document.querySelector(a.ink)].filter(Boolean);
   const item = document.querySelector(a.item);
-  if (!ink || !item) return { missing: [!ink && a.ink, !item && a.item].filter(Boolean) };
-  const ir = ink.getBoundingClientRect();
+  if (inks.length === 0 || !item) return { missing: [inks.length === 0 && a.ink, !item && a.item].filter(Boolean) };
+  const parts = inks.map((el) => el.getBoundingClientRect());
+  const ir = { left: Math.min(...parts.map((r) => r.left)), top: Math.min(...parts.map((r) => r.top)), right: Math.max(...parts.map((r) => r.right)), bottom: Math.max(...parts.map((r) => r.bottom)) };
+  ir.width = ir.right - ir.left;
+  ir.height = ir.bottom - ir.top;
   const tr = item.getBoundingClientRect();
-  const vertical = !!document.querySelector(a.vertical);
-  const dPos = vertical ? Math.abs(ir.top - tr.top) : Math.abs(ir.left - tr.left);
-  const dSize = vertical ? Math.abs(ir.height - tr.height) : Math.abs(ir.width - tr.width);
-  const cs = getComputedStyle(ink);
+  const vertical = a.vertical ? !!document.querySelector(a.vertical) : false;
+  const inset = a.inset ?? 0;
+  const dPos = vertical ? Math.abs(ir.top - (tr.top + inset)) : Math.abs(ir.left - (tr.left + inset));
+  const dSize = vertical ? Math.abs(ir.height - (tr.height - inset * 2)) : Math.abs(ir.width - (tr.width - inset * 2));
+  const cs = getComputedStyle(inks[0]);
   return {
     dPos: +dPos.toFixed(2),
     dSize: +dSize.toFixed(2),
     vertical,
     visible: cs.display !== "none" && cs.visibility !== "hidden" && cs.opacity !== "0",
   };
+};
+const PROBE_ANCHOR_TRACK = (a) => {
+  const mover = document.querySelector(a.mover);
+  const track = document.querySelector(a.track);
+  if (!mover || !track) return { missing: [!mover && a.mover, !track && a.track].filter(Boolean) };
+  const m = mover.getBoundingClientRect();
+  const t = track.getBoundingClientRect();
+  // 越出量 = 活动件盒超出轨道盒最多的那一边(在轨内为 0)
+  const out = Math.max(t.left - m.left, m.right - t.right, t.top - m.top, m.bottom - t.bottom);
+  let fill = null;
+  if (a.segments) {
+    const n = document.querySelectorAll(a.segments).length || 1;
+    const w = t.width / n;
+    const k = (m.left - t.left) / w;
+    fill = { segments: n, dW: +Math.abs(m.width - w).toFixed(2), dSlot: +Math.abs(k - Math.round(k)) * w };
+  }
+  return { out: +out.toFixed(2), fill, moverW: +m.width.toFixed(2), trackW: +t.width.toFixed(2), x: +(m.left - t.left).toFixed(2) };
 };
 const PROBE_ANCHOR_FLOAT = (a) => {
   const stage = document.querySelector(".demo-stage-wrap .demo-stage");
@@ -1334,7 +1400,8 @@ async function assertAnchoring(browser, origin, base, id, spec, consoleErrors, p
       await settleFrame(page);
       await sleep(ANCHOR_SETTLE_MS);
     };
-    const probe = () => page.evaluate(spec.kind === "ink" ? PROBE_ANCHOR_INK : PROBE_ANCHOR_FLOAT, spec);
+    const PROBE_BY_KIND = { ink: PROBE_ANCHOR_INK, popup: PROBE_ANCHOR_FLOAT, track: PROBE_ANCHOR_TRACK };
+    const probe = () => page.evaluate(PROBE_BY_KIND[spec.kind] ?? PROBE_ANCHOR_FLOAT, spec);
     const inject = (css) =>
       page.evaluate((c) => {
         let st = document.getElementById("__anchor-probe");
@@ -1385,6 +1452,54 @@ async function assertAnchoring(browser, origin, base, id, spec, consoleErrors, p
       return true;
     };
     await settle();
+    if (spec.kind === "track") {
+      // 活动件不越出轨道(登记了 segments 的再判正好占一格):加载后 / 舞台收窄后 / 舞台恢复后
+      const check = async (label) => {
+        const p = await probe();
+        if (p.missing) {
+          add("anchoring-harness", `${label}:找不到 ${p.missing.join(" / ")}`);
+          return false;
+        }
+        m.checks += 1;
+        const dSlot = p.fill ? Math.max(p.fill.dW, p.fill.dSlot) : 0;
+        m.maxDrift = Math.max(m.maxDrift, p.out, dSlot);
+        if (p.out > ANCHOR_TOL_PX) {
+          add("anchoring-off-track", `${label}:活动件越出轨道 ${p.out}px(活动件宽 ${p.moverW} / 轨道宽 ${p.trackW})`);
+        }
+        if (dSlot > ANCHOR_TOL_PX) {
+          add("anchoring-off-track", `${label}:活动件没有对齐格位(宽差 ${p.fill.dW}px / 格线差 ${p.fill.dSlot}px;${p.fill.segments} 格)`);
+        }
+        return true;
+      };
+      if (spec.park) {
+        // 默认停在轨道正中 / 左端的演示先停到一端:轨变窄后停旧位才露得出来
+        if (spec.park.click) {
+          const el = await page.$(spec.park.click);
+          if (el) await el.click();
+        } else {
+          await page.focus(spec.park.focus);
+          await page.keyboard.press(spec.park.key);
+        }
+        await settle();
+      }
+      const r0 = await probe();
+      if (!(await check("加载后"))) return;
+      await setStageW(spec.stageWidth);
+      await settle();
+      await check("舞台收窄后");
+      await setStageW(0);
+      await settle();
+      const r2 = await probe();
+      await check("舞台恢复后");
+      // 轨恢复原宽后活动件要回到加载时的位置:停在端的要跟到新的端,只被钳进墙的会留在半途
+      if (r2 && !r2.missing && r0 && !r0.missing) {
+        const d = +Math.abs(r2.x - r0.x).toFixed(2);
+        m.checks += 1;
+        m.maxDrift = Math.max(m.maxDrift, d);
+        if (d > ANCHOR_TOL_PX) add("anchoring-stale", `舞台恢复后与加载后位置差 ${d}px(轨宽 ${r0.trackW} → ${r2.trackW})`);
+      }
+      return;
+    }
     if (spec.kind === "ink") {
       const check = async (label) => {
         const p = await probe();
@@ -1642,7 +1757,7 @@ function metricsLine(r) {
   if (m.invalid) parts.push(`重测仍作废:${m.invalid}`);
   if (m.anchoring) {
     parts.push(
-      `⑦锚定 ${m.anchoring.kind === "ink" ? "指示条" : "浮层"} ${m.anchoring.checks} 次检查 · 最大偏差 ${m.anchoring.maxDrift}px`,
+      `⑦锚定 ${m.anchoring.kind === "ink" ? "指示条" : m.anchoring.kind === "track" ? "轨道" : "浮层"} ${m.anchoring.checks} 次检查 · 最大偏差 ${m.anchoring.maxDrift}px`,
     );
   }
   return parts.join(" · ");

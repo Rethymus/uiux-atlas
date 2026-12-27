@@ -183,6 +183,34 @@ export default function Demo({ entryId, schema }: DemoProps) {
     startLeg(targetRef.current);
   }, [params, reduced]);
 
+  // V31:轨道宽度变了(舞台变宽变窄)不触发上面的 effect——折返墙会停在旧宽度上,轨变窄后球停在墙外。
+  // 盯住轨道的盒子变化重量一次、把目标钳进新墙;减动效下直落,否则从当前位置与速度续接。
+  // 窄到放不下球的盒子(隐藏 / 截图中途的瞬时视口)不是真实的轨,跳过。无 RO 的环境跳过
+  useEffect(() => {
+    const el = trackRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver((entries) => {
+      if (entries[0].contentRect.width < BALL + WALL * 2) return;
+      const prev = limitRef.current;
+      const next = measure();
+      if (next === prev) return;
+      limitRef.current = next;
+      // 原先贴着墙的跟到新的墙(墙是 ±limit,不是固定像素);其余目标只钳进新墙
+      const cur = targetRef.current;
+      const atWall = Math.abs(Math.abs(cur) - prev) <= 0.5;
+      const target = atWall ? Math.sign(cur || 1) * next : clamp(cur, -next, next);
+      targetRef.current = target;
+      if (reducedRef.current) {
+        controlsRef.current?.stop();
+        x.jump(target);
+        return;
+      }
+      startLeg(target);
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
   useMotionValueEvent(x, "change", () => {
     if (velRef.current) {
       velRef.current.textContent = `${Math.round(Math.abs(x.getVelocity()))} px/s`;

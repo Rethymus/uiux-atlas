@@ -238,7 +238,12 @@ export default function Demo({ entryId, schema }: DemoProps) {
       typeof ResizeObserver !== "undefined" && list
         ? new ResizeObserver(() => setTick((n) => n + 1))
         : null;
-    if (ro && list) ro.observe(list);
+    if (ro && list) {
+      ro.observe(list);
+      // V31:各标签自己也盯上——字体换入只改各标签的宽与位置,不改列表盒(块级 flex,宽 = 父宽),
+      // 只盯列表时三片胶囊会停在旧标签位,直到下一次点击
+      for (const el of Object.values(tabRefs.current)) if (el) ro.observe(el);
+    }
     return () => {
       mq.removeEventListener("change", sync);
       ro?.disconnect();

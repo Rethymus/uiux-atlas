@@ -148,6 +148,20 @@ export default function Demo({ entryId, schema }: DemoProps) {
     // launch 依赖 params/reduced,以本 effect 为准
   }, [params, reduced]);
 
+  // V31:轨道宽度变了(舞台变宽变窄)不触发上面的 effect——终点会停在旧宽度上,轨变窄后球停在轨道外。
+  // 盯住首轨的盒子变化(各轨同宽)重发一次同目标;减动效下直落;窄到放不下球的盒子(隐藏 / 截图中途的
+  // 瞬时视口)不是真实的轨,跳过。无 RO 的环境跳过
+  useEffect(() => {
+    const el = lanesRef.current[0];
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver((entries) => {
+      if (entries[0].contentRect.width < 18 + 4 + 8) return;
+      launchRef.current();
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
   useEffect(() => {
     return () => {
       controlsRef.current.forEach((c) => c.stop());

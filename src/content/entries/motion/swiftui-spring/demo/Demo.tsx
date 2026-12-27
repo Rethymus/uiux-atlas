@@ -163,6 +163,25 @@ export default function Demo({ entryId, schema }: DemoProps) {
     // launch 依赖 params/reduced,以本 effect 为准
   }, [params, reduced]);
 
+  // V31:轨道宽度变了(舞台变宽变窄)不触发上面的 effect——终点会停在旧宽度上,轨变窄后球停在轨道外。
+  // 盯住轨道的盒子变化重发一次:目标只有「左端 0 / 右端 limit」两档,原先停在右端的跟到新的右端,
+  // 不然轨一宽球就停在离终点很远的地方。窄到放不下球的盒子(隐藏 / 截图中途的瞬时视口)不是真实的轨,
+  // 跳过——当成 20px 的窄轨会让球先跳去左端,恢复后的那一次跳又被冻结的时钟吞掉。无 RO 的环境跳过
+  useEffect(() => {
+    const el = laneRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver((entries) => {
+      if (entries[0].contentRect.width < BALL + END * 2) return;
+      const prev = limitRef.current;
+      const next = measure();
+      if (next === prev) return;
+      limitRef.current = next; // launch 以缓存为准:先把新终点写回
+      launch(targetRef.current >= prev - 0.5 ? next : targetRef.current);
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
   const toggle = () => launch(targetRef.current > 0 ? 0 : limitRef.current || measure());
 
   return (

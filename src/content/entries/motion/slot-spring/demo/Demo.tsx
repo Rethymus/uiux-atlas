@@ -158,6 +158,21 @@ export default function Demo({ entryId, schema }: DemoProps) {
     // movePill 依赖 params/reduced,以本 effect 为准
   }, [params, reduced, active]);
 
+  // V31:轨道宽度是流式的(min(420px, 100% − 24px))——舞台变宽变窄不触发上面的 effect,胶囊的宽度与位置会停在旧轨上。
+  // 盯住轨道的盒子变化按当前选中槽重跑一次(减动效下直落);窄到每槽放不下标签的盒子(隐藏 / 截图中途的
+  // 瞬时视口)不是真实的轨,跳过。无 RO 的环境跳过
+  useEffect(() => {
+    const rail = railRef.current;
+    if (!rail || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver((entries) => {
+      if (entries[0].contentRect.width < 40 * labels.length) return;
+      movePill(active);
+    });
+    ro.observe(rail);
+    return () => ro.disconnect();
+    // 依赖同上:回调里用的是最新的一份 movePill / active
+  }, [params, reduced, active]);
+
   const select = (i: number) => {
     setActive(Math.min(labels.length - 1, Math.max(0, i)));
   };
