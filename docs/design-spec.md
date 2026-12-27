@@ -638,13 +638,13 @@
 
 ## 7. 响应式矩阵
 
-断点:`<640` / `640–900` / `901–1279` / `≥1280`(640 对应 bento 条目 2 列下限与手机横屏下限;900 = 条目演示的窄屏布局、舞台定高与铭牌的断点;1280 = workbench 双栏断点——V30 起,双栏只在 shell 封顶宽度及以上出现,舞台恒 842px,此前是 900,见 `global.css`「Workbench」与 `out/design-study/v30/`)。下表的「≥900」一列对首页 / 列表页是它们自己的断点;条目页在 901–1279 另见该行括注。
+断点:`<640` / `640–900` / `901–1279` / `≥1280`(640 对应 bento 条目 2 列下限与手机横屏下限;900 = 条目演示自己的窄屏布局——全部按视口判——与舞台定高的断点;舞台铭牌跟随工作台的单栏,≤1279 隐藏;1280 = workbench 双栏断点——V30 起,双栏只在 shell 封顶宽度及以上出现,舞台恒 842px,此前是 900,见 `global.css`「Workbench」与 `out/design-study/v30/`)。下表的「≥900」一列对首页 / 列表页是它们自己的断点;条目页在 901–1279 另见该行括注。
 
 | 页面 \ 断点 | ≥900 | 640–900 | <640 |
 |---|---|---|---|
 | **首页** | hero(≤55vh,live 演示)+ bento 4 列显式 areas + 精选 3 列 | hero 压缩 + bento 2 列(styles hero 格 2×2→2×1)+ 精选 2 列 | hero 静态微缩预览 + bento 1 列(span 全重置,层级靠行高)+ 精选 1 列 |
 | **列表页** | sticky 玻璃过滤栏(单行两组)+ 卡片 3 列(auto-fill 300px) | 过滤栏两行(每组一行)+ 卡片 2 列 | 过滤栏两行、Chip 横向滑动条;卡片 1 列 |
-| **条目页** | ≥1280:紧凑头 → 渐变带 → workbench 双栏(demo 1fr + 面板 340px,面板 sticky)→ Tabs → Accordion。901–1279(V30):workbench 单栏——demo 全宽(舞台 819–1197 × 定高 560,演示走桌面布局、铭牌显示)→ 面板紧随(不 sticky)→ Tabs → Accordion | workbench 单栏:demo 全宽(行高 = 内容高,演示走窄屏布局、铭牌隐藏)→ 面板紧随(不 sticky)→ Tabs → Accordion | 头 ≤140px;demo(min-height 240px)→ 面板紧随 → Tabs 横滑条 → Accordion 全宽 |
+| **条目页** | ≥1280:紧凑头 → 渐变带 → workbench 双栏(demo 1fr + 面板 340px,面板 sticky)→ Tabs → Accordion。901–1279(V30):workbench 单栏——demo 全宽(舞台 819–1197 × 定高 560,演示走桌面布局、铭牌隐藏)→ 面板紧随(不 sticky,最宽 842px)→ Tabs → Accordion | workbench 单栏:demo 全宽(行高 = 内容高,演示走窄屏布局、铭牌隐藏)→ 面板紧随(不 sticky)→ Tabs → Accordion | 头 ≤140px;demo(min-height 240px)→ 面板紧随 → Tabs 横滑条 → Accordion 全宽 |
 
 **360px 红线(无横向滚动)**:shell 左右 padding 16px → 内容 328px;所有 grid/flex 子项 `min-width: 0`;EntryCard 的 meta 行允许换行;header 六分类在 <640 变横向滑动容器(`overflow-x: auto`,滚动条隐藏,容器内滑动不产生页面级横向滚动,右缘渐隐 mask,现值 `global.css:355-371`);面板滑杆行 `flex-wrap: wrap`;filter Chip 行同理。验收命令级检查:`document.documentElement.scrollWidth <= window.innerWidth`(360×800 视口)。
 
