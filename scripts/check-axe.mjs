@@ -5,10 +5,15 @@
 // 用法:
 //   node scripts/check-axe.mjs                 全部页面 × 桌面深色 + 桌面浅色;KEY_MOBILE 各跑一次移动端深色;
 //                                             有演示舞台的页面(条目页 / 配方页)另跑移动端深色,zh 的再跑 768 / 900 两档窄屏深色(V27)
+//                                             与单栏宽屏档 901×768 深色(V30)
 //   可选:--mobile          全部页面再加一遍移动端深色(360×740;全量较慢,默认只跑 KEY_MOBILE 与有演示舞台的页面)
 //        --only <页面...>   只查这些页面(dist 相对路径,形如 components/button/ 或 index.html);点名时各档都跑
 //        --workers <n>      独立 Edge 实例数(默认 4;见 gate-kit 的 spec.pool)
 //        --mutate <变异名>  自测用:往页面里注入一种违规,验证门禁逮得住(见 MUTATIONS);须与 --only 同用
+//        --vp <名>=<宽>x<高>[,zh|all]
+//                          普查 / 排障用(V30):临时加一档深色视口,不进默认配方;给了就只跑这一档(约 2–3 分钟),
+//                          证据另落 out/axe-proof/census-<名>.json,不覆盖 summary.json。zh(缺省)= 有演示舞台的 zh 页面
+//                          (与 768 / 900 两档同一范围),all = 全部页面;与 --only 同用时只跑点名的页面。写法错 exit 2
 //   参数用法错误 exit 2;Edge 缺失默认 exit 1 + 安装指引,ATLAS_ALLOW_NO_BROWSER=1 → SKIP exit 0;
 //   dist 缺失 exit 1;axe-core 未安装或版本与 AXE_VERSION 不符 exit 1。证据落 out/axe-proof/summary.json。
 //
@@ -57,15 +62,20 @@
 //   (有 transform / filter / contain 等)为止,中间那些 overflow 容器裁不到它;一路遇到的 absolute / fixed 祖先也一样,
 //   要替它重新找包含块(实测例 layout/anchor-positioning 的 .ap-pop:position: fixed,DOM 上在 overflow:hidden 的容器里,
 //   却画在它外面、伸出舞台右缘 25px——按祖先链一路裁会把它裁空而漏检,V26 目检才发现)。
-//   V27 起各档都判(V26 只在桌面档判):单栏档(≤900px)里舞台铭牌整档隐藏(global.css「窄屏档的演示舞台」),
-//   铭牌不可见时「压铭牌」自然不命中;演示可按需声明窄屏画布下限(.demo-stage { --stage-min-width }),
+//   V27 起各档都判(V26 只在桌面档判):单栏档(≤1279px,V30 起与 .workbench 的单栏断点一致)里舞台铭牌整档隐藏
+//   (global.css「窄屏档的演示舞台」),铭牌不可见时「压铭牌」自然不命中;演示可按需声明窄屏画布下限(.demo-stage { --stage-min-width }),
 //   舞台比滚动口宽时 .demo-stage-wrap 是横向滚动容器——判定仍以舞台盒(画布)为准,画布内的内容都拖得到,不算伸出。
 // 窄屏档(V27):有演示舞台的页面(dist 产物里带 .demo-stage-wrap:条目页 zh / en、配方页 zh / en)默认都跑
 //   移动端深色(360×740,舞台 294×320 起);其中 zh 页面再跑单栏档两端——平板竖屏(768×1024,舞台 686×320 起)与
-//   单栏上沿(900×1200,舞台 818×320 起)。后两档抓的是同一类挤压的另一面:舞台够宽、却仍只有 320 高(说明段 /
+//   窄屏单栏档上沿(900×1200,舞台 818×320 起)。后两档抓的是同一类挤压的另一面:舞台够宽、却仍只有 320 高(说明段 /
 //   铺满场景在 320 里放不下),且各有只在自己这一档出现的命中(普查:360 失败 57 条、768 另有 8 条不在 360 名单里;
 //   900 档与 en 两档没有带进新条目)。来由:V27 普查 272 条条目页在移动端档通过 157 / 失败 115(压铭牌 91 条、伸出舞台
 //   56 条),此前没有任何一道门禁看窄屏档的舞台版面。768 / 900 两档只跑 zh(英文页的窄屏差异由移动端档覆盖)。
+// 单栏宽屏档(V30):zh 的有演示页面再跑 901×768 深色(舞台 819×560)。V30 起条目页的工作台在 1279px 及以下都是单栏
+//   (此前双栏从 901px 就开始,舞台在 901–1279 只有 463–841 宽),而演示自己的窄屏布局仍按视口 ≤900px 生效、舞台定高
+//   照旧(≥901),铭牌跟着单栏隐藏——于是 901–1279 这一段 = 单栏 + 演示的桌面布局 + 舞台 819–1197 × 560。这一档取它的
+//   窄端(舞台最窄的 901),裁切类问题在窄端最严、往宽只松不紧。改之前的普查(五档 × 283 页):901 失败 61、1024 失败 41、
+//   1100 失败 32、1180 失败 16、1280(舞台 842,与桌面同宽)0;改之后五档 0——见 out/design-study/v30/。只跑 zh,理由同上。
 //   豁免登记:与 axe 规则共用同一张 EXEMPT(rule 写这两个 id,scope = 页面前缀 × 目标选择器子串,理由写在 why;
 //   新命中的条目先修、确属刻意的才登记)。
 // 页面路径的归一:walk 只收 index.html,rel 去掉末尾的 index.html(首页记作 index.html,英文首页记作 en/)——
@@ -101,6 +111,9 @@
 //   stage-flow-out(同日补):往舞台里追加静态占位,把一段静态文字整块顶出舞台下沿——验证「文档流里的元素整块掉到台外」
 //   (旧判法不判)。components/avatar 点名 5 次任务全部逮住;对照 none 不报。
 //   2026-12-26 收口前在最终产物上(独立 worktree、冻结树)把 13 项全部复跑一遍,结果同上。
+// V30(2026-12-27,新增单栏宽屏档 901 之后,components/avatar 点名、每项 6 次任务:桌面深 / 浅、360、768、900、901):
+//   12 项变异 + 对照全部符合期望——页面级 7 项与 stage-contrast / stage-clip / stage-clip-fixed / stage-flow-out 六档 6 / 6 逮住;
+//   stage-plate-overlap 只在桌面深 / 浅逮住(2 / 6):901 档也是单栏,铭牌整档隐藏,与 360 / 768 / 900 同理;对照 none 6 / 6 PASS。
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join, relative } from "node:path";
 import { DESKTOP_VIEWPORT, sleep } from "./lib/shot.mjs";
@@ -126,9 +139,21 @@ const KEY_MOBILE = ["index.html", "en/", "styles/", "en/styles/", "components/bu
 const MOBILE_VIEWPORT = { width: 360, height: 740, deviceScaleFactor: 1 };
 /** 平板竖屏(V27):单栏档里舞台最宽(686px 起)却仍只有 320 高的一档 */
 const TABLET_VIEWPORT = { width: 768, height: 1024, deviceScaleFactor: 1 };
-/** 单栏档上沿(V27):舞台最宽(818px 起)而高度仍只有 320 的一档 */
+/** 窄屏单栏档上沿(V27):舞台最宽(818px 起)而高度仍只有 320 的一档 */
 const SINGLE_VIEWPORT = { width: 900, height: 1200, deviceScaleFactor: 1 };
-const VIEWPORTS = { desktop: DESKTOP_VIEWPORT, mobile: MOBILE_VIEWPORT, tablet: TABLET_VIEWPORT, single: SINGLE_VIEWPORT };
+/** 单栏宽屏档下沿(V30):工作台单栏、演示走桌面布局、舞台最窄(819×560)的一档;见文件头「单栏宽屏档(V30)」 */
+const WIDE_SINGLE_VIEWPORT = { width: 901, height: 768, deviceScaleFactor: 1 };
+const VIEWPORTS = { desktop: DESKTOP_VIEWPORT, mobile: MOBILE_VIEWPORT, tablet: TABLET_VIEWPORT, single: SINGLE_VIEWPORT, widesingle: WIDE_SINGLE_VIEWPORT };
+/** 普查 / 排障旋钮(V30):`--vp <名>=<宽>x<高>[,zh|all]` 临时加一档深色视口并只跑这一档——量「还没有门禁的那一段视口」时用,
+ *  量完再决定要不要升成默认档(768 / 900 两档就是这样量出来的)。 */
+const extraVpArg = valueAfter("--vp", "");
+const extraVpMatch = extraVpArg.match(/^([a-z][a-z0-9]*)=(\d{3,4})x(\d{3,4})(?:,(zh|all))?$/);
+if (extraVpArg && !extraVpMatch) {
+  console.error("--vp 写法:<名>=<宽>x<高>[,zh|all],例如 --vp compact=1024x768");
+  process.exit(2);
+}
+const extraVp = extraVpMatch ? { name: extraVpMatch[1], width: Number(extraVpMatch[2]), height: Number(extraVpMatch[3]), scope: extraVpMatch[4] ?? "zh" } : null;
+if (extraVp) VIEWPORTS[extraVp.name] = { width: extraVp.width, height: extraVp.height, deviceScaleFactor: 1 };
 const SETTLE_MS = 350;
 /** 等有限动画收尾的上限(毫秒) */
 const ANIM_WAIT_MS = 2500;
@@ -733,7 +758,19 @@ async function measure(pool, origin, base, job) {
     await at("等动画收尾", () => page.waitForFunction(finiteAnimationsDone, { timeout: ANIM_WAIT_MS }).catch(() => {}));
     await at("注入 axe", () => page.addScriptTag({ content: measure.axeSource }));
     // stage-layout 各档都判(V27 起第二个参数恒为 true;V26 只在桌面档判)
-    return await at("跑规则", async () => ({ ...(await page.evaluate(runAxe, true)), rel: job.rel }));
+    const result = await at("跑规则", () => page.evaluate(runAxe, true));
+    // --vp 普查顺带量舞台盒子(布局盒 + 滚动尺寸):定案要的是「这一档舞台多宽、内容撑出多少」
+    const stage = extraVp
+      ? await at("量舞台", () =>
+          page.evaluate(() => {
+            const el = document.querySelector(".demo-stage-wrap .demo-stage");
+            if (!el) return null;
+            const r = el.getBoundingClientRect();
+            return { w: Math.round(r.width), h: Math.round(r.height), scrollW: el.scrollWidth, scrollH: el.scrollHeight };
+          }),
+        )
+      : undefined;
+    return { ...result, rel: job.rel, ...(stage ? { stage } : {}) };
   } catch (err) {
     throw new Error(`卡在「${step}」:${String(err?.message ?? err).slice(0, 160)}`);
   } finally {
@@ -789,6 +826,11 @@ const gate = defineGate({
     }
     const jobs = [];
     for (const rel of pages) {
+      // --vp(V30 普查旋钮):只跑临时加的这一档深色视口,范围 = zh 的有演示页面(all 为全部页面;--only 点名的页面照跑)
+      if (extraVp) {
+        if (extraVp.scope === "all" || only.length || (staged.has(rel) && !rel.startsWith("en/"))) jobs.push({ rel, theme: "dark", vp: extraVp.name });
+        continue;
+      }
       for (const theme of ["dark", "light"]) jobs.push({ rel, theme, vp: "desktop" });
       // V27:有演示舞台的页面都跑移动端深色;zh 的(不带 en/ 前缀)再跑单栏档两端(768 / 900)深色
       const isDemo = staged.has(rel);
@@ -796,6 +838,8 @@ const gate = defineGate({
       if (only.length || (isDemo && !rel.startsWith("en/"))) {
         jobs.push({ rel, theme: "dark", vp: "tablet" });
         jobs.push({ rel, theme: "dark", vp: "single" });
+        // V30:单栏宽屏档下沿(901×768)——工作台单栏 + 演示桌面布局 + 舞台最窄的那一档
+        jobs.push({ rel, theme: "dark", vp: "widesingle" });
       }
     }
     return { jobs, pages: pages.length, axeVersion: installed, staged: staged.size };
@@ -893,6 +937,8 @@ const gate = defineGate({
       mobileJobs: rows.filter((r) => r.vp === "mobile").length,
       tabletJobs: rows.filter((r) => r.vp === "tablet").length,
       singleJobs: rows.filter((r) => r.vp === "single").length,
+      wideSingleJobs: rows.filter((r) => r.vp === "widesingle").length,
+      extraJobs: extraVp ? rows.filter((r) => r.vp === extraVp.name).length : 0,
       demoPages: rows.filter((r) => r.demo === true).length,
       demoFlagged: rows.filter((r) => typeof r.demo === "boolean").length,
       retried,
@@ -904,14 +950,14 @@ const gate = defineGate({
       exemptHits: Object.fromEntries(exemptHits),
       wallMs: Date.now() - t0,
     };
-    const proof = ctx.writeProof(PROOF, {
+    const proof = ctx.writeProof(extraVp ? `axe-proof/census-${extraVp.name}.json` : PROOF, {
       ...summary,
       recipe: { viewport: VIEWPORTS, themes: ["dark", "light"], reducedMotion: "reduce", settleMs: SETTLE_MS, animWaitMs: ANIM_WAIT_MS, fullMobile: mobile, keyMobile: KEY_MOBILE, rules: "axe.run 默认全规则,只取 violations", retry: "瞬时性失败自动重测一次", exempt: EXEMPT.map(({ scopes, onlyInside, ...e }) => ({ ...e, scopes: scopes.map(([rel, target]) => [rel.source, target.source]), onlyInside: Boolean(onlyInside) })), workers },
       ruleStats: [...ruleStats.values()].sort((a, b) => b.nodes - a.nodes),
       rows: rows.map(({ violations, ...r }) => ({ ...r, violationNodes: violations?.reduce((s, v) => s + v.nodes.length, 0) ?? 0 })),
     });
     console.log(
-      `axe 实机校核 ${pages} 页 / ${summary.jobs} 次(桌面深色 + 浅色${summary.mobileJobs ? ` · 移动端深色 ${summary.mobileJobs} 次` : ""}${summary.tabletJobs ? ` · 窄屏深色 ${summary.tabletJobs + summary.singleJobs} 次(768 / 900)` : ""}):通过 ${summary.passed} · 违规 ${summary.failed}(${summary.nodes} 个节点 / ${summary.rules.length} 条规则${summary.rules.length ? `:${summary.rules.join(" ")}` : ""})· 测不成 ${summary.errors} · 重测 ${summary.retried} · 演示页 ${summary.demoPages}${summary.demoPages !== summary.demoFlagged ? "(≠ 有演示的页面数:有演示页取样时未就位)" : ""} · 豁免命中 ${exemptTotal}${exemptHits.size ? `(${[...exemptHits].map(([k, n]) => `${k} ×${n}`).join(";")})` : ""} · axe ${summary.axeVersion} · 墙钟 ${(summary.wallMs / 1000).toFixed(0)}s${mutation ? ` · 变异 ${mutation}(${MUTATIONS[mutation]})` : ""} · 证据 ${proof}`,
+      `axe 实机校核 ${pages} 页 / ${summary.jobs} 次(${extraVp ? `普查档 ${extraVp.name} ${extraVp.width}×${extraVp.height} 深色` : "桌面深色 + 浅色"}${summary.mobileJobs ? ` · 移动端深色 ${summary.mobileJobs} 次` : ""}${summary.tabletJobs ? ` · 窄屏深色 ${summary.tabletJobs + summary.singleJobs} 次(768 / 900)` : ""}${summary.wideSingleJobs ? ` · 单栏宽屏深色 ${summary.wideSingleJobs} 次(901)` : ""}):通过 ${summary.passed} · 违规 ${summary.failed}(${summary.nodes} 个节点 / ${summary.rules.length} 条规则${summary.rules.length ? `:${summary.rules.join(" ")}` : ""})· 测不成 ${summary.errors} · 重测 ${summary.retried} · 演示页 ${summary.demoPages}${summary.demoPages !== summary.demoFlagged ? "(≠ 有演示的页面数:有演示页取样时未就位)" : ""} · 豁免命中 ${exemptTotal}${exemptHits.size ? `(${[...exemptHits].map(([k, n]) => `${k} ×${n}`).join(";")})` : ""} · axe ${summary.axeVersion} · 墙钟 ${(summary.wallMs / 1000).toFixed(0)}s${mutation ? ` · 变异 ${mutation}(${MUTATIONS[mutation]})` : ""} · 证据 ${proof}`,
     );
     return { ok: ctx.failures.length === 0 };
   },

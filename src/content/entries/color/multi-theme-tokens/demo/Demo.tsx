@@ -148,6 +148,11 @@ const css = `
   .tk-scene { position: static; padding: 16px; }
   .tk-panel { min-width: 0; }
 }
+/* V30 单栏宽屏档(视口 901–1279,舞台 819–1197):工作台单栏、舞台铭牌整档隐藏,给铭牌留的 30px 顶部安全区让位;
+   舞台比桌面的 842 窄 1–23px 时右列的 token 代码多折一行,备注伸出舞台下缘 8px,这里补回来(≥924 本就放得下) */
+@media (min-width: 901px) and (max-width: 1279px) {
+  .tk-scene { padding-top: 16px; }
+}
 @media (prefers-reduced-motion: reduce) {
   .tk-card, .tk-layer, .tk-metric { animation: none; }
   .tk-btn, .tk-dot, .tk-chip, .tk-card { transition: none; }

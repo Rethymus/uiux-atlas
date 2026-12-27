@@ -97,6 +97,13 @@ const css = `
   .lb-host { max-width: none; }
   .lb-panel { width: 100%; }
 }
+/* V30 单栏宽屏档下沿(视口 901–923,舞台 819–841):宿主页吃掉余宽后读数列只剩 139px(桌面 842 时 150px),
+   默认态的说明多折一行半、伸出舞台下缘 26px。这一段让读数列保住 min(230px, 34%) 的宽度,宿主页收缩
+   (缩略图墙是等分栅格,缩得下);≥924 舞台不窄于桌面,本就放得下 */
+@media (min-width: 901px) and (max-width: 923px) {
+  .lb-host { min-width: 0; }
+  .lb-panel { flex-shrink: 0; }
+}
 /* 手机档:缩略图墙 5 列在 222 宽的宿主页里每格只剩 31px,改 3 列两行 */
 @media (max-width: 640px) {
   .lb-wall-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }

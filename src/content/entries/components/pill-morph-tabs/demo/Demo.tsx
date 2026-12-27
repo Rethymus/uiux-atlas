@@ -162,7 +162,7 @@ const css = `
 }
 .pm-chip { padding: 1px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); }
 .pm-hint { max-width: 560px; margin: 0; font-size: 12px; color: var(--text-faint); line-height: 1.6; text-align: left; }
-/* V27 画布下限(机制不限档位,双栏档 901–1100 的舞台同样受益):四个标签(不换行)约 308px 宽,360 档框架内容区只有 170px,
+/* V27 画布下限(机制不限档位;V30 起双栏档舞台恒 842 ≥ 下限,可拖只在窄屏档出现):四个标签(不换行)约 308px 宽,360 档框架内容区只有 170px,
    第四个标签「接口参考」整块落在舞台外;胶囊是标签列表的兄弟节点、不能靠列表自身滚动(滚了胶囊不跟着走)→ 舞台横向可拖 */
 .demo-stage { --stage-min-width: 440px; }
 `;

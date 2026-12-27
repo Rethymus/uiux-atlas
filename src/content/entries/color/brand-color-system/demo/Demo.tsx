@@ -48,8 +48,10 @@ const css = `
 .bc-rampLabel { font-size: 11.5px; color: var(--text-dim); }
 .bc-ramp { display: grid; grid-template-columns: repeat(13, 1fr); gap: 3px; }
 .bc-tone { position: relative; border-radius: 7px; aspect-ratio: 0.82; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 3px; font-size: 9px; font-weight: 600; font-variant-numeric: tabular-nums; animation: bc-in 0.4s ease-out both; }
-.bc-tone[data-dark="true"] { color: rgba(255, 255, 255, 0.85); }
-.bc-tone[data-dark="false"] { color: rgba(0, 0, 0, 0.72); }
+/* V30:色阶数字用不透明的黑 / 白——原先白 .85 / 黑 .72,tone 60(品牌蓝 #0082EB)上的数字只有 4.05:1;
+   用黑还是白在渲染时按「哪一边够 4.5:1」选(见 tone 阶的 darkText) */
+.bc-tone[data-dark="true"] { color: #ffffff; }
+.bc-tone[data-dark="false"] { color: #000000; }
 .bc-tone[data-role]::after {
   content: attr(data-role);
   position: absolute; left: 50%; top: -16px; translate: -50% 0;
@@ -180,7 +182,11 @@ export default function Demo({ entryId, schema }: DemoProps) {
           <div className="bc-ramp" role="img" aria-label={`品牌色 ${hue}° 色相的 13 档 tone 阶`}>
             {TONES.map((t, i) => {
               const lin = toneColor(t, chroma, hue);
-              const darkText = contrastRatio(lin, [0, 0, 0]) >= contrastRatio(lin, [1, 1, 1]);
+              // V30:先在纯黑 / 纯白里挑够 4.5:1 的那一边,都不够才挑对比度高的(原先只比「哪边更高」,
+              // 再叠一层透明度,tone 60 的数字掉到 4.05:1)
+              const cBlack = contrastRatio(lin, [0, 0, 0]);
+              const cWhite = contrastRatio(lin, [1, 1, 1]);
+              const darkText = cBlack >= 4.5 ? true : cWhite >= 4.5 ? false : cBlack >= cWhite;
               const role =
                 theme === "dark" && t === 80
                   ? "accent·dark"

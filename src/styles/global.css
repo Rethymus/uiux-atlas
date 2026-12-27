@@ -2484,15 +2484,19 @@ button.hero-open { font-family: var(--font-sans); }
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
-/* Workbench(spec §4.3:demo 1fr + 面板 340px;900 = workbench 断点;
-   首屏双要素:舞台 ≥240px + 面板头部与 ≥1 参数行同屏,§5-1)。
+/* Workbench(spec §4.3:demo 1fr + 面板 340px;首屏双要素:舞台 ≥240px + 面板头部与 ≥1 参数行同屏,§5-1)。
+   断点 = 1280(V30):双栏只在 shell 封顶宽度(--shell-max)及以上出现,舞台恒为 842px——274 条演示都按这个宽度设计,
+   演示自己的窄屏布局按视口 ≤900px 生效。此前双栏从 901px 就开始:901–1279 之间舞台只有 463–841px 宽,演示却走的是
+   桌面布局——改之前普查(五档 × 283 个有演示的页面,见 out/design-study/v30/)失败 61 / 41 / 32 / 16 / 0 页
+   (视口 901 / 1024 / 1100 / 1180 / 1280)。
    dd-02(视觉评审·深色桌面,取代 VD-05 的 stretch 构图):右列(sticky 面板 +
    Prompt 导出)自然高度 ≈900px 曾经 stretch 把舞台同步撑到 ≈900px——demo 内容
    仅 ≈190–315px 居中,首屏大半是带边框的空盒子。改回 align-items:start:
    左列 demo 面板 = 头部行 + 舞台定高(见 .demo-stage 高度上限,≥901px 生效),
    右列超出的部分靠 param-panel 内部滚动(已有 overflow:auto)与 PromptExport
    顺排;demo 面板下方回归页面背景留白,比带边框空舞台无害。
-   <900 单栏档行高 = 内容高,start 与定高上限均不生效、布局不变 */
+   ≤1279 单栏:demo 全宽在前、面板紧随;901–1279 舞台定高(560)与演示的桌面布局照旧,
+   ≤900 行高 = 内容高、start 与定高上限均不生效、布局不变 */
 .workbench {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 340px;
@@ -2500,7 +2504,7 @@ button.hero-open { font-family: var(--font-sans); }
   align-items: start;
   margin: var(--space-5) 0 var(--space-2);
 }
-@media (max-width: 900px) {
+@media (max-width: 1279px) {
   .workbench {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -2559,7 +2563,10 @@ button.hero-open { font-family: var(--font-sans); }
    拉到本层高度,此处钳到 min(560px, 100vh−200px):首屏信息密度优先,
    空网格纸不再随右列高度膨胀(RG-12 同题);内容不足时居中(舞台为 flex 居中)。
    100vh−200px 保证短视口(如 900×700)下舞台不超出首屏可用区;
-   min-height:320px(上方)仍是下限,min() < 320px 的极端矮视口由 min-height 兜底 */
+   min-height:320px(上方)仍是下限,min() < 320px 的极端矮视口由 min-height 兜底。
+   断点留在 901、不跟着 .workbench 抬到 1280(V30):这一条管的是「演示走桌面布局时」的舞台高度——
+   演示的窄屏布局按视口 ≤900px 生效,与栏数无关;901–1279 单栏时演示同样走桌面布局,同样要 560 高。
+   V27 的画布下限扫描里「842 宽 × 320 高」失败 40 条,把定高跟着栏断点搬走就会在新段复刻这个形态 */
 @media (min-width: 901px) {
   .workbench .demo-stage {
     height: min(560px, calc(100vh - 200px));
@@ -2608,14 +2615,19 @@ button.hero-open { font-family: var(--font-sans); }
   }
 }
 
-/* V27 窄屏档的演示舞台(画布机制各档通用;铭牌只在单栏档 ≤900px 隐藏,与 .workbench 的断点一致)
+/* V27 窄屏档的演示舞台(画布机制各档通用;铭牌在单栏档 ≤1279px 隐藏——V30 起 .workbench 在 1279px 及以下都是单栏,
+   铭牌的隐藏跟着「单栏」走:条目标题就在舞台上方,单栏时铭牌是冗余的;901–1279 演示走桌面布局,舞台比桌面的 842 宽时
+   垂直居中的内容会上移,顶行会钻到铭牌下——改后普查里 layout/grid-lanes、type/text-wrap-balance、dataviz/dataviz-chart-selection
+   三条就是这样压铭牌的,铭牌整档隐藏后不再命中)
    ① 铭牌让位:舞台铭牌(宽 143–258px)在 294 宽的舞台上占住顶行大半,V27 普查里 272 条有 91 条的内容在 360 档
       压在它下面、768 档仍有 35 条(V26 的版面门禁当时只在桌面档判,这一类此前没有机检)。条目标题就在舞台上方,
-      铭牌在单栏档是冗余的,整档隐藏;桌面档照旧。
+      铭牌在单栏档是冗余的,整档隐藏;双栏档(≥1280)照旧。
    ② 画布可拖(按需):横向构图就是立论本身的条目(排版样张、多栏布局、宽表格)可以声明窄屏画布下限——在条目
       自己的样式里写 .demo-stage { --stage-min-width: <px> },舞台比滚动口宽时 .demo-stage-wrap 成为横向滚动容器,
-      内容不被裁。机制不限档位:桌面双栏档在 901–1100 视口间舞台只有 480–680 宽,声明了下限的条目在那里同样可拖
-      (此前是被裁掉,且没有任何门禁看这一段)。初始滚动位置 / 键盘可达 / 边缘渐隐由 Base.astro「窄屏档舞台画布」
+      内容不被裁。机制不限档位、按需生效:舞台比声明的下限窄就进入可拖。V30 起双栏只在 1280px 及以上出现
+      (舞台恒 842,声明的下限最大 760),可拖因此只出现在 ≤900 的窄屏档;此前双栏从 901px 起、舞台 463–841 宽,
+      声明了下限的条目在 901–1100 同样进入可拖,且没有任何门禁看这一段。初始滚动位置 / 键盘可达 / 边缘渐隐由
+      Base.astro「窄屏档舞台画布」
       脚本标记(data-pan / data-pan-start / data-pan-end);零 JS 照常可拖,只是从左端起、没有渐隐。
       不声明的条目舞台随滚动口宽(与此前一致),永远不会出现滚动。
    渐隐带沿用 SJ-01「预留渐隐带」处方:可拖时滚动口左右各留 --space-6 空白,滚到头的那一侧渐隐只落在空白里、
@@ -2660,7 +2672,7 @@ button.hero-open { font-family: var(--font-sans); }
   outline-offset: -3px;
   border-radius: calc(var(--radius-l) - 1px);
 }
-@media (max-width: 900px) {
+@media (max-width: 1279px) {
   .demo-stage-wrap .stage-plate {
     display: none;
   }
@@ -2668,7 +2680,7 @@ button.hero-open { font-family: var(--font-sans); }
 
 /* toast 条目演示触发钮(.tst-btn;遗留收口·dark-7):条目自带的 ::after 透明扩边
    (inset -5px)只让 35px 视觉高度拿到 ≈43px 命中区(::after 以 padding box 为
-   包含块,1px 边框两侧各占 1px;实测 43.5px),而 ≤899px 单栏档即触控档,要求
+   包含块,1px 边框两侧各占 1px;实测 43.5px),而 ≤899px 窄屏档即触控档,要求
    实高 ≥44px(spec §7)——在此补 min-height(按约束不改条目文件:条目自身的样式串
    仍留在 Demo 组件内;本规则只设 min-height 一个属性,与条目规则无属性冲突,
    后注入的条目 <style> 不会覆盖它)。::after 扩边保留不动:桌面档(≥900px)视觉
@@ -3161,7 +3173,7 @@ button.hero-open { font-family: var(--font-sans); }
 
 /* 参数面板(仪表台,spec §3):12–13px mono 数值、行间 1px 分隔线、数值右对齐;
    分组标题(几何/色彩/动效/阴影,大写小标同 .section-title);
-   sticky 防御层 --z-panel(spec §2.7);≤900 不 sticky、紧随 demo(spec §7)。
+   sticky 防御层 --z-panel(spec §2.7);≤1279 单栏不 sticky、紧随 demo(spec §7;V30 起单栏到 1279px)。
    v2.6 材质层接入(spec §2.8):mat-thick 档——密集细笔画数值按 Apple
    「更厚的材质更不透明,对细笔画文本对比更好」语义取最厚档(09 §1.2),
    即官方吸顶 α(深 .88 / 浅 .92)+ thick blur 28px + 内高光 + separator α 边 */
@@ -3214,11 +3226,19 @@ button.hero-open { font-family: var(--font-sans); }
     -webkit-backdrop-filter: blur(var(--mat-thick-blur)) saturate(var(--mat-saturate));
   }
 }
-@media (max-width: 900px) {
+@media (max-width: 1279px) {
   .param-panel {
     position: static;
     max-height: none;
     overflow: visible;
+  }
+}
+/* V30:单栏宽屏档(视口 901–1279)里面板不铺满整行——最宽取桌面档舞台的设计宽(842px),左对齐;
+   不铺满时(1024 下面板 976px、1279 下 1231px)滑杆行程近 900px、标签与数值相距约 700px(目检)。
+   ≤900 档不在此列:那一档面板最宽 852px(视口 900),本就是全宽,一行没动 */
+@media (min-width: 901px) and (max-width: 1279px) {
+  .param-panel {
+    max-width: 842px;
   }
 }
 .param-panel-head {
@@ -4538,7 +4558,7 @@ span.btn-ghost.is-unavailable:active {
 }
 
 /* ── 条目页移动端(spec §4.3 移动 / §7 矩阵):
-     头 ≤140px;demo 先行(≥240px)→ 面板紧随(不 sticky,已由 ≤900 规则处理);
+     头 ≤140px;demo 先行(≥240px)→ 面板紧随(不 sticky,已由 ≤1279 规则处理);
      Tabs 变横滑 tab 条;Accordion 全宽;360px 无横向滚动 ── */
 @media (max-width: 639px) {
   .entry-head {
@@ -5278,8 +5298,9 @@ a.path-card-link:hover {
   min-width: 0;
 }
 /* light-04(视觉精修 R5·浅色):≥1200px 路径详情页双栏化——「完成自测区」提为
-   右侧 sticky aside(340px,对齐条目页 workbench 的 minmax(0,1fr)+340px 双栏
-   节奏),1440 视口下整页不再钳在 72ch 左列、右侧 ~500px 全程空白;
+   右侧 sticky aside(340px,与条目页 workbench 同一组 minmax(0,1fr)+340px 双栏
+   节奏;断点各取所需——路径页左栏是正文,1200 起放得下,条目页自 V30 起要到 1280
+   舞台才是 842),1440 视口下整页不再钳在 72ch 左列、右侧 ~500px 全程空白;
    <1200px 回落单列(.path-layout 为普通块,DOM 顺序 = 步骤 → 自测不变)。
    sticky top 与 sticky 过滤栏同源(--header-h + 一组间距);自测卡解除 720px
    上限以吃满右栏,内部行高不变 */
