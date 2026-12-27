@@ -439,13 +439,12 @@ export default function Demo({ entryId, schema }: DemoProps) {
     const field = fieldRef.current;
     const popup = popupRef.current;
     const trigger = openIdx !== null ? barRefs.current.get(openIdx) : null;
-    console.log("[L2b-compute]", { hasField: !!field, hasPopup: !!popup, hasTrigger: !!trigger, openIdx, isMenu, orient: orientation });
     if (!field || !popup || !trigger || openIdx === null) return;
     const fr = field.getBoundingClientRect();
     const tr = trigger.getBoundingClientRect();
     const w = popup.offsetWidth;
     const h = popup.offsetHeight;
-    if (w < 8 || h < 8) { console.log("[L2b-compute] bail small", { w, h }); return; }
+    if (w < 8 || h < 8) return;
     const tLeft = tr.left - fr.left;
     const tRight = tr.right - fr.left;
     const tTop = tr.top - fr.top;
@@ -496,7 +495,6 @@ export default function Demo({ entryId, schema }: DemoProps) {
   // 打开状态与定位输入(锚项/朝向/翻转档/顶项数)变化即重算;双 rAF 后重测兜底
   // (RM 下全局 0.01ms 过渡会让位移处于过渡中,same-task gBCR 读到旧值——context-menu 同款纪律)
   useLayoutEffect(() => {
-    console.log("[L2b-fx]", { openIdx, isMenu, orientation, submenuFlip, itemCount });
     if (openIdx === null || !isMenu) {
       setPos(null);
       return;
@@ -518,6 +516,21 @@ export default function Demo({ entryId, schema }: DemoProps) {
     window.addEventListener("resize", onResize);
     return () => window.removeEventListener("resize", onResize);
   }, [openIdx]);
+  // V31:布局变化(字体换入 / 容器变宽)不触发 React 状态,弹层会脱锚——
+  // 盯住场地 / 弹层 / 锚项的盒子变化补一次重算(window resize 之外的变化路径;
+  // 无 RO 的环境跳过)。top/left 写入不改盒子,不会自触发成环。
+  useEffect(() => {
+    if (openIdx === null || !isMenu || typeof ResizeObserver === "undefined") return;
+    const field = fieldRef.current;
+    const popup = popupRef.current;
+    const trigger = barRefs.current.get(openIdx);
+    if (!field || !popup || !trigger) return;
+    const ro = new ResizeObserver(() => computeRef.current());
+    ro.observe(field);
+    ro.observe(popup);
+    ro.observe(trigger);
+    return () => ro.disconnect();
+  }, [openIdx, isMenu]);
 
   // ── 点外收层:左键 pointerdown 落在条与层外(light dismiss,两种开层路径共有) ──
   useEffect(() => {
@@ -732,7 +745,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
     <DemoStage entryId={entryId} schema={schema}>
       <div className="mb-stage">
         <div className="mb-main">
-        <div className="mb-field" data-orientation={orientation}>
+        <div className="mb-field" ref={fieldRef} data-orientation={orientation}>
           <div
             className="mb-bar"
             ref={barRef}

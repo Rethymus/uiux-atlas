@@ -29,6 +29,19 @@
 //      .param-panel 内的一个「控件」上即算到达;面板容器自己被聚焦不算,见 PROBE_ACTIVE 注释),
 //      且该控件有可见焦点环:落点周边区域内出现与「无焦点参考帧」有像素差的上屏帧,
 //      且落点 :focus-visible 为真。
+//   ⑦ 锚定自洽(2026-12-27,V31)—— 只对 ANCHORED 里登记的条目(靠 JS 量盒子定位的演示:指示条 / 气泡 /
+//      菜单 / 浮层),在另开的全新页面上跑,不与 ⑤⑥ 共用状态。判据分两型:
+//      ink 型(指示条):指示条与活动项沿轴对齐(位置差、长度差各 ≤ 2px)。五个时点各量一次:加载后、
+//        注入字体度量变化后、方向键连切两次、切回之后。
+//      popup 型(气泡 / 菜单 / 浮层):「强制重算前后位置不变」——刺激之后量一次,再用演示自己的重算路径
+//        强制重算一次,两次的位置差 ≤ 2px;另判浮层可见、浮层与锚点的盒间距 ≤ 48px(加载后与全部恢复后)、
+//        全部恢复后与加载后位置相同。刺激两种:字体度量变化(注入一段 !important 的字体 / 字号)与
+//        舞台收窄(内联 width)。强制重算:有 window resize 监听的派发一次合成 resize;没有的把 offset
+//        滑杆推到另一端再拨回来。
+//      来由:这 7 条演示里,字体换入 / 容器变宽之后指示条与气泡停在旧位(实测 6–170px),menubar 的弹层
+//        因为 fieldRef 从未挂上而从未打开过——六项断言一条都没看到(⑤ 只改第一个滑杆看舞台变不变)。
+//      原因码:anchoring-ink-misaligned / anchoring-stale / anchoring-not-open / anchoring-detached /
+//        anchoring-harness(登记的选择器找不到元素 = 登记表过期,或页面打不开;单列,不并入 harness-error)。
 //
 // ── 水合信号(实测;2026-11-30,Edg/158.0.4370.33 headless,1440×900,RM reduce,dark)──
 // 探针在 document 创建时(evaluateOnNewDocument)即挂 MutationObserver,对 styles/glassmorphism、
@@ -167,6 +180,9 @@ const MAX_TAB_PRESSES = 200; // ⑥:Tab 上限(探针实测到达面板需 21~26
 const FOCUS_CLIP_MARGIN_PX = 8; // 焦点帧裁剪外扩:全站焦点环 2px + offset ≤3px,拇指环外扩 4px
 const STAGE_TOP_GAP_PX = 24; // 舞台滚动到吸顶页头之下留的空隙
 const SETTLE_FRAME_CAP_MS = 250; // 双 rAF 等待的封顶(页面 rAF 被卡时不去吃 600ms 预算)
+const ANCHOR_TOL_PX = 2; // ⑦:对齐 / 强制重算前后 / 恢复后的位置差容差(边框与亚像素)
+const ANCHOR_GAP_PX = 48; // ⑦:浮层与锚点的盒间距上限(默认 offset 8、GAP 2,翻转后仍是 offset)
+const ANCHOR_SETTLE_MS = 350; // ⑦:刺激 / 重算之后等 ResizeObserver 回调 → React 提交 → 重绘
 const BASELINE_VERSION = 1;
 const SUMMARY_FILE = "demo-gate-summary.json";
 const FRAME_FILES = {
@@ -1181,6 +1197,293 @@ async function assertKeyboard(page, rec, add) {
   }
 }
 
+// ── ⑦ 锚定自洽:登记表与探针 ──
+// fontCss 一律 !important:演示自己的 <style> 在 body 里,晚于 head 的注入样式,同特异性时注入的会输。
+// stageWidth = 「舞台收窄」刺激收到的宽度(px),只有 popup 型有(指示条不受舞台宽度影响,实测收窄前后差 0)。
+// refresh:"resize" = 派发一次合成 resize(演示自己监听了 window resize);其余 = 按 aria-label 找到那个
+// 滑杆、推到另一端再拨回来(演示没有 resize 监听,只能走参数这条重算路径)。
+const ANCHORED = {
+  "components/tabs": {
+    kind: "ink",
+    ink: ".tb-ink",
+    item: '.tb-tab[aria-selected="true"]',
+    vertical: '.tb-scene[data-position="left"]',
+    fontCss: ".tb-tab{font-family:Georgia,'Times New Roman',serif !important;font-size:17px !important;}",
+  },
+  "motion/tab-panel-shift": {
+    kind: "ink",
+    ink: ".tp-ink",
+    item: '.tp-tab[aria-selected="true"]',
+    vertical: '.tp-stage[data-horizontal="false"]',
+    fontCss: ".tp-tab{font-family:Georgia,'Times New Roman',serif !important;font-size:17px !important;}",
+  },
+  "layout/anchor-positioning": {
+    kind: "popup",
+    float: ".ap-pop",
+    anchor: ".ap-btn",
+    forceJsFallback: true,
+    refresh: "offset",
+    fontCss: ".ap-btn{font-size:16px !important;}.ap-pop{font-size:15px !important;}",
+    stageWidth: 700,
+  },
+  "components/popover": {
+    kind: "popup",
+    float: ".pp-pop",
+    anchor: ".pp-anchor",
+    refresh: "resize",
+    fontCss: ".pp-pop-body{font-size:16px !important;}",
+    stageWidth: 700,
+  },
+  "components/popconfirm": {
+    kind: "popup",
+    float: ".pc-pop",
+    anchor: ".pc-anchor",
+    refresh: "resize",
+    fontCss: ".pc-pop-body{font-size:16px !important;}",
+    stageWidth: 700,
+  },
+  "components/context-menu": {
+    kind: "popup",
+    float: ".cm-menu",
+    anchor: ".cm-anchor-mark",
+    refresh: "resize",
+    fontCss: ".cm-item{font-size:20px !important;}",
+    // 场地要收到钳制线以下,陈旧的 left 才会露出来(锚点是 state 里的固定 px,默认宽下翻面就已触发)
+    stageWidth: 600,
+  },
+  "components/menubar": {
+    kind: "popup",
+    float: ".mb-popup",
+    anchor: '.mb-top[aria-expanded="true"]',
+    refresh: "resize",
+    fontCss: ".mb-top{font-family:Georgia,'Times New Roman',serif !important;font-size:15px !important;}",
+    stageWidth: 700,
+  },
+};
+const PROBE_ANCHOR_INK = (a) => {
+  const ink = document.querySelector(a.ink);
+  const item = document.querySelector(a.item);
+  if (!ink || !item) return { missing: [!ink && a.ink, !item && a.item].filter(Boolean) };
+  const ir = ink.getBoundingClientRect();
+  const tr = item.getBoundingClientRect();
+  const vertical = !!document.querySelector(a.vertical);
+  const dPos = vertical ? Math.abs(ir.top - tr.top) : Math.abs(ir.left - tr.left);
+  const dSize = vertical ? Math.abs(ir.height - tr.height) : Math.abs(ir.width - tr.width);
+  const cs = getComputedStyle(ink);
+  return {
+    dPos: +dPos.toFixed(2),
+    dSize: +dSize.toFixed(2),
+    vertical,
+    visible: cs.display !== "none" && cs.visibility !== "hidden" && cs.opacity !== "0",
+  };
+};
+const PROBE_ANCHOR_FLOAT = (a) => {
+  const stage = document.querySelector(".demo-stage-wrap .demo-stage");
+  const float = document.querySelector(a.float);
+  const anchor = document.querySelector(a.anchor);
+  if (!stage || !float || !anchor) {
+    return { missing: [!stage && ".demo-stage", !float && a.float, !anchor && a.anchor].filter(Boolean) };
+  }
+  const s = stage.getBoundingClientRect();
+  const f = float.getBoundingClientRect();
+  const n = anchor.getBoundingClientRect();
+  const cs = getComputedStyle(float);
+  const gapX = Math.max(0, n.left - f.right, f.left - n.right);
+  const gapY = Math.max(0, n.top - f.bottom, f.top - n.bottom);
+  return {
+    x: +(f.left - s.left).toFixed(2),
+    y: +(f.top - s.top).toFixed(2),
+    w: +f.width.toFixed(2),
+    h: +f.height.toFixed(2),
+    gap: +Math.hypot(gapX, gapY).toFixed(2),
+    visible: cs.display !== "none" && cs.visibility !== "hidden" && Number(cs.opacity) >= 0.9 && f.width > 1 && f.height > 1,
+  };
+};
+
+/** ⑦ 锚定自洽:在另开的全新页面上跑;失败记 anchoring-* 原因码,实测数字落 rec.m.anchoring */
+async function assertAnchoring(browser, origin, base, id, spec, consoleErrors, pageErrors, rec, add) {
+  const m = { kind: spec.kind, checks: 0, maxDrift: 0 };
+  rec.m.anchoring = m;
+  const page = await browser.newPage();
+  try {
+    await preparePage(page, consoleErrors, pageErrors);
+    if (spec.forceJsFallback) {
+      // 只对 anchor-name 系查询返回 false,逼演示走 JS 回退路径(其余查询照常透传)
+      await page.evaluateOnNewDocument(() => {
+        const orig = CSS.supports.bind(CSS);
+        CSS.supports = (...args) => {
+          const q = args.length === 1 ? args[0] : `${args[0]}: ${args[1]}`;
+          if (typeof q === "string" && q.includes("anchor-name")) return false;
+          return orig(...args);
+        };
+      });
+    }
+    await navigateAndSettle(page, `${origin}${base}${id}/`);
+    await page.waitForFunction(
+      () => {
+        const wrap = document.querySelector(".demo-stage-wrap");
+        const island = wrap?.querySelector("astro-island");
+        const panel = document.querySelector(".param-panel");
+        return Boolean(
+          island && !island.hasAttribute("ssr") && wrap.querySelector(".demo-stage") && panel && !panel.closest("astro-island")?.hasAttribute("ssr"),
+        );
+      },
+      { timeout: HYDRATE_TIMEOUT_MS },
+    );
+    const settle = async () => {
+      await settleFrame(page);
+      await sleep(ANCHOR_SETTLE_MS);
+    };
+    const probe = () => page.evaluate(spec.kind === "ink" ? PROBE_ANCHOR_INK : PROBE_ANCHOR_FLOAT, spec);
+    const inject = (css) =>
+      page.evaluate((c) => {
+        let st = document.getElementById("__anchor-probe");
+        if (!st) {
+          st = document.createElement("style");
+          st.id = "__anchor-probe";
+          document.head.appendChild(st);
+        }
+        st.textContent = c;
+      }, css);
+    const remove = () => page.evaluate(() => document.getElementById("__anchor-probe")?.remove());
+    const setStageW = (w) =>
+      page.evaluate((v) => {
+        const el = document.querySelector(".demo-stage-wrap .demo-stage");
+        if (el) el.style.width = v;
+      }, w ? `${w}px` : "");
+    const refresh = async () => {
+      if (spec.refresh === "resize") {
+        await page.evaluate(() => window.dispatchEvent(new Event("resize")));
+        await settle();
+        return true;
+      }
+      const info = await page.evaluate((src) => {
+        const re = new RegExp(src, "i");
+        const s = [...document.querySelectorAll('.param-panel input[type="range"]')].find((x) => re.test(x.getAttribute("aria-label") ?? ""));
+        if (!s) return null;
+        const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set;
+        const target = Number(s.value) - Number(s.min) >= Number(s.max) - Number(s.value) ? s.min : s.max;
+        const prev = s.value;
+        set.call(s, target);
+        s.dispatchEvent(new Event("input", { bubbles: true }));
+        s.dispatchEvent(new Event("change", { bubbles: true }));
+        return { label: s.getAttribute("aria-label"), prev, target };
+      }, spec.refresh);
+      if (!info) return false;
+      await settle();
+      await page.evaluate((info) => {
+        const s = [...document.querySelectorAll('.param-panel input[type="range"]')].find(
+          (x) => (x.getAttribute("aria-label") ?? "") === info.label,
+        );
+        if (!s) return;
+        const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set;
+        set.call(s, info.prev);
+        s.dispatchEvent(new Event("input", { bubbles: true }));
+        s.dispatchEvent(new Event("change", { bubbles: true }));
+      }, info);
+      await settle();
+      return true;
+    };
+    await settle();
+    if (spec.kind === "ink") {
+      const check = async (label) => {
+        const p = await probe();
+        if (p.missing) {
+          add("anchoring-harness", `${label}:找不到 ${p.missing.join(" / ")}`);
+          return false;
+        }
+        m.checks += 1;
+        m.maxDrift = Math.max(m.maxDrift, p.dPos, p.dSize);
+        if (!p.visible) add("anchoring-not-open", `${label}:指示条不可见`);
+        if (Math.max(p.dPos, p.dSize) > ANCHOR_TOL_PX) {
+          add("anchoring-ink-misaligned", `${label}:指示条与活动项差 位置 ${p.dPos}px / 长度 ${p.dSize}px`);
+        }
+        return true;
+      };
+      const cut = async (label) => {
+        await page.focus(spec.item);
+        await page.keyboard.press("ArrowRight");
+        await settle();
+        await check(label);
+      };
+      const cutBack = async (label) => {
+        await page.focus(spec.item);
+        await page.keyboard.press("ArrowLeft");
+        await settle();
+        await check(label);
+      };
+      if (!(await check("加载后"))) return;
+      await inject(spec.fontCss);
+      await settle();
+      await check("字体度量变化后");
+      await cut("方向键 → 之后");
+      await cut("方向键 →→ 之后");
+      await cutBack("方向键 ← 之后");
+      await cutBack("方向键 ←←(切回)之后");
+      await remove();
+      await settle();
+      await check("字体恢复后");
+      return;
+    }
+    // popup 型:可见 + 不脱锚(加载后 / 全部恢复后)+ 每一轮「刺激后 vs 强制重算后」+ 恢复后对比加载后
+    const read = async (label) => {
+      const p = await probe();
+      if (p.missing) {
+        add("anchoring-harness", `${label}:找不到 ${p.missing.join(" / ")}`);
+        return null;
+      }
+      m.checks += 1;
+      if (!p.visible) add("anchoring-not-open", `${label}:浮层不可见(display / visibility / opacity / 尺寸)`);
+      return p;
+    };
+    const drift = (label, a, b) => {
+      const d = +Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y)).toFixed(2);
+      m.checks += 1;
+      m.maxDrift = Math.max(m.maxDrift, d);
+      if (d > ANCHOR_TOL_PX) add("anchoring-stale", `${label}:两次位置差 ${d}px`);
+    };
+    const detached = (label, p) => {
+      m.checks += 1;
+      if (p.gap > ANCHOR_GAP_PX) add("anchoring-detached", `${label}:浮层与锚点的盒间距 ${p.gap}px`);
+    };
+    const round = async (label) => {
+      const r1 = await read(label);
+      if (!r1) return null;
+      if (!(await refresh())) {
+        add("anchoring-harness", `${label}:找不到 refresh 滑杆(aria-label 匹配 ${spec.refresh})`);
+        return null;
+      }
+      const r2 = await read(`${label}·重算后`);
+      if (!r2) return null;
+      drift(`${label} vs 强制重算后`, r1, r2);
+      return r2;
+    };
+    const r0 = await read("加载后");
+    if (!r0) return;
+    detached("加载后", r0);
+    await inject(spec.fontCss);
+    await settle();
+    await round("字体度量变化后");
+    await remove();
+    await settle();
+    await round("字体恢复后");
+    await setStageW(spec.stageWidth);
+    await settle();
+    await round("舞台收窄后");
+    await setStageW(0);
+    await settle();
+    const r8 = await round("舞台恢复后");
+    if (r8) {
+      detached("全部恢复后", r8);
+      drift("全部恢复后 vs 加载后", r0, r8);
+    }
+  } catch (err) {
+    add("anchoring-harness", err?.message ?? String(err));
+  } finally {
+    await page.close().catch(() => {});
+  }
+}
+
 // ── 单条目全流程 ──
 async function runEntry(browser, origin, base, id, distDir) {
   const rec = { id, ok: false, reasons: [], details: {}, m: {}, frames: {} };
@@ -1216,6 +1519,12 @@ async function runEntry(browser, origin, base, id, distDir) {
       }
     }
     rec.m.loadMs = Date.now() - t0;
+
+    // ⑦ 锚定自洽:登记了的条目在另开的全新页面上跑(页面打不开就不跑,免得叠一层 harness 噪音)
+    const anchorSpec = ANCHORED[id];
+    if (anchorSpec && !rec.reasons.includes("load-failed") && !rec.reasons.includes("page-missing")) {
+      await assertAnchoring(browser, origin, base, id, anchorSpec, consoleErrors, pageErrors, rec, add);
+    }
 
     if (rec.reasons.length === 0) {
       const demoHydrated = await assertHydrated(page, rec, add);
@@ -1331,6 +1640,11 @@ function metricsLine(r) {
   if (ce || pe) parts.push(`console error ${ce} / 未捕获异常 ${pe}`);
   if (m.retried) parts.push(`首测作废已整条重测(${m.firstAttemptInvalid})`);
   if (m.invalid) parts.push(`重测仍作废:${m.invalid}`);
+  if (m.anchoring) {
+    parts.push(
+      `⑦锚定 ${m.anchoring.kind === "ink" ? "指示条" : "浮层"} ${m.anchoring.checks} 次检查 · 最大偏差 ${m.anchoring.maxDrift}px`,
+    );
+  }
   return parts.join(" · ");
 }
 
@@ -1497,6 +1811,7 @@ if (args.all) {
     }
     if (m.stimulus) keep.stimulus = m.stimulus;
     if (m.applied) keep.applied = m.applied;
+    if (m.anchoring) keep.anchoring = m.anchoring;
     if (m.consoleErrors?.length) keep.consoleErrors = m.consoleErrors;
     if (m.pageErrors?.length) keep.pageErrors = m.pageErrors;
     return { id: r.id, ok: r.ok, reasons: r.reasons, details: r.details, m: keep };
@@ -1534,6 +1849,15 @@ if (failed.length > 0) {
   console.log(`${TAG}:原因分布 — ${Object.entries(sortedReasonCounts).map(([k, v]) => `${k} ×${v}`).join(", ")}`);
 }
 console.log(`${TAG}:⑤ 刺激类型 — ${Object.entries(stimulusCounts).map(([k, v]) => `${k} ×${v}`).join(", ") || "无"}`);
+const anchoredResults = results.filter((r) => r.m?.anchoring);
+if (anchoredResults.length > 0) {
+  const anchoringMax = Math.max(...anchoredResults.map((r) => r.m.anchoring.maxDrift));
+  const anchoringFailed = anchoredResults.filter((r) => r.reasons.some((x) => x.startsWith("anchoring-")));
+  console.log(
+    `${TAG}:⑦ 锚定自洽 — ${anchoredResults.length} 条 · 检查 ${anchoredResults.reduce((n, r) => n + r.m.anchoring.checks, 0)} 次 · 最大偏差 ${anchoringMax}px · 容差 ${ANCHOR_TOL_PX}px` +
+      (anchoringFailed.length > 0 ? ` · 未过 ${anchoringFailed.length} 条:${anchoringFailed.map((r) => r.id).join(", ")}` : " · 全部通过"),
+  );
+}
 if (instrument.focusFallbackScroll > 0) {
   console.log(
     `${TAG}:INFO — ⑥ 有 ${instrument.focusFallbackScroll} 条在重放 Tab 时页面被演示控件滚走,焦点环按设计改用截图取证(落点未动,仅视口变了)`,
@@ -1561,7 +1885,10 @@ if (!args.all) {
     console.error(`${TAG}:FAIL — ${failed.length}/${results.length} 条未过:${failed.map((r) => r.id).join(", ")}`);
     process.exit(1);
   }
-  console.log(`${TAG}:PASS — ${results.length} 条全部通过六项断言`);
+  const anchoredCount = results.filter((r) => r.m?.anchoring).length;
+  console.log(
+    `${TAG}:PASS — ${results.length} 条全部通过六项断言${anchoredCount > 0 ? `(其中 ${anchoredCount} 条另过第七项「锚定自洽」)` : ""}`,
+  );
   process.exit(0);
 }
 

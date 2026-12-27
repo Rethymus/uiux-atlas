@@ -17,6 +17,11 @@
 //      的水合崩塌教训)
 //   ④ 注释掉的代码字面形式:行首 // const|let|function|return|import|export
 //      (jsdoc ` * ` 行不受影响;gate-kit 文档块的缩进示例不命中)
+//   ⑤ 调试日志:console.log( / console.debug( —— 只禁 src/(站点与演示源码);
+//      scripts/ 的门禁脚本靠它打印结果。运行期诊断用 warn / error / info 并带可读信息
+//      (如 DemoControlBar 的录制失败)。来由(2026-12-27,V31):menubar 演示里 3 行
+//      console.log("[L2b-…"]) 自 V26 起随库发布——274 条演示里仅有的调试日志,
+//      当时没有任何一道门禁看它
 //
 // 豁免口径(不断言):决策编号注(SJ-/VD-/复核)、基线刷新记录、调研出处注、
 // 「兜底/回退」渐进增强叙事——词汇不是信号,模式才是。
@@ -37,6 +42,8 @@ const BANS = [
   [/\b(?:FIXME|HACK|XXX|TODO)\b/, "死刑 token(待办入文档,已修事故改叙事)"],
   [/^\s*\/\/ (?:const|let|function|return|import|export)\b/, "注释掉的代码"],
 ];
+// ⑤ 只禁 src/——按文件所在根目录挂到 BANS 后面(见 SRC_BANS 的使用处)
+const SRC_BANS = [[/\bconsole\.(?:log|debug)\(/, "调试日志(运行期诊断用 console.warn / error / info 并带可读信息)"]];
 
 const gate = defineGate({
   name: "check-comment-hygiene",
@@ -66,9 +73,10 @@ const gate = defineGate({
     for (const f of files) {
       const rel = f.slice(ctx.root.length + 1);
       if (rel === SELF) continue; // 自举豁免(见 SELF 注)
+      const bans = rel.split(/[\\/]/)[0] === "src" ? [...BANS, ...SRC_BANS] : BANS;
       const lines = readFileSync(f, "utf8").split("\n");
       for (let i = 0; i < lines.length; i++) {
-        for (const [re, why] of BANS) {
+        for (const [re, why] of bans) {
           if (re.test(lines[i])) {
             hits++;
             check(`${rel}:${i + 1}`, false, `${why} — ${lines[i].trim().slice(0, 100)}`);
@@ -76,7 +84,7 @@ const gate = defineGate({
         }
       }
     }
-    check("comment-hygiene", hits === 0, `${files.length} 文件扫描,命中 ${hits} 条(口径:压制标记/类型逃逸/死刑 token/注释掉代码,零白名单)`);
+    check("comment-hygiene", hits === 0, `${files.length} 文件扫描,命中 ${hits} 条(口径:压制标记/类型逃逸/死刑 token/注释掉代码/调试日志(仅 src),零白名单)`);
   },
 });
 

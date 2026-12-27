@@ -441,6 +441,21 @@ export default function Demo({ entryId, schema }: DemoProps) {
     window.addEventListener("resize", onResize);
     return () => window.removeEventListener("resize", onResize);
   }, [open]);
+  // V31:布局变化(字体换入 / 容器变宽)不触发 React 状态,气泡会脱锚——
+  // 盯住场地 / 锚点 / 气泡自身的盒子变化补一次重算(window resize 之外的变化路径;
+  // 无 RO 的环境跳过)。left/top 写入不改盒子,不会自触发成环。
+  useEffect(() => {
+    if (!open || typeof ResizeObserver === "undefined") return;
+    const field = fieldRef.current;
+    const anchor = anchorRef.current;
+    const pop = popRef.current;
+    if (!field || !anchor || !pop) return;
+    const ro = new ResizeObserver(() => computeRef.current());
+    ro.observe(field);
+    ro.observe(anchor);
+    ro.observe(pop);
+    return () => ro.disconnect();
+  }, [open]);
 
   // ── 轻关闭:点外(pointerdown)+ Esc(keydown),分档挂载/卸载 ──
   const outsideArmed = lightDismiss === "on" || lightDismiss === "outside-click";

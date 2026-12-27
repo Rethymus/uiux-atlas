@@ -128,6 +128,8 @@ export default function Demo({ entryId, schema }: DemoProps) {
   const [tryFallback, setTryFallback] = useState(() => store.get("tryFallback") as string);
   const [open, setOpen] = useState(true);
   const [jsPos, setJsPos] = useState<{ left: number; top: number } | null>(null);
+  // V31:布局变化(字体换入 / 容器变宽)后由 ResizeObserver 拨动的重算计数
+  const [tick, setTick] = useState(0);
   const stageRef = useRef<HTMLDivElement>(null);
   const btnRef = useRef<HTMLButtonElement>(null);
   const popRef = useRef<HTMLDivElement>(null);
@@ -188,7 +190,23 @@ export default function Demo({ entryId, schema }: DemoProps) {
       else { left = b.left - s.left - w - offset; top = b.top - s.top + b.height / 2 - h / 2; }
     }
     setJsPos({ left: Math.max(4, left), top: Math.max(4, top) });
-  }, [native, open, area, offset, tryFallback]);
+  }, [native, open, area, offset, tryFallback, tick]);
+
+  // V31:布局变化(字体换入 / 容器变宽)不触发 React 状态,浮层会脱锚——
+  // 盯住舞台 / 锚点 / 浮层自身的盒子变化补一次重算(原生锚定交给 CSS,不挂;
+  // 无 RO 的环境跳过)。left/top 写入不改盒子,不会自触发成环。
+  useEffect(() => {
+    if (native || !open) return;
+    const stage = stageRef.current;
+    const btn = btnRef.current;
+    const pop = popRef.current;
+    if (typeof ResizeObserver === "undefined" || !stage || !btn || !pop) return;
+    const ro = new ResizeObserver(() => setTick((n) => n + 1));
+    ro.observe(stage);
+    ro.observe(btn);
+    ro.observe(pop);
+    return () => ro.disconnect();
+  }, [native, open]);
 
   const marginProp = AREA_MARGIN[area] ?? "margin-top";
   const flipArea = OPPOSITE[area] ?? "top center";

@@ -499,6 +499,22 @@ export default function Demo({ entryId, schema }: DemoProps) {
     window.addEventListener("resize", onResize);
     return () => window.removeEventListener("resize", onResize);
   }, [open]);
+  // V31:布局变化(字体换入 / 容器变宽)不触发 React 状态,菜单会留在旧位——
+  // 盯住场地 / 菜单 / 子菜单的盒子变化补一次重算(window resize 之外的变化路径;
+  // 无 RO 的环境跳过)。top/left 写入不改盒子,不会自触发成环。
+  useEffect(() => {
+    if (!open || typeof ResizeObserver === "undefined") return;
+    const field = fieldRef.current;
+    const menu = menuRef.current;
+    if (!field || !menu) return;
+    const ro = new ResizeObserver(() => computeRef.current());
+    ro.observe(field);
+    ro.observe(menu);
+    const sub = subRef.current;
+    if (sub) ro.observe(sub);
+    return () => ro.disconnect();
+    // subOpen:子菜单层条件挂载,展开/收起后重挂 RO 才能盯到它
+  }, [open, subOpen]);
 
   // 键盘打开(以及任意打开)焦点入菜单落首项:方向键对两种唤起都立即可用
   useLayoutEffect(() => {

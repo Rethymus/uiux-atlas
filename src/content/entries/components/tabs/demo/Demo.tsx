@@ -147,6 +147,8 @@ export default function Demo({ entryId, schema }: DemoProps) {
   const [ink, setInk] = useState({ x: 0, size: 0 });
   const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const listRef = useRef<HTMLDivElement>(null);
+  // V31:布局变化(字体换入 / 容器变宽)后由 ResizeObserver 拨动的重算计数
+  const [tick, setTick] = useState(0);
 
   useEffect(
     () =>
@@ -158,12 +160,23 @@ export default function Demo({ entryId, schema }: DemoProps) {
     [store],
   );
 
-  // 指示条对齐活动标签(线条式);卡片式不渲染指示条
+  // 指示条对齐活动标签(线条式);卡片式不渲染指示条。tick:RO 报布局变化后补一次重算
   useEffect(() => {
     const el = tabRefs.current[active];
     if (!el || type !== "line") return;
     if (position === "top") setInk({ x: el.offsetLeft, size: el.offsetWidth });
     else setInk({ x: el.offsetTop, size: el.offsetHeight });
+  }, [active, position, type, tick]);
+
+  // V31:布局变化(字体换入 / 容器变宽)不触发 React 状态,指示条会留在旧位——
+  // 盯住标签轴与各标签的盒子变化补一次重算(gooey-tabs 同款;无 RO 的环境跳过)
+  useEffect(() => {
+    const list = listRef.current;
+    if (typeof ResizeObserver === "undefined" || !list) return;
+    const ro = new ResizeObserver(() => setTick((n) => n + 1));
+    ro.observe(list);
+    for (const el of Object.values(tabRefs.current)) if (el) ro.observe(el);
+    return () => ro.disconnect();
   }, [active, position, type]);
 
   const onKeyDown = (e: React.KeyboardEvent) => {
