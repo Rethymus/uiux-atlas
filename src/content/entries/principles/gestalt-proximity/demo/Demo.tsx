@@ -66,8 +66,15 @@ const css = `
   line-height: 1.5;
   color: var(--text-dim);
 }
+@media (max-width: 900px) {
+  /* V31 窄屏:瓷片板、间距读数、说明改纵向文档流——读数不再压瓷片、说明不再穿过瓷片,
+     360 与 768 的叠印同根因,一并修 */
+  .gp-field { position: static; width: 100%; display: flex; flex-direction: column; gap: 12px; padding: 12px 4px; }
+  .gp-board { position: static; translate: none; }
+  .gp-readout { position: static; width: auto; }
+  .gp-hint { position: static; max-width: none; }
+}
 @media (max-width: 480px) {
-  .gp-readout { display: none; }
   .gp-board { flex-direction: column; align-items: center; }
   .gp-group { flex-wrap: wrap; justify-content: center; }
 }

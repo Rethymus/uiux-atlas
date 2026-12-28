@@ -140,10 +140,14 @@ const css = `
   line-height: 1.5;
   color: var(--text-dim);
 }
-@media (max-width: 480px) {
-  .jk-score { display: none; }
-  .jk-panel { width: calc(100% - 28px); }
-  .jk-hint { display: none; }
+@media (max-width: 900px) {
+  /* V31 窄屏:设置面板从居中悬浮卡改为文档流堆叠——面板不再盖住任务文案与「开始计时」,
+     360/768 两档同一根因,一并修掉;成绩与提示随之回到文档流 */
+  .jk-field { position: static; width: 100%; display: flex; flex-direction: column; gap: 12px; padding: 12px 4px; }
+  .jk-task { position: static; max-width: none; }
+  .jk-panel { position: static; translate: none; width: min(330px, 100%); margin: 0 auto; }
+  .jk-score { position: static; width: auto; }
+  .jk-hint { position: static; max-width: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .jk-switch, .jk-switch::after { transition: none; }

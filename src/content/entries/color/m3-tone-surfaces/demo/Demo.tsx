@@ -56,9 +56,10 @@ const css = `
 .ts-chip { padding: 2px 9px; border-radius: 999px; border: 1px solid rgb(128 138 160 / 0.35); background: color-mix(in srgb, var(--surface-2) 88%, transparent); font-variant-numeric: tabular-nums; }
 .ts-note { font-size: 11px; opacity: 0.75; }
 @media (max-width: 480px) {
-  .ts-scene { padding: 10px; }
+  /* V31 窄屏:场景入文档流随内容长高,oklch 数值副行恢复——原先绝对定位 + 320 定高舞台
+     装不下五张卡各两行,才把副行整行隐藏 */
+  .ts-scene { position: static; width: 100%; padding: 10px; }
   .ts-card { padding: 6px 11px; }
-  .ts-card .ts-sub { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .ts-card { transition: none; }

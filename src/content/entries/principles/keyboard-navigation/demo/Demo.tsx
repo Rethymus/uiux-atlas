@@ -150,8 +150,11 @@ const css = `
   width: 1px; height: 1px; overflow: hidden;
 }
 @media (max-width: 480px) {
-  .kn-log { display: none; }
-  .kn-scene { width: calc(100% - 24px); }
+  /* V31 窄屏:取消绝对定位画布,改纵向文档流——按键日志恢复显示,说明不再与场景卡叠印 */
+  .kn-field { position: static; width: 100%; display: flex; flex-direction: column; gap: 10px; padding: 12px; }
+  .kn-scene { position: static; translate: none; width: 100%; }
+  .kn-log { position: static; width: 100%; max-height: 132px; }
+  .kn-hint { position: static; max-width: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .kn-skip { transition: none; }

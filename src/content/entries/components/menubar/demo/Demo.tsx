@@ -319,11 +319,31 @@ const css = `
   .mb-field { min-height: 300px; }
   .mb-panel { flex: none; min-width: 0; max-width: none; }
 }
-/* 手机档:菜单条比场地宽(5 项约 474px),条自身横向滚动,条本体永远可见 */
+/* V27 手机档:菜单条比场地宽(5 项约 474px),条自身横向滚动,条本体永远可见 */
 @media (max-width: 640px) {
   .mb-stage { padding: 0; }
-  .mb-bar { overflow-x: auto; scrollbar-width: none; }
-  .mb-top { flex: none; } /* 条目不收缩(收缩后 nowrap 的文字互相叠印),放不下就整条滚动 */
+  /* V31 窄屏:菜单条仍是一条(menubar 的形就是单行横条;换成两行后常驻展开的「文件」弹层会盖住下一行的条目),
+     照旧整条横滚——原先滚动条被关掉,360 档只见 3/5 项、没有任何「右边还有」的提示。补一条右缘 28px 渐隐带:
+     mask 作用在滚动口上,条目从它下面滚过;支持 scroll() 时间线的浏览器里渐隐带随滚动位置移出(滚到头末项完整),
+     不支持的浏览器停在起点那一帧(渐隐常在)。纵向条不横滚,不挂 */
+  .mb-field[data-orientation="horizontal"] .mb-bar {
+    overflow-x: auto;
+    scrollbar-width: thin;
+    mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+    mask-size: calc(100% + 28px) 100%;
+    mask-repeat: no-repeat;
+    mask-position: -28px 0;
+  }
+  @supports (animation-timeline: scroll()) {
+    .mb-field[data-orientation="horizontal"] .mb-bar {
+      animation: mb-edge-fade linear both;
+      animation-timeline: scroll(self inline);
+    }
+  }
+  .mb-top { flex: none; } /* 条目不收缩(收缩后 nowrap 的文字互相叠印) */
+}
+@keyframes mb-edge-fade {
+  to { mask-position: 0 0; }
 }
 @media (prefers-reduced-motion: reduce) {
   .mb-popup { transition: none; }

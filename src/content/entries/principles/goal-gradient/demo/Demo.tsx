@@ -135,11 +135,6 @@ const css = `
   from { transform: scale(0.5); opacity: 0.3; }
   to { transform: scale(1); opacity: 1; }
 }
-@media (max-width: 720px) {
-  .gg-note { display: none; }
-  .gg-card { left: 50%; }
-  .gg-panel { display: none; }
-}
 @media (prefers-reduced-motion: reduce) {
   .gg-stamp, .gg-done { animation: none; }
   .gg-progress > i, .gg-bars i { transition: none; }

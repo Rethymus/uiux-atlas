@@ -104,9 +104,13 @@ const css = `
 @media (prefers-reduced-motion: reduce) {
   .dt-skel { animation: none; }
 }
-@media (max-width: 480px) {
-  .dt-panel { display: none; }
-  .dt-queue { width: calc(100% - 24px); }
+@media (max-width: 900px) {
+  /* V31 窄屏:审批队列改为文档流居中,统计面板与说明随其后堆叠——说明不再压第 3/4/5 张卡与 Reset,
+     360 与 768 的叠印同根因,一并修掉 */
+  .dt-field { position: static; width: 100%; display: flex; flex-direction: column; gap: 12px; padding: 12px 4px; }
+  .dt-queue { position: static; translate: none; width: min(300px, 100%); margin: 0 auto; }
+  .dt-panel { position: static; width: min(172px, 100%); margin: 0 auto; }
+  .dt-hint { position: static; max-width: none; }
 }
 `;
 

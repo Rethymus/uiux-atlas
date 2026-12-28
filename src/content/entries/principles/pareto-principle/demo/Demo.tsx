@@ -99,11 +99,6 @@ const css = `
   color: light-dark(var(--accent-strong), var(--accent));
 }
 .pp-cap { margin: 8px 0 0; font-size: 10px; line-height: 1.5; color: var(--text-dim); }
-@media (max-width: 720px) {
-  .pp-note { display: none; }
-  .pp-panel { display: none; }
-  .pp-chart { left: 50%; width: calc(100% - 24px); }
-}
 @media (prefers-reduced-motion: reduce) {
   .pp-bar, .pp-cum { transition: none; }
 }
@@ -114,6 +109,11 @@ const css = `
   .pp-note { max-width: none; flex-basis: 100%; }
   .pp-chart { width: min(380px, 100%); }
   .pp-panel { width: 176px; max-width: 100%; }
+}
+/* V31 单栏宽屏档(视口 901–1279,舞台 942–1197 宽):说明 / 图表 / 读数面板各按四角绝对定位,舞台一宽三块间距散开、
+   下半舞台空——场地限宽到桌面舞台的内容宽(842 − 两侧 24px 内边距)并居中,三块回到桌面构图 */
+@media (min-width: 901px) and (max-width: 1279px) {
+  .pp-field { left: 50%; right: auto; width: calc(842px - 2 * var(--space-6)); translate: -50% 0; }
 }
 `;
 

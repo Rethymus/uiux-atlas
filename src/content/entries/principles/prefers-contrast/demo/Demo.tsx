@@ -132,9 +132,13 @@ const css = `
 @media (prefers-contrast: custom) {
   .pc-field[data-mode="auto"] .pc-card { border: 2px solid CanvasText; }
 }
-@media (max-width: 480px) {
-  .pc-readout { display: none; }
-  .pc-card { width: calc(100% - 24px); }
+@media (max-width: 900px) {
+  /* V31 窄屏:当前模式行排到表单卡上方、四值面板排到下方,全部入文档流——
+     360(模式行被卡遮住、面板被藏)与 768(说明钻到卡角下)同根因,一并修 */
+  .pc-field { position: static; width: 100%; display: flex; flex-direction: column; gap: 12px; padding: 12px 4px; }
+  .pc-mode-tag { position: static; max-width: none; }
+  .pc-card { position: static; translate: none; width: min(330px, 100%); margin: 0 auto; }
+  .pc-readout { position: static; width: auto; }
 }
 @media (prefers-reduced-motion: reduce) {
   .pc-card { transition: none; }

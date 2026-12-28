@@ -104,8 +104,11 @@ const css = `
 }
 .wc-side meter { width: 100%; height: 14px; }
 @media (max-width: 480px) {
-  .wc-side { display: none; }
-  .wc-scroll { width: calc(100% - 24px); }
+  /* V31 窄屏:核对进度面板恢复(visual order 排到清单上方,order 不改 DOM 顺序),
+     清单入流后限高 320px 内部滚动(细滚动条继承可见)——修「meters 没了 / 末行被切半无提示」 */
+  .wc-field { position: static; width: 100%; display: flex; flex-direction: column; gap: 12px; padding: 12px 4px; }
+  .wc-side { position: static; width: auto; order: -1; }
+  .wc-scroll { position: static; width: 100%; max-height: 320px; }
 }
 `;
 

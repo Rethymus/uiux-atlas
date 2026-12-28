@@ -190,8 +190,9 @@ const css = `
   .au-note { max-width: none; }
   .au-compare { width: 100%; }
 }
-/* V27 手机档:评分行(标签 + 滑杆 + 读数)在 202px 宽的卡内放不下,读数被顶出卡片右缘 → 滑杆可收缩,放不下再折行 */
-@media (max-width: 640px) {
+/* V27 手机档:评分行(标签 + 滑杆 + 读数)在 202px 宽的卡内放不下,读数被顶出卡片右缘 → 滑杆可收缩,放不下再折行。
+   V31:断点抬到 900——768 档卡内容宽约 204px,同样的 min-content 超出让读数「3/7」被右缘切半字 */
+@media (max-width: 900px) {
   .au-rate { flex-wrap: wrap; }
   .au-rate input[type="range"] { min-width: 0; }
 }

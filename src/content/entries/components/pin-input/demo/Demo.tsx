@@ -171,6 +171,9 @@ const css = `
 }
 @media (max-width: 640px) {
   .pin-panel { max-width: 100%; height: 240px; min-height: 0; }
+  /* V31 窄屏:PIN 组允许换行(放不下才折)——修「6 格首尾被卡缘切半」;选 wrap 而非 min()
+     收缩:槽格保留参数尺寸,digits=8 时同样成立 */
+  .pin-group { flex-wrap: wrap; justify-content: center; max-width: 100%; }
 }
 /* V27 补:768 档(场地内容区 654px)里场地 340 + 面板 300 + 间距 12 + 边框 4 = 656,差 2px 就折行、读数面板孤零零落在场地下方;
    场地基准宽度收到 300px,768 / 900 两档并排放得下(更窄时照旧折行) */

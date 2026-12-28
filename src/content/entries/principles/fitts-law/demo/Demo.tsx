@@ -106,9 +106,14 @@ const css = `
   .ft-field[data-phase="aiming"] .ft-miss[data-flash="true"] { animation: none; opacity: 1; }
 }
 @media (max-width: 480px) {
-  .ft-panel { top: auto; bottom: 10px; right: 10px; width: 150px; font-size: 11px; }
-  .ft-hint { display: none; }
-  .ft-target { bottom: 150px; }
+  /* V31 窄屏:统计与说明入文档流(说明恢复显示、面板恢复 12px 字号),底部预留 150px 游戏带;
+     起点/目标/MISS 仍绝对定位在舞台下部(机制是空间距离,不能改流),目标横坐标用 min() 钳进
+     舞台右缘——distance 参数不变、ID 读数仍按参数值,只是视觉落点受钳(报告修法即「钳进舞台」) */
+  .ft-field { position: static; width: 100%; display: flex; flex-direction: column; gap: 10px; padding: 12px 4px 150px; }
+  .ft-panel { position: static; width: auto; font-size: 12px; }
+  .ft-hint { position: static; max-width: none; }
+  .ft-target { left: min(calc(20px + 150px + var(--ft-distance)), calc(100% - var(--ft-size) - 4px)); }
+  .ft-miss { left: min(calc(20px + 150px + var(--ft-distance) + var(--ft-size) / 2), calc(100% - var(--ft-size) / 2 - 4px)); }
 }
 `;
 

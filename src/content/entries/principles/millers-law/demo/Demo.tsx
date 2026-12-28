@@ -126,8 +126,12 @@ const css = `
   line-height: 1.6;
 }
 @media (max-width: 480px) {
-  .ml-toolbar { display: none; }
-  .ml-card { width: calc(100% - 28px); }
+  /* V31 窄屏:实验卡、玩法说明、提示改纵向文档流——「怎么玩」面板恢复
+     (chunk 参数的 effect 文案不含「两轮对比」的实验步骤) */
+  .ml-wrap { position: static; width: 100%; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 12px 16px 16px; }
+  .ml-card { width: min(420px, 100%); }
+  .ml-toolbar { position: static; width: 100%; }
+  .ml-hint { position: static; max-width: none; }
 }
 `;
 

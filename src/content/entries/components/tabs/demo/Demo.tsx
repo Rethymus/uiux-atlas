@@ -128,8 +128,27 @@ const css = `
 }
 /* V27 手机档:五个标签(14px、左右各 14px 内边距、不换行)约 310px 宽,比 262px 宽的标签框架还宽 → 标签轴自身横向滚动(墨条随轴走) */
 @media (max-width: 640px) {
-  .tb-list { overflow-x: auto; scrollbar-width: none; }
+  /* V31 窄屏:标签轴仍整条横滚——墨条按 offsetLeft 单行测量,换行会把墨条甩到错误行;原先滚动条被关掉,
+     360 档只露 2 个半标签且无任何提示(触屏上滚动条本就不常显)→ 补一条右缘 28px 渐隐带(同 components/menubar):
+     mask 作用在滚动口上;支持 scroll() 时间线的浏览器里滚到头渐隐带移出。竖排标签轴不横滚,不挂 */
+  .tb-scene:not([data-position="left"]) .tb-list {
+    overflow-x: auto;
+    scrollbar-width: thin;
+    mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+    mask-size: calc(100% + 28px) 100%;
+    mask-repeat: no-repeat;
+    mask-position: -28px 0;
+  }
+  @supports (animation-timeline: scroll()) {
+    .tb-scene:not([data-position="left"]) .tb-list {
+      animation: tb-edge-fade linear both;
+      animation-timeline: scroll(self inline);
+    }
+  }
   .tb-tab { flex: none; }
+}
+@keyframes tb-edge-fade {
+  to { mask-position: 0 0; }
 }
 `;
 

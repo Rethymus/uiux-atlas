@@ -77,9 +77,14 @@ const css = `
   color: var(--text-dim);
 }
 @media (max-width: 480px) {
-  .vr-score { display: none; }
-  .vr-grid { grid-template-columns: repeat(4, 48px); }
+  /* V31 窄屏:改纵向文档流——状态行(含开始按钮)、瓦片网格、统计、说明各占一段,不再互相叠印;
+     统计面板恢复显示。列数用 !important 盖过内联 repeat(N,56px)(:154),按容器宽自动换列 */
+  .vr-field { position: static; width: 100%; display: flex; flex-direction: column; gap: 12px; padding: 12px 4px; }
+  .vr-status { position: static; max-width: none; }
+  .vr-grid { position: static; translate: none; grid-template-columns: repeat(auto-fill, 48px) !important; justify-content: center; }
   .vr-tile { width: 48px; height: 48px; }
+  .vr-score { position: static; width: auto; }
+  .vr-hint { position: static; max-width: none; }
 }
 `;
 

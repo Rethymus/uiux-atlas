@@ -82,9 +82,13 @@ const css = `
   opacity: 0.65;
 }
 @media (max-width: 480px) {
-  .pe-presets { display: none; }
-  .pe-chart { width: calc(100% - 24px); top: 34%; }
-  .pe-note { display: none; }
+  /* V31 窄屏:改纵向文档流——说明、曲线、峰终对比条、预设按钮各占一段;预设与说明恢复,
+     对比条不再被 calc(100%-220px) 挤成约 26px 宽、与折线穿插 */
+  .pe-field { position: static; width: 100%; display: flex; flex-direction: column; gap: 12px; padding: 12px 4px; }
+  .pe-note { position: static; max-width: none; }
+  .pe-chart { position: static; translate: none; width: 100%; }
+  .pe-bars { position: static; width: 100%; }
+  .pe-presets { position: static; width: auto; }
 }
 @media (prefers-reduced-motion: reduce) {
   .pe-curve, .pe-bar > i { transition: none; }

@@ -89,8 +89,12 @@ const css = `
   color: var(--text-dim);
 }
 @media (max-width: 480px) {
-  .hk-panel { top: auto; bottom: 10px; right: 10px; width: 150px; font-size: 11px; }
-  .hk-hint { display: none; }
+  /* V31 窄屏:状态行、目标环、统计、说明改纵向文档流——统计恢复 12px 字号与整宽、
+     不再压右侧圆;提示恢复显示。目标环的内联样式(margin 40px auto 0)在流内仍居中 */
+  .hk-field { position: static; width: 100%; display: flex; flex-direction: column; gap: 12px; padding: 12px 4px; }
+  .hk-status { position: static; }
+  .hk-panel { position: static; width: auto; font-size: 12px; }
+  .hk-hint { position: static; max-width: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .hk-target { transition: none; }
