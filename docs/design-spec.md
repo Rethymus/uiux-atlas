@@ -644,9 +644,15 @@
 |---|---|---|---|
 | **首页** | hero(≤55vh,live 演示)+ bento 4 列显式 areas + 精选 3 列 | hero 压缩 + bento 2 列(styles hero 格 2×2→2×1)+ 精选 2 列 | hero 静态微缩预览 + bento 1 列(span 全重置,层级靠行高)+ 精选 1 列 |
 | **列表页** | sticky 玻璃过滤栏(单行两组)+ 卡片 3 列(auto-fill 300px) | 过滤栏两行(每组一行)+ 卡片 2 列 | 过滤栏两行、Chip 横向滑动条;卡片 1 列 |
-| **条目页** | ≥1280:紧凑头 → 渐变带 → workbench 双栏(demo 1fr + 面板 340px,面板 sticky)→ Tabs → Accordion。901–1279(V30):workbench 单栏——demo 全宽(舞台 819–1197 × 定高 560,演示走桌面布局、铭牌隐藏)→ 面板紧随(不 sticky,最宽 842px)→ Tabs → Accordion | workbench 单栏:demo 全宽(行高 = 内容高,演示走窄屏布局、铭牌隐藏)→ 面板紧随(不 sticky)→ Tabs → Accordion | 头 ≤140px;demo(min-height 240px)→ 面板紧随 → Tabs 横滑条 → Accordion 全宽 |
+| **条目页** | ≥1280:紧凑头 → 渐变带 → workbench 双栏(demo 1fr + 面板 340px,面板 sticky)→ Tabs → Accordion。901–1279(V30):workbench 单栏——demo 全宽(舞台 819–1197 × 定高 560,演示走桌面布局、铭牌隐藏)→ 面板紧随(不 sticky,最宽 842px;V31:行尾读数紧跟参数名,不再钉在行的最右)→ Tabs → Accordion | workbench 单栏:demo 全宽(行高 = 内容高,演示走窄屏布局、铭牌隐藏)→ 面板紧随(不 sticky)→ Tabs → Accordion | 头 ≤140px;demo(min-height 240px)→ 面板紧随 → Tabs 横滑条 → Accordion 全宽 |
 
 **360px 红线(无横向滚动)**:shell 左右 padding 16px → 内容 328px;所有 grid/flex 子项 `min-width: 0`;EntryCard 的 meta 行允许换行;header 六分类在 <640 变横向滑动容器(`overflow-x: auto`,滚动条隐藏,容器内滑动不产生页面级横向滚动,右缘渐隐 mask,现值 `global.css:355-371`);面板滑杆行 `flex-wrap: wrap`;filter Chip 行同理。验收命令级检查:`document.documentElement.scrollWidth <= window.innerWidth`(360×800 视口)。
+
+**演示在单栏档的版面纪律(V31 第二批,2026-12-27;档案 `out/design-study/v31/第二批-弹簧轨道与窄屏叠印-调研与修复.md`)**:
+- ≤900(多数只需 ≤480):按桌面几何「舞台中央 + 四角」绝对定位的说明 / 读数 / 统计面板,改纵向文档流,舞台随内容长高;不靠 `display:none` 藏功能入口与教学信息(进度、读数、玩法说明),同一档里只保留一份流式块——更老的隐藏块要删,否则会把新块排进文档流的内容再藏掉(V27 的三条就是这样丢面板的)。
+- 必须保持单行的横滚轴(menubar 的形、墨条按单行测量的标签轴)补右缘渐隐带:`mask-image` 作用在滚动口上,`@supports (animation-timeline: scroll())` 里用 `scroll(self inline)` 让它随滚动移出(滚到头末项完整);滚动条在触屏与隐藏滚动条的环境里都看不见,不能当唯一提示。
+- 901–1279:左锚定 / 四角定位的演示内容限宽到桌面舞台的内容宽(`calc(842px - 2 * var(--space-6))` = 794px)并居中,全出血、随宽补位的演示不限。
+- 靠 `ResizeObserver` 重算位置的演示:窄到放不下活动件的盒子(隐藏、截图中途的瞬时视口)不是真实的布局变化,回调里跳过——`ResizeObserver` 在采集器截图期间会收到 0–8px 宽的盒子。
 
 **触控目标 ≥44px**:所有可交互元素(pointer)满足 44×44;视觉小于 44 的 chip/tab/pill 用伪元素扩热区(`::after { position:absolute; inset:-6px }`)或增加 padding 至高 44;`<summary>` 行高固定 44;滑杆 = 元素高 44px 整盒命中(替换元素伪元素不渲染,负 margin 对齐 32px 控件组,见 §3 滑杆解剖)。键盘与触控等价路径见 §8。
 
