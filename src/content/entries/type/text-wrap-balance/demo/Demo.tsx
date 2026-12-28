@@ -58,6 +58,11 @@ const css = `
 .twb-line[data-last="true"] { border-style: solid; opacity: 1;
   background: color-mix(in srgb, oklch(0.7 0.14 85) 30%, transparent); }
 .twb-note { margin: 0; font-size: 12px; opacity: 0.7; line-height: 1.7; }
+/* V31 单栏宽屏档(视口 901–1279,舞台 942–1197 宽):样张左锚定、右侧大半舞台空着,底部说明行拉到 940px 以上——
+   内容限宽到桌面舞台的内容宽(842 − 两侧 24px 内边距)并居中,构图与桌面一致 */
+@media (min-width: 901px) and (max-width: 1279px) {
+  .twb-wrap { max-width: calc(842px - 2 * var(--space-6)); }
+}
 `;
 
 /**

@@ -93,6 +93,11 @@ const css = `
   .dt-chart svg { max-width: 100%; height: auto; }
   .dt-line { white-space: normal; overflow-wrap: anywhere; }
 }
+/* V31 单栏宽屏档(视口 901–1279,舞台 942–1197 宽):样张左锚定、右侧空,底部说明行过长——内容限宽到桌面舞台的内容宽
+   (842 − 两侧 24px 内边距)并居中,构图与桌面一致 */
+@media (min-width: 901px) and (max-width: 1279px) {
+  .dt-stage { max-width: calc(842px - 2 * var(--space-6)); }
+}
 `;
 
 /**
