@@ -76,15 +76,22 @@ const css = `
   line-height: 1.5;
   color: var(--text-dim);
 }
-@media (max-width: 480px) {
-  /* V31 窄屏:改纵向文档流——状态行(含开始按钮)、瓦片网格、统计、说明各占一段,不再互相叠印;
-     统计面板恢复显示。列数用 !important 盖过内联 repeat(N,56px)(:154),按容器宽自动换列 */
+@media (max-width: 900px) {
+  /* V31 窄屏:状态行(含开始按钮)、瓦片网格、统计、说明各占一段,不再互相叠印;
+     统计面板恢复显示。
+     V32:整块从 ≤480 扩到 ≤900——640 档实测说明文字穿过瓦片网格的左下角。
+     481–900 保留内联的列数(repeat(N,56px),默认 4 列)与 56px 瓦片,只改文档流并居中;
+     481 以下另由下一块改 48px 自动换列 */
   .vr-field { position: static; width: 100%; display: flex; flex-direction: column; gap: 12px; padding: 12px 4px; }
   .vr-status { position: static; max-width: none; }
-  .vr-grid { position: static; translate: none; grid-template-columns: repeat(auto-fill, 48px) !important; justify-content: center; }
-  .vr-tile { width: 48px; height: 48px; }
+  .vr-grid { position: static; translate: none; justify-content: center; }
   .vr-score { position: static; width: auto; }
   .vr-hint { position: static; max-width: none; }
+}
+@media (max-width: 480px) {
+  /* 列数用 !important 盖过内联 repeat(N,56px)(:154),按容器宽自动换列 */
+  .vr-grid { grid-template-columns: repeat(auto-fill, 48px) !important; }
+  .vr-tile { width: 48px; height: 48px; }
 }
 `;
 

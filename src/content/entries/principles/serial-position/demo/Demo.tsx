@@ -86,9 +86,11 @@ const css = `
   left: -9999px;
   width: 1px; height: 1px; overflow: hidden;
 }
-@media (max-width: 480px) {
+@media (max-width: 900px) {
   /* V31 窄屏:改纵向文档流——演示框、回忆输入行、命中图、说明各占一段;命中图恢复显示,
-     说明不再与演示框(含「开始一轮」按钮)叠印 */
+     说明不再与演示框(含「开始一轮」按钮)叠印。
+     V32:整块从 ≤480 扩到 ≤900——481–900 原先仍是绝对定位:回忆输入行压在说明上,
+     记分后多出来的逐轮明细把命中图撑高、压进演示框(640 / 768 档实测) */
   .sp-field { position: static; width: 100%; display: flex; flex-direction: column; gap: 12px; padding: 12px 4px; }
   .sp-stage { position: static; translate: none; width: 100%; }
   .sp-recall { position: static; translate: none; width: 100%; }

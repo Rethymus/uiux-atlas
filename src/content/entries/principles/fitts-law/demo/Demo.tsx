@@ -105,10 +105,12 @@ const css = `
   .ft-target[data-running="true"] { animation: none; }
   .ft-field[data-phase="aiming"] .ft-miss[data-flash="true"] { animation: none; opacity: 1; }
 }
-@media (max-width: 480px) {
+@media (max-width: 900px) {
   /* V31 窄屏:统计与说明入文档流(说明恢复显示、面板恢复 12px 字号),底部预留 150px 游戏带;
      起点/目标/MISS 仍绝对定位在舞台下部(机制是空间距离,不能改流),目标横坐标用 min() 钳进
-     舞台右缘——distance 参数不变、ID 读数仍按参数值,只是视觉落点受钳(报告修法即「钳进舞台」) */
+     舞台右缘——distance 参数不变、ID 读数仍按参数值,只是视觉落点受钳(报告修法即「钳进舞台」)。
+     V32:整块从 ≤480 扩到整个单栏档(≤900)——481–900 原先仍是桌面的绝对定位,而单栏档舞台只有 320 高:
+     size 拉满(96px)时目标顶进右上角的统计面板(768 档实测叠印),distance 拉满时目标伸出舞台 */
   .ft-field { position: static; width: 100%; display: flex; flex-direction: column; gap: 10px; padding: 12px 4px 150px; }
   .ft-panel { position: static; width: auto; font-size: 12px; }
   .ft-hint { position: static; max-width: none; }

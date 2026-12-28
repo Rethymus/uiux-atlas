@@ -146,6 +146,20 @@ const css = `
     }
   }
   .tb-tab { flex: none; }
+  /* V32:左位(position=left)在 360 档——竖排标签轴最小宽 128px,面板最小内容宽 136px,比 212px 宽的框架宽 53px,
+     面板右缘被舞台裁掉 12px、正文只剩 7–8 个字一行(实测)。框架改上下堆叠:标签轴仍是纵向语义(列、竖向墨条、
+     ↑ ↓ 漫游不变),只占自身内容高;面板占满框架宽。卡片式的连体边框随之从左右缘改到上下缘(同顶位的写法) */
+  .tb-scene[data-position="left"] .tb-frame { flex-direction: column; }
+  .tb-scene[data-position="left"] .tb-list { min-width: 0; padding: 0 12px; }
+  .tb-scene[data-position="left"] .tb-list[data-type="line"] { border-right: 0; border-bottom: 1px solid #f0f0f0; }
+  .tb-scene[data-position="left"] .tb-list[data-type="card"] { border-bottom: 1px solid #d9d9d9; }
+  .tb-scene[data-position="left"] .tb-list[data-type="card"] .tb-tab { border-radius: 6px 6px 0 0; margin-bottom: 0; }
+  .tb-scene[data-position="left"] .tb-list[data-type="card"] .tb-tab[aria-selected="true"] { border-right-color: #d9d9d9; border-bottom-color: #fff; }
+  .tb-scene[data-position="left"] .tb-list[data-type="card"] + .tb-panel { border-top: 0; border-left: 0; }
+  /* 墨条原先贴在标签轴右缘(侧栏式,紧挨右侧面板);堆叠后标签轴通栏,墨条要回到活动标签的左缘、标签左对齐。
+     墨条的 left / right 是内联样式,要 !important 才盖得过 */
+  .tb-scene[data-position="left"] .tb-ink { right: auto !important; left: 0 !important; }
+  .tb-scene[data-position="left"] .tb-tab { text-align: left; }
 }
 @keyframes tb-edge-fade {
   to { mask-position: 0 0; }

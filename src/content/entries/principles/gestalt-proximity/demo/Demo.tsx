@@ -70,7 +70,10 @@ const css = `
   /* V31 窄屏:瓷片板、间距读数、说明改纵向文档流——读数不再压瓷片、说明不再穿过瓷片,
      360 与 768 的叠印同根因,一并修 */
   .gp-field { position: static; width: 100%; display: flex; flex-direction: column; gap: 12px; padding: 12px 4px; }
-  .gp-board { position: static; translate: none; }
+  /* V32:板与组都允许换行——gap 拉满(96px)时三组共 1032px,768 档 686px 的舞台放不下,
+     第 9–12 枚被舞台的 overflow 裁掉(实测);放得下时换行不触发,版面不变 */
+  .gp-board { position: static; translate: none; flex-wrap: wrap; justify-content: center; }
+  .gp-group { flex-wrap: wrap; justify-content: center; }
   .gp-readout { position: static; width: auto; }
   .gp-hint { position: static; max-width: none; }
 }

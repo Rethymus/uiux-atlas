@@ -101,12 +101,16 @@ const TAB_COPY: Record<string, { zh: string; en: string }> = {
 const GAP = 2;
 const EDGE = 2;
 const LEAVE_GRACE = 160; // 指针移出条与层的归途宽限(演示值)
+const POPUP_W = 180; // 弹层的样式宽(.mb-popup { width: 180px });定位引擎按它判翻转,不读被收窄后的实测宽
+const POPUP_MIN = 96; // 收窄的下限:再窄「打开最近 Open Recent」这类标签就只剩两三个字一行
 
 interface PopupPos {
   top: number;
   left: number;
   flipH: boolean;
   shifted: boolean;
+  /** V32:两侧都放不下,层宽被收窄到落点一侧的余量(窄屏纵向条) */
+  capped: boolean;
   inBounds: boolean;
   w: number;
   h: number;
@@ -461,10 +465,10 @@ export default function Demo({ entryId, schema }: DemoProps) {
     const trigger = openIdx !== null ? barRefs.current.get(openIdx) : null;
     if (!field || !popup || !trigger || openIdx === null) return;
     const fr = field.getBoundingClientRect();
+    // V32:采集器截图途中有一次瞬时视口,ResizeObserver 会送来 0–8px 宽的场地(V31 §2.2 实测)——
+    // 连弹层都放不下的盒子不按它算(否则下面的「收窄」会把层宽写成下限,恢复前被拍进去;参考图校核偶发不一致一次,实测)
+    if (fr.width < POPUP_MIN + 16 || fr.height < 48) return;
     const tr = trigger.getBoundingClientRect();
-    const w = popup.offsetWidth;
-    const h = popup.offsetHeight;
-    if (w < 8 || h < 8) return;
     const tLeft = tr.left - fr.left;
     const tRight = tr.right - fr.left;
     const tTop = tr.top - fr.top;
@@ -477,36 +481,42 @@ export default function Demo({ entryId, schema }: DemoProps) {
       // 请求角:触发项正下、左对齐
       left = tLeft;
       top = tBottom + GAP;
-      if (submenuFlip === "on") {
-        // 右溢出 → 右对齐到触发项右缘(对侧空间更大才翻)
-        if (left + w > fr.width - EDGE && tRight - w > fr.width - (left + w)) {
-          left = tRight - w;
-          flipH = true;
-        }
-        const maxT = fr.height - h - EDGE;
-        if (top > maxT) {
-          top = Math.max(EDGE, maxT);
-          shifted = true;
-        }
+      // 右溢出 → 右对齐到触发项右缘(对侧空间更大才翻)
+      if (submenuFlip === "on" && left + POPUP_W > fr.width - EDGE && tRight - POPUP_W > fr.width - (left + POPUP_W)) {
+        left = tRight - POPUP_W;
+        flipH = true;
       }
     } else {
       // 请求角:触发项右侧、顶对齐
       left = tRight + GAP;
       top = tTop;
-      if (submenuFlip === "on") {
-        if (left + w > fr.width - EDGE && tLeft - GAP - w > fr.width - (left + w)) {
-          left = tLeft - GAP - w;
-          flipH = true;
-        }
-        const maxT = fr.height - h - EDGE;
-        if (top > maxT) {
-          top = Math.max(EDGE, maxT);
-          shifted = true;
-        }
+      if (submenuFlip === "on" && left + POPUP_W > fr.width - EDGE && tLeft - GAP - POPUP_W > fr.width - (left + POPUP_W)) {
+        left = tLeft - GAP - POPUP_W;
+        flipH = true;
+      }
+    }
+    // V32:翻转之后仍伸出场地右缘(窄屏的纵向条:条贴左缘,场地比「条 + 180px 的层」窄,对侧也没有位置)→
+    // 把层收窄到落点一侧的余量,项内换行,不再伸出场地被 overflow 裁掉(360 档纵向 + 帮助实测裁 57px)。
+    // 只在值变了时写 style.maxWidth:弹层在 ResizeObserver 的观察名单里,每次重算都清空再写会自触发成环
+    let capped = false;
+    if (submenuFlip === "on") {
+      const room = fr.width - EDGE - left;
+      const cap = POPUP_W > room ? `${Math.max(POPUP_MIN, Math.floor(room))}px` : "";
+      if (popup.style.maxWidth !== cap) popup.style.maxWidth = cap;
+      capped = cap !== "";
+    } else if (popup.style.maxWidth) popup.style.maxWidth = "";
+    const w = popup.offsetWidth;
+    const h = popup.offsetHeight;
+    if (w < 8 || h < 8) return;
+    if (submenuFlip === "on") {
+      const maxT = fr.height - h - EDGE;
+      if (top > maxT) {
+        top = Math.max(EDGE, maxT);
+        shifted = true;
       }
     }
     const inBounds = left >= 0 && top >= 0 && left + w <= fr.width + 1 && top + h <= fr.height + 1;
-    setPos({ top, left, flipH, shifted, inBounds, w, h });
+    setPos({ top, left, flipH, shifted, capped, inBounds, w, h });
   };
   const computeRef = useRef(compute);
   computeRef.current = compute;
@@ -879,7 +889,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
           </span>
           <span className="mb-badge" data-ok={pos ? String(pos.inBounds) : undefined}>
             {pos
-              ? `请求 ${requested} → 实际 ${popupFacing}${pos.shifted ? " · 垂直钳制" : ""} · submenuFlip=${submenuFlip}`
+              ? `请求 ${requested} → 实际 ${popupFacing}${pos.shifted ? " · 垂直钳制" : ""}${pos.capped ? " · 层宽收窄到场地余量" : ""} · submenuFlip=${submenuFlip}`
               : isMenu
                 ? "方位判定待开层后采样…"
                 : "方位判定不适用(tablist 无浮层)"}

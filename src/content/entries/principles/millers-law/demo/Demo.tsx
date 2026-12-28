@@ -125,9 +125,11 @@ const css = `
   font-size: 12px;
   line-height: 1.6;
 }
-@media (max-width: 480px) {
+@media (max-width: 900px) {
   /* V31 窄屏:实验卡、玩法说明、提示改纵向文档流——「怎么玩」面板恢复
-     (chunk 参数的 effect 文案不含「两轮对比」的实验步骤) */
+     (chunk 参数的 effect 文案不含「两轮对比」的实验步骤)。
+     V32:整块从 ≤480 扩到 ≤900——481–900 原先卡片定宽 300px,回忆态的「输入框 + 记分」一行放不下,
+     记分钮伸进右边的「怎么玩」卡(768 档实测叠印) */
   .ml-wrap { position: static; width: 100%; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 12px 16px 16px; }
   .ml-card { width: min(420px, 100%); }
   .ml-toolbar { position: static; width: 100%; }

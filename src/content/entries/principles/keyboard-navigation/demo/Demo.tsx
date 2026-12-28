@@ -149,8 +149,10 @@ const css = `
   left: -9999px;
   width: 1px; height: 1px; overflow: hidden;
 }
-@media (max-width: 480px) {
-  /* V31 窄屏:取消绝对定位画布,改纵向文档流——按键日志恢复显示,说明不再与场景卡叠印 */
+@media (max-width: 900px) {
+  /* V31 窄屏:取消绝对定位画布,改纵向文档流——按键日志恢复显示,说明不再与场景卡叠印。
+     V32:整块从 ≤480 扩到 ≤900——481–900 原先仍是绝对定位画布:640 档默认态场景卡的下缘就压住说明首行,
+     768 档「标签页」场景(卡更高)同样压说明(实测) */
   .kn-field { position: static; width: 100%; display: flex; flex-direction: column; gap: 10px; padding: 12px; }
   .kn-scene { position: static; translate: none; width: 100%; }
   .kn-log { position: static; width: 100%; max-height: 132px; }

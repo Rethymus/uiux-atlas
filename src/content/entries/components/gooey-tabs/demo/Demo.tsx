@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import type { CSSProperties, KeyboardEvent } from "react";
 import { getEntryStore } from "@/lib/store";
@@ -202,6 +202,9 @@ export default function Demo({ entryId, schema }: DemoProps) {
   const filterOkRef = useRef<boolean | null>(null);
   filterOkRef.current = filterOk;
   const [, setTick] = useState(0);
+  // V32:滑移条的目标盒放进 state,提交之后在 useLayoutEffect 里量(见 tabBox 下方)——
+  // 渲染函数保持纯:不在渲染体里读布局;提交前后的盒子不一致时也不会把旧盒子写进样式
+  const [pillBox, setPillBox] = useState<Box | null>(null);
 
   const listRef = useRef<HTMLDivElement>(null);
   const pillRef = useRef<HTMLSpanElement>(null);
@@ -236,7 +239,11 @@ export default function Demo({ entryId, schema }: DemoProps) {
       typeof ResizeObserver !== "undefined" && list
         ? new ResizeObserver(() => setTick((n) => n + 1))
         : null;
-    if (ro && list) ro.observe(list);
+    if (ro && list) {
+      ro.observe(list);
+      // V32:各标签自己也盯上——标签是等分 + 不换行,字体换入只改各标签的宽,不改列表盒(块级 flex,宽 = 父宽)
+      for (const el of Object.values(tabRefs.current)) if (el) ro.observe(el);
+    }
     return () => {
       mq.removeEventListener("change", sync);
       ro?.disconnect();
@@ -252,6 +259,13 @@ export default function Demo({ entryId, schema }: DemoProps) {
     if (!el) return null;
     return { x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight };
   };
+  useLayoutEffect(() => {
+    if (!mounted) return;
+    const next = tabBox(TABS[active].key);
+    setPillBox((prev) =>
+      prev && next && prev.x === next.x && prev.y === next.y && prev.w === next.w && prev.h === next.h ? prev : next,
+    );
+  });
 
   /** 元素当前视觉盒子(含进行中的 transform → 中断续接的起点),换算到标签轴坐标系 */
   const visualBox = (el: Element, base: Element): Box => {
@@ -404,8 +418,6 @@ export default function Demo({ entryId, schema }: DemoProps) {
   const filterId = `gt-goo-${entryId.replace(/[^a-z0-9]+/gi, "-")}`;
   const liquid = params.goo === "on" && filterOk !== false && !reduced;
 
-  const activeDef = TABS[active];
-  const pillBox = mounted ? tabBox(activeDef.key) : null;
   const pillStyle: CSSProperties | undefined = pillBox
     ? (() => {
         const p = insetBox(pillBox, INSET);

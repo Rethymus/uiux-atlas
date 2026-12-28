@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import type { CSSProperties, KeyboardEvent } from "react";
 import { getEntryStore } from "@/lib/store";
@@ -205,6 +205,9 @@ export default function Demo({ entryId, schema }: DemoProps) {
   const vtOkRef = useRef<boolean | null>(null);
   vtOkRef.current = vtOk;
   const [, setTick] = useState(0);
+  // V32:三片的目标位姿放进 state,提交之后在 useLayoutEffect 里量(见 tabBox 下方)——
+  // 渲染函数保持纯:不在渲染体里读布局,选中态加粗改了标签宽度时也不会拿到提交前的旧盒子
+  const [box, setBox] = useState<Box | null>(null);
 
   const listRef = useRef<HTMLDivElement>(null);
   const pieceRefs = useRef<Record<PieceId, HTMLSpanElement | null>>({ l: null, m: null, r: null });
@@ -266,6 +269,13 @@ export default function Demo({ entryId, schema }: DemoProps) {
     if (!el) return null;
     return { x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight };
   };
+  useLayoutEffect(() => {
+    if (!mounted) return;
+    const next = tabBox(TABS[active].key);
+    setBox((prev) =>
+      prev && next && prev.x === next.x && prev.y === next.y && prev.w === next.w && prev.h === next.h ? prev : next,
+    );
+  });
 
   /** 元素当前视觉盒子(含进行中的 transform) */
   const visualBox = (el: Element, base: DOMRect): Box => ({
@@ -389,9 +399,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
     }
   };
 
-  // 三片的布局 = 目标胶囊位姿(由活动标签量得);FLIP 式反向起手都相对它
-  const activeDef = TABS[active];
-  const box = mounted ? tabBox(activeDef.key) : null;
+  // 三片的布局 = 目标胶囊位姿(活动标签提交后量得,存在 box 里);FLIP 式反向起手都相对它
   const r = Math.min(SHAPE_RADIUS[params.shape] ?? 0, PILL_H / 2);
   const px = box ? box.x + INSET : 0;
   const py = box ? box.y + INSET : 0;

@@ -88,10 +88,15 @@ const css = `
   line-height: 1.5;
   color: var(--text-dim);
 }
-@media (max-width: 480px) {
+@media (max-width: 900px) {
   /* V31 窄屏:状态行、目标环、统计、说明改纵向文档流——统计恢复 12px 字号与整宽、
-     不再压右侧圆;提示恢复显示。目标环的内联样式(margin 40px auto 0)在流内仍居中 */
+     不再压右侧圆;提示恢复显示。目标环的内联样式(margin 40px auto 0)在流内仍居中。
+     V32:整块从 ≤480 扩到 ≤900,与 keyboard-navigation / serial-position / von-restorff 同批
+     (481–900 的桌面绝对定位在单栏档的 320 高舞台里互相叠印) */
   .hk-field { position: static; width: 100%; display: flex; flex-direction: column; gap: 12px; padding: 12px 4px; }
+  /* V32:目标环内联宽是 min(240px, 60%),360 档只有 142px,而目标仍是 56px——N=8 时八对圆两两相叠(实测最大 14px);
+     单栏档里环占满内容宽(360 档 236px,桌面 240px),内联样式要 !important 才盖得过 */
+  .hk-ring { width: min(240px, 100%) !important; }
   .hk-status { position: static; }
   .hk-panel { position: static; width: auto; font-size: 12px; }
   .hk-hint { position: static; max-width: none; }
