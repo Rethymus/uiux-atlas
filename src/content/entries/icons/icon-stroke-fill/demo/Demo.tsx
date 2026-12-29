@@ -194,7 +194,7 @@ export default function Demo({ entryId, schema, locale }: DemoProps) {
         </div>
         <p className="sf-note">
           {t(
-            "太阳射线、旗杆是开放路径——填充开也无形可填,只留描边;相机镜头与定位圆点是写死 fill=\"none\" 的镂空形状,永远保持中空。 Open paths keep only their stroke; knockouts stay hollow.",
+            "太阳射线、旗杆是开放路径——填充开也无形可填,只留描边;相机镜头与定位圆点是写死 fill=\"none\" 的镂空形状,永远保持中空。Open paths keep only their stroke; knockouts stay hollow.",
             "Open paths keep only their stroke; the camera lens and pin dot are knockout shapes hard-coded to fill=\"none\" and stay hollow forever.",
           )}
         </p>

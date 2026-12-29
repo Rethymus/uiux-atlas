@@ -28,10 +28,11 @@ const wcagLuminance = (rgb8: [number, number, number]): number =>
 const wcagContrast = (L1: number, L2: number): number =>
   (Math.max(L1, L2) + 0.05) / (Math.min(L1, L2) + 0.05);
 
+// QUICK 的 en 值在中文页也用作 title(提示框),V33 本地化时原样保留小写写法,中文页不动
 const QUICK: { fg: string; bg: string; zh: string; en: string }[] = [
-  { fg: "#767676", bg: "#ffffff", zh: "临界灰 4.54:1", en: "Critical gray 4.54:1" },
-  { fg: "#6b6b6b", bg: "#ffffff", zh: "过线灰 ≈5.3:1", en: "Passing gray ≈5.3:1" },
-  { fg: "#8a8a8a", bg: "#ffffff", zh: "不及格灰 ≈3.5:1", en: "Failing gray ≈3.5:1" },
+  { fg: "#767676", bg: "#ffffff", zh: "临界灰 4.54:1", en: "critical gray 4.54:1" },
+  { fg: "#6b6b6b", bg: "#ffffff", zh: "过线灰 ≈5.3:1", en: "passing gray ≈5.3:1" },
+  { fg: "#8a8a8a", bg: "#ffffff", zh: "不及格灰 ≈3.5:1", en: "failing gray ≈3.5:1" },
 ];
 
 const css = `

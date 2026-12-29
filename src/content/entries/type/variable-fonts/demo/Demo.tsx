@@ -123,7 +123,7 @@ export default function Demo({ entryId, schema, locale }: DemoProps) {
           <p className="vf-sample">{t("Inter 变轴 Variable 123", "Inter Variable 123")}</p>
           <p className="vf-para">
             {t(
-              "字重与光学字号都是连续轴:拖动面板滑杆,字形即时重绘。 Weight and optical size are continuous axes — drag the panel sliders and the glyphs re-render instantly.",
+              "字重与光学字号都是连续轴:拖动面板滑杆,字形即时重绘。Weight and optical size are continuous axes — drag the panel sliders and the glyphs re-render instantly.",
               "Weight and optical size are continuous axes — drag the panel sliders and the glyphs re-render instantly.",
             )}
           </p>

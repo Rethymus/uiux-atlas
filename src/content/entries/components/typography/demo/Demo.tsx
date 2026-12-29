@@ -155,7 +155,7 @@ export default function Demo({ entryId, schema, locale }: DemoProps) {
           </div>
           <p className="ty-p">
             {t(
-              "正文承担长阅读:主字号 14px、行高 1.5714(≈22px),由自然指数曲线生成;标题沿同一曲线取大档,层级靠字号、字重与颜色三通道同时表达。",
+              "正文承担长阅读:主字号 14px、行高 1.5714(≈22px),由自然指数曲线生成; 标题沿同一曲线取大档,层级靠字号、字重与颜色三通道同时表达。",
               "Body text carries long reading: 14px size, 1.5714 line height (≈22px), from a natural exponential curve; headings climb the same curve—hierarchy via size, weight and color.",
             )}
           </p>
