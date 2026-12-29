@@ -2,10 +2,12 @@ import { useEffect, useRef, useState } from "react";
 import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 const css = `
@@ -111,7 +113,8 @@ const css = `
  * 物理卡(padding-left / border-top-left-radius)原地不动。
  * 读数为 getComputedStyle 实测值,不伪造。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const [dir, setDir] = useState(() => store.get("dir") as string);
   const [padInline, setPadInline] = useState(() => store.get("padInline") as number);
@@ -148,32 +151,34 @@ export default function Demo({ entryId, schema }: DemoProps) {
       <div className="lp-scene" dir={dir}>
         <div className="lp-cards">
           <div className="lp-card lp-card--physical" ref={physicalRef}>
-            <h4>物理属性卡 Physical</h4>
+            <h4>{t("物理属性卡 Physical", "Physical")}</h4>
             <div className="lp-row">
-              <span className="lp-avatar" aria-hidden="true">陈</span>
+              <span className="lp-avatar" aria-hidden="true">{t("陈", "C")}</span>
               <span>padding-left / border-top-left-radius</span>
-              <button type="button" className="lp-action">操作</button>
+              <button type="button" className="lp-action">{t("操作", "Action")}</button>
             </div>
-            <span className="lp-tag">dir 翻转后:不跟随</span>
+            <span className="lp-tag">{t("dir 翻转后:不跟随", "After dir flip: stays put")}</span>
           </div>
           <div className="lp-card lp-card--logical" ref={logicalRef}>
-            <h4>逻辑属性卡 Logical</h4>
+            <h4>{t("逻辑属性卡 Logical", "Logical")}</h4>
             <div className="lp-row">
-              <span className="lp-avatar" aria-hidden="true">林</span>
+              <span className="lp-avatar" aria-hidden="true">{t("林", "L")}</span>
               <span>padding-inline / border-start-start-radius</span>
-              <button type="button" className="lp-action">操作</button>
+              <button type="button" className="lp-action">{t("操作", "Action")}</button>
             </div>
-            <span className="lp-tag lp-tag--start">dir 翻转后:行首侧整体镜像</span>
+            <span className="lp-tag lp-tag--start">{t("dir 翻转后:行首侧整体镜像", "After dir flip: start side mirrors")}</span>
           </div>
         </div>
         <p className="lp-readout">
           <span>dir = <strong>{dir}</strong></span>
-          <span>物理卡 padding-left = <strong>{measured.physLeft}</strong></span>
-          <span>逻辑卡 padding-inline-start = <strong>{measured.logicalInlineStart}</strong>(getComputedStyle 实测)</span>
+          <span>{t("物理卡 padding-left = ", "Physical padding-left = ")}<strong>{measured.physLeft}</strong></span>
+          <span>{t("逻辑卡 padding-inline-start = ", "Logical padding-inline-start = ")}<strong>{measured.logicalInlineStart}</strong>{t("(getComputedStyle 实测)", " (measured via getComputedStyle)")}</span>
         </p>
         <p className="lp-hint">
-          两卡数值完全相同(默认 24px/16px/12px,出自调研 12§2 片段);RTL 档下逻辑卡的行首内边距与起角翻到另一侧,
-          「操作」按钮也被 margin-inline-start: auto 推到对侧——物理卡全部原地不动。
+          {t(
+            "两卡数值完全相同(默认 24px/16px/12px,出自调研 12§2 片段);RTL 档下逻辑卡的行首内边距与起角翻到另一侧, 「操作」按钮也被 margin-inline-start: auto 推到对侧——物理卡全部原地不动。",
+            "Both cards use identical values (defaults 24px/16px/12px, from research 12§2); in RTL the logical card's inline-start padding and start corner flip to the other side, and the Action button is pushed across by margin-inline-start: auto — the physical card never moves.",
+          )}
         </p>
       </div>
       <style>{css}</style>

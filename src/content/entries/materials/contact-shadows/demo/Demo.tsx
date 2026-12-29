@@ -1,11 +1,13 @@
 import { useEffect, useState, type CSSProperties } from "react";
 import { getEntryStore } from "@/lib/store";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
 
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 /** 对照小卡的固定贴合距离(几何参数 --d 内联;外观共享 --cs-* 快照) */
@@ -181,7 +183,8 @@ const css = `
  * mode 为 JS 型参数——订阅 store 后切 data-mode(contact=贴地椭圆 AO,float=分层悬浮投影)。
  * 表面明暗切换为 demo 本地状态,用于观察阴影在不同表面上的可感知度。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const [mode, setMode] = useState(() => store.get("mode") as string);
   const [surface, setSurface] = useState<"light" | "dark">("light");
@@ -199,41 +202,46 @@ export default function Demo({ entryId, schema }: DemoProps) {
       <div className="cs-scene" data-mode={mode} data-surface={surface}>
         <div className="cs-floor" aria-hidden="true" />
         <div className="cs-card">
-          <h3>贴合距离 Contact distance</h3>
+          <h3>{t("贴合距离 Contact distance", "Contact distance")}</h3>
           <p>
-            椭圆随 distance 拉长下探——元素越高,接触阴影越长越靠下。
-            The ellipse tracks the ground distance as the element lifts.
+            {t(
+              `椭圆随 distance 拉长下探——元素越高,接触阴影越长越靠下。 The ellipse tracks the ground distance as the element lifts.`,
+              `The ellipse tracks the ground distance as the element lifts.`,
+            )}
           </p>
           <div className="cs-actions">
-            <button type="button" className="cs-btn">主操作 Action</button>
-            <button type="button" className="cs-btn-ghost cs-btn">取消 Cancel</button>
+            <button type="button" className="cs-btn">{t("主操作 Action", "Action")}</button>
+            <button type="button" className="cs-btn-ghost cs-btn">{t("取消 Cancel", "Cancel")}</button>
           </div>
         </div>
-        <div className="cs-minis" aria-label="固定距离对照 Fixed-distance references">
+        <div className="cs-minis" aria-label={t("固定距离对照 Fixed-distance references", "Fixed-distance references")}>
           {MINIS.map((m) => (
             <div key={m.d} className="cs-mini" style={{ "--d": m.d } as CSSProperties}>
               {m.label}
             </div>
           ))}
         </div>
-        <div className="cs-toolbar" role="group" aria-label="表面明暗 Surface tone">
+        <div className="cs-toolbar" role="group" aria-label={t("表面明暗 Surface tone", "Surface tone")}>
           <button
             type="button"
             aria-pressed={surface === "light"}
             onClick={() => setSurface("light")}
           >
-            浅表面 Light
+            {t("浅表面 Light", "Light")}
           </button>
           <button
             type="button"
             aria-pressed={surface === "dark"}
             onClick={() => setSurface("dark")}
           >
-            暗表面 Dark
+            {t("暗表面 Dark", "Dark")}
           </button>
         </div>
         <p className="cs-note">
-          阴影色取背景色相(#3366cc = hsl(220 60% 50%),非纯黑);深色表面上阴影可感知度下降——这正是要实测的点。
+          {t(
+            "阴影色取背景色相(#3366cc = hsl(220 60% 50%),非纯黑);深色表面上阴影可感知度下降——这正是要实测的点。",
+            "The shadow color takes the background hue (#3366cc = hsl(220 60% 50%), not pure black); on dark surfaces shadows become less perceptible — exactly what this test measures.",
+          )}
         </p>
         <style>{css}</style>
       </div>

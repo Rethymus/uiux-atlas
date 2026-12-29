@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
 import { getEntryStore } from "@/lib/store";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
 
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 /**
@@ -523,7 +525,8 @@ const css = `
  * 输出 14 个关键角色色并用其拼装迷你界面卡。角色名/档位与官方库 material_dynamic_colors.js
  * (contrastLevel 0)一致;官方手调基线值(调研 06§六7)以脚注并列呈现,不冒充生成值。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const [, setTick] = useState(0);
 
@@ -582,16 +585,16 @@ export default function Demo({ entryId, schema }: DemoProps) {
               borderColor: outline.hex,
             }}
           >
-            <h4 style={{ color: onSurface.hex }}>动态取色 Dynamic color</h4>
+            <h4 style={{ color: onSurface.hex }}>{t("动态取色 Dynamic color", "Dynamic color")}</h4>
             <p style={{ color: onSurfaceVariant.hex }}>
-              壁纸 → source → 调色板 → 角色 / wallpaper → source → palettes → roles
+              {t("壁纸 → source → 调色板 → 角色 / wallpaper → source → palettes → roles", "wallpaper → source → palettes → roles")}
             </p>
             <span className="md-chip" style={{ backgroundColor: secondaryContainer.hex, color: inkForHex(secondaryContainer.hex) }}>
               secondary-container
             </span>
             <div className="md-actions">
               <button type="button" className="md-btn" style={{ backgroundColor: primary.hex, color: onPrimary.hex }}>
-                主操作 Action
+                {t("主操作 Action", "Primary action")}
               </button>
               <span
                 className="md-fab"
@@ -618,8 +621,10 @@ export default function Demo({ entryId, schema }: DemoProps) {
             ))}
           </div>
           <p className="md-baseline">
-            官方手调基线参照(调研 06§六7):亮 primary #6750A4 · primary-container #EADDFF · surface #FFFBFE;暗 primary #D0BCFF(≈tone 80)· surface-variant #49454F。变体管线生成值与基线接近但不逐值相等(基线 primary chroma≈48 / 变体 36;neutral≈4 / 6)。
-            Hand-tuned baseline for reference: light primary #6750A4 · surface #FFFBFE; dark primary #D0BCFF (≈tone 80). Generated values sit close to but not exactly on the baseline (baseline primary chroma≈48 / variant 36; neutral≈4 / 6).
+            {t(
+              "官方手调基线参照(调研 06§六7):亮 primary #6750A4 · primary-container #EADDFF · surface #FFFBFE;暗 primary #D0BCFF(≈tone 80)· surface-variant #49454F。变体管线生成值与基线接近但不逐值相等(基线 primary chroma≈48 / 变体 36;neutral≈4 / 6)。 Hand-tuned baseline for reference: light primary #6750A4 · surface #FFFBFE; dark primary #D0BCFF (≈tone 80). Generated values sit close to but not exactly on the baseline (baseline primary chroma≈48 / variant 36; neutral≈4 / 6).",
+              "Hand-tuned baseline for reference: light primary #6750A4 · surface #FFFBFE; dark primary #D0BCFF (≈tone 80). Generated values sit close to but not exactly on the baseline (baseline primary chroma≈48 / variant 36; neutral≈4 / 6).",
+            )}
           </p>
         </div>
       </div>

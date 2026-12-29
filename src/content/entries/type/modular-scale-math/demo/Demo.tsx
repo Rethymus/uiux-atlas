@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
 import { getEntryStore } from "@/lib/store";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
 
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 /** —— 零依赖公式实现(调研 14§1.2/§1.4,Node v22 实跑核验) —— */
@@ -21,8 +23,9 @@ function fluidClamp(
   maxVw: number,
   remBase = 16,
   digits = 4,
+  rangeError: string,
 ): string {
-  if (maxVw <= minVw) return "minVw 必须小于 maxVw / minVw must be below maxVw";
+  if (maxVw <= minVw) return rangeError;
   const minRem = minPx / remBase;
   const maxRem = maxPx / remBase;
   const slope = (maxRem - minRem) / ((maxVw - minVw) / remBase); // rem per vw
@@ -76,7 +79,8 @@ const css = `
  * base / ratio / steps / minViewport / maxViewport 均为 JS 型参数(订阅 store),
  * 页面内零依赖实跑 size(n)=base×ratioⁿ 与 Utopia fluidClamp;无自主动画。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const read = (): ScaleParams => ({
     base: store.get("base") as number,
@@ -103,7 +107,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
 
   const goldenNote =
     Math.round(p.base) === 18 && Math.abs(p.ratio - 1.25) < 1e-9
-      ? "Utopia 黄金样本用独立函数 fluidClamp(18, 20, 360, 1240) 复现(18→20 是 base 增长对)"
+      ? t("Utopia 黄金样本用独立函数 fluidClamp(18, 20, 360, 1240) 复现(18→20 是 base 增长对)", "Utopia's golden sample, via the standalone fluidClamp(18, 20, 360, 1240) (18→20 is a base-growth pair)")
       : undefined;
 
   return (
@@ -111,10 +115,11 @@ export default function Demo({ entryId, schema }: DemoProps) {
       <div className="ms-stage">
         {rungs.map(({ n, size }) => {
           const px = Math.round(size * 100) / 100;
-          const clampStr = fluidClamp(px, px * p.ratio, p.minVw, p.maxVw);
+          const clampStr = fluidClamp(px, px * p.ratio, p.minVw, p.maxVw, 16, 4, t("minVw 必须小于 maxVw / minVw must be below maxVw", "minVw must be below maxVw"));
           return (
             <div className="ms-row" key={n}>
               <span className="ms-label">step {n >= 0 ? `+${n}` : n}</span>
+              {/* demo-locale:keep 字形样张,故意含中文 */}
               <span className="ms-sample" style={{ fontSize: `${Math.min(px, 64)}px` }}>
                 Aa 字
               </span>
@@ -132,7 +137,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
           <span className="ms-tag">size(n) = base × ratioⁿ</span>
           <span className="ms-tag">slope = (max−min)/(maxVw−minVw)</span>
           <span className="ms-tag">
-            {p.minVw}–{p.maxVw}px 视口
+            {p.minVw}–{p.maxVw}px {t("视口", "viewport")}
           </span>
           {goldenNote && <span className="ms-tag">{goldenNote}</span>}
         </div>

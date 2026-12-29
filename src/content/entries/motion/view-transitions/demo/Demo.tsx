@@ -4,18 +4,21 @@ import { getEntryStore, serializeParamValue } from "@/lib/store";
 import { getViewTransitionDocument, type ViewTransitionLike } from "@/lib/platform-capabilities";
 import { installRecorder } from "@/lib/demo-kit/deterministic-recorder";
 import type { EntrySchema } from "@/lib/types";
+import { demoT, type DemoLocale, type DemoT } from "@/lib/demo-locale";
 import DemoStage from "@/components/DemoStage";
 
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
-const CARDS = [
-  { id: "coral", zh: "珊瑚 Coral", color: "oklch(0.72 0.16 30)" },
-  { id: "amber", zh: "琥珀 Amber", color: "oklch(0.78 0.14 80)" },
-  { id: "jade", zh: "翡翠 Jade", color: "oklch(0.7 0.14 160)" },
-  { id: "lapis", zh: "青金 Lapis", color: "oklch(0.6 0.14 260)" },
+/** 卡片表改为工厂:id/color 是机器契约(录制、refs、focus)不动,zh 字段随语言取值 */
+const makeCards = (t: DemoT) => [
+  { id: "coral", zh: t("珊瑚 Coral", "Coral"), color: "oklch(0.72 0.16 30)" },
+  { id: "amber", zh: t("琥珀 Amber", "Amber"), color: "oklch(0.78 0.14 80)" },
+  { id: "jade", zh: t("翡翠 Jade", "Jade"), color: "oklch(0.7 0.14 160)" },
+  { id: "lapis", zh: t("青金 Lapis", "Lapis"), color: "oklch(0.6 0.14 260)" },
 ];
 
 /** 状态机(V20 种子②;契约 = schema.behavior):idle 列表静置 / entering → 详情过渡中 / entered 详情静置 / exiting → 列表过渡中 */
@@ -95,7 +98,9 @@ const css = `
  * - 名字唯一性:发射前清空全部旧名 → 至多一个持有者;过渡结束摘名;
  * - 无 startViewTransition、prefers-reduced-motion 或录制模式时直切(apply 同步执行,功能不损失)。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
+  const CARDS = makeCards(t);
   const store = getEntryStore(entryId, schema);
   const readParams = () => ({
     mode: store.get("mode") as string,
@@ -249,20 +254,21 @@ export default function Demo({ entryId, schema }: DemoProps) {
             style={{ background: detail.color }}
             tabIndex={-1}
             role="group"
-            aria-label={`${detail.zh} · 详情 Detail`}
+            aria-label={t(`${detail.zh} · 详情 Detail`, `${detail.zh} detail`)}
           >
-            <h3>{detail.zh} · 详情 Detail</h3>
+            <h3>{t(`${detail.zh} · 详情 Detail`, `${detail.zh} detail`)}</h3>
             <p>
-              morph 模式下,这张主图与列表里被点的卡片携带同一 view-transition-name——
-              两者不是同一 DOM 节点,group 伪元素自动补间位置与宽高 /
-              The hero and the clicked card share one view-transition-name; the group pseudo-element tweens position and size.
+              {t(
+                "morph 模式下,这张主图与列表里被点的卡片携带同一 view-transition-name—— 两者不是同一 DOM 节点,group 伪元素自动补间位置与宽高 / The hero and the clicked card share one view-transition-name; the group pseudo-element tweens position and size.",
+                "In morph mode the hero and the clicked card share one view-transition-name — they are not the same DOM node; the group pseudo-element tweens position and size.",
+              )}
             </p>
             <button type="button" className="vt-back" onClick={() => close(detail.id)}>
-              返回列表 Back to list
+              {t("返回列表 Back to list", "Back to list")}
             </button>
           </div>
         ) : (
-          <div className="vt-grid" role="group" aria-label="卡片列表 card list">
+          <div className="vt-grid" role="group" aria-label={t("卡片列表 card list", "Card list")}>
             {CARDS.map((c) => (
               <button
                 key={c.id}
@@ -287,9 +293,9 @@ export default function Demo({ entryId, schema }: DemoProps) {
             easing: cubic-bezier({params.easing.join(", ")})
           </span>
           {supported === false && (
-            <span className="vt-chip vt-chip-warn">无 startViewTransition,直切 / unsupported, hard cut</span>
+            <span className="vt-chip vt-chip-warn">{t("无 startViewTransition,直切 / unsupported, hard cut", "no startViewTransition, hard cut")}</span>
           )}
-          {reduced && <span className="vt-chip">reduced-motion: 直切 / hard cut</span>}
+          {reduced && <span className="vt-chip">{t("reduced-motion: 直切 / hard cut", "reduced-motion: hard cut")}</span>}
         </div>
         <style>{css}</style>
       </div>

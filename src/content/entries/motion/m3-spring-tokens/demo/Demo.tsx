@@ -3,10 +3,12 @@ import { useReducedMotion } from "motion/react";
 import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 interface M3Token {
@@ -86,7 +88,8 @@ const fmtCurve = (c: [number, number, number, number]): string =>
  * (--m3-curve/--m3-dur)复现同一曲线;读数条并列 Compose MotionScheme 的
  * damping/stiffness(官方 androidx 数值)。reduced-motion 直出终态。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const readCombo = () => ({
     scheme: store.get("scheme") as string,
@@ -175,7 +178,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
         <div className="m3-row">
           <div className="m3-main">
             <div className="m3-track" ref={trackRef} role="button" tabIndex={0}
-              aria-label={`${token.ms}ms — 重播当前 token 动画 replay the current token animation`}
+              aria-label={t(`${token.ms}ms — 重播当前 token 动画 replay the current token animation`, `${token.ms}ms — replay the current token animation`)}
               onClick={replay}
               onKeyDown={(e) => {
                 if (e.key === "Enter" || e.key === " ") {
@@ -191,12 +194,12 @@ export default function Demo({ entryId, schema }: DemoProps) {
               <span className="m3-chipread">{fmtCurve(token.curve)}</span>
               <span className="m3-chipread">Compose damping {token.damping} / stiffness {token.stiffness}</span>
               {token.approx && (
-                <span className="m3-chipread m3-warn">slow spatial 曲线官方表未单列,沿用同行值 / slow-spatial curve not listed separately</span>
+                <span className="m3-chipread m3-warn">{t("slow spatial 曲线官方表未单列,沿用同行值 / slow-spatial curve not listed separately", "slow-spatial curve not listed separately; same-row values used")}</span>
               )}
             </div>
           </div>
           <div className="m3-preview">
-            <svg width={80} height={152} viewBox="0 -70 100 190" role="img" aria-label="当前 token 缓动曲线 current token curve">
+            <svg width={80} height={152} viewBox="0 -70 100 190" role="img" aria-label={t("当前 token 缓动曲线 current token curve", "current token curve")}>
               <rect x={0} y={-70} width={100} height={70} fill="oklch(0.62 0.16 25 / 0.12)" />
               <line x1={0} y1={100} x2={100} y2={0} stroke="var(--border-strong)" strokeWidth={1} strokeDasharray="3 3" />
               <line x1={0} y1={0} x2={100} y2={0} stroke="var(--border)" strokeWidth={1} />
@@ -210,10 +213,10 @@ export default function Demo({ entryId, schema }: DemoProps) {
         </div>
         <div className="m3-footer">
           <button type="button" className="m3-replay" onClick={replay}>
-            重播 Replay
+            {t("重播 Replay", "Replay")}
           </button>
-          <span>切换 scheme/speed/type 即以新 token 重跑 / switching any enum re-runs with the new token。</span>
-          {reduced && <span className="m3-chipread">reduced-motion: 直出终态 / final state only</span>}
+          <span>{t("切换 scheme/speed/type 即以新 token 重跑 / switching any enum re-runs with the new token。", "Switching any enum re-runs with the new token.")}</span>
+          {reduced && <span className="m3-chipread">{t("reduced-motion: 直出终态 / final state only", "reduced-motion: final state only")}</span>}
         </div>
         <style>{css}</style>
       </div>

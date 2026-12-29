@@ -2,10 +2,12 @@ import { useEffect, useRef, useState } from "react";
 import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 /**
@@ -133,7 +135,8 @@ const css = `
  * 淡入用 M3 short4 档 200ms + Standard easing(调研 04§1.4/§2.6);
  * reduced-motion:脉动停用、内容直出,加载状态由 aria-busy + 文字兜底。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const [direction, setDirection] = useState(() => store.get("direction") as string);
   const [loading, setLoading] = useState(true);
@@ -163,9 +166,9 @@ export default function Demo({ entryId, schema }: DemoProps) {
         <div className="sk-scene" data-dir={direction} aria-busy={loading}>
           <div className="sk-card">
             <div className="sk-status">
-              <span role="status">{loading ? "加载中 Loading…" : "已就绪 Ready"}</span>
+              <span role="status">{loading ? t("加载中 Loading…", "Loading…") : t("已就绪 Ready", "Ready")}</span>
               <button type="button" className="sk-reload" onClick={reload}>
-                重新加载 Reload
+                {t("重新加载 Reload", "Reload")}
               </button>
             </div>
             {loading ? (
@@ -200,7 +203,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
                   </div>
                   <div>
                     <div className="sk-user-name">Ada Lovelace</div>
-                    <div className="sk-user-sub">分析引擎 Analytical Engine · 1843</div>
+                    <div className="sk-user-sub">{t("分析引擎 Analytical Engine · 1843", "Analytical Engine · 1843")}</div>
                   </div>
                 </div>
                 <div className="sk-data">
@@ -208,29 +211,31 @@ export default function Demo({ entryId, schema }: DemoProps) {
                     <span className="sk-dot" aria-hidden="true">
                       ✎
                     </span>
-                    <span className="sk-item-label">笔记 Notes</span>
+                    <span className="sk-item-label">{t("笔记 Notes", "Notes")}</span>
                     <span className="sk-item-val">36</span>
                   </div>
                   <div className="sk-item">
                     <span className="sk-dot" aria-hidden="true">
                       ⚙
                     </span>
-                    <span className="sk-item-label">程序 Programs</span>
+                    <span className="sk-item-label">{t("程序 Programs", "Programs")}</span>
                     <span className="sk-item-val">12</span>
                   </div>
                   <div className="sk-item">
                     <span className="sk-dot" aria-hidden="true">
                       ✉
                     </span>
-                    <span className="sk-item-label">书信 Letters</span>
+                    <span className="sk-item-label">{t("书信 Letters", "Letters")}</span>
                     <span className="sk-item-val">84</span>
                   </div>
                 </div>
               </div>
             )}
             <p className="sk-note">
-              模拟加载 1.8s → 按 NN/g 阈值属于「≥1s 必须给进度指示」区间 / simulated 1.8s load →
-              past NN/g's 1s threshold, an indicator is mandatory。
+              {t(
+                "模拟加载 1.8s → 按 NN/g 阈值属于「≥1s 必须给进度指示」区间 / simulated 1.8s load → past NN/g's 1s threshold, an indicator is mandatory。",
+                "Simulated 1.8s load → past NN/g's 1s threshold, an indicator is mandatory.",
+              )}
             </p>
           </div>
         </div>

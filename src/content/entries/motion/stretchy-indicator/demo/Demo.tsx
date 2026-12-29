@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
+import { demoT, type DemoLocale, type DemoT } from "@/lib/demo-locale";
 import DemoStage from "@/components/DemoStage";
 
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 interface TabDef {
@@ -50,12 +52,12 @@ interface Leg {
   valley: number;
 }
 
-/** 四枚标签长短不一:宽度差才让 FLIP 逆缩放有意义 */
-const TABS: TabDef[] = [
-  { key: "overview", zh: "概览", en: "Overview" },
-  { key: "details", zh: "明细", en: "Details" },
-  { key: "settings", zh: "设置与偏好", en: "Settings" },
-  { key: "about", zh: "关于", en: "About" },
+/** 四枚标签长短不一:宽度差才让 FLIP 逆缩放有意义(t 为翻译函数,zh 字段随语言取值,en 字段保持英文恒定) */
+const makeTabs = (t: DemoT): TabDef[] => [
+  { key: "overview", zh: t("概览", "Overview"), en: "Overview" },
+  { key: "details", zh: t("明细", "Details"), en: "Details" },
+  { key: "settings", zh: t("设置与偏好", "Settings"), en: "Settings" },
+  { key: "about", zh: t("关于", "About"), en: "About" },
 ];
 
 /** 中段基础宽度(px):实际宽度 = scaleX × 该值(实现常量) */
@@ -116,6 +118,12 @@ const css = `
 @media (max-width: 900px) {
   .si-stage { position: static; padding: var(--plate-h, 40px) 12px 12px; }
 }
+/* 英文页 360 档:标签英文更长(Overview / Details / Settings / About),轨道 306px 比场地的 270px 还宽、右端被裁 →
+   缩内边距与字号把轨道收进场内(实测收后 261px);中文页标签短,不触发 */
+@media (max-width: 480px) {
+  html:lang(en) .si-tab { padding: 0 6px; font-size: 13px; }
+  html:lang(en) .si-rail { gap: 2px; }
+}
 .si-rail {
   position: relative;
   display: inline-flex; align-items: stretch; gap: 4px;
@@ -175,7 +183,9 @@ const css = `
  * - ARIA:APG Tabs(tablist/tab/tabpanel + aria-selected),roving tabindex + 方向键/Home/End;
  *   面板内容预载 → 选中随焦点;胶囊 aria-hidden 且 pointer-events:none;reduced-motion 直落。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
+  const TABS = makeTabs(t);
   const store = getEntryStore(entryId, schema);
   const readParams = (): LegParams => ({
     stretch: store.get("stretch") as number,
@@ -187,7 +197,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
   const [params, setParams] = useState<LegParams>(readParams);
   const [selected, setSelected] = useState(0);
   const [reduced, setReduced] = useState(false);
-  const [readout, setReadout] = useState({ peak: 1, valley: 1, elapsed: 0, note: "待换位 idle" });
+  const [readout, setReadout] = useState({ peak: 1, valley: 1, elapsed: 0, note: t("待换位 idle", "idle") });
   const [canReplay, setCanReplay] = useState(false);
 
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
@@ -336,7 +346,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
     legRef.current = null;
     if (reducedRef.current || (Math.abs(target.x - from.x) < 0.5 && Math.abs(target.w - from.w) < 0.5)) {
       render(target.x, target.w);
-      setReadout((r) => ({ ...r, peak: 1, valley: 1, elapsed: 0, note: reducedRef.current ? "reduced-motion 直落" : r.note }));
+      setReadout((r) => ({ ...r, peak: 1, valley: 1, elapsed: 0, note: reducedRef.current ? t("reduced-motion 直落", "reduced-motion: direct landing") : r.note }));
       return;
     }
     const p = paramsRef.current;
@@ -364,7 +374,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
       peak: 1,
       valley: 1,
     };
-    setReadout((r) => ({ ...r, note: "换位中 moving" }));
+    setReadout((r) => ({ ...r, note: t("换位中 moving", "moving") }));
     rafRef.current = requestAnimationFrame(frame);
   };
 
@@ -436,7 +446,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
           ref={railRef}
           className="si-rail"
           role="tablist"
-          aria-label="视图分段 View segments"
+          aria-label={t("视图分段 View segments", "View segments")}
           onKeyDown={onKeyDown}
         >
           {/* 胶囊指示器:装饰层,JS 注入;aria-hidden + pointer-events:none */}
@@ -445,23 +455,23 @@ export default function Demo({ entryId, schema }: DemoProps) {
             <span ref={capLRef} className="si-cap" />
             <span ref={capRRef} className="si-cap" />
           </span>
-          {TABS.map((t, i) => (
+          {TABS.map((tab, i) => (
             <button
-              key={t.key}
+              key={tab.key}
               ref={(el) => {
                 tabRefs.current[i] = el;
               }}
               type="button"
               role="tab"
-              id={`si-tab-${t.key}`}
+              id={`si-tab-${tab.key}`}
               className="si-tab"
-              title={t.en}
+              title={tab.en}
               aria-selected={selected === i}
               aria-controls="si-panel"
               tabIndex={selected === i ? 0 : -1}
               onClick={() => select(i, false)}
             >
-              {t.zh}
+              {tab.zh}
             </button>
           ))}
         </div>
@@ -472,32 +482,45 @@ export default function Demo({ entryId, schema }: DemoProps) {
           aria-labelledby={`si-tab-${activeDef.key}`}
           tabIndex={0}
         >
-          <h4>
-            {activeDef.zh} {activeDef.en}
-          </h4>
+          <h4>{t(`${activeDef.zh} ${activeDef.en}`, activeDef.en)}</h4>
           <p>
             {reduced
-              ? "reduced-motion:胶囊直落目标槽位,不位移不形变。 The capsule lands directly: no translation, no deformation."
-              : "换位 = 位移 + 形变:先拉长再回弹;连点换位时从中断处续接。 A move = translation + deformation: stretch first, then rebound; rapid retargets continue from the interruption."}
+              ? t(
+                  "reduced-motion:胶囊直落目标槽位,不位移不形变。 The capsule lands directly: no translation, no deformation.",
+                  "reduced-motion: the capsule lands directly in the target slot — no translation, no deformation.",
+                )
+              : t(
+                  "换位 = 位移 + 形变:先拉长再回弹;连点换位时从中断处续接。 A move = translation + deformation: stretch first, then rebound; rapid retargets continue from the interruption.",
+                  "A move = translation + deformation: stretch first, then rebound; rapid retargets continue from the interruption.",
+                )}
           </p>
         </div>
         <div className="si-actions">
           <button type="button" className="si-replay" onClick={replay} disabled={!canReplay}>
-            重播上一次换位 Replay last move
+            {t("重播上一次换位 Replay last move", "Replay last move")}
           </button>
         </div>
         <div className="si-readout">
-          <span className="si-tag">拉伸峰 peak ×{readout.peak.toFixed(2)}</span>
-          <span className="si-tag">回弹谷 valley ×{readout.valley.toFixed(2)}</span>
-          <span className="si-tag">耗时 {readout.elapsed}ms</span>
+          <span className="si-tag">{t("拉伸峰 peak ×", "Peak ×")}{readout.peak.toFixed(2)}</span>
+          <span className="si-tag">{t("回弹谷 valley ×", "Valley ×")}{readout.valley.toFixed(2)}</span>
+          <span className="si-tag">{t(`耗时 ${readout.elapsed}ms`, `${readout.elapsed}ms`)}</span>
           <span className="si-tag">{readout.note}</span>
         </div>
         <p className="si-hint">
           {params.anchor === "leading"
-            ? "点击标签或用方向键换位;胶囊前缘先行、中段拉伸(anchor=leading),到位后回弹收拢。端帽始终为正圆,全程只动 transform。 Click a tab or use the arrow keys; the capsule's leading edge goes first while its core stretches (anchor=leading), then it rebounds on arrival. The end caps stay round — transform only."
+            ? t(
+                "点击标签或用方向键换位;胶囊前缘先行、中段拉伸(anchor=leading),到位后回弹收拢。端帽始终为正圆,全程只动 transform。 Click a tab or use the arrow keys; the capsule's leading edge goes first while its core stretches (anchor=leading), then it rebounds on arrival. The end caps stay round — transform only.",
+                "Click a tab or use the arrow keys; the capsule's leading edge goes first while its core stretches (anchor=leading), then it rebounds on arrival. The end caps stay round — transform only.",
+              )
             : params.anchor === "center"
-              ? "点击标签或用方向键换位;胶囊两端对称拉伸(anchor=center),到位后居中回弹收拢。端帽始终为正圆,全程只动 transform。 Click a tab or use the arrow keys; the capsule stretches symmetrically from the center (anchor=center), then rebounds on arrival. The end caps stay round — transform only."
-              : "点击标签或用方向键换位;胶囊后缘按曲线走、前缘先冲过头(anchor=trailing),到位后回弹收拢。端帽始终为正圆,全程只动 transform。 Click a tab or use the arrow keys; the capsule's trailing edge follows the curve while the front overshoots (anchor=trailing), then it rebounds on arrival. The end caps stay round — transform only."}
+              ? t(
+                  "点击标签或用方向键换位;胶囊两端对称拉伸(anchor=center),到位后居中回弹收拢。端帽始终为正圆,全程只动 transform。 Click a tab or use the arrow keys; the capsule stretches symmetrically from the center (anchor=center), then it rebounds on arrival. The end caps stay round — transform only.",
+                  "Click a tab or use the arrow keys; the capsule stretches symmetrically from the center (anchor=center), then it rebounds on arrival. The end caps stay round — transform only.",
+                )
+              : t(
+                  "点击标签或用方向键换位;胶囊后缘按曲线走、前缘先冲过头(anchor=trailing),到位后回弹收拢。端帽始终为正圆,全程只动 transform。 Click a tab or use the arrow keys; the capsule's trailing edge follows the curve while the front overshoots (anchor=trailing), then it rebounds on arrival. The end caps stay round — transform only.",
+                  "Click a tab or use the arrow keys; the capsule's trailing edge follows the curve while the front overshoots (anchor=trailing), then it rebounds on arrival. The end caps stay round — transform only.",
+                )}
         </p>
         <style>{css}</style>
       </div>

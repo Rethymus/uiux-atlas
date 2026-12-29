@@ -2,10 +2,12 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
+import { demoT, type DemoLocale, type DemoT } from "@/lib/demo-locale";
 
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 type Phase = "idle" | "first" | "last" | "invert" | "play" | "done";
@@ -27,14 +29,15 @@ const TILE_BG = [
   "linear-gradient(135deg, oklch(0.68 0.12 200), oklch(0.5 0.13 212))",
 ];
 
-const PHASE_LABEL: Record<Phase, string> = {
-  idle: "待命 idle",
-  first: "① First 记录初态",
-  last: "② Last 到达终态",
-  invert: "③ Invert 反向抵消",
-  play: "④ Play 播放归零",
-  done: "完成 done",
-};
+/** 阶段读数文案是用户可见文案,需 t();模块顶层拿不到 t,做成工厂在组件体内调用 */
+const makePhaseLabels = (t: DemoT): Record<Phase, string> => ({
+  idle: t("待命 idle", "Idle"),
+  first: t("① First 记录初态", "① First: capture"),
+  last: t("② Last 到达终态", "② Last: new layout"),
+  invert: t("③ Invert 反向抵消", "③ Invert: offset"),
+  play: t("④ Play 播放归零", "④ Play: settle"),
+  done: t("完成 done", "Done"),
+});
 
 const css = `
 .demo-stage {
@@ -108,7 +111,9 @@ const css = `
  * - mode=step 时四阶段由「下一步」手动推进,读数面板实时显示主卡反算值;mode=auto 时 First→Last→Invert 同帧完成,只播 Play;
  * - reduced-motion:跳过 Play,Invert 直接清零直出终态。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
+  const phaseLabel = makePhaseLabels(t);
   const store = getEntryStore(entryId, schema);
   const [mode, setMode] = useState(() => store.get("mode") as string);
   const [order, setOrder] = useState<number[]>(() =>
@@ -279,14 +284,17 @@ export default function Demo({ entryId, schema }: DemoProps) {
               data-hero={id === hero ? "true" : undefined}
               style={{ background: TILE_BG[id] }}
               onClick={() => beginFlip(id)}
-              aria-label={`卡片 ${id + 1}:移到首位并放大 / tile ${id + 1}: move to front and enlarge`}
+              aria-label={t(
+                `卡片 ${id + 1}:移到首位并放大 / tile ${id + 1}: move to front and enlarge`,
+                `tile ${id + 1}: move to front and enlarge`,
+              )}
             >
               {`#${id + 1}`}
             </button>
           ))}
         </div>
         <div className="ft-readout">
-          <span className="ft-chip ft-chip-accent">{PHASE_LABEL[phase]}</span>
+          <span className="ft-chip ft-chip-accent">{phaseLabel[phase]}</span>
           {metrics && (
             <>
               <span className="ft-chip">dx {metrics.dx} px</span>
@@ -294,7 +302,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
               <span className="ft-chip">scale {metrics.scale}</span>
             </>
           )}
-          {reduced && <span className="ft-chip">reduced-motion: 跳过 Play 直出终态 / Play skipped</span>}
+          {reduced && <span className="ft-chip">{t("reduced-motion: 跳过 Play 直出终态 / Play skipped", "reduced-motion: Play skipped")}</span>}
         </div>
         <div className="ft-actions">
           {mode === "step" ? (
@@ -304,7 +312,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
               onClick={stepNext}
               disabled={phase === "idle" || phase === "done" || phase === "play"}
             >
-              下一步 Step
+              {t("下一步 Step", "Step")}
             </button>
           ) : null}
           <button
@@ -313,14 +321,14 @@ export default function Demo({ entryId, schema }: DemoProps) {
             onClick={reset}
             disabled={phase === "first" || phase === "last" || phase === "invert"}
           >
-            重置 Reset
+            {t("重置 Reset", "Reset")}
           </button>
         </div>
         <p className="ft-hint">
-          点击任意卡片 = FLIP 重排(它移到首位并放大,其余让位);step 模式用「下一步」逐阶段走
-          First→Last→Invert→Play,读数是主卡的反算值 dx = 初态.left − 终态.left、scale = 初态宽 ÷ 终态宽 /
-          click any tile to FLIP-reorder (it moves to the front and enlarges); in step mode walk First→Last→Invert→Play
-          one phase per click — the readout shows the hero's dx, dy and scale.
+          {t(
+            "点击任意卡片 = FLIP 重排(它移到首位并放大,其余让位);step 模式用「下一步」逐阶段走 First→Last→Invert→Play,读数是主卡的反算值 dx = 初态.left − 终态.left、scale = 初态宽 ÷ 终态宽 / click any tile to FLIP-reorder (it moves to the front and enlarges); in step mode walk First→Last→Invert→Play one phase per click — the readout shows the hero's dx, dy and scale.",
+            "Click any tile to FLIP-reorder (it moves to the front and enlarges); in step mode walk First→Last→Invert→Play one phase per click — the readout shows the hero's dx, dy and scale.",
+          )}
         </p>
       </div>
       <style>{css}</style>

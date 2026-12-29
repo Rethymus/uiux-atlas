@@ -2,11 +2,13 @@ import { useEffect, useRef, useState } from "react";
 import type { KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent } from "react";
 import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 import DemoStage from "@/components/DemoStage";
 
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 const KEYBOARD_STEP = 2; // 方向键步长(%),演示基准值
@@ -148,7 +150,8 @@ const FILES = [
  * minSize 为 JS 型夹紧下限,订阅后写进拖拽夹紧与 aria-valuemin。
  * 右栏 container-type: inline-size + 字面量断点,栏宽变窄时卡片自动翻纵排(容器查询联动)。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const [startSize, setStartSize] = useState(() => store.get("startSize") as number);
   const [minSize, setMinSize] = useState(() => store.get("minSize") as number);
@@ -225,7 +228,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
     <DemoStage entryId={entryId} schema={schema}>
       <div className="sv-scene">
         <div className="sv-split" ref={splitRef}>
-          <div className="sv-pane-left" role="group" aria-label="文件树 File tree">
+          <div className="sv-pane-left" role="group" aria-label={t("文件树 File tree", "File tree")}>
             {FILES.map((f) => (
               <button
                 key={f.id}
@@ -245,12 +248,12 @@ export default function Demo({ entryId, schema }: DemoProps) {
             className="sv-divider"
             role="separator"
             aria-orientation="vertical"
-            aria-label="调整左右栏宽度 Resize panes"
+            aria-label={t("调整左右栏宽度 Resize panes", "Resize panes")}
             aria-valuemin={minSize}
             aria-valuemax={100 - minSize}
             aria-valuenow={Math.round(startSize)}
             data-dragging={dragging}
-            title="拖拽调整 / 方向键微调 / 双击复位"
+            title={t("拖拽调整 / 方向键微调 / 双击复位", "Drag to resize / arrow keys to fine-tune / double-click to reset")}
             onPointerDown={onDividerPointerDown}
             onPointerMove={onDividerPointerMove}
             onPointerUp={endDrag}
@@ -263,19 +266,19 @@ export default function Demo({ entryId, schema }: DemoProps) {
               <div className="sv-card-media" aria-hidden="true" />
               <div>
                 <h4>{active}</h4>
-                <p>拖动分隔条:栏宽过了 280px 容器断点,这张卡会在横排/纵排之间翻转——分栏与容器查询联动。</p>
+                <p>{t("拖动分隔条:栏宽过了 280px 容器断点,这张卡会在横排/纵排之间翻转——分栏与容器查询联动。", "Drag the divider: past the 280px container breakpoint the card flips between row and column — split panes wired to container queries.")}</p>
               </div>
             </div>
           </div>
         </div>
         <p className="sv-readout">
-          <span>左栏 <strong>{Math.round(startSize)}%</strong></span>
-          <span>下限 <strong>{minSize}%</strong></span>
-          <span>右栏实测 <strong>{rightWidth}px</strong></span>
+          <span>{t("左栏 ", "Left ")}<strong>{Math.round(startSize)}%</strong></span>
+          <span>{t("下限 ", "Min ")}<strong>{minSize}%</strong></span>
+          <span>{t("右栏实测 ", "Right measured ")}<strong>{rightWidth}px</strong></span>
           <span aria-hidden="true">·</span>
-          <span>方向键 ±{KEYBOARD_STEP}%(Shift ×3)/ Home·End 到夹紧极限 / 双击复位</span>
+          <span>{t(`方向键 ±${KEYBOARD_STEP}%(Shift ×3)/ Home·End 到夹紧极限 / 双击复位`, `Arrow keys ±${KEYBOARD_STEP}% (Shift ×3) / Home·End clamp / double-click resets`)}</span>
         </p>
-        <p className="sv-hint">ARIA separator 语义取自 react-resizable-panels README(调研 05§8);卡内 280px 断点为演示基准值,未证实。</p>
+        <p className="sv-hint">{t("ARIA separator 语义取自 react-resizable-panels README(调研 05§8);卡内 280px 断点为演示基准值,未证实。", "ARIA separator semantics from the react-resizable-panels README; the in-card 280px breakpoint is a demo baseline, unverified.")}</p>
       </div>
       <style>{css}</style>
     </DemoStage>

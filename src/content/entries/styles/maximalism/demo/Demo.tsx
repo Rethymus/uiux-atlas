@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import type { CSSProperties } from "react";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
@@ -7,6 +8,7 @@ import DemoStage from "@/components/DemoStage";
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 /** 八枚基准撞色:本条目基准设定(调研未记载具体色值);顺序即色相裁剪次序 */
@@ -148,7 +150,8 @@ const css = `
  * hues / fontMix / layers 为 JS 型参数(订阅 store 后驱动色板裁剪、字体档与层显隐);
  * typeScale / gap / tilt 为 CSS 变量型参数(经 DemoStage 注入 .demo-stage)。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const [hues, setHues] = useState(() => store.get("hues") as number);
   const [fontMix, setFontMix] = useState(() => store.get("fontMix") as string);
@@ -201,7 +204,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
             <span className="mx-mark" style={{ "--mk": at(n - 1) } as CSSProperties}>more</span>
           </h3>
           <p className="mx-body">
-            图案叠图案,色彩对色彩。密度全部压在装饰层——正文保持 45–75ch 行宽,放大一倍不出现滚动。
+            {t("图案叠图案,色彩对色彩。密度全部压在装饰层——正文保持 45–75ch 行宽,放大一倍不出现滚动。", "Pattern on pattern, color against color. Density lives entirely in the decoration layers—the body keeps a 45–75ch line width.")}
           </p>
           <div className="mx-badges" aria-hidden="true">
             <span className="mx-badge mx-mono" style={{ "--bd": at(1) } as CSSProperties}>≥{n} hues</span>
@@ -211,7 +214,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
         </article>
         <div className="mx-toolbar">
           <button type="button" onClick={() => setSpin((s) => s + 1)} title="Rotate palette order">
-            换序 Shuffle ⤭
+            {t("换序 Shuffle ⤭", "Shuffle ⤭")}
           </button>
         </div>
       </div>

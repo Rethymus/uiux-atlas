@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
@@ -6,6 +7,7 @@ import DemoStage from "@/components/DemoStage";
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 const css = `
@@ -132,7 +134,8 @@ const css = `
  * 同一饱和色下,硬黑描边+硬投影 vs 无边柔光+弹性,呈现两条最大化路线的分歧。
  * 按压 squash 为输入驱动;prefers-reduced-motion 时禁用形变。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const [flavor, setFlavor] = useState<"gel" | "brutal">("gel");
   void store;
@@ -141,21 +144,21 @@ export default function Demo({ entryId, schema }: DemoProps) {
     <DemoStage entryId={entryId} schema={schema}>
       <div className="gcd-scene" data-flavor={flavor}>
         <div className="gcd-card">
-          <p className="gcd-title">糖果果冻风 Gel-Candy</p>
-          <p>胶囊几何 + 凝胶材质 + 弹性反馈 / Capsules + gel material + elastic feedback.</p>
+          <p className="gcd-title">{t("糖果果冻风 Gel-Candy", "Gel-Candy")}</p>
+          <p>{t("胶囊几何 + 凝胶材质 + 弹性反馈 / Capsules + gel material + elastic feedback.", "Capsules + gel material + elastic feedback.")}</p>
         </div>
         <div className="gcd-actions">
-          <button type="button" className="gcd-btn">点赞 Like</button>
-          <button type="button" className="gcd-btn">收藏 Save</button>
+          <button type="button" className="gcd-btn">{t("点赞 Like", "Like")}</button>
+          <button type="button" className="gcd-btn">{t("收藏 Save", "Save")}</button>
         </div>
-        <div className="gcd-toggle" role="group" aria-label="风味切换 Flavor switcher">
+        <div className="gcd-toggle" role="group" aria-label={t("风味切换 Flavor switcher", "Flavor switcher")}>
           <button
             type="button"
             aria-pressed={flavor === "gel"}
             title="Gel-candy: soft glow, no borders, elastic"
             onClick={() => setFlavor("gel")}
           >
-            果冻 Gel
+            {t("果冻 Gel", "Gel")}
           </button>
           <button
             type="button"
@@ -163,11 +166,14 @@ export default function Demo({ entryId, schema }: DemoProps) {
             title="Neo-brutalism: hard black strokes and shadows"
             onClick={() => setFlavor("brutal")}
           >
-            粗野 Brutal
+            {t("粗野 Brutal", "Brutal")}
           </button>
         </div>
         <p className="gcd-note">
-          切「粗野」对照 neo-brutalism:同样的饱和色,硬边界换掉甜感。/ Switch to Brutal for the neo-brutalism contrast: same saturation, hard edges trade away the sweetness.
+          {t(
+            "切「粗野」对照 neo-brutalism:同样的饱和色,硬边界换掉甜感。/ Switch to Brutal for the neo-brutalism contrast: same saturation, hard edges trade away the sweetness.",
+            "Switch to Brutal for the neo-brutalism contrast: same saturation, hard edges trade away the sweetness.",
+          )}
         </p>
         <style>{css}</style>
       </div>

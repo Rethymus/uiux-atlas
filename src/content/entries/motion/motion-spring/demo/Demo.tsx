@@ -11,10 +11,12 @@ import type { AnimationPlaybackControls, Transition } from "motion/react";
 import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 interface SpringParams {
@@ -87,7 +89,8 @@ const css = `
  * visualDuration+bounce 自上游 Motion 14.12.0 起继承速度)——两种模式的对照正是演示点。
  * prefers-reduced-motion 时直出终态。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const readParams = (): SpringParams => ({
     mode: store.get("mode") as string,
@@ -255,7 +258,10 @@ export default function Demo({ entryId, schema }: DemoProps) {
           onKeyDown={onTrackKeyDown}
           role="button"
           tabIndex={0}
-          aria-label="弹簧目标:点击轨道改目标,回车弹向对侧墙 / spring target: click the lane to retarget, Enter bounces to the opposite wall"
+          aria-label={t(
+            "弹簧目标:点击轨道改目标,回车弹向对侧墙 / spring target: click the lane to retarget, Enter bounces to the opposite wall",
+            "Spring target: click the lane to retarget; Enter bounces to the opposite wall",
+          )}
         >
           <div className="ms-wall ms-wall-l" />
           <div className="ms-wall ms-wall-r" />
@@ -267,15 +273,16 @@ export default function Demo({ entryId, schema }: DemoProps) {
           </span>
           <span className="ms-chip">
             {params.mode === "physics"
-              ? "打断后续接当前速度 / resumes from current velocity"
-              : "打断后速度归零重启 / velocity resets on interrupt"}
+              ? t("打断后续接当前速度 / resumes from current velocity", "resumes from current velocity")
+              : t("打断后速度归零重启 / velocity resets on interrupt", "velocity resets on interrupt")}
           </span>
-          {reduced && <span className="ms-chip">reduced-motion: 直出终态 / final state only</span>}
+          {reduced && <span className="ms-chip">{t("reduced-motion: 直出终态 / final state only", "reduced-motion: final state only")}</span>}
         </div>
         <p className="ms-hint">
-          点击轨道任意位置改目标 / click anywhere on the lane to retarget。
-          文档标注默认 stiffness=1 + damping=10 为强过阻尼、近乎冻结——把 stiffness 拖到约
-          150 感受经典弹簧;The doc-annotated stiffness=1 is heavily overdamped — raise it to ~150.
+          {t(
+            "点击轨道任意位置改目标 / click anywhere on the lane to retarget。 文档标注默认 stiffness=1 + damping=10 为强过阻尼、近乎冻结——把 stiffness 拖到约 150 感受经典弹簧;The doc-annotated stiffness=1 is heavily overdamped — raise it to ~150.",
+            "Click anywhere on the lane to retarget. The doc-annotated default stiffness=1 + damping=10 is heavily overdamped, nearly frozen — raise stiffness to ~150 for a classic spring.",
+          )}
         </p>
       </div>
       <style>{css}</style>

@@ -3,10 +3,12 @@ import type { PointerEvent as ReactPointerEvent } from "react";
 import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 type SidePos = "right" | "left";
@@ -164,7 +166,8 @@ const css = `
 }
 `;
 
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const readParams = () => ({
     position: store.get("position") as SidePos,
@@ -186,7 +189,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
   const railRef = useRef<HTMLDivElement>(null);
   const dragRef = useRef<{ startY: number; startScroll: number } | null>(null);
   const [log, setLog] = useState<{ id: number; text: string }[]>([]);
-  const [lastAction, setLastAction] = useState("默认态:视口框跟随文档滚动 viewport follows scroll");
+  const [lastAction, setLastAction] = useState(t("默认态:视口框跟随文档滚动 viewport follows scroll", "default state: viewport follows scroll"));
   const logIdRef = useRef(0);
   const logListRef = useRef<HTMLUListElement>(null);
 
@@ -236,7 +239,10 @@ export default function Demo({ entryId, schema }: DemoProps) {
         }
         return PARAS.length;
       })();
-      setLastAction(`${source} · 视口 ${(doc.clientHeight / Math.max(doc.scrollHeight, 1) * 100).toFixed(0)}% · 中心段落 #${paraIdx}`);
+      setLastAction(t(
+        `${source} · 视口 ${(doc.clientHeight / Math.max(doc.scrollHeight, 1) * 100).toFixed(0)}% · 中心段落 #${paraIdx}`,
+        `${source} · viewport ${(doc.clientHeight / Math.max(doc.scrollHeight, 1) * 100).toFixed(0)}% · paragraph #${paraIdx}`,
+      ));
     }
   };
 
@@ -257,7 +263,10 @@ export default function Demo({ entryId, schema }: DemoProps) {
       h: Math.max(doc.clientHeight * k, 10),
       ratio: doc.clientHeight / Math.max(doc.scrollHeight, 1),
     });
-    setLastAction(`滚动跟随 · 视口 ${(doc.clientHeight / Math.max(doc.scrollHeight, 1) * 100).toFixed(0)}%`);
+    setLastAction(t(
+      `滚动跟随 · 视口 ${(doc.clientHeight / Math.max(doc.scrollHeight, 1) * 100).toFixed(0)}%`,
+      `scroll-follow · viewport ${(doc.clientHeight / Math.max(doc.scrollHeight, 1) * 100).toFixed(0)}%`,
+    ));
   };
 
   // 拖视口框 → 反向驱动文档滚动(pointer capture 防出界丢拖)
@@ -273,11 +282,17 @@ export default function Demo({ entryId, schema }: DemoProps) {
       const d = dragRef.current;
       if (!d || !doc) return;
       doc.scrollTop = d.startScroll + (ev.clientY - d.startY) * k;
-      setLastAction(`拖拽跳位 · 视口 ${(doc.clientHeight / Math.max(doc.scrollHeight, 1) * 100).toFixed(0)}%`);
+      setLastAction(t(
+        `拖拽跳位 · 视口 ${(doc.clientHeight / Math.max(doc.scrollHeight, 1) * 100).toFixed(0)}%`,
+        `drag-jump · viewport ${(doc.clientHeight / Math.max(doc.scrollHeight, 1) * 100).toFixed(0)}%`,
+      ));
     };
     const onUp = () => {
       dragRef.current = null;
-      addLog(`拖拽跳位结束 · scrollTop=${Math.round(docRef.current?.scrollTop ?? 0)}px`);
+      addLog(t(
+        `拖拽跳位结束 · scrollTop=${Math.round(docRef.current?.scrollTop ?? 0)}px`,
+        `drag-jump end · scrollTop=${Math.round(docRef.current?.scrollTop ?? 0)}px`,
+      ));
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", onUp);
     };
@@ -302,8 +317,11 @@ export default function Demo({ entryId, schema }: DemoProps) {
       if (y <= acc) { paraIdx = i + 1; break; }
       acc += PARAS[i].h / 2 + DOC_GAP;
     }
-    setLastAction(`点击跳位 → 段落 #${paraIdx}`);
-    addLog(`点击跳位 → 段落 #${paraIdx} · scrollTop=${Math.round(doc.scrollTop)}px`);
+    setLastAction(t(`点击跳位 → 段落 #${paraIdx}`, `click-jump → paragraph #${paraIdx}`));
+    addLog(t(
+      `点击跳位 → 段落 #${paraIdx} · scrollTop=${Math.round(doc.scrollTop)}px`,
+      `click-jump → paragraph #${paraIdx} · scrollTop=${Math.round(doc.scrollTop)}px`,
+    ));
   };
 
   const railEl = (
@@ -344,7 +362,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
             className="mm-doc"
             role="group"
             tabIndex={0}
-            aria-label="示例文档(可滚动,focus 后可用 PageUp/PageDown/方向键)"
+            aria-label={t("示例文档(可滚动,focus 后可用 PageUp/PageDown/方向键)", "Sample document (scrollable; PageUp/PageDown/arrow keys work after focus)")}
             onScroll={onDocScroll}
           >
             {PARAS.map((p, i) => (
@@ -352,12 +370,12 @@ export default function Demo({ entryId, schema }: DemoProps) {
             ))}
           </div>
           <p className="mm-doc-hint">
-            文档可聚焦 · PageUp/PageDown/方向键滚动,视口框实时跟随 · 拖/点缩略轨即跳位
+            {t("文档可聚焦 · PageUp/PageDown/方向键滚动,视口框实时跟随 · 拖/点缩略轨即跳位", "Document is focusable · PageUp/PageDown/arrow keys scroll, viewport box follows live · drag or click the rail to jump")}
           </p>
         </div>
         {position === "right" && railEl}
-        <div className="mm-panel" role="group" aria-label="读数条 Readouts">
-          <p className="mm-panel-title">读数条 Readouts</p>
+        <div className="mm-panel" role="group" aria-label={t("读数条 Readouts", "Readouts")}>
+          <p className="mm-panel-title">{t("读数条 Readouts", "Readouts")}</p>
           <ul className="mm-log" ref={logListRef}>
             {log.map((l) => (
               <li key={l.id}>{l.text}</li>

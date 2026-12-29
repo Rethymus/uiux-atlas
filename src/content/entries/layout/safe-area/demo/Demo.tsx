@@ -2,11 +2,13 @@ import { useEffect, useState } from "react";
 import type { CSSProperties } from "react";
 import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 import DemoStage from "@/components/DemoStage";
 
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 const css = `
@@ -130,7 +132,8 @@ const css = `
  * 「铺满全屏却不留边」的典型事故:页头顶进刘海、操作栏压进 Home 指示条。
  * 刘海与指示条为 aria-hidden 装饰。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const [insetTop, setInsetTop] = useState(() => store.get("insetTop") as number);
   const [insetBottom, setInsetBottom] = useState(() => store.get("insetBottom") as number);
@@ -165,33 +168,43 @@ export default function Demo({ entryId, schema }: DemoProps) {
           >
             <div className="sa-notch" aria-hidden="true" />
             <div className="sa-homebar" aria-hidden="true" />
-            <div className="sa-header">页头 Header</div>
+            <div className="sa-header">{t("页头 Header", "Header")}</div>
             <div className="sa-body">
               {accident
-                ? "事故形态:cover 铺满全屏却忽略 env() 留边——页头文字顶进刘海,底部操作栏压进 Home 指示条,按钮不可点。Accident: cover fills the screen but env() padding is ignored — the header butts into the notch, the action bar hides under the Home indicator."
-                : "安全形态:内容区按四向 inset 留边,刘海与指示条不遮任何可交互元素。Safe: content clears all four insets; the notch and indicator cover nothing interactive."}
+                ? t("事故形态:cover 铺满全屏却忽略 env() 留边——页头文字顶进刘海,底部操作栏压进 Home 指示条,按钮不可点。Accident: cover fills the screen but env() padding is ignored — the header butts into the notch, the action bar hides under the Home indicator.", "Accident: cover fills the screen but env() padding is ignored — the header butts into the notch, the action bar hides under the Home indicator.")
+                : t("安全形态:内容区按四向 inset 留边,刘海与指示条不遮任何可交互元素。Safe: content clears all four insets; the notch and indicator cover nothing interactive.", "Safe: content clears all four insets; the notch and indicator cover nothing interactive.")}
             </div>
             <div className="sa-actions">
-              <i>操作栏 Action Bar</i>
-              <i>主按钮 Primary</i>
+              <i>{t("操作栏 Action Bar", "Action Bar")}</i>
+              <i>{t("主按钮 Primary", "Primary")}</i>
             </div>
           </div>
         </div>
         <div className="sa-stage">
           <div className="sa-readout" aria-live="polite">
             <span>viewport-fit = {fit}</span>
-            <span>env 模拟 top = {insetTop}px</span>
+            <span>{t(`env 模拟 top = ${insetTop}px`, `env top = ${insetTop}px`)}</span>
             <span>bottom = {insetBottom}px</span>
             <span className={`sa-chip ${accident ? "sa-chip-bad" : "sa-chip-ok"}`}>
-              {accident ? "事故:未留边 · 控件被遮挡" : fit === "auto" ? "auto · 系统自动内缩" : "cover + env() 留边 · 安全"}
+              {accident ? t("事故:未留边 · 控件被遮挡", "Accident: no insets · controls obscured") : fit === "auto" ? t("auto · 系统自动内缩", "auto · system insets automatically") : t("cover + env() 留边 · 安全", "cover + env() padding · safe")}
             </span>
           </div>
           <p className="sa-hint">
-            桌面浏览器 <code>env(safe-area-inset-*)</code> 实测为 0,故用滑杆值模拟:页头 padding = <code>calc(16px + env(safe-area-inset-top))</code>,操作栏 padding-bottom = <code>calc(16px + env(safe-area-inset-bottom))</code>。
-            Desktop browsers report <code>env(safe-area-inset-*)</code> as 0, so sliders simulate it: header padding = <code>calc(16px + env(safe-area-inset-top))</code>, bar padding-bottom = <code>calc(16px + env(safe-area-inset-bottom))</code>.
+            {t("桌面浏览器 ", "Desktop browsers report ")}
+            <code>env(safe-area-inset-*)</code>
+            {t(" 实测为 0,故用滑杆值模拟:页头 padding = ", " as 0, so sliders simulate it: header padding = ")}
+            <code>calc(16px + env(safe-area-inset-top))</code>
+            {t(",操作栏 padding-bottom = ", ", bar padding-bottom = ")}
+            <code>calc(16px + env(safe-area-inset-bottom))</code>
+            {t("。 Desktop browsers report ", ". Desktop browsers report ")}
+            <code>env(safe-area-inset-*)</code>
+            {" as 0, so sliders simulate it: header padding = "}
+            <code>calc(16px + env(safe-area-inset-top))</code>
+            {", bar padding-bottom = "}
+            <code>calc(16px + env(safe-area-inset-bottom))</code>
+            {"."}
             <br />
-            auto 模式下系统自动内缩(留边恒在);cover 模式必须自行 env() 留边——切到 off 档看典型事故。真机验收不可省:机型 inset 各不相同。
-            Under auto the system insets automatically (padding always present); cover requires manual env() padding — switch to off to see the classic accident. On-device checks stay mandatory: insets differ per device.
+            {t("auto 模式下系统自动内缩(留边恒在);cover 模式必须自行 env() 留边——切到 off 档看典型事故。真机验收不可省:机型 inset 各不相同。 Under auto the system insets automatically (padding always present); cover requires manual env() padding — switch to off to see the classic accident. On-device checks stay mandatory: insets differ per device.", "Under auto the system insets automatically (padding always present); cover requires manual env() padding — switch to off to see the classic accident. On-device checks stay mandatory: insets differ per device.")}
           </p>
         </div>
         <style>{css}</style>

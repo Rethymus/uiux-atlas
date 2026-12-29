@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { KeyboardEvent as ReactKeyboardEvent, MouseEvent as ReactMouseEvent } from "react";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
@@ -7,6 +8,7 @@ import DemoStage from "@/components/DemoStage";
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 const css = `
@@ -68,7 +70,8 @@ const css = `
  * 焦点管理遵循 APG Dialog:打开落焦点到对话框、Tab 困焦循环、Esc 关闭、
  * 关闭后焦点归还触发按钮(初始加载不抢焦点)。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const [maskClosable, setMaskClosable] = useState(() => store.get("maskClosable") === "on");
   const [centered, setCentered] = useState(() => store.get("centered") === "on");
@@ -136,11 +139,10 @@ export default function Demo({ entryId, schema }: DemoProps) {
     <DemoStage entryId={entryId} schema={schema}>
       <div className="mdl-page">
         <button ref={triggerRef} type="button" className="mdl-trigger" onClick={() => setOpen(true)}>
-          打开对话框 Open dialog
+          {t("打开对话框 Open dialog", "Open dialog")}
         </button>
         <p className="mdl-hint">
-          Esc 关闭 · {maskClosable ? "点遮罩可关闭" : "点遮罩不关闭"} · Mask click{" "}
-          {maskClosable ? "closes" : "ignored"}
+          {t(`Esc 关闭 · ${maskClosable ? "点遮罩可关闭" : "点遮罩不关闭"} · Mask click ${maskClosable ? "closes" : "ignored"}`, `Esc to close · Mask click ${maskClosable ? "closes" : "ignored"}`)}
         </p>
       </div>
       {open && (
@@ -159,21 +161,23 @@ export default function Demo({ entryId, schema }: DemoProps) {
             tabIndex={-1}
           >
             <div className="mdl-head">
-              <h3 id="mdl-title">删除草稿 Delete draft</h3>
-              <button type="button" className="mdl-x" aria-label="关闭 Close" onClick={closeModal}>
+              <h3 id="mdl-title">{t("删除草稿 Delete draft", "Delete draft")}</h3>
+              <button type="button" className="mdl-x" aria-label={t("关闭 Close", "Close")} onClick={closeModal}>
                 ×
               </button>
             </div>
             <p className="mdl-body">
-              删除后不可恢复。模态打开期间外部内容被遮罩隔离,Tab 循环困在框内。
-              This action cannot be undone; focus is trapped inside while open.
+              {t(
+                "删除后不可恢复。模态打开期间外部内容被遮罩隔离,Tab 循环困在框内。 This action cannot be undone; focus is trapped inside while open.",
+                "This action cannot be undone; focus is trapped inside while open.",
+              )}
             </p>
             <div className="mdl-foot">
               <button type="button" className="mdl-btn mdl-btn-ghost" onClick={closeModal}>
-                取消 Cancel
+                {t("取消 Cancel", "Cancel")}
               </button>
               <button type="button" className="mdl-btn mdl-btn-primary" onClick={closeModal}>
-                删除 Delete
+                {t("删除 Delete", "Delete")}
               </button>
             </div>
           </div>

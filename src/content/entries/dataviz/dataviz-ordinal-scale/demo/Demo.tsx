@@ -1,28 +1,31 @@
 import { useEffect, useMemo, useState } from "react";
 import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
+import { demoT, type DemoLocale, type DemoT } from "@/lib/demo-locale";
 import DemoStage from "@/components/DemoStage";
 
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 type ModeId = "monochrome" | "multihue";
 
 // ColorBrewer 官方 JSON 核验值:Blues 5 与 YlGnBu 5(官方 5 档整档,作锚点色)
-const SCHEMES: Record<ModeId, { zh: string; en: string; stops: string[] }> = {
+// 文案常量(V33 本地化):label 随语言,mono 保持英文名(zh 页行为不变)→ 接收 t 的工厂
+const makeSchemes = (t: DemoT): Record<ModeId, { label: string; mono: string; stops: string[] }> => ({
   monochrome: {
-    zh: "Blues 单色线性",
-    en: "Blues · monochrome linear",
+    label: t("Blues 单色线性", "Monochrome linear (Blues)"),
+    mono: "Blues · monochrome linear",
     stops: ["#EFF3FF", "#BDD7E7", "#6BAED6", "#3182BD", "#08519C"],
   },
   multihue: {
-    zh: "YlGnBu 多色渐进",
-    en: "YlGnBu · multi-hue",
+    label: t("YlGnBu 多色渐进", "Multi-hue (YlGnBu)"),
+    mono: "YlGnBu · multi-hue",
     stops: ["#FFFFCC", "#A1DAB4", "#41B6C4", "#2C7FB8", "#253494"],
   },
-};
+});
 
 function hexToRgb(hex: string): [number, number, number] {
   const n = parseInt(hex.slice(1), 16);
@@ -70,7 +73,9 @@ const css = `
  * steps / mode 均为 JS 型参数——订阅 store 后重算色阶并重绘。
  * demo 在官方 5 锚点色间线性插值仅为演示;MDX 写明生产应取官方整档或 d3 B-spline。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
+  const schemes = makeSchemes(t);
   const store = getEntryStore(entryId, schema);
   const readParams = () => ({
     steps: store.get("steps") as number,
@@ -86,7 +91,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
     [store],
   );
 
-  const scheme = SCHEMES[params.mode];
+  const scheme = schemes[params.mode];
   const steps = Math.max(3, Math.min(9, Math.round(params.steps)));
 
   // 离散分箱:值域 [0,1] 均分 steps 档,档中心取色阶样本
@@ -103,7 +108,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
     <DemoStage entryId={entryId} schema={schema}>
       <div className="or-stage">
         <div className="or-chart">
-          <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="热力图演示序数色阶 Heatmap demonstrating an ordinal scale">
+          <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={t("热力图演示序数色阶 Heatmap demonstrating an ordinal scale", "Heatmap demonstrating an ordinal scale")}>
             {Array.from({ length: ROWS }, (_, ry) =>
               Array.from({ length: COLS }, (_, cx) => {
                 const v = cellValue(cx, ry);
@@ -119,14 +124,14 @@ export default function Demo({ entryId, schema }: DemoProps) {
                     stroke="var(--border)"
                     strokeWidth="1"
                   >
-                    <title>{`v = ${v.toFixed(2)} · 档 bin ${binOf(v) + 1}/${steps}`}</title>
+                    <title>{t(`v = ${v.toFixed(2)} · 档 bin ${binOf(v) + 1}/${steps}`, `v = ${v.toFixed(2)} · bin ${binOf(v) + 1}/${steps}`)}</title>
                   </rect>
                 );
               }),
             )}
             {/* 图例条:与热力格共用同一色阶数组 */}
             <text x={PAD} y={legendY + 24} fontSize="11" fill="var(--text-dim)">
-              低 Low
+              {t("低 Low", "Low")}
             </text>
             {scale.map((c, i) => (
               <rect
@@ -142,24 +147,24 @@ export default function Demo({ entryId, schema }: DemoProps) {
               />
             ))}
             <text x={W - PAD} y={legendY + 24} fontSize="11" fill="var(--text-dim)" textAnchor="end">
-              高 High
+              {t("高 High", "High")}
             </text>
             <text x={W - PAD} y={PAD - 12} fontSize="11" fill="var(--text-dim)" textAnchor="end" fontFamily="var(--font-mono, monospace)">
-              {scheme.en}
+              {scheme.mono}
             </text>
           </svg>
         </div>
         <div className="or-readout">
           <span className="cp-chip or-chip">
-            阶数 <b>{steps}</b> 档
+            {t("阶数 ", "Steps: ")}<b>{steps}</b>{t(" 档", "")}
           </span>
           <span className="or-chip">
-            <b>{scheme.zh}</b>
+            <b>{scheme.label}</b>
           </span>
           <span className="or-chip">
-            官方锚点 <code>{scheme.stops[0]}</code> → <code>{scheme.stops[scheme.stops.length - 1]}</code>
+            {t("官方锚点 ", "Official anchors ")}<code>{scheme.stops[0]}</code> → <code>{scheme.stops[scheme.stops.length - 1]}</code>
           </span>
-          <span className="or-chip">demo 线性插值仅为演示 / linear interp is demo-only</span>
+          <span className="or-chip">{t("demo 线性插值仅为演示 / linear interp is demo-only", "linear interp is demo-only")}</span>
         </div>
       </div>
       <style>{css}</style>

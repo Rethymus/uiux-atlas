@@ -2,10 +2,12 @@ import { useState } from "react";
 import type { EntrySchema } from "@/lib/types";
 import { withBase } from "@/lib/urls";
 import DemoStage from "@/components/DemoStage";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 type Backdrop = "alps" | "nebula" | "gradient";
@@ -95,7 +97,8 @@ const css = `
  * blur / saturate / brightness 均为 CSS 变量型参数(经 DemoStage 注入 .demo-stage),
  * 改动即时反映在透出层的模糊/鲜艳度/明暗上。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const [backdrop, setBackdrop] = useState<Backdrop>("alps");
 
   return (
@@ -110,18 +113,20 @@ export default function Demo({ entryId, schema }: DemoProps) {
           <small>MATERIALS</small>
           Aurora Frost
         </p>
-        <section className="bf-panel" aria-label="磨砂面板示例 Frosted panel sample">
-          <h3>磨砂面板 Frosted Panel</h3>
+        <section className="bf-panel" aria-label={t("磨砂面板示例 Frosted panel sample", "Frosted panel sample")}>
+          <h3>{t("磨砂面板 Frosted Panel", "Frosted panel")}</h3>
           <p>
-            链式采样:blur 压细节、saturate 补色彩、brightness 控明暗 /
-            Chained sampling: blur crushes detail, saturate restores color, brightness sets the tone.
+            {t(
+              "链式采样:blur 压细节、saturate 补色彩、brightness 控明暗 / Chained sampling: blur crushes detail, saturate restores color, brightness sets the tone.",
+              "Chained sampling: blur crushes detail, saturate restores color, brightness sets the tone.",
+            )}
           </p>
           <div className="bf-actions">
-            <button type="button" className="bf-btn bf-btn-primary">确认 Confirm</button>
-            <button type="button" className="bf-btn">取消 Cancel</button>
+            <button type="button" className="bf-btn bf-btn-primary">{t("确认 Confirm", "Confirm")}</button>
+            <button type="button" className="bf-btn">{t("取消 Cancel", "Cancel")}</button>
           </div>
         </section>
-        <div className="bf-toolbar" role="group" aria-label="背景切换 Backdrop switcher">
+        <div className="bf-toolbar" role="group" aria-label={t("背景切换 Backdrop switcher", "Backdrop switcher")}>
           {BACKDROPS.map((b) => (
             <button
               key={b.id}
@@ -130,7 +135,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
               title={b.en}
               onClick={() => setBackdrop(b.id)}
             >
-              {b.zh}
+              {t(b.zh, b.en)}
             </button>
           ))}
         </div>

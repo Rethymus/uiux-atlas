@@ -3,10 +3,12 @@ import { useReducedMotion } from "motion/react";
 import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 type BezierTuple = [number, number, number, number];
@@ -73,7 +75,8 @@ const css = `
  * curve 为 CSS 型参数(cssVar --cb-curve);球位移距离由 ResizeObserver 测量注入 --cb-dist。
  * prefers-reduced-motion: reduce 时停用全部循环动画,静态呈现终态与曲线形状。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const [curve, setCurve] = useState<BezierTuple>(() => [...(store.get("curve") as BezierTuple)]);
   const [runId, setRunId] = useState(0); // 重播:key 重挂载重启动画
@@ -134,7 +137,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
               ref={trackRef}
               role="button"
               tabIndex={0}
-              aria-label="重播缓动演示 replay the easing demo"
+              aria-label={t("重播缓动演示 replay the easing demo", "Replay the easing demo")}
               onClick={() => setRunId((n) => n + 1)}
               onKeyDown={onTrackKey}
             >
@@ -143,15 +146,17 @@ export default function Demo({ entryId, schema }: DemoProps) {
             </div>
             <div className="cb-meta">
               <span className="cb-chip">{fmtCurve(curve)}</span>
-              {reduced && <span className="cb-chip">reduced-motion: 直出终态 / final state only</span>}
+              {reduced && <span className="cb-chip">{t("reduced-motion: 直出终态 / final state only", "reduced-motion: final state only")}</span>}
             </div>
             <p className="cb-note">
-              球与右侧示踪点消费同一曲线,水平轴=时间、垂直轴=进度;越过顶线即过冲 /
-              The ball and the tracer share one curve: x = time, y = progress; crossing the top line means overshoot.
+              {t(
+                "球与右侧示踪点消费同一曲线,水平轴=时间、垂直轴=进度;越过顶线即过冲 / The ball and the tracer share one curve: x = time, y = progress; crossing the top line means overshoot.",
+                "The ball and the tracer share one curve: x = time, y = progress; crossing the top line means overshoot.",
+              )}
             </p>
           </div>
           <div className="cb-preview">
-            <svg width={96} height={173} viewBox="0 -40 100 180" role="img" aria-label="cubic-bezier 曲线预览 curve preview">
+            <svg width={96} height={173} viewBox="0 -40 100 180" role="img" aria-label={t("cubic-bezier 曲线预览 curve preview", "cubic-bezier curve preview")}>
               <rect x={0} y={-40} width={100} height={40} fill="oklch(0.62 0.16 25 / 0.12)" />
               <rect x={0} y={100} width={100} height={40} fill="oklch(0.62 0.16 25 / 0.08)" />
               {gridLines}
@@ -180,7 +185,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
           </div>
         </div>
         <button type="button" className="cb-replay" onClick={() => setRunId((n) => n + 1)}>
-          重播 Replay
+          {t("重播 Replay", "Replay")}
         </button>
         <style>{css}</style>
       </div>

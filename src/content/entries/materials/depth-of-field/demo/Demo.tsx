@@ -3,10 +3,12 @@ import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
 import { withBase } from "@/lib/urls";
 import DemoStage from "@/components/DemoStage";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 type Backdrop = "nebula" | "alps" | "gradient";
@@ -159,7 +161,8 @@ const css = `
  * 焦点切换不做 filter 过渡(大面积 blur 逐帧动画开销显著,调研 12 §8 告诫);
  * 仅失焦薄纱做 0.25s opacity 过渡,prefers-reduced-motion 时取消。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const [focus, setFocus] = useState(() => store.get("focus") as string);
   const [backdrop, setBackdrop] = useState<Backdrop>("nebula");
@@ -183,16 +186,18 @@ export default function Demo({ entryId, schema }: DemoProps) {
           )}
         </div>
         <div className="dof-mid">
-          玻璃中景 Glass mid · backdrop-filter blur(6px) + scrim(配方固定值)
+          {t("玻璃中景 Glass mid · backdrop-filter blur(6px) + scrim(配方固定值)", "Glass mid · backdrop-filter blur(6px) + scrim (fixed values)")}
         </div>
         <div className="dof-near">
-          <h3>对焦平面 Focus plane: {focus}</h3>
+          <h3>{t("对焦平面 Focus plane: ", "Focus plane: ")}{focus}</h3>
           <p>
-            失焦平面 = blur + saturate(0.9) + scale(1.02) + 25% 薄纱——blur → dim → sharp 三段深度。
-            Defocused planes blur, desaturate and dim behind the sharp one.
+            {t(
+              "失焦平面 = blur + saturate(0.9) + scale(1.02) + 25% 薄纱——blur → dim → sharp 三段深度。 Defocused planes blur, desaturate and dim behind the sharp one.",
+              "Defocused planes blur, desaturate and dim behind the sharp one.",
+            )}
           </p>
         </div>
-        <div className="dof-toolbar" role="group" aria-label="远景切换 Far-plane switcher">
+        <div className="dof-toolbar" role="group" aria-label={t("远景切换 Far-plane switcher", "Far-plane switcher")}>
           {BACKDROPS.map((b) => (
             <button
               key={b.id}
@@ -201,12 +206,15 @@ export default function Demo({ entryId, schema }: DemoProps) {
               title={b.en}
               onClick={() => setBackdrop(b.id)}
             >
-              {b.zh}
+              {t(b.zh, b.en)}
             </button>
           ))}
         </div>
         <p className="dof-note">
-          对焦切换直接置换(不做 filter 动画);切「远景 far」看反转对照——前景全部失焦。
+          {t(
+            "对焦切换直接置换(不做 filter 动画);切「远景 far」看反转对照——前景全部失焦。",
+            "Focus swaps instantly (no filter animation); switch to the far plane to see the inversion — everything in front goes soft.",
+          )}
         </p>
         <style>{css}</style>
       </div>

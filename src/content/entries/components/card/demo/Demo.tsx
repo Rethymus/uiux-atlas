@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
 import { getEntryStore } from "@/lib/store";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
 
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 const css = `
@@ -75,7 +77,8 @@ const css = `
  * 卡片演示:size / hoverable / cover 均为 JS 型参数(订阅 store 切 data-* 属性)。
  * 结构:可选封面带 → 头部(标题+extra)→ 正文 → 操作区;hoverable 切换 antd 双阴影档。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const [size, setSize] = useState(() => store.get("size") as string);
   const [hoverable, setHoverable] = useState(() => store.get("hoverable") as string);
@@ -98,25 +101,28 @@ export default function Demo({ entryId, schema }: DemoProps) {
           <article className="cd-card" data-size={size} data-hoverable={hoverable}>
             {cover === "on" && <div className="cd-cover" aria-hidden="true" />}
             <header className="cd-head">
-              <h3 className="cd-title">设计周报 Design Weekly</h3>
+              <h3 className="cd-title">{t("设计周报 Design Weekly", "Design Weekly")}</h3>
               <a className="cd-extra" href="#more" onClick={(e) => e.preventDefault()}>
-                更多 More
+                {t("更多 More", "More")}
               </a>
             </header>
             <div className="cd-body">
               <p>
-                本周聚焦卡片容器的层级表达:outlined 形态靠 1px 边框划界,浮起形态靠阴影升档——两者是同一层级的两种说法。
+                {t(
+                  "本周聚焦卡片容器的层级表达:outlined 形态靠 1px 边框划界,浮起形态靠阴影升档——两者是同一层级的两种说法。",
+                  "This week: how card containers express hierarchy — the outlined variant bounds itself with a 1px border, the raised one climbs a shadow tier. Two names, one level.",
+                )}
               </p>
             </div>
             <footer className="cd-actions">
-              <button type="button">赞 128</button>
-              <button type="button">评论 32</button>
-              <button type="button">分享</button>
+              <button type="button">{t("赞 128", "Like 128")}</button>
+              <button type="button">{t("评论 32", "Comments 32")}</button>
+              <button type="button">{t("分享", "Share")}</button>
             </footer>
           </article>
           <figcaption className="cd-note">
-            {hoverable === "on" ? "hoverable:整卡浮起(阴影升档 + 2px 上移)" : "静态卡:hoverable=off(antd 默认)"} ·
-            {cover === "on" ? " 封面色带开启" : " 无封面"} · {size === "sm" ? "紧凑 sm" : "标准 md"}
+            {hoverable === "on" ? t("hoverable:整卡浮起(阴影升档 + 2px 上移)", "hoverable: card lifts (shadow tier up + 2px rise)") : t("静态卡:hoverable=off(antd 默认)", "static card: hoverable=off (antd default)")} ·
+            {cover === "on" ? t(" 封面色带开启", " cover band on") : t(" 无封面", " no cover")} · {size === "sm" ? t("紧凑 sm", "compact sm") : t("标准 md", "standard md")}
           </figcaption>
         </figure>
       </div>

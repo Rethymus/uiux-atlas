@@ -2,10 +2,12 @@ import { useEffect, useState } from "react";
 import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 /** —— 零依赖转换链(调研 14§2.4,Node v22 实跑核验:往返误差 6.7e-7) —— */
@@ -86,7 +88,8 @@ const fmt = (x: number, d = 4): string => String(+x.toFixed(d));
  * OKLCH 转换公式演示:source(hex,面板参数)驱动五段转换流水线,
  * 每级中间值可见,末行显示反向链往返误差;无自主动画。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const [hex, setHex] = useState(() => (store.get("source") as string).toUpperCase());
 
@@ -125,15 +128,15 @@ export default function Demo({ entryId, schema }: DemoProps) {
 
   const rows: { name: string; vals: string; chip?: string }[] = [
     { name: "sRGB 8bit", vals: `${r8}, ${g8}, ${b8}`, chip: hex },
-    { name: "线性 sRGB(γ 解码)", vals: `${fmt(lr)}, ${fmt(lg)}, ${fmt(lb)}` },
-    { name: "LMS(矩阵①)", vals: `${fmt(l)}, ${fmt(m)}, ${fmt(s)}` },
-    { name: "LMS′(立方根)", vals: `${fmt(l_)}, ${fmt(m_)}, ${fmt(s_)}` },
-    { name: "OKLab(矩阵②)", vals: `L ${fmt(L)} · a ${fmt(a)} · b ${fmt(bb)}` },
+    { name: t("线性 sRGB(γ 解码)", "Linear sRGB (γ)"), vals: `${fmt(lr)}, ${fmt(lg)}, ${fmt(lb)}` },
+    { name: t("LMS(矩阵①)", "LMS (matrix ①)"), vals: `${fmt(l)}, ${fmt(m)}, ${fmt(s)}` },
+    { name: t("LMS′(立方根)", "LMS′ (cube root)"), vals: `${fmt(l_)}, ${fmt(m_)}, ${fmt(s_)}` },
+    { name: t("OKLab(矩阵②)", "OKLab (matrix ②)"), vals: `L ${fmt(L)} · a ${fmt(a)} · b ${fmt(bb)}` },
     {
-      name: "OKLCH(柱坐标)",
+      name: t("OKLCH(柱坐标)", "OKLCH (cylindrical)"),
       vals: `L ${fmt(L * 100, 1)}% · C ${fmt(C, 4)} · H ${Number.isNaN(Hdeg) ? "—" : fmt(Hdeg, 2) + "°"}`,
     },
-    { name: "反向链 → sRGB", vals: `${fmt(rb * 255, 2)}, ${fmt(gb * 255, 2)}, ${fmt(bbin * 255, 2)}` },
+    { name: t("反向链 → sRGB", "Inverse chain → sRGB"), vals: `${fmt(rb * 255, 2)}, ${fmt(gb * 255, 2)}, ${fmt(bbin * 255, 2)}` },
   ];
 
   return (
@@ -152,8 +155,8 @@ export default function Demo({ entryId, schema }: DemoProps) {
         ))}
         <div className="ok-foot">
           <span className="ok-tag">{cssOut}</span>
-          <span className="ok-tag">往返误差 max|Δ| = {err}</span>
-          <span className="ok-chips" role="group" aria-label="参考色 Reference colors">
+          <span className="ok-tag">{t(`往返误差 max|Δ| = ${err}`, `Round-trip error max|Δ| = ${err}`)}</span>
+          <span className="ok-chips" role="group" aria-label={t("参考色 Reference colors", "Reference colors")}>
             {REF_CHIPS.map((c) => (
               <button
                 key={c.hex}
@@ -162,7 +165,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
                 title={c.en}
                 onClick={() => store.set("source", c.hex)}
               >
-                {c.zh}
+                {t(c.zh, c.en)}
               </button>
             ))}
           </span>

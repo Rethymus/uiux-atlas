@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
 import { getEntryStore } from "@/lib/store";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
 
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 const SPACES = ["srgb", "oklab", "oklch", "display-p3"] as const;
@@ -86,7 +88,8 @@ const css = `
  * from / to 为 CSS 变量型参数(兜底渐变与 color-mix 中点直接消费变量)。
  * hue 策略仅施加给柱坐标空间(本条目选项中即 oklch);其余空间省略 hue 关键词。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const [, setTick] = useState(0);
 
@@ -122,7 +125,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
               <div key={s} className="gi-row" data-active={s === space}>
                 <span className="gi-label">
                   <strong>{s}</strong>
-                  {sPolar ? <span className="gi-hueNote">hue {hue}</span> : <span className="gi-hueNote">hue 不适用 / n/a</span>}
+                  {sPolar ? <span className="gi-hueNote">hue {hue}</span> : <span className="gi-hueNote">{t("hue 不适用 / n/a", "hue n/a")}</span>}
                 </span>
                 <div
                   className="gi-strip"
@@ -138,7 +141,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
           })}
         </div>
         <div className="gi-caption">
-          右侧小格 = 各空间 50% 中点 color-mix({`in …`}, from, to)。Right cells = 50% midpoints per space.
+          {t(`右侧小格 = 各空间 50% 中点 color-mix(in …, from, to)。Right cells = 50% midpoints per space.`, `Right cells = 50% midpoints per space via color-mix(in …, from, to).`)}
         </div>
       </div>
       <style>{css}</style>

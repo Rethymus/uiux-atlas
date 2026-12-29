@@ -2,10 +2,12 @@ import { useEffect, useRef, useState } from "react";
 import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 interface WaterParams {
@@ -153,7 +155,8 @@ const css = `
  * 数值出处:A1=8/A2=3、λ 档、1:1.618 均取调研 20§2.6/§6.1;500ms 对齐 M3 大容器档(§5);
  * deepLevel/shallowLevel 是 demo 设计值(§8 候扩 5 的设计推断,非调研核验值)。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const readParams = (): WaterParams => ({
     amplitude: store.get("amplitude") as number,
@@ -364,19 +367,22 @@ export default function Demo({ entryId, schema }: DemoProps) {
         data-fx-duration={reduced ? "0" : String(Math.max(0, Math.round(params.duration)))}
       >
         <div className="wfill-page">
-          <p className="wfill-title">注水指示 Water Fill</p>
+          <p className="wfill-title">{t("注水指示 Water Fill", "Water Fill")}</p>
           <div className="wfill-chips" aria-hidden="true">
             <span className="wfill-chip">A {params.amplitude}px</span>
             <span className="wfill-chip">λ {params.wavelength}px</span>
             <span className="wfill-chip">{reduced ? "duration 0 (reduce)" : `${params.duration}ms`}</span>
-            <span className="wfill-chip">深档 {params.deepLevel}%</span>
-            <span className="wfill-chip">浅档 {params.shallowLevel}%</span>
+            <span className="wfill-chip">{t(`深档 ${params.deepLevel}%`, `Deep ${params.deepLevel}%`)}</span>
+            <span className="wfill-chip">{t(`浅档 ${params.shallowLevel}%`, `Shallow ${params.shallowLevel}%`)}</span>
             <span className="wfill-chip">
-              液位 <span ref={levelChipRef}>—</span>
+              {t("液位", "Level")} <span ref={levelChipRef}>—</span>
             </span>
           </div>
           <p className="wfill-note">
-            液面高度表达主题深浅:深色 = 深水、浅色 = 浅水;波形相位持续平移(1:1.618 拍效应)/ The level tells theme depth — dark pours deep, light drains shallow; the wave phase keeps drifting at a 1:1.618 beat ratio.
+            {t(
+              "液面高度表达主题深浅:深色 = 深水、浅色 = 浅水;波形相位持续平移(1:1.618 拍效应)/ The level tells theme depth — dark pours deep, light drains shallow; the wave phase keeps drifting at a 1:1.618 beat ratio.",
+              "The level tells theme depth — dark pours deep, light drains shallow; the wave phase keeps drifting at a 1:1.618 beat ratio.",
+            )}
           </p>
         </div>
         <svg className="wfill-svg" aria-hidden="true" focusable="false">
@@ -391,7 +397,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
           <circle ref={vesselRef} className="wfill-ring" />
         </svg>
         <button type="button" className="wfill-toggle" data-fx-toggle onClick={onToggle}>
-          切换主题 Toggle
+          {t("切换主题 Toggle", "Toggle")}
         </button>
         <style>{css}</style>
       </div>

@@ -2,10 +2,12 @@ import { useEffect, useRef, useState } from "react";
 import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 interface TurbParams {
@@ -137,7 +139,8 @@ const css = (fid: string) => `
  * 架构 = spike 20a S5 的双层渲染:滤镜只挂普通元素层(过渡伪元素上滤镜被忽略);
  * prefers-reduced-motion:沸腾停止、切换瞬时(时长视作 0,data-fx-duration 同步为 "0")。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const readParams = (): TurbParams => ({
     baseFrequency: store.get("baseFrequency") as number,
@@ -270,7 +273,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
         data-fx-duration={reduced ? "0" : String(SWEEP_MS)}
         data-fx-target={flood ?? undefined}
       >
-        <p className="te-title">湍流液缘 Turbulence Edge</p>
+        <p className="te-title">{t("湍流液缘 Turbulence Edge", "Turbulence Edge")}</p>
         <div className="te-tags">
           <span className="te-tag">baseFrequency {params.baseFrequency}</span>
           <span className="te-tag">scale {params.scale}px</span>
@@ -279,7 +282,10 @@ export default function Demo({ entryId, schema }: DemoProps) {
           <span className="te-tag">{reduced ? "duration 0 (reduce)" : `${SWEEP_MS}ms`}</span>
         </div>
         <p className="te-note">
-          纯色遮罩硬边经 feTurbulence+feDisplacementMap 扭成液缘,seed 步进即沸腾 / The mask&rsquo;s hard edge is warped by feTurbulence+feDisplacementMap; stepping the seed boils it. 位移 = scale × (噪声 − 0.5)。
+          {t(
+            "纯色遮罩硬边经 feTurbulence+feDisplacementMap 扭成液缘,seed 步进即沸腾 / The mask’s hard edge is warped by feTurbulence+feDisplacementMap; stepping the seed boils it. 位移 = scale × (噪声 − 0.5)。",
+            "The mask’s hard edge is warped into a liquid edge by feTurbulence+feDisplacementMap; stepping the seed boils it. Displacement = scale × (noise − 0.5).",
+          )}
         </p>
         <div className="te-band-body" aria-hidden="true" />
         <p className="te-band-label">liquid edge · boiling seed</p>
@@ -308,7 +314,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
           </defs>
         </svg>
         <button type="button" className="te-toggle" data-fx-toggle onClick={onToggle}>
-          切换主题 Toggle
+          {t("切换主题 Toggle", "Toggle")}
         </button>
         <style>{css(filterId)}</style>
       </div>

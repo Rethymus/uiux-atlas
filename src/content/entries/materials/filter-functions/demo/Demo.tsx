@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 import { getEntryStore, serializeParamValue } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
 import { withBase } from "@/lib/urls";
@@ -7,6 +8,7 @@ import DemoStage from "@/components/DemoStage";
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 type Backdrop = "alps" | "nebula";
@@ -88,7 +90,8 @@ const css = `
  * 每块瓦片只链入一个函数,组合瓦片按规范链序叠加;demo 另订阅 store 在瓦片角标上
  * 实时显示当前值,便于和原图瓦片对照。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const [backdrop, setBackdrop] = useState<Backdrop>("nebula");
   const [values, setValues] = useState(() => store.snapshot());
@@ -108,9 +111,9 @@ export default function Demo({ entryId, schema }: DemoProps) {
       <div className="ff-scene">
         <div className="ff-head">
           <p className="ff-title">
-            同图多滤镜对比 Same image · multiple filters
+            {t("同图多滤镜对比 Same image · multiple filters", "Same image · multiple filters")}
           </p>
-          <div className="ff-toolbar" role="group" aria-label="源图切换 Source image switcher">
+          <div className="ff-toolbar" role="group" aria-label={t("源图切换 Source image switcher", "Source image switcher")}>
             {BACKDROPS.map((b) => (
               <button
                 key={b.id}
@@ -119,7 +122,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
                 title={b.en}
                 onClick={() => setBackdrop(b.id)}
               >
-                {b.zh}
+                {t(b.zh, b.en)}
               </button>
             ))}
           </div>
@@ -131,14 +134,14 @@ export default function Demo({ entryId, schema }: DemoProps) {
               <figure key={tile.id} className="ff-tile" data-fn={tile.id}>
                 <img
                   src={withBase(`photos/glass-${backdrop}.jpg`)}
-                  alt={`${bd.zh}/${bd.en} · ${tile.en} 滤镜示例 filtered sample`}
+                  alt={t(`${bd.zh}/${bd.en} · ${tile.en} 滤镜示例 filtered sample`, `${bd.en} · ${tile.en} filtered sample`)}
                   width={bd.w}
                   height={bd.h}
                   loading="lazy"
                   decoding="async"
                 />
                 <figcaption>
-                  <span>{tile.zh} {tile.en}</span>
+                  <span>{t(`${tile.zh} ${tile.en}`, tile.en)}</span>
                   <code>
                     {tile.fn
                       ? tile.id === "combo"

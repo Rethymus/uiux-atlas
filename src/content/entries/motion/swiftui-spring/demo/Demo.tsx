@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { animate, motion, useMotionValue, useReducedMotion } from "motion/react";
 import type { AnimationPlaybackControls, Transition } from "motion/react";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
@@ -8,6 +9,7 @@ import DemoStage from "@/components/DemoStage";
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 interface SpringParams {
@@ -72,7 +74,8 @@ const css = `
  *     —— Apple 定义:dampingFraction 是「相对临界阻尼所需阻尼量的比例」,ζ = c / (2√(km)),mass=1 时 c = 2ζω₀。
  *   该换算为物理推导;Apple 与 Motion 均未发布官方互转公式,已在正文如实注明。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const readParams = (): SpringParams => ({
     response: store.get("response") as number,
@@ -188,7 +191,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
     <DemoStage entryId={entryId} schema={schema}>
       <div className="ss-stage">
         <div className="ss-lane-label">
-          <span>预设 Preset</span>
+          <span>{t("预设 Preset", "Preset")}</span>
           <span className="ss-tag">{params.preset} · bounce {PRESET_BOUNCE[params.preset]} · {PRESET_DURATION}s</span>
         </div>
         <div
@@ -196,7 +199,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
           ref={laneRef}
           role="button"
           tabIndex={0}
-          aria-label="发射弹簧 launch the springs"
+          aria-label={t("发射弹簧 launch the springs", "Launch the springs")}
           onClick={toggle}
           onKeyDown={(e) => {
             if (e.key === "Enter" || e.key === " ") {
@@ -210,7 +213,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
           <motion.div className="ss-ball ss-ball-preset" style={{ x: xPreset }} />
         </div>
         <div className="ss-lane-label">
-          <span>自定义 Custom</span>
+          <span>{t("自定义 Custom", "Custom")}</span>
           <span className="ss-tag">
             stiffness ≈ {Math.round(converted.stiffness)} · damping ≈ {converted.damping.toFixed(1)} · mass 1
           </span>
@@ -222,14 +225,15 @@ export default function Demo({ entryId, schema }: DemoProps) {
         </div>
         <div className="ss-footer">
           <button type="button" className="ss-launch" onClick={toggle}>
-            发射 Launch
+            {t("发射 Launch", "Launch")}
           </button>
-          {reduced && <span className="ss-tag">reduced-motion: 直出终态 / final state only</span>}
+          {reduced && <span className="ss-tag">{t("reduced-motion: 直出终态 / final state only", "reduced-motion: final state only")}</span>}
         </div>
         <p className="ss-hint">
-          上轨按 Apple 官方预设定义(duration 0.5s + bounce 0.3/0.15/0),下轨由 response/dampingFraction 换算驱动;
-          两轨同目标同发射,手感差异即两套参数体系的差异 /
-          Top lane follows Apple's official preset definitions; bottom lane is driven by the response/dampingFraction conversion. Same target, same launch — the gap is the parameter systems'.
+          {t(
+            "上轨按 Apple 官方预设定义(duration 0.5s + bounce 0.3/0.15/0),下轨由 response/dampingFraction 换算驱动; 两轨同目标同发射,手感差异即两套参数体系的差异 / Top lane follows Apple's official preset definitions; bottom lane is driven by the response/dampingFraction conversion. Same target, same launch — the gap is the parameter systems'.",
+            "Top lane follows Apple's official preset definitions; bottom lane is driven by the response/dampingFraction conversion. Same target, same launch — the gap is the parameter systems'.",
+          )}
         </p>
         <style>{css}</style>
       </div>

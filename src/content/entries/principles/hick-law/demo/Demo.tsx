@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 import DemoStage from "@/components/DemoStage";
 
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 interface Stats {
@@ -14,7 +16,8 @@ interface Stats {
   errors: number;
 }
 
-const css = `
+/** css 改为工厂:激活目标上方的「点我」标签是文案,经 t() 后内插进 content(其余样式逐字不变) */
+const makeCss = (hit: string) => `
 .hk-field { position: absolute; inset: 0; }
 /* 待选目标用「暗档弱化、亮档高亮」的 token 配色替代原来的半透明浅色圆——深色主题下不再洗白 */
 .hk-target {
@@ -38,7 +41,7 @@ const css = `
   color: var(--text);
 }
 .hk-target[data-active="true"]::after {
-  content: "点我 Hit";
+  content: "${hit}";
   position: absolute;
   left: 50%;
   top: -22px;
@@ -106,7 +109,9 @@ const css = `
 }
 `;
 
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
+  const css = makeCss(t("点我 Hit", "Hit"));
   const store = getEntryStore(entryId, schema);
   const [choices, setChoices] = useState(() => store.get("choices") as number);
   const [pause, setPause] = useState(() => store.get("pause") as number);
@@ -181,7 +186,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
     <DemoStage entryId={entryId} schema={schema}>
       <div className="hk-field">
         <p className="hk-status">
-          {lastRt == null ? "点击高亮目标 Click the highlighted target" : `上次 ${Math.round(lastRt)} ms`}
+          {lastRt == null ? t("点击高亮目标 Click the highlighted target", "Click the highlighted target") : t(`上次 ${Math.round(lastRt)} ms`, `Last ${Math.round(lastRt)} ms`)}
         </p>
         <div className="hk-ring" style={{ position: "relative", width: "min(240px, 60%)", aspectRatio: "1", margin: "40px auto 0" }}>
           {Array.from({ length: choices }, (_, i) => {
@@ -204,13 +209,13 @@ export default function Demo({ entryId, schema }: DemoProps) {
         </div>
 
         <dl className="hk-panel">
-          <dt>上次反应时 Last RT</dt>
+          <dt>{t("上次反应时 Last RT", "Last RT")}</dt>
           <dd>{lastRt == null ? "—" : `${Math.round(lastRt)} ms`}</dd>
-          <dt>误点 Errors</dt>
+          <dt>{t("误点 Errors", "Errors")}</dt>
           <dd>{stats.errors}</dd>
           {ns.length > 0 && (
             <>
-              <dt>按 N 统计中位 RT / 样本</dt>
+              <dt>{t("按 N 统计中位 RT / 样本", "Median RT / samples per N")}</dt>
               <table className="hk-table">
                 <tbody>
                   {ns.map((n) => (
@@ -227,8 +232,10 @@ export default function Demo({ entryId, schema }: DemoProps) {
         </dl>
 
         <p className="hk-hint">
-          先在 N=2 打 5 轮,再把 choices 拉到 N=8 打 5 轮,对比中位反应时——选项翻倍,决策变慢。
-          Run 5 rounds at N=2, then N=8, and compare median RTs.
+          {t(
+            "先在 N=2 打 5 轮,再把 choices 拉到 N=8 打 5 轮,对比中位反应时——选项翻倍,决策变慢。 Run 5 rounds at N=2, then N=8, and compare median RTs.",
+            "Run 5 rounds at N=2, then N=8, and compare median RTs — doubling the options slows the decision.",
+          )}
         </p>
       </div>
       <style>{css}</style>

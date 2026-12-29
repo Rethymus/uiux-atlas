@@ -1,23 +1,25 @@
 import { useEffect, useState } from "react";
 import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
+import { demoT, type DemoLocale, type DemoT } from "@/lib/demo-locale";
 import DemoStage from "@/components/DemoStage";
 
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
-/** 8 人内存名单(演示数据源) */
-const MEMBERS = [
-  { name: "林晚", hue: 265 },
-  { name: "陈默", hue: 210 },
-  { name: "王砚", hue: 165 },
-  { name: "赵珂", hue: 90 },
-  { name: "周叙", hue: 40 },
-  { name: "苏叶", hue: 330 },
-  { name: "郑宁", hue: 15 },
-  { name: "何澈", hue: 300 },
+/** 8 人内存名单(演示数据源);人名是文案(V33 本地化)→ 接收 t 的工厂 */
+const makeMembers = (t: DemoT) => [
+  { name: t("林晚", "Lin Wan"), hue: 265 },
+  { name: t("陈默", "Chen Mo"), hue: 210 },
+  { name: t("王砚", "Wang Yan"), hue: 165 },
+  { name: t("赵珂", "Zhao Ke"), hue: 90 },
+  { name: t("周叙", "Zhou Xu"), hue: 40 },
+  { name: t("苏叶", "Su Ye"), hue: 330 },
+  { name: t("郑宁", "Zheng Ning"), hue: 15 },
+  { name: t("何澈", "He Che"), hue: 300 },
 ];
 
 const css = `
@@ -54,7 +56,9 @@ const css = `
  * 头像演示:size 为 CSS 变量型(--av-size 经 DemoStage 注入);
  * shape / groupCount 为 JS 型参数(demo 订阅 store)。组内重叠 -8px,溢出折叠 +N。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
+  const members = makeMembers(t);
   const store = getEntryStore(entryId, schema);
   const [shape, setShape] = useState(() => store.get("shape") as string);
   const [groupCount, setGroupCount] = useState(() => store.get("groupCount") as number);
@@ -68,8 +72,8 @@ export default function Demo({ entryId, schema }: DemoProps) {
     [store],
   );
 
-  const shown = MEMBERS.slice(0, groupCount);
-  const overflow = MEMBERS.length - groupCount;
+  const shown = members.slice(0, groupCount);
+  const overflow = members.length - groupCount;
 
   return (
     <DemoStage entryId={entryId} schema={schema}>
@@ -77,7 +81,10 @@ export default function Demo({ entryId, schema }: DemoProps) {
         <div
           className="av-group"
           role="group"
-          aria-label={`项目成员共 ${MEMBERS.length} 人,当前展示 ${shown.length} 位:${shown.map((m) => m.name).join("、")}${overflow > 0 ? `,另有 ${overflow} 人折叠` : ""}`}
+          aria-label={t(
+            `项目成员共 ${members.length} 人,当前展示 ${shown.length} 位:${shown.map((m) => m.name).join("、")}${overflow > 0 ? `,另有 ${overflow} 人折叠` : ""}`,
+            `Project members: ${members.length} total, showing ${shown.length}: ${shown.map((m) => m.name).join(", ")}${overflow > 0 ? `, ${overflow} more collapsed` : ""}`,
+          )}
         >
           {shown.map((m) => (
             <span
@@ -92,21 +99,21 @@ export default function Demo({ entryId, schema }: DemoProps) {
             </span>
           ))}
           {overflow > 0 && (
-            <span className="av-more" title={`还有 ${overflow} 位成员`}>
+            <span className="av-more" title={t(`还有 ${overflow} 位成员`, `${overflow} more members`)}>
               +{overflow}
             </span>
           )}
         </div>
         <div className="av-single">
-          <span className="av-item" style={{ background: `oklch(0.85 0.09 ${MEMBERS[0].hue})` }} aria-hidden="true">
-            {MEMBERS[0].name[0]}
+          <span className="av-item" style={{ background: `oklch(0.85 0.09 ${members[0].hue})` }} aria-hidden="true">
+            {members[0].name[0]}
           </span>
           <span className="av-label">
-            独立头像同尺寸:{MEMBERS[0].name} / Standalone avatar, same size
+            {t(`独立头像同尺寸:${members[0].name} / Standalone avatar, same size`, `Standalone avatar, same size: ${members[0].name}`)}
           </span>
         </div>
         <div className="av-note">
-          组内重叠固定 -8px · 溢出折叠 +{overflow} / overlap −8px · overflow +N — 共 {MEMBERS.length} 人
+          {t(`组内重叠固定 -8px · 溢出折叠 +${overflow} / overlap −8px · overflow +N — 共 ${members.length} 人`, `Overlap −8px · overflow +${overflow} — ${members.length} members total`)}
         </div>
       </div>
       <style>{css}</style>

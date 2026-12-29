@@ -80,7 +80,7 @@ export default function DemoStage({ entryId, schema, children }: DemoStageProps)
         {schema.name}
       </span>
       {children}
-      {withChecker && <ContrastChecker entryId={entryId} schema={schema} />}
+      {withChecker && <ContrastChecker entryId={entryId} schema={schema} locale={locale} />}
       {behavior && behavior.timeline && (
         <>
           <style>{bhCss}</style>

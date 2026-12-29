@@ -4,10 +4,12 @@ import { getEntryStore, serializeParamValue } from "@/lib/store";
 import { getViewTransitionDocument } from "@/lib/platform-capabilities";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 type Theme = "light" | "dark";
@@ -68,7 +70,8 @@ html[data-tt-reveal="circle"]::view-transition-new(root) {
  * - 换肤 = data-theme 翻转,在 startViewTransition 快照回调内 flushSync 同步完成;
  * - 降级链:无 API 直切 / prefers-reduced-motion 直切(matchMedia 监听)/ ready 异常不影响换肤。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const readParams = () => ({
     reveal: store.get("reveal") as string,
@@ -170,21 +173,26 @@ export default function Demo({ entryId, schema }: DemoProps) {
     <DemoStage entryId={entryId} schema={schema}>
       <div className="tt-scene" data-theme={theme}>
         <div className="tt-card">
-          <h3>换肤舞台 Theme stage · {theme}</h3>
+          <h3>{t(`换肤舞台 Theme stage · ${theme}`, `Theme stage · ${theme}`)}</h3>
           <p>
-            点下方按钮:换肤在快照回调内同步完成,圆形扩散只是快照表演。
-            Hit the button: the swap commits inside the snapshot callback; the circle is a snapshot performance.
+            {t(
+              "点下方按钮:换肤在快照回调内同步完成,圆形扩散只是快照表演。 Hit the button: the swap commits inside the snapshot callback; the circle is a snapshot performance.",
+              "Hit the button: the swap commits inside the snapshot callback; the circle is a snapshot performance.",
+            )}
           </p>
           <button type="button" className="tt-toggle" onClick={toggle}>
-            切到{theme === "light" ? "深色" : "浅色"} Switch to {theme === "light" ? "dark" : "light"}
+            {t(
+              `切到${theme === "light" ? "深色" : "浅色"} Switch to ${theme === "light" ? "dark" : "light"}`,
+              `Switch to ${theme === "light" ? "dark" : "light"}`,
+            )}
           </button>
         </div>
         <div className="tt-meta">
           <span className="tt-chip">reveal: {reveal}</span>
           <span className="tt-chip">duration: {duration}ms</span>
-          {supported === false && <span className="tt-chip tt-chip-warn">无 startViewTransition → 直切 / unsupported → hard cut</span>}
-          {reduced && <span className="tt-chip">reduced-motion → 直切 / hard cut</span>}
-          {reveal === "direct" && <span className="tt-chip">降级对照 / fallback control</span>}
+          {supported === false && <span className="tt-chip tt-chip-warn">{t("无 startViewTransition → 直切 / unsupported → hard cut", "unsupported → hard cut")}</span>}
+          {reduced && <span className="tt-chip">{t("reduced-motion → 直切 / hard cut", "reduced-motion → hard cut")}</span>}
+          {reveal === "direct" && <span className="tt-chip">{t("降级对照 / fallback control", "fallback control")}</span>}
         </div>
         <style>{css}</style>
       </div>

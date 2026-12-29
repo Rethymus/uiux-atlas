@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import type { PointerEvent as ReactPointerEvent } from "react";
 import { getEntryStore } from "@/lib/store";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
 
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 interface MagnetParams {
@@ -71,7 +73,8 @@ const css = `
  * - prefers-reduced-motion: reduce 下整体关闭磁吸循环(前庭安全),CSS 媒体查询再兜一层;
  * - mode=plain 预览降级形态(普通 hover)。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const readParams = (): MagnetParams => ({
     radius: store.get("radius") as number,
@@ -126,15 +129,15 @@ export default function Demo({ entryId, schema }: DemoProps) {
   loopRef.current = () => {
     const l = paramsRef.current.lerp;
     const c = current.current;
-    const t = target.current;
-    c.x += (t.x - c.x) * l;
-    c.y += (t.y - c.y) * l;
+    const tg = target.current; // 改名避开翻译函数 t
+    c.x += (tg.x - c.x) * l;
+    c.y += (tg.y - c.y) * l;
     const btn = btnRef.current;
     if (btn) btn.style.translate = `${c.x.toFixed(2)}px ${c.y.toFixed(2)}px`;
     if (offsetRef.current) offsetRef.current.textContent = `${Math.round(c.x)}, ${Math.round(c.y)} px`;
-    const settled = Math.abs(t.x) < 0.2 && Math.abs(t.y) < 0.2 && Math.abs(c.x - t.x) < 0.2 && Math.abs(c.y - t.y) < 0.2;
-    if (stateRef.current) stateRef.current.textContent = settled ? "回位 released" : "吸住 attracted";
-    if (settled && t.x === 0 && t.y === 0) {
+    const settled = Math.abs(tg.x) < 0.2 && Math.abs(tg.y) < 0.2 && Math.abs(c.x - tg.x) < 0.2 && Math.abs(c.y - tg.y) < 0.2;
+    if (stateRef.current) stateRef.current.textContent = settled ? t("回位 released", "Released") : t("吸住 attracted", "Attracted");
+    if (settled && tg.x === 0 && tg.y === 0) {
       c.x = 0;
       c.y = 0;
       if (btn) btn.style.translate = "0px 0px";
@@ -162,7 +165,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
     const btn = btnRef.current;
     if (btn) btn.style.translate = "0px 0px";
     if (offsetRef.current) offsetRef.current.textContent = "0, 0 px";
-    if (stateRef.current) stateRef.current.textContent = "关闭 off";
+    if (stateRef.current) stateRef.current.textContent = t("关闭 off", "Off");
   }, [magnetOn]);
 
   useEffect(() => () => cancelAnimationFrame(rafRef.current), []);
@@ -200,28 +203,28 @@ export default function Demo({ entryId, schema }: DemoProps) {
           data-plain={!magnetOn || undefined}
         >
           <button type="button" className="mg-btn" ref={btnRef}>
-            磁吸 Magnetic
+            {t("磁吸 Magnetic", "Magnetic")}
           </button>
         </div>
         <div className="mg-readout">
           <span className="mg-chip">
-            偏移 offset <span ref={offsetRef}>0, 0 px</span>
+            {t("偏移 offset", "Offset")} <span ref={offsetRef}>0, 0 px</span>
           </span>
           <span className="mg-chip">
-            状态 state <span ref={stateRef}>{magnetOn ? "待命 idle" : "关闭 off"}</span>
+            {t("状态 state", "State")} <span ref={stateRef}>{magnetOn ? t("待命 idle", "Idle") : t("关闭 off", "Off")}</span>
           </span>
           <span className="mg-chip">
             radius {params.radius} · lerp {params.lerp}
           </span>
-          {reduced && <span className="mg-chip mg-chip-warn">prefers-reduced-motion: 磁吸关闭 / magnetism off</span>}
-          {touchOnly && <span className="mg-chip mg-chip-warn">(hover: none) 触屏直出普通 hover / touch degrades</span>}
-          {!magnetOn && !reduced && !touchOnly && <span className="mg-chip mg-chip-accent">mode=plain:降级形态预览 / degraded preview</span>}
+          {reduced && <span className="mg-chip mg-chip-warn">{t("prefers-reduced-motion: 磁吸关闭 / magnetism off", "prefers-reduced-motion: magnetism off")}</span>}
+          {touchOnly && <span className="mg-chip mg-chip-warn">{t("(hover: none) 触屏直出普通 hover / touch degrades", "(hover: none) touch gets the plain hover")}</span>}
+          {!magnetOn && !reduced && !touchOnly && <span className="mg-chip mg-chip-accent">{t("mode=plain:降级形态预览 / degraded preview", "mode=plain: degraded preview")}</span>}
         </div>
         <p className="mg-hint">
-          用鼠标在虚线框内移动:按钮在吸引半径内按 radius 比例被吸向指针,离开即 lerp 回位。触屏与 reduced-motion
-          用户看到的就是 plain 形态——炫技不伤人 / move the mouse inside the dashed field: inside the attraction radius the
-          button leans toward the pointer by the radius factor, then lerps back on exit; touch and reduced-motion users
-          simply get the plain hover — flourish without harm.
+          {t(
+            `用鼠标在虚线框内移动:按钮在吸引半径内按 radius 比例被吸向指针,离开即 lerp 回位。触屏与 reduced-motion 用户看到的就是 plain 形态——炫技不伤人 / move the mouse inside the dashed field: inside the attraction radius the button leans toward the pointer by the radius factor, then lerps back on exit; touch and reduced-motion users simply get the plain hover — flourish without harm.`,
+            `Move the mouse inside the dashed field: inside the attraction radius the button leans toward the pointer by the radius factor, then lerps back on exit; touch and reduced-motion users simply get the plain hover — flourish without harm.`,
+          )}
         </p>
       </div>
       <style>{css}</style>

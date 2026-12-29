@@ -2,10 +2,12 @@ import { useEffect, useState } from "react";
 import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
+import { demoT, type DemoLocale, type DemoT } from "@/lib/demo-locale";
 
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 type Delivery = "svg" | "font";
@@ -169,16 +171,19 @@ function StarSvg() {
   );
 }
 
-const SVG_SNIPPET = `<svg viewBox="0 0 24 24" width="24" height="24"
+const makeSvgSnippet = (t: DemoT) => {
+  const svgNote = t("尺寸=width/height,染色=currentColor;内嵌文档,无外部失败态", "size = width/height, tint = currentColor; inlined in the document, no external failure mode");
+  return `<svg viewBox="0 0 24 24" width="24" height="24"
   fill="none" stroke="currentColor" stroke-width="2">
   <path d="…"/>
 </svg>
-<!-- 尺寸=width/height,染色=currentColor;内嵌文档,无外部失败态 -->`;
+<!-- ${svgNote} -->`;
+};
 
-const FONT_SNIPPET = `<i class="icon icon-home" aria-hidden="true"></i>
-/* 字形 = 字体里的一个码位;尺寸 = font-size,
-   垂直定位要跟 line-height / vertical-align 搏斗;
-   依赖 @font-face:加载失败 / CORS / 广告拦截 → 整批失效 */`;
+const makeFontSnippet = (t: DemoT) => `<i class="icon icon-home" aria-hidden="true"></i>
+/* ${t("字形 = 字体里的一个码位;尺寸 = font-size,", "a glyph = one code point in the font; size = font-size,")}
+   ${t("垂直定位要跟 line-height / vertical-align 搏斗;", "vertical positioning wrestles line-height / vertical-align;")}
+   ${t("依赖 @font-face:加载失败 / CORS / 广告拦截 → 整批失效", "depends on @font-face: load failure / CORS / ad blockers wipe out the whole set")} */`;
 
 /**
  * 图标字体与 SVG 对照演示:
@@ -187,7 +192,8 @@ const FONT_SNIPPET = `<i class="icon icon-home" aria-hidden="true"></i>
  *   并如实标注「非真实图标字体文件」。
  * - failure 为 JS 型故障模拟器,仅作用于字体侧(tofu/连字为仿真;emoji 撞车为真实浏览器行为)。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const [delivery, setDelivery] = useState(() => store.get("delivery") as Delivery);
   const [failure, setFailure] = useState(() => store.get("failure") as Failure);
@@ -233,9 +239,9 @@ export default function Demo({ entryId, schema }: DemoProps) {
 
   const failNote =
     failure === "font-missing"
-      ? "仿真呈现:字体未加载 → tofu 方框 + 裸连字文本 home gear star(加载失败/CORS/广告拦截/Opera Mini 无 @font-face)"
+      ? t("仿真呈现:字体未加载 → tofu 方框 + 裸连字文本 home gear star(加载失败/CORS/广告拦截/Opera Mini 无 @font-face)", "Simulated: font not loaded → tofu boxes + bare ligature text home gear star (load failure / CORS / ad blockers / Opera Mini without @font-face)")
       : failure === "emoji-crash"
-        ? "真实行为:⚙ + U+FE0F → 彩色系统 emoji 字形接管(私有区/码位撞 emoji,平台相关)"
+        ? t("真实行为:⚙ + U+FE0F → 彩色系统 emoji 字形接管(私有区/码位撞 emoji,平台相关)", "Real behavior: ⚙ + U+FE0F → a color system emoji glyph takes over (private-use code point collides with emoji, platform-dependent)")
         : "";
 
   return (
@@ -244,8 +250,8 @@ export default function Demo({ entryId, schema }: DemoProps) {
         <div className="icf-lanes">
           <div className="icf-lane" data-adopted={delivery === "font"}>
             <div className="icf-lane-head">
-              <h3 className="icf-lane-title">Icon Font(机制演示)</h3>
-              <span className="icf-badge">采用中</span>
+              <h3 className="icf-lane-title">{t("Icon Font(机制演示)", "Icon Font (mechanism demo)")}</h3>
+              <span className="icf-badge">{t("采用中", "Adopted")}</span>
             </div>
             <div className="icf-glyphs">
               {fontGlyphs}
@@ -254,14 +260,14 @@ export default function Demo({ entryId, schema }: DemoProps) {
               )}
             </div>
             <p className="icf-lane-foot">
-              系统符号字形真实渲染(非图标字体文件);机制同源:码位→字形→color,受文本反锯齿与 line-height 定位影响。
+              {t("系统符号字形真实渲染(非图标字体文件);机制同源:码位→字形→color,受文本反锯齿与 line-height 定位影响。", "Rendered with real system symbol glyphs (not an icon font file); same mechanism: code point → glyph → color, subject to text anti-aliasing and line-height positioning.")}
             </p>
             <p className="icf-failnote" data-empty={failNote === ""}>{failNote}</p>
           </div>
           <div className="icf-lane" data-adopted={delivery === "svg"}>
             <div className="icf-lane-head">
               <h3 className="icf-lane-title">Inline SVG</h3>
-              <span className="icf-badge">采用中</span>
+              <span className="icf-badge">{t("采用中", "Adopted")}</span>
             </div>
             <div className="icf-glyphs">
               <span className="icf-glyph"><HouseSvg /></span>
@@ -269,14 +275,14 @@ export default function Demo({ entryId, schema }: DemoProps) {
               <span className="icf-glyph"><StarSvg /></span>
             </div>
             <p className="icf-lane-foot">
-              真实矢量:24 网格、2px 圆头、stroke=currentColor;尺寸即 width/height,内嵌文档无字体失败态。
+              {t("真实矢量:24 网格、2px 圆头、stroke=currentColor;尺寸即 width/height,内嵌文档无字体失败态。", "Real vectors: 24 grid, 2px round caps, stroke=currentColor; size is width/height, inlined in the document with no font failure mode.")}
             </p>
           </div>
         </div>
-        <pre className="icf-snippet">{delivery === "svg" ? SVG_SNIPPET : FONT_SNIPPET}</pre>
+        <pre className="icf-snippet">{delivery === "svg" ? makeSvgSnippet(t) : makeFontSnippet(t)}</pre>
         <p className="icf-verdict">
-          <b>CSS-Tricks CAGEMATCH(2014)结论:</b>
-          能到 IE9+/Android 3+,inline SVG 几乎全面胜出;IE8 是 icon font 仍占优的场景。评论区的另一半:SVG 在缓存与 DOM 体积上也有代价。
+          <b>{t("CSS-Tricks CAGEMATCH(2014)结论:", "CSS-Tricks CAGEMATCH (2014) verdict:")}</b>
+          {t("能到 IE9+/Android 3+,inline SVG 几乎全面胜出;IE8 是 icon font 仍占优的场景。评论区的另一半:SVG 在缓存与 DOM 体积上也有代价。", "Runs on IE9+/Android 3+, where inline SVG wins nearly across the board; IE8 is where icon fonts still hold an edge. The other half of the comment thread: SVG also pays in caching and DOM size.")}
         </p>
         <style>{css}</style>
       </div>

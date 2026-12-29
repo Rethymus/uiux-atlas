@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
@@ -6,6 +7,7 @@ import DemoStage from "@/components/DemoStage";
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 const css = `
@@ -104,7 +106,8 @@ const css = `
  * checked 为双向参数——面板改动即时反映到开关,点击开关经 store.set 回写面板。
  * 键盘 Space 切换(原生 button 行为);loading/disabled 下交互被抑制并置 aria-disabled。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const [size, setSize] = useState(() => store.get("size") as string);
   const [loading, setLoading] = useState(() => store.get("loading") as string);
@@ -137,7 +140,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
       <div className="sw-stage" data-size={size} data-loading={loading} data-disabled={disabled}>
         <div className="sw-row">
           <span className="sw-label" id="sw-demo-label">
-            接收产品更新邮件 Receive product emails
+            {t("接收产品更新邮件 Receive product emails", "Receive product emails")}
           </span>
           <button
             type="button"
@@ -151,22 +154,33 @@ export default function Demo({ entryId, schema }: DemoProps) {
             onClick={toggle}
           >
             <span className="sw-glyph is-on" aria-hidden="true">
-              开 ON
+              {t("开 ON", "ON")}
             </span>
             <span className="sw-glyph is-off" aria-hidden="true">
-              关 OFF
+              {t("关 OFF", "OFF")}
             </span>
             <span className="thumb" aria-hidden="true" />
           </button>
         </div>
         <p className="sw-state" aria-live="polite">
           aria-checked = {isChecked ? "true (on)" : "false (off)"}
-          {loading === "on" ? " · loading 生效中" : ""}
+          {loading === "on" ? t(" · loading 生效中", " · loading in effect") : ""}
           {disabled === "on" ? " · disabled" : ""}
         </p>
+        {/* on 态白字对官方默认轨道 #1677ff 只有 4.10:1(10px 字号需 4.5:1);默认 OFF,门禁不会见到它 */}
+        {isChecked && (
+          <p className="sw-state">
+            {t(
+              "on 态白字 4.10:1 · 低于 AA 4.5:1(官方默认色 #1677ff)",
+              "ON state: white text 4.10:1 · below AA 4.5:1 (official default #1677ff)",
+            )}
+          </p>
+        )}
       </div>
       <style>{css}</style>
-      <p className="sw-hint">键盘 Keyboard:Space 切换 Toggle · loading/disabled 时不响应 No-op</p>
+      <p className="sw-hint">
+        {t("键盘 Keyboard:Space 切换 Toggle · loading/disabled 时不响应 No-op", "Keyboard: Space toggles · loading/disabled do not respond")}
+      </p>
     </DemoStage>
   );
 }

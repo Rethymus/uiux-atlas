@@ -1,12 +1,14 @@
 import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import { getEntryStore } from "@/lib/store";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
 
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 const css = `
@@ -60,7 +62,8 @@ const S = 0.125;
  * (m2.material.io system-icons,07 §2)。非官方档位按 24 基准等比推导并明示标签。
  * 示例图形为自绘「图片」图标(24 网格原稿,随网格等比缩放示意)。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const [gridSize, setGridSize] = useState(() => Number(store.get("gridSize") as string));
   const [padding, setPadding] = useState(() => store.get("padding") as number);
@@ -99,7 +102,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
             height={g * 8}
             viewBox={`0 0 ${g} ${g}`}
             role="img"
-            aria-label={`图标栅格 ${g} 乘 ${g},活动区 ${live} 乘 ${live},方形键程 ${sq}`}
+            aria-label={t(`图标栅格 ${g} 乘 ${g},活动区 ${live} 乘 ${live},方形键程 ${sq}`, `Icon grid ${g} by ${g}, live area ${live} by ${live}, square key shape ${sq}`)}
           >
             {/* 网格线 */}
             <g stroke="rgba(100, 116, 139, 0.35)" strokeWidth={S}>
@@ -161,29 +164,28 @@ export default function Demo({ entryId, schema }: DemoProps) {
         </div>
         <div className="ig-legend" aria-hidden="true">
           <span>
-            <i className="ig-chip" style={{ background: "#2563eb" }} /> 活动区 Live {live}×{live}
+            <i className="ig-chip" style={{ background: "#2563eb" }} /> {t("活动区 Live", "Live area")} {live}×{live}
           </span>
           <span>
-            <i className="ig-chip" style={{ background: "#ea580c" }} /> 方形键程 {sq}×{sq}
+            <i className="ig-chip" style={{ background: "#ea580c" }} /> {t("方形键程", "Square key shape")} {sq}×{sq}
           </span>
           <span>
-            <i className="ig-chip" style={{ background: "#16a34a" }} /> 圆形键程 Ø{live}
+            <i className="ig-chip" style={{ background: "#16a34a" }} /> {t("圆形键程", "Circle key shape")} Ø{live}
           </span>
           <span>
-            <i className="ig-chip" style={{ background: "rgba(100,116,139,0.85)" }} /> 长方形 {live}×
-            {land} / {land}×{live}
+            <i className="ig-chip" style={{ background: "rgba(100,116,139,0.85)" }} /> {t("长方形", "Rectangle")} {live}×{land} / {land}×{live}
           </span>
-          <span>外框 = 修剪区 {g}×{g} · padding {pad}</span>
+          <span>{t("外框 = 修剪区", "Outer frame = trim area")} {g}×{g} · padding {pad}</span>
         </div>
         <div className="ig-readout" aria-live="polite">
           gridSize={g} · padding={pad} → live {live}×{live} · square {sq}×{sq} · circle Ø{live} ·
           rect {live}×{land}/{land}×{live}
           {isOfficial ? (
-            <span className="ig-tag ig-tag-official">Material 官方值(07 §2)</span>
+            <span className="ig-tag ig-tag-official">{t("Material 官方值(07 §2)", "Material official values (07 §2)")}</span>
           ) : isDense ? (
-            <span className="ig-tag ig-tag-official">密集布局官方活动区 16×16;键程为推导</span>
+            <span className="ig-tag ig-tag-official">{t("密集布局官方活动区 16×16;键程为推导", "Dense layout: live area 16×16 official; key shapes derived")}</span>
           ) : (
-            <span className="ig-tag ig-tag-derived">按 24 基准等比推导,官方未定义</span>
+            <span className="ig-tag ig-tag-derived">{t("按 24 基准等比推导,官方未定义", "Derived proportionally from the 24 grid; not defined officially")}</span>
           )}
         </div>
       </div>

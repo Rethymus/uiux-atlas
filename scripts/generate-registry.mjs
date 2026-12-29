@@ -64,6 +64,11 @@ const AT_MODULE_HINTS = {
     "本站证据镜像通道(windowSlot / setWindowSlot:把运行时遥测写到 window 的定名键,供站内行为门禁读取;" +
     "demo 只在 ?rec 录制模式下写它),registry 消费端不可用;接入时请删去这段录制钩子或改写为宿主自己的调试钩子," +
     "文件体内的 windowSlot / setWindowSlot 调用需同步替换。",
+  "@/lib/demo-locale":
+    "本站演示文案跟随页面语言的小工具(demoT(locale) 返回 t(zh, en),DemoLocale / DemoProps / DemoT 类型;V33)," +
+    "registry 消费端不可用;接入时请内联为 const t = (zh: string, en: string) => locale === \"en\" ? en : zh," +
+    "locale 换成你自己的页面语言(props 传入,或读 document.documentElement.lang)," +
+    "文件体内的 demoT 调用与 DemoLocale / DemoProps 类型注解需同步替换。",
 };
 
 const problems = [];

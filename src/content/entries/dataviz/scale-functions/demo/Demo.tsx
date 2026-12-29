@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
 import { getEntryStore } from "@/lib/store";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
 
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 /** —— 零依赖标度(调研 14§8,实跑核验:linear 50→320;log 10→213.33) —— */
@@ -60,7 +62,8 @@ const PAD = 10;
  * normalize→interpolate 两段读数;输入值滑杆为 demo 本地交互;曲线随参数重画;
  * 无自主动画。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const read = (): ScaleParams => ({
     transform: store.get("transform") as string,
@@ -96,7 +99,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
   const sliderMax = Math.max(lo, Math.ceil(pd1));
   const xv = Math.min(Math.max(x, sliderMin), Math.max(sliderMax, sliderMin + 1));
 
-  const t = degenerate
+  const tNorm = degenerate
     ? NaN
     : isLog
       ? (Math.log(xv) - Math.log(d0)) / (Math.log(pd1) - Math.log(d0))
@@ -117,7 +120,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
       pts.push(`${i === 0 ? "M" : "L"}${sx.toFixed(1)},${sy.toFixed(1)}`);
     }
   }
-  const px = PAD + (t * (W - 2 * PAD));
+  const px = PAD + (tNorm * (W - 2 * PAD));
   const py = H - PAD - (y / Math.max(r0, r1, 1)) * (H - 2 * PAD);
 
   const fmt = (v: number, d = 2): string => (Number.isFinite(v) ? String(+v.toFixed(d)) : "—");
@@ -128,7 +131,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
         <div className="sf-panel">
           <div className="sf-slider">
             <label htmlFor={`${entryId}-x`}>
-              输入 x = {fmt(xv)} {isLog ? "(log 域从 1 起)" : ""}
+              {t("输入 x", "Input x")} = {fmt(xv)} {isLog ? t("(log 域从 1 起)", "(log domain starts at 1)") : ""}
             </label>
             <input
               id={`${entryId}-x`}
@@ -144,16 +147,16 @@ export default function Demo({ entryId, schema }: DemoProps) {
             <code>
               normalize: t = ({isLog ? "log " : ""}{fmt(xv)} − {isLog ? "log " : ""}
               {fmt(d0)}) / ({isLog ? "log " : ""}{fmt(pd1)} − {isLog ? "log " : ""}
-              {fmt(d0)}) = <b>{fmt(t, 4)}</b>
+              {fmt(d0)}) = <b>{fmt(tNorm, 4)}</b>
             </code>
             <code>
-              interpolate: y = {fmt(r0)} + {fmt(t, 4)} × ({fmt(r1)} − {fmt(r0)}) = <b>{fmt(y)}px</b>
+              interpolate: y = {fmt(r0)} + {fmt(tNorm, 4)} × ({fmt(r1)} − {fmt(r0)}) = <b>{fmt(y)}px</b>
             </code>
             {logIllegal && (
-              <code className="sf-warn">log 定义域必须 &gt;0:已钳到 1(原 d0={pd0})</code>
+              <code className="sf-warn">{t(`log 定义域必须 >0:已钳到 1(原 d0=${pd0})`, `log domain must be >0: clamped to 1 (was d0=${pd0})`)}</code>
             )}
             {degenerate && (
-              <code className="sf-warn">d0 = d1:斜率除零,标度失效(0/0)——请拉开 domain</code>
+              <code className="sf-warn">{t("d0 = d1:斜率除零,标度失效(0/0)——请拉开 domain", "d0 = d1: the slope divides by zero and the scale breaks (0/0) — widen the domain")}</code>
             )}
           </div>
         </div>
@@ -169,8 +172,8 @@ export default function Demo({ entryId, schema }: DemoProps) {
         </div>
         <div className="sf-foot">
           <span className="sf-tag">domain [{fmt(d0)}, {fmt(pd1)}] · range [{fmt(r0)}, {fmt(r1)}]px</span>
-          <span className="sf-tag">{isLog ? "log:每十进位等距" : "linear:两段仿射"}</span>
-          <span className="sf-tag">核验样本 50→320 ✓ / 10→213.33 ✓</span>
+          <span className="sf-tag">{isLog ? t("log:每十进位等距", "log: even per decade") : t("linear:两段仿射", "linear: two affine segments")}</span>
+          <span className="sf-tag">{t("核验样本 50→320 ✓ / 10→213.33 ✓", "checked samples 50→320 ✓ / 10→213.33 ✓")}</span>
         </div>
         <style>{css}</style>
       </div>

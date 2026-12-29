@@ -11,10 +11,12 @@ import type { AnimationPlaybackControls } from "motion/react";
 import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 interface InertiaParams {
@@ -30,7 +32,8 @@ const FLICK_VELOCITY = 1500;
 
 const clamp = (n: number, min: number, max: number): number => Math.min(max, Math.max(min, n));
 
-const css = `
+/** 落点标注文案是用户可见文案,需 t();CSS 模板抽成工厂,由组件把 t() 结果传入 */
+const makeCss = (markerLabel: string) => `
 .ig-stage { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; gap: 14px; padding: 20px; }
 .ig-lane {
   position: relative;
@@ -64,7 +67,7 @@ const css = `
   pointer-events: none;
 }
 .ig-marker::after {
-  content: "落点 landing";
+  content: "${markerLabel}";
   position: absolute;
   top: -20px;
   left: 50%;
@@ -119,7 +122,9 @@ const css = `
  *   demo 用同一公式画标线;越界由 min/max + 文档标注默认 bounceStiffness 500/bounceDamping 10 兜住;
  * - reduced-motion:跟手保留,释放直出落点(钳制在墙内),不播滑行。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
+  const css = makeCss(t("落点 landing", "landing"));
   const store = getEntryStore(entryId, schema);
   const readParams = (): InertiaParams => ({
     power: store.get("power") as number,
@@ -303,7 +308,10 @@ export default function Demo({ entryId, schema }: DemoProps) {
           onKeyDown={onLaneKeyDown}
           role="button"
           tabIndex={0}
-          aria-label="惯性轨道:按住拖拽跟手,松手惯性滑行;回车触发固定速度甩动 / inertia lane: drag to track the pointer, release to glide; Enter flicks with fixed velocity"
+          aria-label={t(
+            "惯性轨道:按住拖拽跟手,松手惯性滑行;回车触发固定速度甩动 / inertia lane: drag to track the pointer, release to glide; Enter flicks with fixed velocity",
+            "inertia lane: drag to track the pointer, release to glide; Enter flicks with fixed velocity",
+          )}
         >
           <div className="ig-wall ig-wall-l" />
           <div className="ig-wall ig-wall-r" />
@@ -319,20 +327,22 @@ export default function Demo({ entryId, schema }: DemoProps) {
           {predicted && (
             <span className={`ig-chip${predicted.oob ? " ig-chip-warn" : ""}`}>
               {predicted.oob
-                ? "越界 → 边界弹簧拉回 / out of bounds → boundary spring"
-                : "落点在界内 / lands in bounds"}
+                ? t("越界 → 边界弹簧拉回 / out of bounds → boundary spring", "out of bounds → boundary spring")
+                : t("落点在界内 / lands in bounds", "lands in bounds")}
             </span>
           )}
-          {reduced && <span className="ig-chip">reduced-motion: 释放直出落点 / release lands directly</span>}
+          {reduced && <span className="ig-chip">{t("reduced-motion: 释放直出落点 / release lands directly", "reduced-motion: release lands directly")}</span>}
         </div>
         <div className="ig-actions">
           <button type="button" className="ig-btn" onClick={flick}>
-            甩一下 Flick
+            {t("甩一下 Flick", "Flick")}
           </button>
         </div>
         <p className="ig-hint">
-          按住球拖拽跟手,快速松手看惯性滑行;虚线是按「起点 + power × 释放速度」预测的落点,出界会被墙上的边界弹簧拉回 /
-          drag the ball, release fast to glide; the dashed line is the predicted landing (origin + power × release velocity), out-of-bounds glides are caught by the wall's boundary spring.
+          {t(
+            "按住球拖拽跟手,快速松手看惯性滑行;虚线是按「起点 + power × 释放速度」预测的落点,出界会被墙上的边界弹簧拉回 / drag the ball, release fast to glide; the dashed line is the predicted landing (origin + power × release velocity), out-of-bounds glides are caught by the wall's boundary spring.",
+            "Drag the ball, release fast to glide; the dashed line is the predicted landing (origin + power × release velocity), out-of-bounds glides are caught by the wall's boundary spring.",
+          )}
         </p>
       </div>
       <style>{css}</style>

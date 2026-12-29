@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 
 /** 视口 px→rem 折算根字号(与 Utopia 换算一致) */
 const ROOT_PX = 16;
@@ -138,7 +139,8 @@ const css = `
  * 代码;条形图按「模拟视口宽度」滑杆换算各令牌实际 px 并排展示;
  * 样例卡片把生成的 clamp() 真正写进 CSS 变量(--space-l/-m/-s/-2xs),随真实视口缩放。
  */
-export default function Demo({ entryId, schema }: { entryId: string; schema: EntrySchema }) {
+export default function Demo({ entryId, schema, locale }: { entryId: string; schema: EntrySchema; locale?: DemoLocale }) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const readTokens = (): TokenInfo[] =>
     buildTokens({
@@ -158,30 +160,30 @@ export default function Demo({ entryId, schema }: { entryId: string; schema: Ent
   useEffect(() => {
     const el = sampleRef.current;
     if (!el) return;
-    for (const t of tokens) el.style.setProperty(`--space-${t.name}`, clampValue(t));
+    for (const tok of tokens) el.style.setProperty(`--space-${tok.name}`, clampValue(tok));
   }, [tokens]);
 
-  const widest = Math.max(...tokens.map((t) => pxAt(t, simVw)));
+  const widest = Math.max(...tokens.map((tok) => pxAt(tok, simVw)));
 
   return (
     <DemoStage entryId={entryId} schema={schema}>
       <div className="fsp-wrap">
         <div className="fsp-grid">
-          <pre className="fsp-code" role="group" tabIndex={0} aria-label="生成的 clamp 代码 generated clamp code">
-            {tokens.map((t) => `--space-${t.name}: ${clampValue(t)};`).join("\n")}
+          <pre className="fsp-code" role="group" tabIndex={0} aria-label={t("生成的 clamp 代码 generated clamp code", "Generated clamp code")}>
+            {tokens.map((tok) => `--space-${tok.name}: ${clampValue(tok)};`).join("\n")}
           </pre>
-          <div className="fsp-bars" aria-label="各间距令牌在模拟视口下的实际宽度 token widths at simulated viewport">
-            {tokens.map((t) => (
-              <div className="fsp-bar-row" key={t.name}>
-                <span className="fsp-token">--space-{t.name}</span>
+          <div className="fsp-bars" aria-label={t("各间距令牌在模拟视口下的实际宽度 token widths at simulated viewport", "token widths at simulated viewport")}>
+            {tokens.map((tok) => (
+              <div className="fsp-bar-row" key={tok.name}>
+                <span className="fsp-token">--space-{tok.name}</span>
                 <span
                   className="fsp-bar"
-                  style={{ width: `${(pxAt(t, simVw) / widest) * 100}%`, minWidth: 2 }}
+                  style={{ width: `${(pxAt(tok, simVw) / widest) * 100}%`, minWidth: 2 }}
                   role="img"
-                  aria-label={`--space-${t.name} = ${pxAt(t, simVw).toFixed(1)}px`}
+                  aria-label={`--space-${tok.name} = ${pxAt(tok, simVw).toFixed(1)}px`}
                 />
                 <span className="fsp-val">
-                  {pxAt(t, simVw).toFixed(1)}px @{simVw}px
+                  {pxAt(tok, simVw).toFixed(1)}px @{simVw}px
                 </span>
               </div>
             ))}
@@ -189,14 +191,14 @@ export default function Demo({ entryId, schema }: { entryId: string; schema: Ent
         </div>
         <div className="fsp-sample" ref={sampleRef}>
           <span className="fsp-chip">
-            <strong>padding --space-l</strong> 卡片内边距 card padding
+            <strong>padding --space-l</strong> {t("卡片内边距 card padding", "card padding")}
           </span>
           <span className="fsp-chip">gap --space-m</span>
           <span className="fsp-chip">chip --space-2xs / --space-s</span>
         </div>
         <label className="fsp-sim">
           <span>
-            模拟视口宽度 Simulated viewport <strong>{simVw}px</strong>
+            {t("模拟视口宽度 Simulated viewport", "Simulated viewport")} <strong>{simVw}px</strong>
           </span>
           <input
             type="range"
@@ -204,13 +206,15 @@ export default function Demo({ entryId, schema }: { entryId: string; schema: Ent
             max={1920}
             step={1}
             value={simVw}
-            aria-label="模拟视口宽度 Simulated viewport width"
+            aria-label={t("模拟视口宽度 Simulated viewport width", "Simulated viewport width")}
             onChange={(e) => setSimVw(Number(e.target.value))}
           />
         </label>
         <p className="fsp-hint">
-          条形图与数值按同一 clamp 公式在模拟视口宽度下换算;样例卡片的 padding/gap 用真实 clamp() 变量驱动,缩放浏览器窗口即可看到留白呼吸。
-          Bars and values are computed with the same clamp formula at the simulated width; the sample card's padding/gap ride the real clamp() variables — resize the browser and watch the whitespace breathe.
+          {t(
+            "条形图与数值按同一 clamp 公式在模拟视口宽度下换算;样例卡片的 padding/gap 用真实 clamp() 变量驱动,缩放浏览器窗口即可看到留白呼吸。 Bars and values are computed with the same clamp formula at the simulated width; the sample card's padding/gap ride the real clamp() variables — resize the browser and watch the whitespace breathe.",
+            "Bars and values are computed with the same clamp formula at the simulated width; the sample card's padding/gap ride the real clamp() variables — resize the browser and watch the whitespace breathe.",
+          )}
         </p>
       </div>
       <style>{css}</style>

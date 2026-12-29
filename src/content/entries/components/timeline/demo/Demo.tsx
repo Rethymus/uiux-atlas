@@ -1,21 +1,24 @@
 import { useEffect, useState } from "react";
 import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
+import { demoT, type DemoLocale, type DemoT } from "@/lib/demo-locale";
 import DemoStage from "@/components/DemoStage";
 
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 type Tone = "plain" | "success" | "error" | "loading";
 
-const EVENTS: { tone: Tone; time: string; title: string; desc: string }[] = [
-  { tone: "plain", time: "09:00", title: "触发构建 Trigger build", desc: "main@8f2c1d 推送触发 CI" },
-  { tone: "success", time: "09:02", title: "单元测试通过 Tests passed", desc: "214 个用例全部通过" },
-  { tone: "plain", time: "09:07", title: "镜像构建完成 Image built", desc: "registry/app:8f2c1d 已推送" },
-  { tone: "error", time: "09:11", title: "安全扫描告警 Scan alerts", desc: "发现 2 个高危依赖,已阻断发布" },
-  { tone: "loading", time: "09:12", title: "部署进行中 Deploying…", desc: "灰度 10% 实例已就绪" },
+/** 文案常量(V33 本地化):改为接收 t 的工厂,组件体内调用 */
+const makeEvents = (t: DemoT): { tone: Tone; time: string; title: string; desc: string }[] => [
+  { tone: "plain", time: "09:00", title: t("触发构建 Trigger build", "Trigger build"), desc: t("main@8f2c1d 推送触发 CI", "Push to main@8f2c1d triggered CI") },
+  { tone: "success", time: "09:02", title: t("单元测试通过 Tests passed", "Tests passed"), desc: t("214 个用例全部通过", "All 214 cases passed") },
+  { tone: "plain", time: "09:07", title: t("镜像构建完成 Image built", "Image built"), desc: t("registry/app:8f2c1d 已推送", "registry/app:8f2c1d pushed") },
+  { tone: "error", time: "09:11", title: t("安全扫描告警 Scan alerts", "Scan alerts"), desc: t("发现 2 个高危依赖,已阻断发布", "2 critical deps found; release blocked") },
+  { tone: "loading", time: "09:12", title: t("部署进行中 Deploying…", "Deploying…"), desc: t("灰度 10% 实例已就绪", "Canary 10% of instances ready") },
 ];
 
 const css = `
@@ -135,7 +138,9 @@ const css = `
  * mode / reverse 为 JS 型参数——订阅 store 后切 data-mode / data-reverse,
  * 由 demo 内 CSS 消费(start 左置 / alternate 中轴交替 / end 右置;倒序 column-reverse)。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
+  const events = makeEvents(t);
   const store = getEntryStore(entryId, schema);
   const [mode, setMode] = useState(() => store.get("mode") as string);
   const [reverse, setReverse] = useState(() => store.get("reverse") as string);
@@ -152,8 +157,8 @@ export default function Demo({ entryId, schema }: DemoProps) {
   return (
     <DemoStage entryId={entryId} schema={schema}>
       <div className="tl-scene" data-mode={mode} data-reverse={reverse}>
-        <ol className="tl-list" aria-label="部署流水线时间线 Deploy pipeline timeline">
-          {EVENTS.map((e) => (
+        <ol className="tl-list" aria-label={t("部署流水线时间线 Deploy pipeline timeline", "Deploy pipeline timeline")}>
+          {events.map((e) => (
             <li key={e.title} className="tl-item" data-tone={e.tone}>
               <span
                 className="tl-dot"

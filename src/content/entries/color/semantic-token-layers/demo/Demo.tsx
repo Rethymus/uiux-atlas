@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
 import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
+import { demoT, type DemoLocale, type DemoT } from "@/lib/demo-locale";
 import DemoStage from "@/components/DemoStage";
 
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 const css = `
@@ -116,47 +118,48 @@ const css = `
 }
 `;
 
-const ROLE_KEYS: Record<string, { primitive: string; usageZh: string; usageEn: string }> = {
-  "bgColor-default": { primitive: "base.color.neutral.0", usageZh: "卡片底色", usageEn: "card surface" },
-  "fgColor-muted": { primitive: "base.color.neutral.5", usageZh: "次级文字", usageEn: "muted text" },
-  "borderColor-accent.muted": { primitive: "base.color.accent.3", usageZh: "强调描边", usageEn: "accent border" },
+const ROLE_KEYS: Record<string, { primitive: string; zh: string; en: string }> = {
+  "bgColor-default": { primitive: "base.color.neutral.0", zh: "卡片底色", en: "card surface" },
+  "fgColor-muted": { primitive: "base.color.neutral.5", zh: "次级文字", en: "muted text" },
+  "borderColor-accent.muted": { primitive: "base.color.accent.3", zh: "强调描边", en: "accent border" },
 };
 
-const LAYER_SNIPPETS: Record<string, (role: string, prim: string) => string> = {
+/** 展示面板里的中文注释是文案(V33 本地化):常量改为接收 t 的工厂,组件体内调用 */
+const makeLayerSnippets = (t: DemoT): Record<string, (role: string, prim: string) => string> => ({
   primitive: (role, prim) =>
     [
-      `/* 第 1 层 primitive:原始值,序号即明度层级(经 style-dictionary 编译,调研 06§10) */`,
+      t(`/* 第 1 层 primitive:原始值,序号即明度层级(经 style-dictionary 编译,调研 06§10) */`, `/* Layer 1 primitive: raw values, the index is the lightness tier (compiled via style-dictionary) */`),
       `{`,
       `  "${prim}": { "$value": "#6750a4", "$type": "color" },`,
-      `  /* 官方 README 的 alpha 变换写法(原形,blue.3 为官方示例键): */`,
+      t(`  /* 官方 README 的 alpha 变换写法(原形,blue.3 为官方示例键): */`, `  /* Alpha transform as written in the official README (blue.3 is the official example key): */`),
       `  "border-${role}": { "$value": "{base.color.blue.3}", "alpha": 0.4 }`,
       `}`,
-      `(demo 中 primitive 键名与色值为演示映射;官方值见 primer/primitives 仓库)`,
+      t(`(demo 中 primitive 键名与色值为演示映射;官方值见 primer/primitives 仓库)`, `(primitive key names and colors here are illustrative; official values live in primer/primitives)`),
     ].join("\n"),
   semantic: (role, prim) =>
     [
-      `/* 第 2 层 semantic:角色词命名,引用 primitive(Primer 实测分层,调研 06§10) */`,
+      t(`/* 第 2 层 semantic:角色词命名,引用 primitive(Primer 实测分层,调研 06§10) */`, `/* Layer 2 semantic: role-word naming, referencing primitives (Primer's actual layering) */`),
       `{`,
       `  "${role}": {`,
-      `    "$value": "{${prim}}",   /* 引用第 1 层,不落具体值 */`,
+      t(`    "$value": "{${prim}}",   /* 引用第 1 层,不落具体值 */`, `    "$value": "{${prim}}",   /* references layer 1, no literal value */`),
       `    "$type": "color",`,
-      `    "$extensions": { "org.primer.lifecycle": "current" }  /* DTCG 扩展位 */`,
+      t(`    "$extensions": { "org.primer.lifecycle": "current" }  /* DTCG 扩展位 */`, `    "$extensions": { "org.primer.lifecycle": "current" }  /* DTCG extension slot */`),
       `  }`,
       `}`,
-      `/* 9 套主题 = 9 张这样的表:换表即换主题,组件零改动 */`,
+      t(`/* 9 套主题 = 9 张这样的表:换表即换主题,组件零改动 */`, `/* 9 themes = 9 sheets like this: swap the sheet to swap the theme, components untouched */`),
     ].join("\n"),
   component: () =>
     [
-      `/* 第 3 层 component:组件 CSS 只消费语义变量 + 兜底值 */`,
+      t(`/* 第 3 层 component:组件 CSS 只消费语义变量 + 兜底值 */`, `/* Layer 3 component: component CSS consumes only semantic variables + fallbacks */`),
       `.card {`,
       `  background-color: var(--st-bg, #ffffff);`,
       `  color: var(--st-fg, #1c1b1f);`,
       `}`,
       `.card p { color: var(--st-fg-muted, #59636e); }`,
       `.badge { border: 1px solid var(--st-border-accent-muted); }`,
-      `/* 全文件零 hex —— Android 文档:语义化分配 color role 而非具体值(调研 06§10) */`,
+      t(`/* 全文件零 hex —— Android 文档:语义化分配 color role 而非具体值(调研 06§10) */`, `/* Zero hex in this file — Android docs: assign color roles semantically, not as literal values */`),
     ].join("\n"),
-};
+});
 
 /**
  * 语义色三层架构演示:theme/role/layer 三个 JS 型参数。
@@ -164,7 +167,9 @@ const LAYER_SNIPPETS: Record<string, (role: string, prim: string) => string> = {
  * role → 卡片上高亮该语义角色的宿主元素 + 面板行;
  * layer → 映射面板切换 primitive/semantic/component 三层定义。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
+  const layerSnippets = makeLayerSnippets(t);
   const store = getEntryStore(entryId, schema);
   const readParams = () => ({
     theme: store.get("theme") as string,
@@ -183,27 +188,26 @@ export default function Demo({ entryId, schema }: DemoProps) {
 
   const { theme, role, layer } = params;
   const prim = ROLE_KEYS[role]?.primitive ?? "";
-  const snippet = (LAYER_SNIPPETS[layer] ?? LAYER_SNIPPETS.semantic)(role, prim);
+  const snippet = (layerSnippets[layer] ?? layerSnippets.semantic)(role, prim);
 
   return (
     <DemoStage entryId={entryId} schema={schema}>
       <div className="st-scene" data-theme={theme}>
         <div className="st-card" data-role-hit={role === "bgColor-default"}>
-          <h3>三层 token 卡片 Token-driven card</h3>
+          <h3>{t("三层 token 卡片 Token-driven card", "Token-driven card")}</h3>
           <p data-role-hit={role === "fgColor-muted"}>
-            组件 CSS 里没有一个 hex——换 9 张映射表,它就是 9 个主题。
-            No hex in the component CSS — nine mapping sheets, nine themes.
+            {t("组件 CSS 里没有一个 hex——换 9 张映射表,它就是 9 个主题。 No hex in the component CSS — nine mapping sheets, nine themes.", "No hex in the component CSS — nine mapping sheets, nine themes.")}
           </p>
           <span className="st-badge" data-role-hit={role === "borderColor-accent.muted"}>
             {theme}
           </span>
-          <button type="button" className="st-button">主操作 Action</button>
+          <button type="button" className="st-button">{t("主操作 Action", "Action")}</button>
         </div>
-        <pre className="st-panel" role="group" tabIndex={0} aria-label="token 分层代码 Token layer snippet">{snippet}</pre>
+        <pre className="st-panel" role="group" tabIndex={0} aria-label={t("token 分层代码 Token layer snippet", "Token layer snippet")}>{snippet}</pre>
         <div className="st-meta">
           <span className="st-chip">theme: {theme}</span>
           <span className="st-chip">role: {role} → {prim}</span>
-          <span className="st-note">主题名与三层结构为官方(Primer README,调研 06§10);颜色值为演示映射 / Theme names &amp; layering are official (Primer README); colors are illustrative mappings.</span>
+          <span className="st-note">{t("主题名与三层结构为官方(Primer README,调研 06§10);颜色值为演示映射 / Theme names & layering are official (Primer README); colors are illustrative mappings.", "Theme names & layering are official (Primer README); colors are illustrative mappings.")}</span>
         </div>
         <style>{css}</style>
       </div>

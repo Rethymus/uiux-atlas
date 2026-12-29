@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { demoT, type DemoLocale, type DemoT } from "@/lib/demo-locale";
 import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
@@ -6,6 +7,7 @@ import DemoStage from "@/components/DemoStage";
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 type Profile = "gaussian" | "cosine" | "triangular";
@@ -26,14 +28,14 @@ interface Sample {
   scale: number;
 }
 
-/** Dock 导航项;当前页只由 aria-current="page" 标记 */
-const ITEMS = [
-  { key: "home", zh: "首页", current: true },
-  { key: "search", zh: "搜索", current: false },
-  { key: "saved", zh: "收藏", current: false },
-  { key: "docs", zh: "文档", current: false },
-  { key: "chart", zh: "图表", current: false },
-  { key: "settings", zh: "设置", current: false },
+/** Dock 导航项;当前页只由 aria-current="page" 标记;标签文案经工厂按语言生成 */
+const makeItems = (t: DemoT) => [
+  { key: "home", label: t("首页", "Home"), current: true },
+  { key: "search", label: t("搜索", "Search"), current: false },
+  { key: "saved", label: t("收藏", "Saved"), current: false },
+  { key: "docs", label: t("文档", "Docs"), current: false },
+  { key: "chart", label: t("图表", "Chart"), current: false },
+  { key: "settings", label: t("设置", "Settings"), current: false },
 ] as const;
 
 /** 原创几何图标(内联 SVG,stroke=currentColor;不引第三方图标集) */
@@ -89,10 +91,12 @@ interface CurveProps {
   sigma: number;
   maxScale: number;
   samples: Sample[] | null;
+  locale?: DemoLocale;
 }
 
 /** 衰减曲线示意(纯装饰,aria-hidden;文字信息由读数 chip 承载) */
-function ProfileCurve({ profile, sigma, maxScale, samples }: CurveProps) {
+function ProfileCurve({ profile, sigma, maxScale, samples, locale }: CurveProps) {
+  const t = demoT(locale);
   const pts: string[] = [];
   for (let d = 0; d <= CHART.dMax; d += 4) {
     pts.push(`${xOf(d).toFixed(1)},${yOf(maxScale * falloff(d, profile, sigma)).toFixed(1)}`);
@@ -134,9 +138,9 @@ function ProfileCurve({ profile, sigma, maxScale, samples }: CurveProps) {
       </svg>
       <div className="dk-curve-info">
         <span>
-          <strong>{profile}</strong> · σ {sigma}px · 峰值 {(1 + maxScale).toFixed(2)}×
+          <strong>{profile}</strong> · σ {sigma}px{t(" · 峰值 ", " · peak ")}{(1 + maxScale).toFixed(2)}×
         </span>
-        <span className="dk-curve-sub">横轴 = 图标中心到指针的距离 · 纵轴 = 放大增量</span>
+        <span className="dk-curve-sub">{t("横轴 = 图标中心到指针的距离 · 纵轴 = 放大增量", "x: distance from icon center to pointer · y: magnification boost")}</span>
       </div>
     </div>
   );
@@ -235,8 +239,10 @@ const css = `
  * 放大只在 (hover: hover) and (pointer: fine) 且非 reduced-motion 时启动;每帧只在
  * rAF 回调里逐枚写 transform(translate + scale),不改布局、不经 CSS 变量。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
+  const navItems = makeItems(t);
   const storeRef = useRef(store);
   storeRef.current = store;
   const read = useCallback(
@@ -409,7 +415,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
       bar.style.transform = sx === 1 && sy === 1 ? "" : `scale(${sx}, ${sy})`;
     }
     setSamples(next);
-    const label = nearest >= 0 && hit ? ITEMS[nearest]?.zh ?? "" : "";
+    const label = nearest >= 0 && hit ? navItems[nearest]?.label ?? "" : "";
     setCaption((prev) => (prev === label ? prev : label));
   }, []);
 
@@ -457,7 +463,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
         </p>
         <nav
           className="dk-nav"
-          aria-label="Dock 快捷导航 dock navigation"
+          aria-label={t("Dock 快捷导航 dock navigation", "Dock navigation")}
           onPointerEnter={() => {
             if (live) arm();
           }}
@@ -476,7 +482,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
         >
           <ul className="dk-dock" ref={listRef}>
             <span className="dk-bar" aria-hidden="true" ref={barRef} />
-            {ITEMS.map((item, i) => (
+            {navItems.map((item, i) => (
               <li
                 key={item.key}
                 className="dk-slot"
@@ -506,11 +512,11 @@ export default function Demo({ entryId, schema }: DemoProps) {
                   >
                     <Glyph name={item.key} />
                   </svg>
-                  <span className="dk-sr">{item.zh}</span>
+                  <span className="dk-sr">{item.label}</span>
                   {item.current && <span className="dk-dot" aria-hidden="true" />}
                 </a>
                 <span className="dk-label" aria-hidden="true">
-                  {item.zh}
+                  {item.label}
                 </span>
               </li>
             ))}
@@ -521,17 +527,20 @@ export default function Demo({ entryId, schema }: DemoProps) {
           sigma={params.sigma}
           maxScale={params.maxScale}
           samples={samples}
+          locale={locale}
         />
         <div className="dk-readout">
           <span className="dk-tag">{params.profile}</span>
           <span className="dk-tag">σ {params.sigma}px</span>
-          <span className="dk-tag">峰值 {(1 + params.maxScale).toFixed(2)}×</span>
-          <span className="dk-tag">{params.spread === "push" ? "推开邻位" : "原地放大"}</span>
-          <span className="dk-tag">{live ? "指针场已启用" : reduced ? "RM · 放大关闭" : "触屏 / 无悬停 · 静态"}</span>
+          <span className="dk-tag">{t("峰值 ", "Peak ")}{(1 + params.maxScale).toFixed(2)}×</span>
+          <span className="dk-tag">{params.spread === "push" ? t("推开邻位", "Push neighbors") : t("原地放大", "Scale in place")}</span>
+          <span className="dk-tag">{live ? t("指针场已启用", "Pointer field active") : reduced ? t("RM · 放大关闭", "RM · magnify off") : t("触屏 / 无悬停 · 静态", "Touch / no hover · static")}</span>
         </div>
         <p className="dk-hint">
-          指针在 Dock 上横移:图标按到指针的距离放大,邻位被推开让位;Tab
-          逐项聚焦时放大跟随焦点。触屏与 prefers-reduced-motion 下为静态图标条,标签常显。
+          {t(
+            "指针在 Dock 上横移:图标按到指针的距离放大,邻位被推开让位;Tab 逐项聚焦时放大跟随焦点。触屏与 prefers-reduced-motion 下为静态图标条,标签常显。",
+            "Sweep the pointer across the dock: icons grow by distance, neighbors push aside; Tab focus drives it too. Touch and prefers-reduced-motion get a static strip with labels.",
+          )}
         </p>
         <style>{css}</style>
       </div>

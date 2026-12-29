@@ -2,10 +2,12 @@ import { useEffect, useState } from "react";
 import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
+import { demoT, type DemoLocale, type DemoT } from "@/lib/demo-locale";
 
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 interface ChannelDef {
@@ -285,11 +287,11 @@ function formatDb(db: number): string {
   return db > 0 ? `+${db} dB` : `${db} dB`;
 }
 
-function dbMeaning(db: number): string {
-  if (db <= MIN_DB) return "静音 Mute";
-  if (db >= 4) return "削波警示 Clip risk";
-  if (db > 0) return "过载余量 Headroom";
-  return "标准工作电平 Nominal";
+function dbMeaning(db: number, t: DemoT): string {
+  if (db <= MIN_DB) return t("静音 Mute", "Mute");
+  if (db >= 4) return t("削波警示 Clip risk", "Clip risk");
+  if (db > 0) return t("过载余量 Headroom", "Headroom");
+  return t("标准工作电平 Nominal", "Nominal");
 }
 
 /**
@@ -297,7 +299,8 @@ function dbMeaning(db: number): string {
  * faderLength(--vf-length) / trackWidth(--vf-track-w) / writingMode(--vf-writing-mode) 为 CSS 变量;
  * direction(top-max vs bottom-max)与 showScale 为 JS 型参数。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const [direction, setDirection] = useState(() => String(store.get("direction")));
   const [showScale, setShowScale] = useState(() => String(store.get("showScale")));
@@ -360,7 +363,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
   return (
     <DemoStage entryId={entryId} schema={schema}>
       <div className="vf-stage">
-        <div className="vf-console" role="group" aria-label="调音台垂直推子组 Mixer vertical faders">
+        <div className="vf-console" role="group" aria-label={t("调音台垂直推子组 Mixer vertical faders", "Mixer vertical faders")}>
           {CHANNELS.map((ch) => {
             const db = levels[ch.id] ?? ch.initial;
             const pct = ((db - MIN_DB) / span) * 100;
@@ -370,7 +373,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
             return (
               <div className="vf-channel" key={ch.id}>
                 <label className="vf-ch-name" htmlFor={inputId}>
-                  {ch.zh} {ch.en}
+                  {t(`${ch.zh} ${ch.en}`, ch.en)}
                 </label>
 
                 <div className="vf-body" data-scale={showScale}>
@@ -384,7 +387,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
                       step={1}
                       value={db}
                       aria-orientation="vertical"
-                      aria-valuetext={`${formatDb(db)} · ${dbMeaning(db)}`}
+                      aria-valuetext={`${formatDb(db)} · ${dbMeaning(db, t)}`}
                       onChange={(e) => setLevel(ch.id, Number(e.target.value))}
                       onKeyDown={handleKeyDown(ch.id, db)}
                     />
@@ -445,14 +448,14 @@ export default function Demo({ entryId, schema }: DemoProps) {
 
         <div className="vf-status-bar" aria-hidden="true">
           <span className="vf-pill">writing-mode: {writingMode}</span>
-          <span className="vf-pill">direction: {isTopMax ? "rtl (顶大底小)" : "ltr (顶小底大)"}</span>
+          <span className="vf-pill">direction: {isTopMax ? t("rtl (顶大底小)", "rtl (top max)") : t("ltr (顶小底大)", "ltr (bottom max)")}</span>
           <span className="vf-pill">aria-orientation="vertical"</span>
         </div>
       </div>
 
       <style>{css}</style>
       <p className="vf-hint">
-        上下拖推子 · 键盘 Tab 切换通道 · ↑↓←→ ±1 dB · PgUp/Dn ±6 dB · Home/End
+        {t("上下拖推子 · 键盘 Tab 切换通道 · ↑↓←→ ±1 dB · PgUp/Dn ±6 dB · Home/End", "Drag faders up/down · Tab switches channels · ↑↓←→ ±1 dB · PgUp/Dn ±6 dB · Home/End")}
       </p>
     </DemoStage>
   );

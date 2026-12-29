@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
 import { getEntryStore } from "@/lib/store";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
 
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 const css = `
@@ -39,7 +41,8 @@ const css = `
  * 经 DemoStage 注入 .demo-stage;新属性支持态用 CSS.supports 实时探测,
  * 避免在不支持的浏览器里误读「标点挤压没有效果」。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const [tick, setTick] = useState(0);
 
@@ -60,28 +63,34 @@ export default function Demo({ entryId, schema }: DemoProps) {
         <div className="cjk-support">
           <span className="cjk-badge">
             text-autospace{" "}
-            <strong>{supportsAutospace === null ? "…" : supportsAutospace ? "✓ 本浏览器支持" : "✗ 未支持(声明被忽略)"}</strong>
+            <strong>{supportsAutospace === null ? "…" : supportsAutospace ? t("✓ 本浏览器支持", "✓ supported in this browser") : t("✗ 未支持(声明被忽略)", "✗ unsupported (declaration ignored)")}</strong>
           </span>
           <span className="cjk-badge">
             text-spacing-trim{" "}
-            <strong>{supportsTrim === null ? "…" : supportsTrim ? "✓ 本浏览器支持(实验性)" : "✗ 未支持(Chrome/Edge 123+)"}</strong>
+            <strong>{supportsTrim === null ? "…" : supportsTrim ? t("✓ 本浏览器支持(实验性)", "✓ supported in this browser (experimental)") : t("✗ 未支持(Chrome/Edge 123+)", "✗ unsupported (Chrome/Edge 123+)")}</strong>
           </span>
         </div>
         <div className="cjk-article">
+          {/* demo-locale:keep 中文排版样张,故意含中文 */}
           <p className="cjk-lead">中文排版:缩进、对齐、中西间距与标点挤压</p>
+          {/* demo-locale:keep 中文排版样张(段首缩进/两端对齐对象),故意含中文 */}
           <p>
             汉字与标点的字框是正方形,各占一个字宽。W3C 的《中文排版需求》(clreq)把段首缩进两字、行尾对齐等规则整理成文,供排版引擎与设计系统参考。
           </p>
+          {/* demo-locale:keep 中西间距样张,故意含中文+拉丁混排 */}
           <p>
             中西混排时,汉字与拉丁字母、数字之间原则上留出不多于四分之一个汉字宽的间距——text-autospace 在排版引擎层面自动完成这件事,2025-11 起进入新基线,复制、搜索与朗读都不受影响。
           </p>
+          {/* demo-locale:keep 标点挤压样张,故意含中文标点 */}
           <p>
             标点挤压(clreq §6.3.2)压缩全角标点的内部留白:「引号」、(括号)、冒号:后的空隙因此收紧;CSS 侧由实验性的 text-spacing-trim 落地,目前仅 Chrome/Edge 123+ 支持。
           </p>
         </div>
         <p className="cjk-note">
-          数值出处:缩进 2 字、中西间距 ≤¼ 字宽、两端对齐原则出自 W3C clreq(调研 05§21/22 已核对);text-autospace 2025-11 新基线(MDN);text-spacing-trim 实验性,BCD @main 2026-11-22:Chrome/Edge 123+,Firefox/Safari 未支持。
-          Sources: the 2-em indent, ≤¼-width CJK-Latin spacing and justification come from W3C clreq (verified, research 05 §21/22); text-autospace is Baseline since 2025-11 (MDN); text-spacing-trim is experimental — BCD @main 2026-11-22: Chrome/Edge 123+, Firefox/Safari unsupported.
+          {t(
+            `数值出处:缩进 2 字、中西间距 ≤¼ 字宽、两端对齐原则出自 W3C clreq(调研 05§21/22 已核对);text-autospace 2025-11 新基线(MDN);text-spacing-trim 实验性,BCD @main 2026-11-22:Chrome/Edge 123+,Firefox/Safari 未支持。 Sources: the 2-em indent, ≤¼-width CJK-Latin spacing and justification come from W3C clreq (verified, research 05 §21/22); text-autospace is Baseline since 2025-11 (MDN); text-spacing-trim is experimental — BCD @main 2026-11-22: Chrome/Edge 123+, Firefox/Safari unsupported.`,
+            `Sources: the 2-em indent, ≤¼-width CJK-Latin spacing and justification come from W3C clreq (verified, research 05 §21/22); text-autospace is Baseline since 2025-11 (MDN); text-spacing-trim is experimental — BCD @main 2026-11-22: Chrome/Edge 123+, Firefox/Safari unsupported.`,
+          )}
         </p>
       </div>
       <style>{css}</style>

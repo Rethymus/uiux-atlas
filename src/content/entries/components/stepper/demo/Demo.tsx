@@ -3,17 +3,19 @@ import type { CSSProperties } from "react";
 import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
+import { demoT, type DemoLocale, type DemoT } from "@/lib/demo-locale";
 
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
-const STEPS = [
-  { title: "确认订单 Confirm", desc: "商品与地址" },
-  { title: "支付费用 Pay", desc: "在线支付" },
-  { title: "平台审核 Review", desc: "风控审核" },
-  { title: "开始使用 Start", desc: "开通服务" },
+const makeSteps = (t: DemoT) => [
+  { title: t("确认订单 Confirm", "Confirm"), desc: t("商品与地址", "Items & address") },
+  { title: t("支付费用 Pay", "Pay"), desc: t("在线支付", "Pay online") },
+  { title: t("平台审核 Review", "Review"), desc: t("风控审核", "Risk review") },
+  { title: t("开始使用 Start", "Start"), desc: t("开通服务", "Set up service") },
 ];
 
 const css = `
@@ -140,7 +142,9 @@ type StState = "done" | "process" | "wait" | "error";
  * 四态推算(i<current finish、=current process、>current wait),errorAt 显式覆盖,
  * percent 画 process 步 conic 进度环;步骤头是原生 button,点击即 store.set("current")。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
+  const steps = makeSteps(t);
   const store = getEntryStore(entryId, schema);
   const [current, setCurrent] = useState(() => store.get("current") as number);
   const [errorAt, setErrorAt] = useState(() => store.get("errorAt") as string);
@@ -166,17 +170,17 @@ export default function Demo({ entryId, schema }: DemoProps) {
   };
 
   const STATE_TEXT: Record<StState, string> = {
-    done: "已完成 Done",
-    process: `进行中 ${percent > 0 ? `${percent}%` : ""}`,
-    wait: "未开始 Waiting",
-    error: "出错 Error",
+    done: t("已完成 Done", "Done"),
+    process: t(`进行中 ${percent > 0 ? `${percent}%` : ""}`, `In progress ${percent > 0 ? `${percent}%` : ""}`),
+    wait: t("未开始 Waiting", "Waiting"),
+    error: t("出错 Error", "Error"),
   };
 
   return (
     <DemoStage entryId={entryId} schema={schema}>
       <div className="st-stage" data-orientation={orientation}>
-        <ol className="st-steps" aria-label="开通流程 Onboarding steps">
-          {STEPS.map((s, i) => {
+        <ol className="st-steps" aria-label={t("开通流程 Onboarding steps", "Onboarding steps")}>
+          {steps.map((s, i) => {
             const st = stateOf(i);
             const cls = st === "done" ? "is-done" : st === "process" ? "is-process" : st === "error" ? "is-error" : "is-wait";
             return (
@@ -184,7 +188,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
                 <button
                   type="button"
                   className="st-head"
-                  aria-label={`第 ${i + 1} 步 ${s.title}:${STATE_TEXT[st]}`}
+                  aria-label={t(`第 ${i + 1} 步 ${s.title}:${STATE_TEXT[st]}`, `Step ${i + 1} ${s.title}: ${STATE_TEXT[st]}`)}
                   title={s.title}
                   onClick={() => store.set("current", i)}
                 >
@@ -209,11 +213,11 @@ export default function Demo({ entryId, schema }: DemoProps) {
           })}
         </ol>
         <p className="st-note">
-          点击步骤头切换当前步 Click a step header to jump · 当前第 {current + 1} 步 / 4
+          {t(`点击步骤头切换当前步 Click a step header to jump · 当前第 ${current + 1} 步 / 4`, `Click a step header to jump · Step ${current + 1} of 4`)}
         </p>
       </div>
       <style>{css}</style>
-      <p className="st-hint">状态推导 Status:i&lt;current 已完成 · =current 进行中 · &gt;current 等待 · errorAt 显式覆盖</p>
+      <p className="st-hint">{t("状态推导 Status:i<current 已完成 · =current 进行中 · >current 等待 · errorAt 显式覆盖", "State derivation: i<current done · =current in progress · >current waiting · errorAt overrides")}</p>
     </DemoStage>
   );
 }

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { demoT, type DemoLocale, type DemoT } from "@/lib/demo-locale";
 import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
 import { withBase } from "@/lib/urls";
@@ -7,20 +8,22 @@ import DemoStage from "@/components/DemoStage";
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 type Route = "faux" | "lens" | "off";
 type Backdrop = "nebula" | "gradient";
 
-const ROUTES: { id: Route; zh: string; en: string }[] = [
-  { id: "faux", zh: "假位移 B", en: "Faux (route B)" },
-  { id: "lens", zh: "真位移 A", en: "Lens (route A)" },
-  { id: "off", zh: "关闭", en: "Off" },
+/** 选项文案工厂:t 只在组件体内可用;en 字段保留原英文串供 title 提示(zh 页渲染不变) */
+const makeRoutes = (t: DemoT): { id: Route; zh: string; en: string }[] => [
+  { id: "faux", zh: t("假位移 B", "Faux (route B)"), en: "Faux (route B)" },
+  { id: "lens", zh: t("真位移 A", "Lens (route A)"), en: "Lens (route A)" },
+  { id: "off", zh: t("关闭", "Off"), en: "Off" },
 ];
 
-const BACKDROPS: { id: Backdrop; zh: string; en: string }[] = [
-  { id: "nebula", zh: "星空", en: "Nebula photo" },
-  { id: "gradient", zh: "渐变", en: "Gradient" },
+const makeBackdrops = (t: DemoT): { id: Backdrop; zh: string; en: string }[] => [
+  { id: "nebula", zh: t("星空", "Nebula photo"), en: "Nebula photo" },
+  { id: "gradient", zh: t("渐变", "Gradient"), en: "Gradient" },
 ];
 
 const css = `
@@ -137,8 +140,11 @@ const css = `
  * 调研未核验,仅作增强开关,失效即静默降级为清晰文字(调研 17 §6.4/§12.5)。
  * 无自主动画,prefers-reduced-motion 仅取消入场。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
+  const routes = makeRoutes(t);
+  const backdrops = makeBackdrops(t);
   const [route, setRoute] = useState<Route>("faux");
   const [backdrop, setBackdrop] = useState<Backdrop>("nebula");
   const [lensScale, setLensScale] = useState(() => store.get("lensScale") as number);
@@ -184,15 +190,18 @@ export default function Demo({ entryId, schema }: DemoProps) {
         </div>
         <div className="gt-center">
           {/* data-text 供路线 B 副本 content: attr() 取字;本体始终是真实 DOM 文本 */}
-          <p className="gt-word" data-text="折射 GLASS">
-            折射 GLASS
+          <p className="gt-word" data-text={t("折射 GLASS", "GLASS")}>
+            {t("折射 GLASS", "GLASS")}
           </p>
           <p className="gt-caption">
-            字形边缘的透镜变形与红蓝错位 / Lens warp and red-blue misalignment at the glyph edge.
+            {t(
+              "字形边缘的透镜变形与红蓝错位 / Lens warp and red-blue misalignment at the glyph edge.",
+              "Lens warp and red-blue misalignment at the glyph edge.",
+            )}
           </p>
         </div>
-        <div className="gt-toolbar" role="group" aria-label="路线切换 Route switcher">
-          {ROUTES.map((r) => (
+        <div className="gt-toolbar" role="group" aria-label={t("路线切换 Route switcher", "Route switcher")}>
+          {routes.map((r) => (
             <button
               key={r.id}
               type="button"
@@ -204,8 +213,8 @@ export default function Demo({ entryId, schema }: DemoProps) {
             </button>
           ))}
         </div>
-        <div className="gt-toolbar2" role="group" aria-label="背景切换 Backdrop switcher">
-          {BACKDROPS.map((b) => (
+        <div className="gt-toolbar2" role="group" aria-label={t("背景切换 Backdrop switcher", "Backdrop switcher")}>
+          {backdrops.map((b) => (
             <button
               key={b.id}
               type="button"
@@ -218,8 +227,10 @@ export default function Demo({ entryId, schema }: DemoProps) {
           ))}
         </div>
         <p className="gt-note">
-          路线 A 元素级 filter:url() 的逐浏览器矩阵调研未核验,失效即静默降级;文字级先例未核验(§12.5)。
-          / Route A's element-level filter:url() matrix is unverified in the research — silent downgrade on failure; no verified text-level precedent (§12.5).
+          {t(
+            "路线 A 元素级 filter:url() 的逐浏览器矩阵调研未核验,失效即静默降级;文字级先例未核验(§12.5)。 / Route A's element-level filter:url() matrix is unverified in the research — silent downgrade on failure; no verified text-level precedent (§12.5).",
+            "Route A's element-level filter:url() matrix is unverified in the research — silent downgrade on failure; no verified text-level precedent (§12.5).",
+          )}
         </p>
         <style>{css}</style>
       </div>

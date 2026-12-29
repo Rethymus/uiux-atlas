@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
 import { getEntryStore } from "@/lib/store";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
 
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 const css = `
@@ -52,7 +54,8 @@ const css = `
  * demo 订阅后切换 data-technique 对比 initial-letter 与 float 两套规则;
  * 支持态用 CSS.supports 实时探测(含 -webkit- 前缀形式)。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const [technique, setTechnique] = useState<string>(() => store.get("technique") as string);
 
@@ -86,31 +89,33 @@ export default function Demo({ entryId, schema }: DemoProps) {
               {supportsInitial === null
                 ? "…"
                 : supportsInitial
-                  ? "✓ 本浏览器可用(含前缀)"
-                  : "✗ 未支持,@supports 自动退 float"}
+                  ? t("✓ 本浏览器可用(含前缀)", "✓ available in this browser (incl. prefixed form)")
+                  : t("✗ 未支持,@supports 自动退 float", "✗ unsupported; @supports falls back to float")}
             </strong>
           </span>
           <span className="dci-badge">
-            当前技法 <strong>{effectiveTechnique}</strong>
+            {t("当前技法 ", "Current technique ")}<strong>{effectiveTechnique}</strong>
           </span>
         </div>
         <article className="dci-article" data-technique={technique}>
           <p>
-            字体排印里的首字下沉(drop cap)是杂志与书籍的经典编辑传统:把段落第一个字形放大、占据多行,
-            让正文沿它环绕。initial-letter 用「占据行数 + 下沉行数」两个整数精确描述这一形态,浏览器自动完成环绕。
+            {t(
+              `字体排印里的首字下沉(drop cap)是杂志与书籍的经典编辑传统:把段落第一个字形放大、占据多行, 让正文沿它环绕。initial-letter 用「占据行数 + 下沉行数」两个整数精确描述这一形态,浏览器自动完成环绕。`,
+              `The drop cap is a classic editorial tradition of magazines and books: enlarge the paragraph's first glyph across several lines and let the body text wrap around it. initial-letter describes the shape exactly with two integers — lines occupied + lines sunk — and the browser handles the wrapping.`,
+            )}
           </p>
           <p>
-            不支持该属性的浏览器(Firefox)经 @supports 检测后自动退到 ::first-letter + float 的经典兜底:
-            放大字号、压缩行高、向左浮动——近似值换算,但全浏览器一致可用,内容始终可读。
+            {t(
+              `不支持该属性的浏览器(Firefox)经 @supports 检测后自动退到 ::first-letter + float 的经典兜底: 放大字号、压缩行高、向左浮动——近似值换算,但全浏览器一致可用,内容始终可读。`,
+              `Browsers without the property (Firefox) detect that via @supports and fall back to the classic ::first-letter + float: enlarged font, compressed line-height, floated left — an approximation, but consistent across browsers and always readable.`,
+            )}
           </p>
         </article>
         <p className="dci-note">
-          支持数据(BCD @main 2026-11-22 抓取):Chrome/Edge 110+;Firefox 未支持(bugzil.la/1223880);
-          Safari 9+ 带 -webkit- 前缀,无前缀版本未发布(WebKit bug 229090),iOS Safari 部分实现且不支持小数值。
-          默认 3 行与 float 字号换算为社区常见惯例(未证实)。
-          Support (BCD @main fetched 2026-11-22): Chrome/Edge 110+; Firefox unsupported (bugzil.la/1223880);
-          Safari 9+ prefixed, unprefixed unreleased (WebKit bug 229090); iOS Safari partial without decimal values.
-          The 3-line default and float size formula are community conventions (unverified).
+          {t(
+            `支持数据(BCD @main 2026-11-22 抓取):Chrome/Edge 110+;Firefox 未支持(bugzil.la/1223880); Safari 9+ 带 -webkit- 前缀,无前缀版本未发布(WebKit bug 229090),iOS Safari 部分实现且不支持小数值。 默认 3 行与 float 字号换算为社区常见惯例(未证实)。 Support (BCD @main fetched 2026-11-22): Chrome/Edge 110+; Firefox unsupported (bugzil.la/1223880); Safari 9+ prefixed, unprefixed unreleased (WebKit bug 229090); iOS Safari partial without decimal values. The 3-line default and float size formula are community conventions (unverified).`,
+            `Support (BCD @main fetched 2026-11-22): Chrome/Edge 110+; Firefox unsupported (bugzil.la/1223880); Safari 9+ prefixed, unprefixed unreleased (WebKit bug 229090); iOS Safari partial without decimal values. The 3-line default and float size formula are community conventions (unverified).`,
+          )}
         </p>
       </div>
       <style>{css}</style>

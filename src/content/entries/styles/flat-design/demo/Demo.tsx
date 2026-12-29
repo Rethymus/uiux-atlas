@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
@@ -6,6 +7,7 @@ import DemoStage from "@/components/DemoStage";
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 type IconMode = "outline" | "filled";
@@ -202,7 +204,8 @@ const css = `
  * ornament / iconStyle 为 JS 型参数——订阅 store 切换 data-ornament / 图标模式。
  * 磁贴与开关可点,选中态用颜色 + aria-pressed 表达;prefers-reduced-motion 全部过渡取消。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const [ornament, setOrnament] = useState(() => store.get("ornament") as string);
   const [iconMode, setIconMode] = useState(() => store.get("iconStyle") as IconMode);
@@ -225,7 +228,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
           <div className="fd-head">
             <h2>Settings</h2>
           </div>
-          <div className="fd-tiles" role="group" aria-label="模块磁贴 Module tiles">
+          <div className="fd-tiles" role="group" aria-label={t("模块磁贴 Module tiles", "Module tiles")}>
             {(["wifi", "bell", "battery"] as const).map((n) => (
               <button
                 key={n}
@@ -251,7 +254,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
               role="switch"
               aria-checked={wifi}
               className="fd-switch"
-              aria-label="Wi-Fi 开关 Wi-Fi switch"
+              aria-label={t("Wi-Fi 开关 Wi-Fi switch", "Wi-Fi switch")}
               onClick={() => setWifi((v) => !v)}
             >
               <span className="fd-knob" />
@@ -268,7 +271,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
           </div>
           <button type="button" className="fd-btn-primary">Done</button>
         </div>
-        <div className="fd-toggle" role="group" aria-label="图标模式 Icon mode switcher">
+        <div className="fd-toggle" role="group" aria-label={t("图标模式 Icon mode switcher", "Icon mode switcher")}>
           {(["outline", "filled"] as const).map((m) => (
             <button
               key={m}

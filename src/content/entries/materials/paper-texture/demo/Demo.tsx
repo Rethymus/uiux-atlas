@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
@@ -6,6 +7,7 @@ import DemoStage from "@/components/DemoStage";
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 /* 重印方向:0=横向错位 1=反向横向 2=纵向 3=完全套准 */
@@ -165,7 +167,8 @@ const css = `
  * pointer-events: none 纯装饰,信息只在实底纸色层。misalign/grid 及油墨色、
  * 纸底色为社区常见值/工程值 [R](调研 17 §12.4 如实标注,未证实)。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const [press, setPress] = useState(0);
   void store;
@@ -175,11 +178,14 @@ export default function Demo({ entryId, schema }: DemoProps) {
       <div className="pt-scene" data-press={press}>
         <div className="pt-poster">
           {/* data-text 供双色版副本 content: attr() 取字;本体是全对比深墨 */}
-          <p className="pt-plate" data-text="纸纹 PAPER">
-            纸纹 PAPER
+          <p className="pt-plate" data-text={t("纸纹 PAPER", "PAPER")}>
+            {t("纸纹 PAPER", "PAPER")}
           </p>
           <p className="pt-body">
-            哑光纸面:噪点、网格、套色错位 / A matte paper surface: grain, grid, misregistered plates.
+            {t(
+              "哑光纸面:噪点、网格、套色错位 / A matte paper surface: grain, grid, misregistered plates.",
+              "A matte paper surface: grain, grid, misregistered plates.",
+            )}
           </p>
           <div className="pt-shapes" aria-hidden="true">
             <span className="pt-shape pt-shape-pink" />
@@ -187,22 +193,26 @@ export default function Demo({ entryId, schema }: DemoProps) {
             <span className="pt-bar" />
           </div>
           <p className="pt-body">
-            重印按钮循环套准偏差方向;拖动面板滑杆改噪点/错位/网格。
-            / The reprint button cycles registration error; drag the panel sliders for grain/misalign/grid.
+            {t(
+              "重印按钮循环套准偏差方向;拖动面板滑杆改噪点/错位/网格。 / The reprint button cycles registration error; drag the panel sliders for grain/misalign/grid.",
+              "The reprint button cycles registration error; drag the panel sliders for grain/misalign/grid.",
+            )}
           </p>
         </div>
-        <div className="pt-toolbar" role="group" aria-label="重印方向 Reprint direction">
+        <div className="pt-toolbar" role="group" aria-label={t("重印方向 Reprint direction", "Reprint direction")}>
           <button
             type="button"
             title="Reprint: cycle registration / misregistration direction"
             onClick={() => setPress((p) => (p + 1) % PRESS_COUNT)}
           >
-            重印 Reprint
+            {t("重印 Reprint", "Reprint")}
           </button>
         </div>
         <p className="pt-note">
-          错位 2px/网格 15% 为社区常见值未证实;噪点配方(0.65/3)为调研 06 已核验值。
-          / misalign 2px & grid 15% are community-common values, unverified; the grain recipe (0.65/3) is verified via research 06.
+          {t(
+            "错位 2px/网格 15% 为社区常见值未证实;噪点配方(0.65/3)为调研 06 已核验值。 / misalign 2px & grid 15% are community-common values, unverified; the grain recipe (0.65/3) is verified via research 06.",
+            "misalign 2px & grid 15% are community-common values, unverified; the grain recipe (0.65/3) is verified via research 06.",
+          )}
         </p>
         <style>{css}</style>
       </div>

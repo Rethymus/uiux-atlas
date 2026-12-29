@@ -1,12 +1,14 @@
 import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import { getEntryStore } from "@/lib/store";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
 
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 const css = `
@@ -144,7 +146,8 @@ function Icon({ art }: { art: ReactNode }) {
  * 状态色 = IBM Carbon 数据可视化色板已核实值(08 §1.3,Apache-2.0):
  * default #1192e8(Cyan 50)/ hover #002d9c(Blue 80 深档,官方未定义 hover 色的演示替代)/ danger #da1e28。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const [state, setState] = useState(() => store.get("state") as string);
   const [opacity, setOpacity] = useState(() => store.get("opacity") as number);
@@ -169,7 +172,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
           <Icon art={ARTS.star} />
           <Icon art={ARTS.bell} />
           <Icon art={ARTS.bolt} />
-          <span className="cs-label">收藏 · 通知 · 快速操作</span>
+          <span className="cs-label">{t("收藏 · 通知 · 快速操作", "Favorites · Alerts · Quick actions")}</span>
         </div>
         <div className="cs-swatchrow">
           <span className="cs-swatch"><i style={{ background: "#1192e8" }} /> default #1192e8</span>
@@ -178,19 +181,17 @@ export default function Demo({ entryId, schema }: DemoProps) {
         </div>
         <div className="cs-panel">
           <div className={`cs-ratio ${pass ? "cs-pass" : "cs-fail"}`} aria-live="polite">
-            {ratio.toFixed(2)}:1 {pass ? "≥ 3:1 通过" : "< 3:1 失败"}
+            {ratio.toFixed(2)}:1 {pass ? t("≥ 3:1 通过", "≥ 3:1 pass") : t("< 3:1 失败", "< 3:1 fail")}
           </div>
           <div className="cs-verdict">
-            (图标色 × {opacity}%) 混白后 vs 白底 · WCAG 1.4.11
+            {t("(图标色 × ", "Icon color × ")}{opacity}{t("%) 混白后 vs 白底 · WCAG 1.4.11", "% composited on white vs white · WCAG 1.4.11")}
           </div>
         </div>
         <p className="cs-note">
-          宿主一处 color,图标经 currentColor 跟随(CSS Color 4 §6.4);旁边的 14px 标签是正文文字,WCAG 1.4.3
-          要 4.5:1——#1192e8 的 3.33:1 过的是图标的 3:1(1.4.11),带不动它,所以标签单独取深色。拖低透明度,
-          对比度实时跌破 3:1 即标红。Carbon 官方未定义 hover 色,#002d9c 取同板已核实深档作演示语义(已标注)。
-          One host color re-inks the icons via currentColor; the 14px label is body text and WCAG 1.4.3 wants
-          4.5:1 — #1192e8's 3.33:1 clears the 3:1 bound for icons (1.4.11) but not for text, so the label takes
-          its own dark color. Drag opacity down and the live 3:1 check turns red the moment it fails.
+          {t(
+            "宿主一处 color,图标经 currentColor 跟随(CSS Color 4 §6.4);旁边的 14px 标签是正文文字,WCAG 1.4.3 要 4.5:1——#1192e8 的 3.33:1 过的是图标的 3:1(1.4.11),带不动它,所以标签单独取深色。拖低透明度, 对比度实时跌破 3:1 即标红。Carbon 官方未定义 hover 色,#002d9c 取同板已核实深档作演示语义(已标注)。 One host color re-inks the icons via currentColor; the 14px label is body text and WCAG 1.4.3 wants 4.5:1 — #1192e8's 3.33:1 clears the 3:1 bound for icons (1.4.11) but not for text, so the label takes its own dark color. Drag opacity down and the live 3:1 check turns red the moment it fails.",
+            "One host color re-inks the icons via currentColor; the 14px label is body text and WCAG 1.4.3 wants 4.5:1 — #1192e8's 3.33:1 clears the 3:1 bound for icons (1.4.11) but not for text, so the label takes its own dark color. Drag opacity down and the live 3:1 check turns red the moment it fails.",
+          )}
         </p>
         <style>{css}</style>
       </div>

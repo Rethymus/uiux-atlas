@@ -1,20 +1,23 @@
 import { useState } from "react";
 import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
+import { demoT, type DemoLocale, type DemoT } from "@/lib/demo-locale";
 import { withBase } from "@/lib/urls";
 import DemoStage from "@/components/DemoStage";
 
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 type Backdrop = "alps" | "nebula" | "gradient";
 
-const BACKDROPS: { id: Backdrop; zh: string; en: string }[] = [
-  { id: "alps", zh: "雪山(亮)", en: "Alps (bright)" },
-  { id: "nebula", zh: "星空(暗)", en: "Nebula (dark)" },
-  { id: "gradient", zh: "渐变", en: "Gradient" },
+/** 文案常量(V33 本地化):改为接收 t 的工厂,组件体内调用;title 保持英文名(zh 页行为不变) */
+const makeBackdrops = (t: DemoT): { id: Backdrop; label: string; title: string }[] => [
+  { id: "alps", label: t("雪山(亮)", "Alps (bright)"), title: "Alps (bright)" },
+  { id: "nebula", label: t("星空(暗)", "Nebula (dark)"), title: "Nebula (dark)" },
+  { id: "gradient", label: t("渐变", "Gradient"), title: "Gradient" },
 ];
 
 const css = `
@@ -126,7 +129,9 @@ const css = `
  * 亮背景(雪山)自动启用官方 35% dimming 层,星空/渐变(暗底)不启用——
  * 对应 HIG「clear 叠亮背景时加 35% 深色 dimming 层」的官方规则。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
+  const backdrops = makeBackdrops(t);
   const store = getEntryStore(entryId, schema);
   const [backdrop, setBackdrop] = useState<Backdrop>("alps");
   void store;
@@ -150,28 +155,28 @@ export default function Demo({ entryId, schema }: DemoProps) {
           )}
         </div>
         <div className="cf-card">
-          <p className="cf-title">清透磨砂 Clear Frost</p>
-          <p>超薄档:背景色彩原样透过 / Ultra-thin: color passes through almost intact.</p>
+          <p className="cf-title">{t("清透磨砂 Clear Frost", "Clear Frost")}</p>
+          <p>{t("超薄档:背景色彩原样透过 / Ultra-thin: color passes through almost intact.", "Ultra-thin: color passes through almost intact.")}</p>
           <div className="cf-actions">
-            <button type="button" className="cf-btn cf-btn-primary">播放 Play</button>
-            <button type="button" className="cf-btn">更多 More</button>
+            <button type="button" className="cf-btn cf-btn-primary">{t("播放 Play", "Play")}</button>
+            <button type="button" className="cf-btn">{t("更多 More", "More")}</button>
           </div>
         </div>
-        <div className="cf-toolbar" role="group" aria-label="背景切换 Backdrop switcher">
-          {BACKDROPS.map((b) => (
+        <div className="cf-toolbar" role="group" aria-label={t("背景切换 Backdrop switcher", "Backdrop switcher")}>
+          {backdrops.map((b) => (
             <button
               key={b.id}
               type="button"
               aria-pressed={backdrop === b.id}
-              title={b.en}
+              title={b.title}
               onClick={() => setBackdrop(b.id)}
             >
-              {b.zh}
+              {b.label}
             </button>
           ))}
         </div>
         <p className="cf-note">
-          雪山为亮场景,自动叠加官方 35% 深色 dimming 层;把 dimming 调 0 看文字顶穿对比度。/ The bright Alps scene auto-stacks the official 35% dimming layer; set dimming to 0 to watch text contrast fail.
+          {t("雪山为亮场景,自动叠加官方 35% 深色 dimming 层;把 dimming 调 0 看文字顶穿对比度。/ The bright Alps scene auto-stacks the official 35% dimming layer; set dimming to 0 to watch text contrast fail.", "The bright Alps scene auto-stacks the official 35% dimming layer; set dimming to 0 to watch text contrast fail.")}
         </p>
         <style>{css}</style>
       </div>

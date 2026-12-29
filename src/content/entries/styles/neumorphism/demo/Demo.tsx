@@ -2,10 +2,12 @@ import { useEffect, useState } from "react";
 import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 const css = `
@@ -124,7 +126,8 @@ const css = `
  * mode 为 JS 型参数——订阅 store 后切换 data-mode,由 demo 内 CSS 消费。
  * 暗影经 color-mix 由底色现算(加深 15%),亮影取经典配方纯白 #ffffff。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const [mode, setMode] = useState(() => store.get("mode") as string);
   const [on, setOn] = useState(false);
@@ -141,17 +144,17 @@ export default function Demo({ entryId, schema }: DemoProps) {
     <DemoStage entryId={entryId} schema={schema}>
       <div className="neu-scene" data-mode={mode}>
         <div className="neu-card">
-          <h3>软塑料面板 Soft Panel</h3>
+          <h3>{t("软塑料面板 Soft Panel", "Soft Panel")}</h3>
           <p className="neu-hint">
-            点击按钮看凸起→压入 / Click a button to see raised → inset.
+            {t("点击按钮看凸起→压入 / Click a button to see raised → inset.", "Click a button to see raised → inset.")}
           </p>
           <label className="neu-label" htmlFor="neu-input-field">
-            输入槽 Input well(常驻压入)
+            {t("输入槽 Input well(常驻压入)", "Input well (inset by default)")}
           </label>
           <input id="neu-input-field" className="neu-input" type="text" placeholder="Inset by default…" />
           <div className="neu-row">
-            <button type="button" className="neu-btn">按钮 A</button>
-            <button type="button" className="neu-btn">按钮 B</button>
+            <button type="button" className="neu-btn">{t("按钮 A", "Button A")}</button>
+            <button type="button" className="neu-btn">{t("按钮 B", "Button B")}</button>
             <span className="neu-toggle">
               <input
                 id="neu-toggle-input"
@@ -163,7 +166,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
                   旋钮本身 aria-hidden;文字用全站 .sr-only 视觉隐藏,视觉零变化 */}
               <label className="neu-track" htmlFor="neu-toggle-input">
                 <span className="neu-knob" aria-hidden="true" />
-                <span className="sr-only">开关 Toggle</span>
+                <span className="sr-only">{t("开关 Toggle", "Toggle")}</span>
               </label>
             </span>
           </div>

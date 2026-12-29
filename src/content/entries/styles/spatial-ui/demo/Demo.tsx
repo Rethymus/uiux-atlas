@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
 import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 import DemoStage from "@/components/DemoStage";
 
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 const css = `
@@ -146,7 +148,8 @@ const css = `
  * blur / saturation / fill / radius / shadow 为 CSS 变量型参数(经 DemoStage 注入 .demo-stage);
  * immersion 为 JS 型参数——订阅 store 后切换 data-immersion(Shared/Full Space 两档)。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const [immersion, setImmersion] = useState(() => store.get("immersion") as string);
 
@@ -163,30 +166,33 @@ export default function Demo({ entryId, schema }: DemoProps) {
       <div className="sp-scene" data-immersion={immersion}>
         <div className="sp-env" aria-hidden="true" />
         <div className="sp-scrim" aria-hidden="true" />
-        <section className="sp-win sp-main" aria-label="主窗口 Main window">
+        <section className="sp-win sp-main" aria-label={t("主窗口 Main window", "Main window")}>
           <p className="sp-plate">SHARED SPACE · WINDOW</p>
-          <h3>空间窗口 Spatial Window</h3>
+          <h3>{t("空间窗口 Spatial Window", "Spatial Window")}</h3>
           <p>
-            深度即层级:少量大阴影表达 z 轴;玻璃之下环境透出——找到每个时刻的最小沉浸级别。
+            {t(
+              "深度即层级:少量大阴影表达 z 轴;玻璃之下环境透出——找到每个时刻的最小沉浸级别。",
+              "Depth is hierarchy: a few large shadows express the z-axis, and the environment shows through the glass — find the smallest level of immersion for each moment.",
+            )}
           </p>
           <div className="sp-actions">
-            <button type="button" className="sp-btn sp-btn-primary">主操作 Action</button>
-            <button type="button" className="sp-btn">取消 Cancel</button>
+            <button type="button" className="sp-btn sp-btn-primary">{t("主操作 Action", "Action")}</button>
+            <button type="button" className="sp-btn">{t("取消 Cancel", "Cancel")}</button>
           </div>
         </section>
-        <aside className="sp-win sp-side" aria-label="侧窗口 Side window">
+        <aside className="sp-win sp-side" aria-label={t("侧窗口 Side window", "Side window")}>
           <p className="sp-plate">PASSTHROUGH</p>
-          <h3>透视 Passthrough</h3>
-          <p>环境实时可见;数字表冠在系统中连续调节沉浸多寡。</p>
+          <h3>{t("透视 Passthrough", "Passthrough")}</h3>
+          <p>{t("环境实时可见;数字表冠在系统中连续调节沉浸多寡。", "The environment stays visible in real time; the digital crown dials immersion up and down continuously.")}</p>
         </aside>
-        <div className="sp-crown" role="group" aria-label="沉浸切换 Immersion switch">
+        <div className="sp-crown" role="group" aria-label={t("沉浸切换 Immersion switch", "Immersion switch")}>
           <button
             type="button"
             aria-pressed={immersion === "shared"}
             onClick={() => store.set("immersion", "shared")}
             title="Shared Space"
           >
-            并排
+            {t("并排", "Shared")}
           </button>
           <button
             type="button"
@@ -194,7 +200,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
             onClick={() => store.set("immersion", "full")}
             title="Full Space"
           >
-            独占
+            {t("独占", "Full")}
           </button>
         </div>
       </div>

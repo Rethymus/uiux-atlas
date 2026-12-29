@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
@@ -6,6 +7,7 @@ import DemoStage from "@/components/DemoStage";
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 /**
@@ -34,7 +36,8 @@ function oklchToSrgb(l01: number, c: number, hDeg: number): { rgb: [number, numb
   return { rgb: clamped.map((v) => gam(v)) as [number, number, number], clipped };
 }
 
-const css = `
+/** CSS 工厂:伪元素 content 里的「当前档」标签是文案,由组件按语言传入 */
+const makeCss = (currentLabel: string) => `
 .os-stage { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 14px; padding: 18px; }
 .os-top { display: flex; gap: 14px; flex: 1; min-height: 0; }
 .os-swatch-wrap { flex: 1.25; position: relative; border-radius: 14px; overflow: hidden; min-width: 0; }
@@ -96,7 +99,7 @@ const css = `
 }
 .os-step[data-current="true"] { outline-color: var(--text); }
 .os-step[data-current="true"]::after {
-  content: "◀ 当前 L";
+  content: "${currentLabel}";
   position: absolute;
   top: -16px;
   right: 0;
@@ -127,8 +130,10 @@ const css = `
  * L/C/H/alpha 四参数订阅后拼 oklch 字符串并以 JS 换算 sRGB 上色;
  * 阶梯为固定 C/H、L 以 +10 等步推进的 10 档——感知均匀性即「等数值步 = 等观感步」。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
+  const css = makeCss(t("◀ 当前 L", "◀ Current L"));
   const [, setTick] = useState(0);
 
   useEffect(
@@ -171,23 +176,25 @@ export default function Demo({ entryId, schema }: DemoProps) {
           <div className="os-swatch-wrap">
             <div className="os-checker" />
             <div className="os-fill" style={{ backgroundColor: fill }} />
-            <span className="os-swatch-label">alpha 棋盘格 / checkerboard shows alpha</span>
+            <span className="os-swatch-label">{t("alpha 棋盘格 / checkerboard shows alpha", "Checkerboard shows alpha")}</span>
           </div>
           <div className="os-panel">
             <span className="os-code">{oklchString}</span>
             <span className="os-code">≈ {base}</span>
             {clipped && (
               <span className="os-clip">
-                主色溢出 sRGB 色域:已按浏览器现状裁剪(色相偏移);P3 屏可用 @media (color-gamut: p3) 放开。
-                Out of sRGB gamut — clipped like browsers do; release chroma under @media (color-gamut: p3).
+                {t(
+                  "主色溢出 sRGB 色域:已按浏览器现状裁剪(色相偏移);P3 屏可用 @media (color-gamut: p3) 放开。 Out of sRGB gamut — clipped like browsers do; release chroma under @media (color-gamut: p3).",
+                  "Out of sRGB gamut — clipped like browsers do; release chroma under @media (color-gamut: p3).",
+                )}
               </span>
             )}
             <span className="os-caption">
-              等亮度阶梯 / equal-ΔL ladder below:同 C·H,仅 L 每 +10。
+              {t("等亮度阶梯 / equal-ΔL ladder below:同 C·H,仅 L 每 +10。", "Equal-ΔL ladder below: same C·H, L steps +10.")}
             </span>
           </div>
         </div>
-        <div className="os-ladder" role="list" aria-label="同色相亮度阶梯 Same-hue lightness ladder">
+        <div className="os-ladder" role="list" aria-label={t("同色相亮度阶梯 Same-hue lightness ladder", "Same-hue lightness ladder")}>
           {ladder.map((s) => (
             <div
               key={s.L}
@@ -204,7 +211,10 @@ export default function Demo({ entryId, schema }: DemoProps) {
         </div>
         {ladderClipped && (
           <span className="os-clip" role="note">
-            阶梯中部分高亮度档溢出 sRGB(高 L 可用色度骤降)。Some bright ladder steps exceed sRGB — available chroma collapses near white.
+            {t(
+              "阶梯中部分高亮度档溢出 sRGB(高 L 可用色度骤降)。Some bright ladder steps exceed sRGB — available chroma collapses near white.",
+              "Some bright ladder steps exceed sRGB — available chroma collapses near white.",
+            )}
           </span>
         )}
       </div>

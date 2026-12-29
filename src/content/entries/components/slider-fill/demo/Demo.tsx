@@ -3,10 +3,12 @@ import type { CSSProperties, KeyboardEvent } from "react";
 import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 const css = `
@@ -353,7 +355,8 @@ function describeVolume(v: number): { zh: string; en: string } {
  * 同时订阅以便实时读出 CSS-Tricks 居中公式 -(thumb - track)/2;
  * fillStyle / showTicks 为 JS 型参数(切换 data-* 属性)。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const [trackHeight, setTrackHeight] = useState(() => store.get("trackHeight") as number);
   const [thumbSize, setThumbSize] = useState(() => store.get("thumbSize") as number);
@@ -375,7 +378,8 @@ export default function Demo({ entryId, schema }: DemoProps) {
   const ratio = value / 100;
   const centerMargin = (thumbSize - trackHeight) / -2;
   const level = describeVolume(value);
-  const valueText = `音量 ${value}%（${level.zh}） / Volume ${value}% (${level.en})`;
+  const levelText = t(level.zh, level.en);
+  const valueText = t(`音量 ${value}%（${levelText}）`, `Volume ${value}% (${levelText})`);
 
   const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
     // 显式实现 APG Slider 可选大步进(PageUp/PageDown ±10%), 保持跨引擎一致
@@ -395,10 +399,10 @@ export default function Demo({ entryId, schema }: DemoProps) {
       <div className="sf-card" data-fill-style={fillStyle} data-ticks={showTicks}>
         <div className="sf-head">
           <label className="sf-label" htmlFor="sf-demo-range">
-            输出音量 Output Volume
+            {t("输出音量 Output Volume", "Output Volume")}
           </label>
           <output className="sf-readout" htmlFor="sf-demo-range" aria-hidden="true">
-            {value}% · {level.zh}
+            {value}% · {levelText}
           </output>
         </div>
 
@@ -434,7 +438,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
         </div>
       </div>
       <style>{css}</style>
-      <p className="sf-hint">键盘 APG: ←/↓ -1 · →/↑ +1 · PageUp/Down ±10 · Home/End 端点</p>
+      <p className="sf-hint">{t("键盘 APG: ←/↓ -1 · →/↑ +1 · PageUp/Down ±10 · Home/End 端点", "Keyboard APG: ←/↓ -1 · →/↑ +1 · PageUp/Down ±10 · Home/End ends")}</p>
     </DemoStage>
   );
 }

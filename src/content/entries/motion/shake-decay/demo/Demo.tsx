@@ -2,12 +2,14 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { animate, motion, useMotionValue, useReducedMotion } from "motion/react";
 import type { AnimationPlaybackControls, Transition } from "motion/react";
 import { getEntryStore } from "@/lib/store";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
 
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 /** 弹簧速度注入档固定参数(调研 10§4.2):stiffness 500 / damping 24 → ζ≈0.537 */
@@ -91,7 +93,8 @@ const css = `
  *   欠阻尼弹簧按 e^(−λt) 自行衰减;λ_spring=ζω₀≈12 由固定档位决定,与上轨 λ(A/λ 可调)并排对照。
  * amp / lambda 为 JS 型参数;reduced-motion 时两条轨都不动,只留错误文案与描边。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const readParams = (): ShakeParams => ({
     amp: store.get("amp") as number,
@@ -100,7 +103,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
   const [params, setParams] = useState<ShakeParams>(readParams);
   const [shakeId, setShakeId] = useState(0);
   const [msg, setMsg] = useState<{ text: string; kind: "idle" | "error" | "ok" }>({
-    text: "密码少于 4 位触发错误抖动 / a password under 4 chars triggers the shake",
+    text: t("密码少于 4 位触发错误抖动 / a password under 4 chars triggers the shake", "A password under 4 chars triggers the shake"),
     kind: "idle",
   });
   const [error, setError] = useState(false);
@@ -142,7 +145,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
     const value = inputRef.current?.value ?? "";
     if (value.trim().length < 4) {
       setError(true);
-      setMsg({ text: "密码太短 · 抖动提示错误 / too short · shake signals the error", kind: "error" });
+      setMsg({ text: t("密码太短 · 抖动提示错误 / too short · shake signals the error", "Too short · the shake signals the error"), kind: "error" });
       if (!reduced) {
         setShakeId((n) => n + 1);
         controlsRef.current?.stop();
@@ -150,7 +153,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
       }
     } else {
       setError(false);
-      setMsg({ text: "通过 · 无抖动 / accepted · no shake", kind: "ok" });
+      setMsg({ text: t("通过 · 无抖动 / accepted · no shake", "Accepted · no shake"), kind: "ok" });
     }
   };
 
@@ -162,14 +165,14 @@ export default function Demo({ entryId, schema }: DemoProps) {
             ref={inputRef}
             className="sd-input"
             type="password"
-            placeholder="密码 password"
-            aria-label="密码 password(4 位以上通过)"
+            placeholder={t("密码 password", "Password")}
+            aria-label={t("密码 password(4 位以上通过)", "Password (4+ chars to pass)")}
             onKeyDown={(e) => {
               if (e.key === "Enter") shake();
             }}
           />
           <button type="button" className="sd-submit" onClick={shake}>
-            登录 Sign in
+            {t("登录 Sign in", "Sign in")}
           </button>
         </div>
         <div className="sd-msg" data-kind={msg.kind} role="status">
@@ -177,33 +180,33 @@ export default function Demo({ entryId, schema }: DemoProps) {
         </div>
 
         <div className="sd-lane-label">
-          <span>CSS keyframes(衰减版)</span>
+          <span>{t("CSS keyframes(衰减版)", "CSS keyframes (decaying)")}</span>
           <span className="sd-tag">A {params.amp}px</span>
           <span className="sd-tag">λ {params.lambda}s⁻¹</span>
-          <span className="sd-tag">{beats} 拍 / {totalMs.toFixed(0)}ms</span>
+          <span className="sd-tag">{t(`${beats} 拍 / ${totalMs.toFixed(0)}ms`, `${beats} beats / ${totalMs.toFixed(0)}ms`)}</span>
         </div>
         <div className="sd-field" data-error={error ? "true" : "false"} data-shake={shakeId > 0 ? "true" : "false"} key={`kf-${shakeId}-${beats}-${params.amp}`} aria-hidden="true">
-          ●●●●●●●● 水平抖动 horizontal shake
+          {t("●●●●●●●● 水平抖动 horizontal shake", "●●●●●●●● horizontal shake")}
         </div>
 
         <div className="sd-lane-label">
-          <span>弹簧速度注入(Motion velocity)</span>
+          <span>{t("弹簧速度注入(Motion velocity)", "Spring velocity injection (Motion velocity)")}</span>
           <span className="sd-tag">stiffness 500 / damping 24</span>
           <span className="sd-tag">ζ {SPRING_ZETA.toFixed(3)}</span>
-          <span className="sd-tag">λ≈{SPRING_LAMBDA.toFixed(1)}s⁻¹(固定)</span>
+          <span className="sd-tag">{t(`λ≈${SPRING_LAMBDA.toFixed(1)}s⁻¹(固定)`, `λ≈${SPRING_LAMBDA.toFixed(1)}s⁻¹ (fixed)`)}</span>
           <span className="sd-tag">v₀ −{(params.amp * SPRING_WD).toFixed(0)}</span>
         </div>
         <div className="sd-field" data-error={error ? "true" : "false"} aria-hidden="true">
           <motion.div style={{ x: xSpring, display: "inline-block" }}>
-            ⌁ 速度注入 → 指数衰减 oscillation
+            {t("⌁ 速度注入 → 指数衰减 oscillation", "⌁ velocity injection → exponential decay")}
           </motion.div>
         </div>
 
         <p className="sd-hint">
-          上轨按 x(t)=A·e^(−λt)·sin(ω_d t) 采样成衰减 keyframes(animate.css 的 ±10px 等幅版是它的不衰减特例);
-          下轨给欠阻尼弹簧注入初速度,让物理自己衰减——中断/连按天然连续。
-          两条轨参数体系不同:上轨 A/λ 可调,下轨由 500/24 定档 /
-          Top lane samples the decaying keyframes from x(t)=A·e^(−λt)·sin(ω_d t); bottom lane injects velocity into an underdamped spring and lets physics decay it.
+          {t(
+            `上轨按 x(t)=A·e^(−λt)·sin(ω_d t) 采样成衰减 keyframes(animate.css 的 ±10px 等幅版是它的不衰减特例); 下轨给欠阻尼弹簧注入初速度,让物理自己衰减——中断/连按天然连续。 两条轨参数体系不同:上轨 A/λ 可调,下轨由 500/24 定档 / Top lane samples the decaying keyframes from x(t)=A·e^(−λt)·sin(ω_d t); bottom lane injects velocity into an underdamped spring and lets physics decay it.`,
+            `Top lane samples x(t)=A·e^(−λt)·sin(ω_d t) into decaying keyframes (animate.css's ±10px constant-amplitude version is its non-decaying special case); bottom lane injects velocity into an underdamped spring and lets physics decay it — interruptions and rapid retries continue naturally.`,
+          )}
         </p>
         <style>{`${keyframes}\n${css}`}</style>
       </div>

@@ -3,10 +3,12 @@ import type { CSSProperties } from "react";
 import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 type FillArea = "area" | "line";
@@ -184,7 +186,8 @@ function smoothPath(pts: { x: number; y: number }[]): string {
   return d;
 }
 
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const readParams = () => ({
     strokeWidth: store.get("strokeWidth") as number,
@@ -209,10 +212,10 @@ export default function Demo({ entryId, schema }: DemoProps) {
       : pts.map((p, i) => `${i === 0 ? "M" : "L"} ${p.x} ${p.y}`).join(" ");
   const areaD = `${lineD} L ${lastPt.x} ${H - PAD} L ${pts[0].x} ${H - PAD} Z`;
 
-  const [lastAction, setLastAction] = useState("默认态:线宽 2 · area · 末端点 default combo");
+  const [lastAction, setLastAction] = useState(t("默认态:线宽 2 · area · 末端点 default combo", "Idle: width 2 · area · endpoint default combo"));
   const prevCombo = useRef("");
   useEffect(() => {
-    const combo = `线宽 ${strokeWidth} · ${fillArea} · 点 ${dotMode} · 线型 ${smoothing}`;
+    const combo = t(`线宽 ${strokeWidth} · ${fillArea} · 点 ${dotMode} · 线型 ${smoothing}`, `Width ${strokeWidth} · ${fillArea} · dots ${dotMode} · line ${smoothing}`);
     if (prevCombo.current && prevCombo.current !== combo) {
       setLastAction(combo);
     }
@@ -230,13 +233,13 @@ export default function Demo({ entryId, schema }: DemoProps) {
       <div className="sk-stage">
         <div className="sk-field">
           <div className="sk-card">
-            <p className="sk-caption">7 日访问量 · 迷你趋势</p>
+            <p className="sk-caption">{t("7 日访问量 · 迷你趋势", "7-day visits · mini trend")}</p>
             <p className="sk-value">{LAST}</p>
             <svg
               className="sk-spark"
               viewBox={`0 0 ${W} ${H}`}
               role="img"
-              aria-label="7 日访问量迷你趋势:整体上升,最新值 84"
+              aria-label={t("7 日访问量迷你趋势:整体上升,最新值 84", "7-day visits sparkline: rising overall, latest 84")}
               style={{ "--sk-width": `${strokeWidth}px` } as CSSProperties}
             >
               {fillArea === "area" && <path className="area" d={areaD} />}
@@ -245,14 +248,14 @@ export default function Demo({ entryId, schema }: DemoProps) {
                 pts.map((p, i) => <circle key={i} className="pt-dot" cx={p.x} cy={p.y} r={2.5} />)}
               {dotMode === "endpoint" && <circle className="end-dot" cx={lastPt.x} cy={lastPt.y} r={4} />}
             </svg>
-            <p className="sk-endlabel">最新值 {LAST} · 整体上升</p>
+            <p className="sk-endlabel">{t(`最新值 ${LAST} · 整体上升`, `Latest ${LAST} · rising overall`)}</p>
           </div>
         </div>
-        <div className="sk-panel" role="group" aria-label="读数条 Readouts">
-          <p className="sk-panel-title">读数条 Readouts</p>
+        <div className="sk-panel" role="group" aria-label={t("读数条 Readouts", "Readouts")}>
+          <p className="sk-panel-title">{t("读数条 Readouts", "Readouts")}</p>
           <ul className="sk-log">
-            <li>参数组合:{prevCombo.current || "线宽 2 · area · endpoint · curve"}</li>
-            <li data-kind="event">确定性序列 10 点 · 零随机 · 重渲同形</li>
+            <li>{t("参数组合:", "Param combo: ")}{prevCombo.current || t("线宽 2 · area · endpoint · curve", "width 2 · area · endpoint · curve")}</li>
+            <li data-kind="event">{t("确定性序列 10 点 · 零随机 · 重渲同形", "Deterministic 10-point series · zero randomness · same shape on re-render")}</li>
           </ul>
           <p className="sk-status" role="status">
             {lastAction}

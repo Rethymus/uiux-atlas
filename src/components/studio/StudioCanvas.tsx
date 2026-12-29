@@ -354,7 +354,8 @@ function StudioNode({
         >
           {schema && Demo ? (
             <Suspense fallback={<div className="wb-node-loading" role="status">{dict.loadingDemo}</div>}>
-              <Demo entryId={key} schema={schema} />
+              {/* V33:locale 透传——板上节点的演示文案跟随白板页面语言(与条目页 DemoHost 同一口径) */}
+              <Demo entryId={key} schema={schema} locale={locale} />
             </Suspense>
           ) : (
             <div className="wb-node-loading" role="status">

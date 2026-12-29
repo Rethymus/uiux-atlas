@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useRef, useState } from "react";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
@@ -6,6 +7,7 @@ import DemoStage from "@/components/DemoStage";
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 interface Crumb {
@@ -78,7 +80,8 @@ const css = `
  * 超出 maxItems 时中层折叠为可聚焦「…」展开钮,展开后提供收起;
  * 点击任意上层节点即回退到该层;当前页 aria-current="page" 且不可点。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const [separator, setSeparator] = useState(() => store.get("separator") as string);
   const [maxItems, setMaxItems] = useState(() => store.get("maxItems") as number);
@@ -111,7 +114,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
         <>
           <li>
             <button type="button" className="bc-crumb" title={path[0].en} onClick={() => goTo(0)}>
-              {path[0].zh}
+              {t(path[0].zh, path[0].en)}
             </button>
           </li>
           <li className="bc-sep" aria-hidden="true">{separator}</li>
@@ -120,8 +123,8 @@ export default function Demo({ entryId, schema }: DemoProps) {
               type="button"
               className="bc-expander"
               aria-expanded="false"
-              aria-label={`展开被折叠的 ${collapsedCount} 个层级 Expand ${collapsedCount} collapsed levels`}
-              title={`展开被折叠的 ${collapsedCount} 个层级`}
+              aria-label={t(`展开被折叠的 ${collapsedCount} 个层级 Expand ${collapsedCount} collapsed levels`, `Expand ${collapsedCount} collapsed levels`)}
+              title={t(`展开被折叠的 ${collapsedCount} 个层级`, `Expand ${collapsedCount} collapsed levels`)}
               onClick={() => setExpanded(true)}
             >
               …
@@ -129,7 +132,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
           </li>
           <li className="bc-sep" aria-hidden="true">{separator}</li>
           <li className="bc-current" aria-current="page" title={path[path.length - 1].en}>
-            {path[path.length - 1].zh}
+            {t(path[path.length - 1].zh, path[path.length - 1].en)}
           </li>
         </>
       );
@@ -140,11 +143,11 @@ export default function Demo({ entryId, schema }: DemoProps) {
           const isLast = i === path.length - 1;
           const node = isLast ? (
             <span className="bc-current" aria-current="page" title={c.en}>
-              {c.zh}
+              {t(c.zh, c.en)}
             </span>
           ) : (
             <button type="button" className="bc-crumb" title={c.en} onClick={() => goTo(i)}>
-              {c.zh}
+              {t(c.zh, c.en)}
             </button>
           );
           const sep = (
@@ -165,10 +168,10 @@ export default function Demo({ entryId, schema }: DemoProps) {
               type="button"
               className="bc-collapse"
               aria-expanded="true"
-              aria-label="收起展开的层级 Collapse expanded levels"
+              aria-label={t("收起展开的层级 Collapse expanded levels", "Collapse expanded levels")}
               onClick={() => setExpanded(false)}
             >
-              收起 ↑
+              {t("收起 ↑", "Collapse ↑")}
             </button>
           </li>
         )}
@@ -182,18 +185,18 @@ export default function Demo({ entryId, schema }: DemoProps) {
     <DemoStage entryId={entryId} schema={schema}>
       <div className="bc-scene" ref={frameRef}>
         <div className="bc-frame">
-          <nav className="bc-trail" aria-label="面包屑 Breadcrumb">
+          <nav className="bc-trail" aria-label={t("面包屑 Breadcrumb", "Breadcrumb")}>
             <ol>{renderItems()}</ol>
           </nav>
           <div className="bc-body">
             <h4>
-              {current.zh} · {current.en}
+              {t(`${current.zh} · ${current.en}`, `${current.en}`)}
             </h4>
             <div className="bc-skel" />
             <div className="bc-skel" />
             <div className="bc-skel" />
             <span className="bc-hint">
-              点击上层任意节点回退 · 调面板 maxItems 看折叠 Click any ancestor to backtrack · try maxItems
+              {t("点击上层任意节点回退 · 调面板 maxItems 看折叠 Click any ancestor to backtrack · try maxItems", "Click any ancestor to backtrack · try maxItems")}
             </span>
           </div>
         </div>

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
@@ -6,6 +7,7 @@ import DemoStage from "@/components/DemoStage";
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 const css = `
@@ -93,7 +95,8 @@ const css = `
  * radius / shadowY / innerAlpha 为 CSS 变量型参数(经 DemoStage 注入 .demo-stage);
  * 按压反馈走 transform: translateY(2px) scale(0.98),不动画阴影(superdesign.dev 配方)。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const [done, setDone] = useState(68);
 
@@ -103,16 +106,16 @@ export default function Demo({ entryId, schema }: DemoProps) {
     <DemoStage entryId={entryId} schema={schema}>
       <div className="clay-scene">
         <div className="clay-card clay-shadow">
-          <h3>黏土卡片 Clay Card</h3>
+          <h3>{t("黏土卡片 Clay Card", "Clay Card")}</h3>
           <p className="clay-hint">
-            按下按钮看挤压回弹 / Press the button to feel the squish.
+            {t("按下按钮看挤压回弹 / Press the button to feel the squish.", "Press the button to feel the squish.")}
           </p>
           <button
             type="button"
             className="clay-btn"
             onClick={() => setDone((d) => (d >= 100 ? 24 : d + 8))}
           >
-            打卡 +1 Check in
+            {t("打卡 +1 Check in", "Check in")}
           </button>
           <div
             className="clay-meter"
@@ -120,12 +123,12 @@ export default function Demo({ entryId, schema }: DemoProps) {
             aria-valuemin={0}
             aria-valuemax={100}
             aria-valuenow={done}
-            aria-label="进度 Progress"
+            aria-label={t("进度 Progress", "Progress")}
           >
             <div className="clay-meter-fill" style={{ width: `${done}%` }} />
           </div>
           <p className="clay-cite">
-            配方出处 Recipe: superdesign.dev/styles/claymorphism
+            {t("配方出处 Recipe: superdesign.dev/styles/claymorphism", "Recipe: superdesign.dev/styles/claymorphism")}
           </p>
         </div>
       </div>

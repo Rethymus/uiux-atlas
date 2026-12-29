@@ -3,10 +3,12 @@ import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
 import { withBase } from "@/lib/urls";
 import DemoStage from "@/components/DemoStage";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 type Backdrop = "alps" | "nebula" | "gradient";
@@ -151,7 +153,8 @@ const css = `
  * 配方为工程推演 [R](调研 17 §12.2 如实标注未见权威综述核验),构件取已核验的
  * §5.3 halo 配方与 §1.3 soft-glow 渗光层;reduce 时静止 90deg 保留静态结构色。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const [backdrop, setBackdrop] = useState<Backdrop>("nebula");
   const [live, setLive] = useState(() => (store.get("drift") as number) > 0);
@@ -183,16 +186,16 @@ export default function Demo({ entryId, schema }: DemoProps) {
           )}
         </div>
         <div className="ig-card">
-          <p className="ig-title">极光玻璃 Iridescent</p>
+          <p className="ig-title">{t("极光玻璃 Iridescent", "Iridescent")}</p>
           <p className="ig-body">
-            色相沿薄膜环缓慢流转,像油膜上的结构色 / Hue drifts along the film ring — structural color like an oil slick.
+            {t("色相沿薄膜环缓慢流转,像油膜上的结构色 / Hue drifts along the film ring — structural color like an oil slick.", "Hue drifts slowly along the film ring — structural color like an oil slick.")}
           </p>
           <div className="ig-actions">
-            <button type="button" className="ig-btn ig-btn-primary">主操作 Action</button>
-            <button type="button" className="ig-btn">取消 Cancel</button>
+            <button type="button" className="ig-btn ig-btn-primary">{t("主操作 Action", "Action")}</button>
+            <button type="button" className="ig-btn">{t("取消 Cancel", "Cancel")}</button>
           </div>
         </div>
-        <div className="ig-toolbar" role="group" aria-label="背景切换 Backdrop switcher">
+        <div className="ig-toolbar" role="group" aria-label={t("背景切换 Backdrop switcher", "Backdrop switcher")}>
           {BACKDROPS.map((b) => (
             <button
               key={b.id}
@@ -201,13 +204,15 @@ export default function Demo({ entryId, schema }: DemoProps) {
               title={b.en}
               onClick={() => setBackdrop(b.id)}
             >
-              {b.zh}
+              {t(b.zh, b.en)}
             </button>
           ))}
         </div>
         <p className="ig-note">
-          drift 调到 0 = 停止漂移(静止 90deg);bleed 超过 40% 会洗白面板。配方为工程推演 [R],未见权威综述核验(§12.2)。
-          / drift = 0 stops the drift (frozen at 90deg); bleed past 40% washes the panel out. The recipe is engineering extrapolation [R] — no authoritative review verified (§12.2).
+          {t(
+            "drift 调到 0 = 停止漂移(静止 90deg);bleed 超过 40% 会洗白面板。配方为工程推演 [R],未见权威综述核验(§12.2)。 / drift = 0 stops the drift (frozen at 90deg); bleed past 40% washes the panel out. The recipe is engineering extrapolation [R] — no authoritative review verified (§12.2).",
+            "drift = 0 stops the drift (frozen at 90deg); bleed past 40% washes the panel out. The recipe is engineering extrapolation [R] — no authoritative review verified (§12.2).",
+          )}
         </p>
         <style>{css}</style>
       </div>

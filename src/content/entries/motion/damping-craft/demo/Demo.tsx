@@ -4,10 +4,12 @@ import type { AnimationPlaybackControls, MotionValue, Transition } from "motion/
 import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 /** 固定参考档(调研 10§4.3 ζ→过冲表与 §6.2 感知区间) */
@@ -72,7 +74,8 @@ const css = `
  * damping 由 c=2·ζ·√k(mass=1)逐轨换算;过冲/包络读数按维基公式本地实算(调研 10§2.3/§6.1)。
  * zeta / stiffness 为 JS 型参数(订阅 store);reduced-motion 时直落终态。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const readParams = (): DampingParams => ({
     zeta: store.get("zeta") as number,
@@ -104,14 +107,15 @@ export default function Demo({ entryId, schema }: DemoProps) {
 
   const lanes = useMemo(
     () => [
-      { zeta: params.zeta, label: `可调 ζ=${params.zeta.toFixed(2)}`, adjustable: true },
+      { zeta: params.zeta, label: t(`可调 ζ=${params.zeta.toFixed(2)}`, `Adjustable ζ=${params.zeta.toFixed(2)}`), adjustable: true },
       ...REFERENCE_ZETAS.map((r) => ({
         zeta: r.zeta,
-        label: `${r.zh} ζ=${r.zeta.toFixed(2)}`,
+        label: t(`${r.zh} ζ=${r.zeta.toFixed(2)}`, `${r.en} ζ=${r.zeta.toFixed(2)}`),
         adjustable: false,
       })),
     ],
-    [params.zeta],
+    // locale 变化时重建标签;t 与 demoT(locale) 同源,捕获的 zh/en 选择一致
+    [params.zeta, locale],
   );
 
   /** 全部轨同一目标(轨宽 - 边距 - 球径) */
@@ -172,19 +176,21 @@ export default function Demo({ entryId, schema }: DemoProps) {
     <DemoStage entryId={entryId} schema={schema}>
       <div className="dc-stage">
         <div className="dc-head">
-          <span className="dc-tag">stiffness {params.stiffness}(全轨共享)</span>
-          <span className="dc-tag">过冲 = e^(−πζ/√(1−ζ²))</span>
-          <span className="dc-tag">包络→5% = ln20/(ζω₀)</span>
+          <span className="dc-tag">{t(`stiffness ${params.stiffness}(全轨共享)`, `stiffness ${params.stiffness} (all lanes)`)}</span>
+          <span className="dc-tag">{t("过冲 = e^(−πζ/√(1−ζ²))", "overshoot = e^(−πζ/√(1−ζ²))")}</span>
+          <span className="dc-tag">{t("包络→5% = ln20/(ζω₀)", "envelope→5% = ln20/(ζω₀)")}</span>
         </div>
         {lanes.map((lane, i) => (
           <div key={lane.label} className="dc-row">
             <div className="dc-meta">
               <b>{lane.label}</b>
               <span>
-                过冲 {overshootPct(lane.zeta).toFixed(1)}%
-                {lane.zeta >= 1 ? (lane.zeta === 1 ? " 临界" : " 过阻尼") : ""}
+                {t(
+                  `过冲 ${overshootPct(lane.zeta).toFixed(1)}%${lane.zeta >= 1 ? (lane.zeta === 1 ? " 临界" : " 过阻尼") : ""}`,
+                  `overshoot ${overshootPct(lane.zeta).toFixed(1)}%${lane.zeta >= 1 ? (lane.zeta === 1 ? " critical" : " overdamped") : ""}`,
+                )}
               </span>
-              <span>包络→5% {envelope5Ms(lane.zeta, params.stiffness).toFixed(0)}ms</span>
+              <span>{t(`包络→5% ${envelope5Ms(lane.zeta, params.stiffness).toFixed(0)}ms`, `envelope→5% ${envelope5Ms(lane.zeta, params.stiffness).toFixed(0)}ms`)}</span>
             </div>
             <div
               className="dc-lane"
@@ -204,13 +210,15 @@ export default function Demo({ entryId, schema }: DemoProps) {
         ))}
         <div className="dc-footer">
           <button type="button" className="dc-launch" onClick={launch}>
-            发射 Launch
+            {t("发射 Launch", "Launch")}
           </button>
-          <span>{reduced ? "reduced-motion: 直落终态 / final state only" : "同一目标位 · 同一刚度 · 只有 ζ 不同"}</span>
+          <span>{reduced ? t("reduced-motion: 直落终态 / final state only", "reduced-motion: final state only") : t("同一目标位 · 同一刚度 · 只有 ζ 不同", "same target · same stiffness · only ζ differs")}</span>
         </div>
         <p className="dc-hint">
-          ζ 定「抖几下」(过冲比例),ω₀(√k)定「抖多快」——同一刚度下五档 ζ 即四种手感 /
-          ζ decides how many wobbles (overshoot ratio), ω₀ how fast — five ζ tiers at one stiffness are four hand-feels.
+          {t(
+            "ζ 定「抖几下」(过冲比例),ω₀(√k)定「抖多快」——同一刚度下五档 ζ 即四种手感 / ζ decides how many wobbles (overshoot ratio), ω₀ how fast — five ζ tiers at one stiffness are four hand-feels.",
+            "ζ decides how many wobbles (overshoot ratio), ω₀ how fast — five ζ tiers at one stiffness are four hand-feels.",
+          )}
         </p>
         <style>{css}</style>
       </div>

@@ -2,10 +2,12 @@ import { useEffect, useMemo, useState } from "react";
 import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 /** 8 段旅程的基线强度(第 3 段=峰、第 8 段=终,由参数覆写) */
@@ -95,7 +97,8 @@ const css = `
 }
 `;
 
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const [peak, setPeak] = useState(() => store.get("peak") as number);
   const [ending, setEnding] = useState(() => store.get("ending") as number);
@@ -137,12 +140,14 @@ export default function Demo({ entryId, schema }: DemoProps) {
     <DemoStage entryId={entryId} schema={schema}>
       <div className="pe-field">
         <p className="pe-note">
-          一段 8 时刻的旅程:拖动右侧参数改「峰值」与「结尾」,看记忆预测与全程平均的分道扬镳。
-          An 8-moment journey: drag the params and watch memory diverge from the average.
+          {t(
+            "一段 8 时刻的旅程:拖动右侧参数改「峰值」与「结尾」,看记忆预测与全程平均的分道扬镳。 An 8-moment journey: drag the params and watch memory diverge from the average.",
+            "An 8-moment journey: drag the params and watch memory diverge from the average.",
+          )}
         </p>
 
         <svg className="pe-chart" viewBox={`0 0 ${W} ${H}`} role="img"
-          aria-label={`体验曲线:峰值 ${peak} 级,结尾 ${ending} 级,全程平均 ${avg.toFixed(1)},峰终预测 ${peakEnd.toFixed(1)}`}>
+          aria-label={t(`体验曲线:峰值 ${peak} 级,结尾 ${ending} 级,全程平均 ${avg.toFixed(1)},峰终预测 ${peakEnd.toFixed(1)}`, `Journey curve: peak ${peak}, ending ${ending}, average ${avg.toFixed(1)}, peak-end forecast ${peakEnd.toFixed(1)}`)}>
           <line x1={PAD} y1={H - PAD} x2={W - PAD} y2={H - PAD} stroke="oklch(0.5 0 0 / 0.3)" />
           <path className="pe-area" d={area} />
           <path className="pe-curve" d={path} />
@@ -153,32 +158,34 @@ export default function Demo({ entryId, schema }: DemoProps) {
               cx={p.x} cy={p.y} r={i === 2 || i === 7 ? 6 : 3}
             />
           ))}
-          <text className="pe-label" x={pts[2].x} y={pts[2].y - 12} textAnchor="middle">峰 {peak}</text>
-          <text className="pe-label" x={pts[7].x - 8} y={pts[7].y - 12} textAnchor="end">终 {ending}</text>
+          <text className="pe-label" x={pts[2].x} y={pts[2].y - 12} textAnchor="middle">{t("峰 ", "Peak ")}{peak}</text>
+          <text className="pe-label" x={pts[7].x - 8} y={pts[7].y - 12} textAnchor="end">{t("终 ", "End ")}{ending}</text>
         </svg>
 
         <div className="pe-bars">
           <div className="pe-bar-row">
-            <span>全程平均 Average</span>
+            <span>{t("全程平均 Average", "Average")}</span>
             <span className="pe-bar pe-bar-avg"><i style={{ width: `${avg * 10}%` }} /></span>
             <b>{avg.toFixed(1)}</b>
           </div>
           <div className="pe-bar-row">
-            <span>峰终预测 (峰+终)/2</span>
+            <span>{t("峰终预测 (峰+终)/2", "Peak-end (peak+end)/2")}</span>
             <span className="pe-bar pe-bar-peakend"><i style={{ width: `${peakEnd * 10}%` }} /></span>
             <b>{peakEnd.toFixed(1)}</b>
           </div>
           <p style={{ margin: "8px 0 0", fontSize: 11, opacity: 0.65 }}>
-            记忆由峰与终主导(Kahneman 1993);(峰+终)/2 为教科书化简。
-            Memory rides on peak &amp; end (Kahneman 1993); (peak+end)/2 is a textbook simplification.
+            {t(
+              "记忆由峰与终主导(Kahneman 1993);(峰+终)/2 为教科书化简。 Memory rides on peak & end (Kahneman 1993); (peak+end)/2 is a textbook simplification.",
+              "Memory rides on peak & end (Kahneman 1993); (peak+end)/2 is a textbook simplification.",
+            )}
           </p>
         </div>
 
-        <div className="pe-presets" role="group" aria-label="旅程预设 Journey presets">
-          <strong>预设 Presets</strong>
-          <button type="button" onClick={() => applyPreset("cliff")}>烂尾 Botched (8/2)</button>
-          <button type="button" onClick={() => applyPreset("smooth")}>平顺 Smooth (5/4)</button>
-          <button type="button" onClick={() => applyPreset("finale")}>惊喜收尾 Finale (6/9)</button>
+        <div className="pe-presets" role="group" aria-label={t("旅程预设 Journey presets", "Journey presets")}>
+          <strong>{t("预设 Presets", "Presets")}</strong>
+          <button type="button" onClick={() => applyPreset("cliff")}>{t("烂尾 Botched (8/2)", "Botched (8/2)")}</button>
+          <button type="button" onClick={() => applyPreset("smooth")}>{t("平顺 Smooth (5/4)", "Smooth (5/4)")}</button>
+          <button type="button" onClick={() => applyPreset("finale")}>{t("惊喜收尾 Finale (6/9)", "Finale (6/9)")}</button>
         </div>
         <style>{css}</style>
       </div>

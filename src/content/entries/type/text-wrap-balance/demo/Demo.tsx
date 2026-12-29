@@ -2,15 +2,21 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
+import { demoT, type DemoLocale, type DemoT } from "@/lib/demo-locale";
 
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
-const HEADLINE = "平衡换行让标题的每一行都好看 Balanced headline";
-const BODY =
-  "text-wrap: pretty 用更慢但更优的算法为长正文重新分配断点,把段落末行只剩一两个词的孤行减到最少;balance 则把短文本的各行字数尽量抹平,让标题的两三行长度趋同。两者的分工是:标题与短文本用 balance,长正文用 pretty,可编辑内容用 stable。";
+const makeCopy = (t: DemoT) => ({
+  headline: t("平衡换行让标题的每一行都好看 Balanced headline", "Balanced headline"),
+  body: t(
+    "text-wrap: pretty 用更慢但更优的算法为长正文重新分配断点,把段落末行只剩一两个词的孤行减到最少;balance 则把短文本的各行字数尽量抹平,让标题的两三行长度趋同。两者的分工是:标题与短文本用 balance,长正文用 pretty,可编辑内容用 stable。",
+    "text-wrap: pretty re-breaks long body copy with a slower but better algorithm, keeping last lines down to a word or two; balance evens out the line lengths of short text so a headline's two or three lines converge. The split: balance for headlines and short text, pretty for long body copy, stable for editable content.",
+  ),
+});
 
 /** 逐字符 span 按 offsetTop 分组,返回每行字符数 */
 function countLines(container: HTMLElement): number[] {
@@ -70,14 +76,16 @@ const css = `
  * 经 DemoStage 注入;标题逐行统计用逐字符 span + offsetTop,
  * balance/pretty 支持态用 CSS.supports 实时探测。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const [tick, setTick] = useState(0);
   const headRef = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => store.subscribe(() => setTick((n) => n + 1)), [store]);
 
-  const chars = useMemo(() => Array.from(HEADLINE), []);
+  const copy = makeCopy(t);
+  const chars = useMemo(() => Array.from(copy.headline), [copy.headline]);
 
   const [lines, setLines] = useState<number[]>([]);
   const measure = useCallback(() => {
@@ -106,13 +114,13 @@ export default function Demo({ entryId, schema }: DemoProps) {
       <div className="twb-wrap">
         <div className="twb-support">
           <span className="twb-badge">
-            balance <strong>{supportsBalance === null ? "…" : supportsBalance ? "✓ 本浏览器支持" : "✗ 回退 auto"}</strong>
+            balance <strong>{supportsBalance === null ? "…" : supportsBalance ? t("✓ 本浏览器支持", "✓ supported here") : t("✗ 回退 auto", "✗ falls back to auto")}</strong>
           </span>
           <span className="twb-badge">
-            pretty <strong>{supportsPretty === null ? "…" : supportsPretty ? "✓ 本浏览器支持" : "✗ Firefox 未支持,回退 auto"}</strong>
+            pretty <strong>{supportsPretty === null ? "…" : supportsPretty ? t("✓ 本浏览器支持", "✓ supported here") : t("✗ Firefox 未支持,回退 auto", "✗ unsupported in Firefox, falls back to auto")}</strong>
           </span>
           <span className="twb-badge">
-            标题末行 <strong>{lines.length} 行 · 末行 {lastLen} 字{orphanish ? " · 孤字!" : ""}</strong>
+            {t("标题末行", "Last line")} <strong>{t(`${lines.length} 行 · 末行 ${lastLen} 字${orphanish ? " · 孤字!" : ""}`, `${lines.length} lines · last ${lastLen} chars${orphanish ? " · orphan!" : ""}`)}</strong>
           </span>
         </div>
         <h2 className="twb-head" ref={headRef}>
@@ -123,14 +131,16 @@ export default function Demo({ entryId, schema }: DemoProps) {
         <div className="twb-lines" aria-hidden="true">
           {lines.map((n, i) => (
             <span key={i} className="twb-line" data-last={i === lines.length - 1 ? "true" : undefined}>
-              L{i + 1}: {n} 字
+              {t(`L${i + 1}: ${n} 字`, `L${i + 1}: ${n} chars`)}
             </span>
           ))}
         </div>
-        <p className="twb-body">{BODY}</p>
+        <p className="twb-body">{copy.body}</p>
         <p className="twb-note">
-          行数上限:balance 仅作用于 ≤6 行(Chromium)/≤10 行(Firefox)的文本块(MDN);分值支持 balance=Chrome 114/Firefox 121/Safari 17.5,pretty=Chrome 117/Safari 26/Firefox 未支持(BCD,调研 11§2)。收窄 width 观察孤字与孤行。
-          Line caps: balance applies only to blocks of ≤6 lines (Chromium) / ≤10 lines (Firefox) (MDN); per-value support balance=Chrome 114/Firefox 121/Safari 17.5, pretty=Chrome 117/Safari 26/Firefox unsupported (BCD, research 11 §2). Narrow the width to expose orphans.
+          {t(
+            "行数上限:balance 仅作用于 ≤6 行(Chromium)/≤10 行(Firefox)的文本块(MDN);分值支持 balance=Chrome 114/Firefox 121/Safari 17.5,pretty=Chrome 117/Safari 26/Firefox 未支持(BCD,调研 11§2)。收窄 width 观察孤字与孤行。 Line caps: balance applies only to blocks of ≤6 lines (Chromium) / ≤10 lines (Firefox) (MDN); per-value support balance=Chrome 114/Firefox 121/Safari 17.5, pretty=Chrome 117/Safari 26/Firefox unsupported (BCD, research 11 §2). Narrow the width to expose orphans.",
+            "Line caps: balance applies only to blocks of ≤6 lines (Chromium) / ≤10 lines (Firefox) (MDN); per-value support balance=Chrome 114/Firefox 121/Safari 17.5, pretty=Chrome 117/Safari 26/Firefox unsupported (BCD, research 11 §2). Narrow the width to expose orphans.",
+          )}
         </p>
       </div>
       <style>{css}</style>

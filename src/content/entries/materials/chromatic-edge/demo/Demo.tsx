@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
 import { withBase } from "@/lib/urls";
@@ -7,6 +8,7 @@ import DemoStage from "@/components/DemoStage";
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 type Backdrop = "nebula" | "gradient" | "alps";
@@ -136,7 +138,8 @@ const css = `
  * (backdrop-filter: url() 在 Safari/Firefox 静默失效且 CSS.supports 会撒谎,调研 17 §6.4);
  * 无自主动画,prefers-reduced-motion 仅取消入场。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const [backdrop, setBackdrop] = useState<Backdrop>("nebula");
   void store;
@@ -160,14 +163,14 @@ export default function Demo({ entryId, schema }: DemoProps) {
           )}
         </div>
         <div className="ce-card">
-          <p className="ce-title">玻璃色散边 Chromatic Edge</p>
-          <p>边缘红蓝错位,像真实镜头 / Red and blue misalign at the rim, like a real lens.</p>
+          <p className="ce-title">{t("玻璃色散边 Chromatic Edge", "Chromatic Edge")}</p>
+          <p>{t("边缘红蓝错位,像真实镜头 / Red and blue misalign at the rim, like a real lens.", "Red and blue misalign at the rim, like a real lens.")}</p>
           <div className="ce-actions">
-            <button type="button" className="ce-btn ce-btn-primary">主操作 Action</button>
-            <button type="button" className="ce-btn">取消 Cancel</button>
+            <button type="button" className="ce-btn ce-btn-primary">{t("主操作 Action", "Action")}</button>
+            <button type="button" className="ce-btn">{t("取消 Cancel", "Cancel")}</button>
           </div>
         </div>
-        <div className="ce-toolbar" role="group" aria-label="背景切换 Backdrop switcher">
+        <div className="ce-toolbar" role="group" aria-label={t("背景切换 Backdrop switcher", "Backdrop switcher")}>
           {BACKDROPS.map((b) => (
             <button
               key={b.id}
@@ -176,12 +179,12 @@ export default function Demo({ entryId, schema }: DemoProps) {
               title={b.en}
               onClick={() => setBackdrop(b.id)}
             >
-              {b.zh}
+              {t(b.zh, b.en)}
             </button>
           ))}
         </div>
         <p className="ce-note">
-          dispersion 拉到 0 即单关色散省一次渲染(hyalite 官方建议);本体必须带色相。/ Set dispersion to 0 to switch dispersion off alone (hyalite's advice); the base must carry hue.
+          {t("dispersion 拉到 0 即单关色散省一次渲染(hyalite 官方建议);本体必须带色相。/ Set dispersion to 0 to switch dispersion off alone (hyalite's advice); the base must carry hue.", "Set dispersion to 0 to switch dispersion off alone (hyalite's advice); the base must carry hue.")}
         </p>
         <style>{css}</style>
       </div>

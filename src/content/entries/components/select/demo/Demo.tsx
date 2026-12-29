@@ -2,19 +2,22 @@ import { useEffect, useRef, useState } from "react";
 import type { KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent } from "react";
 import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
+import { demoT, type DemoLocale, type DemoT } from "@/lib/demo-locale";
 import DemoStage from "@/components/DemoStage";
 
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
-const OPTIONS = [
-  { id: "sel-opt-bj", value: "北京 Beijing" },
-  { id: "sel-opt-sh", value: "上海 Shanghai" },
-  { id: "sel-opt-gz", value: "广州 Guangzhou" },
-  { id: "sel-opt-sz", value: "深圳 Shenzhen" },
-  { id: "sel-opt-hz", value: "杭州 Hangzhou" },
+/** 选项表改为工厂:zh 串保持原「中文 English」整串,en 只给英文(id 是机器 key,不动) */
+const makeOptions = (t: DemoT) => [
+  { id: "sel-opt-bj", value: t("北京 Beijing", "Beijing") },
+  { id: "sel-opt-sh", value: t("上海 Shanghai", "Shanghai") },
+  { id: "sel-opt-gz", value: t("广州 Guangzhou", "Guangzhou") },
+  { id: "sel-opt-sz", value: t("深圳 Shenzhen", "Shenzhen") },
+  { id: "sel-opt-hz", value: t("杭州 Hangzhou", "Hangzhou") },
 ];
 
 const css = `
@@ -122,7 +125,9 @@ const css = `
  * 键盘路径:↓/↑ 展开并移动高亮、Enter 确认、Esc 关闭并恢复打开前的值、Tab 收起;
  * 点击浮层外任意处收起;焦点始终留在触发器上,高亮经 aria-activedescendant 表达。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
+  const OPTIONS = makeOptions(t);
   const store = getEntryStore(entryId, schema);
   const [size, setSize] = useState(() => store.get("size") as string);
   const [status, setStatus] = useState(() => store.get("status") as string);
@@ -214,12 +219,12 @@ export default function Demo({ entryId, schema }: DemoProps) {
             aria-expanded={open}
             aria-controls={open ? "sel-city-list" : undefined}
             aria-activedescendant={open && active >= 0 ? OPTIONS[active].id : undefined}
-            aria-label="城市 City"
+            aria-label={t("城市 City", "City")}
             onClick={() => (open ? close() : openList())}
             onKeyDown={onTriggerKeyDown}
           >
             <span className={value == null ? "is-placeholder" : undefined}>
-              {value ?? "请选择城市 Pick a city"}
+              {value ?? t("请选择城市 Pick a city", "Pick a city")}
             </span>
             <span className="sel-arrow" aria-hidden="true">
               ▾
@@ -229,7 +234,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
             <button
               type="button"
               className="sel-clear"
-              aria-label="清空选择 Clear selection"
+              aria-label={t("清空选择 Clear selection", "Clear selection")}
               onClick={() => {
                 setValue(null);
                 triggerRef.current?.focus();
@@ -239,7 +244,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
             </button>
           )}
           {open && (
-            <ul className="sel-list" id="sel-city-list" role="listbox" aria-label="城市 Cities">
+            <ul className="sel-list" id="sel-city-list" role="listbox" aria-label={t("城市 Cities", "Cities")}>
               {OPTIONS.map((o, i) => (
                 <li
                   key={o.id}
@@ -263,7 +268,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
         </div>
       </div>
       <style>{css}</style>
-      <p className="sel-hint">键盘 Keyboard:↓/↑ 高亮 · Enter 确认 · Esc 关闭并恢复 · 点击外部关闭</p>
+      <p className="sel-hint">{t("键盘 Keyboard:↓/↑ 高亮 · Enter 确认 · Esc 关闭并恢复 · 点击外部关闭", "Keyboard: ↑/↓ to highlight · Enter to confirm · Esc to close and restore · click outside to close")}</p>
     </DemoStage>
   );
 }

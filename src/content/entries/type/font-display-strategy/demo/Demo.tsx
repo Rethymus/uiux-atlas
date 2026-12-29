@@ -2,10 +2,12 @@ import { useEffect, useRef, useState } from "react";
 import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 type DisplayValue = "auto" | "block" | "swap" | "fallback" | "optional";
@@ -82,7 +84,8 @@ const PHASE_LABEL: Record<Phase, { zh: string; en: string }> = {
  * 描述符,不能经 CSS 变量生效);demo 以与 web.dev 数值表等价的状态机模拟
  * 封锁/交换/失败三周期,reduced-motion 时一次推进到最终结局。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const [display, setDisplay] = useState<DisplayValue>(() => store.get("display") as DisplayValue);
   const [delay, setDelay] = useState<number>(() => store.get("loadDelay") as number);
@@ -160,20 +163,23 @@ export default function Demo({ entryId, schema }: DemoProps) {
           <span>3s+</span>
         </div>
         <div className="fd-card">
+          {/* demo-locale:keep 字体样张,故意含中文字形与数字 */}
           <p className="fd-text" data-phase={phase} data-loaded={phase === "loaded" ? "true" : "false"}>
             The quick brown fox jumps over the lazy dog. 敏捷的棕色狐狸跳过懒狗 0123456789。
           </p>
         </div>
         <div className="fd-phasebar">
-          <span className="fd-phase">{PHASE_LABEL[phase].zh} / {PHASE_LABEL[phase].en}</span>
-          <span className="fd-phase">@{Math.round(elapsed)}ms · 字体到达 {delay}ms</span>
+          <span className="fd-phase">{t(`${PHASE_LABEL[phase].zh} / ${PHASE_LABEL[phase].en}`, PHASE_LABEL[phase].en)}</span>
+          <span className="fd-phase">{t(`@${Math.round(elapsed)}ms · 字体到达 ${delay}ms`, `@${Math.round(elapsed)}ms · font arrives at ${delay}ms`)}</span>
           <button type="button" className="fd-btn fd-btn-primary" onClick={() => setRunId((n) => n + 1)}>
-            重新加载 Reload
+            {t("重新加载 Reload", "Reload")}
           </button>
         </div>
         <p className="fd-note">
-          演示为等价状态机,非真实网络;font-display 是 @font-face 描述符,不能经 CSS 变量在常规样式生效。数值表:swap 0ms/无限、fallback 100ms/3s、optional 100ms/无、block 封锁 2–3s(web.dev 原文核对,调研 05§21);auto 浏览器自定义,演示按 100ms 处理;block 档演示取上界 3s。
-          This is an equivalent state machine, not a real network; font-display is an @font-face descriptor and cannot ride CSS variables. Table: swap 0ms/infinite, fallback 100ms/3s, optional 100ms/none, block 2–3s (verified from web.dev, research 05 §21); auto is browser-defined, simulated here as 100ms; block uses the 3s upper bound.
+          {t(
+            "演示为等价状态机,非真实网络;font-display 是 @font-face 描述符,不能经 CSS 变量在常规样式生效。数值表:swap 0ms/无限、fallback 100ms/3s、optional 100ms/无、block 封锁 2–3s(web.dev 原文核对,调研 05§21);auto 浏览器自定义,演示按 100ms 处理;block 档演示取上界 3s。 This is an equivalent state machine, not a real network; font-display is an @font-face descriptor and cannot ride CSS variables. Table: swap 0ms/infinite, fallback 100ms/3s, optional 100ms/none, block 2–3s (verified from web.dev, research 05 §21); auto is browser-defined, simulated here as 100ms; block uses the 3s upper bound.",
+            "This is an equivalent state machine, not a real network; font-display is an @font-face descriptor and cannot ride CSS variables. Table: swap 0ms/infinite, fallback 100ms/3s, optional 100ms/none, block 2–3s (verified from web.dev, research 05 §21); auto is browser-defined, simulated here as 100ms; block uses the 3s upper bound.",
+          )}
         </p>
       </div>
       <style>{css}</style>

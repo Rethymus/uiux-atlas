@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 import DemoStage from "@/components/DemoStage";
 
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 const DOMAIN_MIN = 100;
@@ -263,7 +265,8 @@ function snapStep(v: number): number {
  * trackHeight(--mtr-track-h) / thumbSize(--mtr-thumb-size) / overlapOutline(--mtr-overlap-outline)
  * 走 CSS 变量;minGap / draggableTrack 为 JS 型参数。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const [thumbSize, setThumbSize] = useState(() => Number(store.get("thumbSize")));
   const [minGap, setMinGap] = useState(() => Number(store.get("minGap")));
@@ -438,14 +441,14 @@ export default function Demo({ entryId, schema }: DemoProps) {
     <DemoStage entryId={entryId} schema={schema}>
       <div className="mtr-stage">
         <div className="mtr-head">
-          <p className="mtr-title">酒店每晚价格 Hotel Price Range</p>
+          <p className="mtr-title">{t("酒店每晚价格 Hotel Price Range", "Hotel Price Range")}</p>
           <output className="mtr-badge" aria-live="polite">
             ¥{low} – ¥{high}
           </output>
         </div>
 
         <div className="mtr-card">
-          <div className="mtr-control" ref={controlRef} role="group" aria-label="酒店价格区间 Hotel price range">
+          <div className="mtr-control" ref={controlRef} role="group" aria-label={t("酒店价格区间 Hotel price range", "Hotel price range")}>
             <div className="mtr-rail" aria-hidden="true" />
             <div
               className="mtr-fill"
@@ -477,11 +480,14 @@ export default function Demo({ entryId, schema }: DemoProps) {
               max={DOMAIN_MAX}
               step={STEP}
               value={low}
-              aria-label="最低价 Minimum price"
+              aria-label={t("最低价 Minimum price", "Minimum price")}
               aria-valuemin={DOMAIN_MIN}
               aria-valuemax={high - minGap}
               aria-valuenow={low}
-              aria-valuetext={`最低价 ¥${low}(可用上限 ¥${high - minGap}) / Min ¥${low} (max allowed ¥${high - minGap})`}
+              aria-valuetext={t(
+                `最低价 ¥${low}(可用上限 ¥${high - minGap}) / Min ¥${low} (max allowed ¥${high - minGap})`,
+                `Min ¥${low} (max allowed ¥${high - minGap})`,
+              )}
               onChange={(e) => setLowSafe(Number(e.target.value))}
               onKeyDown={handleThumbKeyDown("low")}
               onFocus={() => setTopThumb("low")}
@@ -496,11 +502,14 @@ export default function Demo({ entryId, schema }: DemoProps) {
               max={DOMAIN_MAX}
               step={STEP}
               value={high}
-              aria-label="最高价 Maximum price"
+              aria-label={t("最高价 Maximum price", "Maximum price")}
               aria-valuemin={low + minGap}
               aria-valuemax={DOMAIN_MAX}
               aria-valuenow={high}
-              aria-valuetext={`最高价 ¥${high}(可用下限 ¥${low + minGap}) / Max ¥${high} (min allowed ¥${low + minGap})`}
+              aria-valuetext={t(
+                `最高价 ¥${high}(可用下限 ¥${low + minGap}) / Max ¥${high} (min allowed ¥${low + minGap})`,
+                `Max ¥${high} (min allowed ¥${low + minGap})`,
+              )}
               onChange={(e) => setHighSafe(Number(e.target.value))}
               onKeyDown={handleThumbKeyDown("high")}
               onFocus={() => setTopThumb("high")}
@@ -529,7 +538,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
 
           <div className="mtr-axis" aria-hidden="true">
             <span>¥100</span>
-            <span>跨度 Span: ¥{high - low} · minGap: ¥{minGap}</span>
+            <span>{t("跨度 Span: ¥", "Span: ¥")}{high - low} · minGap: ¥{minGap}</span>
             <span>¥1000</span>
           </div>
         </div>
@@ -548,7 +557,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
 
       <style>{css}</style>
       <p className="mtr-hint">
-        拖双柄 / 拖中段平移 · Tab 恒序(低→高) · ←→↑↓ ±10 · PgUp/Dn ±50 · Home/End
+        {t("拖双柄 / 拖中段平移 · Tab 恒序(低→高) · ←→↑↓ ±10 · PgUp/Dn ±50 · Home/End", "Drag thumbs / drag the middle to pan · fixed Tab order (low→high) · ←→↑↓ ±10 · PgUp/Dn ±50 · Home/End")}
       </p>
     </DemoStage>
   );

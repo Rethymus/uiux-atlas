@@ -2,11 +2,13 @@ import { useEffect, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 import DemoStage from "@/components/DemoStage";
 
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 /** area → 语义方位(回退路径换算坐标用) */
@@ -121,7 +123,8 @@ const css = `
  * 不支持 → getBoundingClientRect 的 JS 回退(按钮右下角,浮层朝容器中心
  * 反方向溢出时由回退翻面逻辑换边)。demo 如实报告当前路径。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const [area, setArea] = useState(() => store.get("area") as string);
   const [offset, setOffset] = useState(() => store.get("offset") as number);
@@ -223,7 +226,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
             aria-describedby="ap-pop-body"
             onClick={() => setOpen((v) => !v)}
           >
-            帮助 Help
+            {t("帮助 Help", "Help")}
           </button>
           <div
             ref={popRef}
@@ -238,11 +241,17 @@ export default function Demo({ entryId, schema }: DemoProps) {
                 : { [marginProp]: `var(--ap-offset)` } as CSSProperties
             }
           >
-            <b>锚点浮层 Anchored pop</b>
+            <b>{t("锚点浮层 Anchored pop", "Anchored popover")}</b>
             <span>
               {native
-                ? `position-area: ${area};${tryFallback === "on" ? ` 溢出翻面 → ${flipArea}(@position-try)。` : " 未启用溢出换位。"}`
-                : `JS 回退:getBoundingClientRect + ${area} 语义换算${tryFallback === "on" ? ",溢出翻面对侧。" : ",不翻面。"}`}
+                ? t(
+                    `position-area: ${area};${tryFallback === "on" ? ` 溢出翻面 → ${flipArea}(@position-try)。` : " 未启用溢出换位。"}`,
+                    `position-area: ${area};${tryFallback === "on" ? ` flips on overflow → ${flipArea} (@position-try).` : " overflow flip not enabled."}`,
+                  )
+                : t(`JS 回退:getBoundingClientRect + ${area} 语义换算`, `JS fallback: getBoundingClientRect + ${area} semantics`) +
+                  (tryFallback === "on"
+                    ? t(",溢出翻面对侧。", ", flipping to the opposite side on overflow.")
+                    : t(",不翻面。", ", no flip."))}
             </span>
           </div>
           {/* 原生路径的动态声明:position-area / margin / @position-try */}
@@ -260,14 +269,25 @@ ${tryFallback === "on" ? `@position-try --ap-flip { position-area: ${flipArea}; 
           <span>offset = {offset}px</span>
           <span>tryFallback = {tryFallback}</span>
           <span className={`ap-chip ${native ? "ap-chip-native" : "ap-chip-js"}`}>
-            {native ? "本浏览器:原生 anchor 定位(纯 CSS)" : "本浏览器:JS 回退(getBoundingClientRect)"}
+            {native
+              ? t("本浏览器:原生 anchor 定位(纯 CSS)", "This browser: native anchor positioning (pure CSS)")
+              : t("本浏览器:JS 回退(getBoundingClientRect)", "This browser: JS fallback (getBoundingClientRect)")}
           </span>
         </div>
         <p className="ap-hint">
-          原生路径:<code>anchor-name: --ap-btn</code> 命名锚点 → <code>position-area</code> 贴合 → <code>@position-try</code> 溢出翻面 → <code>position-visibility: anchor-visible</code>(旧复数名 anchors-visible 为 legacy alias)条件隐藏,零 JS。
-          切 area 四向 / 开关 tryFallback 观察换位;支持面:Chrome/Edge 125、Safari 26(position-visibility 增补 26.2)、Firefox 147(调研 11§1)。
-          Native path: <code>anchor-name: --ap-btn</code> names the anchor → <code>position-area</code> pins it → <code>@position-try</code> flips on overflow → <code>position-visibility: anchor-visible</code> (legacy plural anchors-visible) hides conditionally, all CSS.
-          Switch area / toggle tryFallback to watch the flip; support: Chrome/Edge 125, Safari 26 (position-visibility in 26.2), Firefox 147 (research 11 §1).
+          {locale === "en" ? (
+            <>
+              Native path: <code>anchor-name: --ap-btn</code> names the anchor → <code>position-area</code> pins it → <code>@position-try</code> flips on overflow → <code>position-visibility: anchor-visible</code> (legacy plural anchors-visible) hides conditionally, all CSS.
+              Switch area / toggle tryFallback to watch the flip; support: Chrome/Edge 125, Safari 26 (position-visibility in 26.2), Firefox 147 (research 11 §1).
+            </>
+          ) : (
+            <>
+              原生路径:<code>anchor-name: --ap-btn</code> 命名锚点 → <code>position-area</code> 贴合 → <code>@position-try</code> 溢出翻面 → <code>position-visibility: anchor-visible</code>(旧复数名 anchors-visible 为 legacy alias)条件隐藏,零 JS。
+              切 area 四向 / 开关 tryFallback 观察换位;支持面:Chrome/Edge 125、Safari 26(position-visibility 增补 26.2)、Firefox 147(调研 11§1)。
+              Native path: <code>anchor-name: --ap-btn</code> names the anchor → <code>position-area</code> pins it → <code>@position-try</code> flips on overflow → <code>position-visibility: anchor-visible</code> (legacy plural anchors-visible) hides conditionally, all CSS.
+              Switch area / toggle tryFallback to watch the flip; support: Chrome/Edge 125, Safari 26 (position-visibility in 26.2), Firefox 147 (research 11 §1).
+            </>
+          )}
         </p>
         <style>{css}</style>
       </div>

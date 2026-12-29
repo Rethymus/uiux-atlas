@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
 import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 import DemoStage from "@/components/DemoStage";
 
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 /** 9 张不等高卡片 + 顺序徽标:徽标直观暴露「按列排布」的顺序语义 */
@@ -21,7 +23,9 @@ const WALL_ITEMS = [
   { n: "09", len: 4 },
 ];
 
-const TEXT = "沿列流动的卡片。Card flows down the column. ";
+/** 命名字符串常量可直接作 t() 实参(V33 本地化) */
+const TEXT_ZH = "沿列流动的卡片。Card flows down the column. ";
+const TEXT_EN = "Card flows down the column. ";
 
 const css = `
 .mc-wrap { width: 100%; display: flex; flex-direction: column; gap: 12px; }
@@ -82,7 +86,8 @@ const css = `
  * 「按列排布」的顺序语义(自上而下再换列,MDN 记载的局限)。break-inside: avoid
  * 防止卡片被拦腰截断。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const [rule, setRule] = useState(() => store.get("rule") as string);
 
@@ -101,23 +106,22 @@ export default function Demo({ entryId, schema }: DemoProps) {
           <span>columns = auto var(--mc-width)</span>
           <span>column-gap = var(--mc-gap)</span>
           <span className="mc-chip">
-            {rule === "line" ? "column-rule: 1px solid(报章感)" : "无分隔线 rule = none"}
+            {rule === "line" ? t("column-rule: 1px solid(报章感)", "column-rule: 1px solid (newspaper feel)") : t("无分隔线 rule = none", "rule = none")}
           </span>
         </div>
         <div className="mc-wall" data-rule={rule}>
           {WALL_ITEMS.map((it) => (
             <div className="mc-card" key={it.n}>
               <b>
-                <span className="mc-badge" aria-label={`顺序 ${it.n},按列排布 order ${it.n}, column-wise`}>{it.n}</span>
-                卡片 Card
+                <span className="mc-badge" aria-label={t(`顺序 ${it.n},按列排布 order ${it.n}, column-wise`, `order ${it.n}, column-wise`)}>{it.n}</span>
+                {t("卡片 Card", "Card")}
               </b>
-              <span>{TEXT.repeat(it.len)}</span>
+              <span>{t(TEXT_ZH, TEXT_EN).repeat(it.len)}</span>
             </div>
           ))}
         </div>
         <p className="mc-hint">
-          看徽标:01 在第一栏顶部,02 排在它下方——columns 按列填充(自上而下再换列),不是按行。这正是 MDN 记载的局限:不适合按行序阅读的内容;拖宽容器列数增多、缩窄则减列;开 rule 分隔线得到报章式分栏观感。
-          Read the badges: 01 tops the first column and 02 sits below it — columns fill column-wise (top-to-bottom, then next column), not row-wise. That is MDN's recorded limitation: unfit for row-order reading; widen the container for more columns, narrow for fewer; the rule toggle gives the newspaper look.
+          {t("看徽标:01 在第一栏顶部,02 排在它下方——columns 按列填充(自上而下再换列),不是按行。这正是 MDN 记载的局限:不适合按行序阅读的内容;拖宽容器列数增多、缩窄则减列;开 rule 分隔线得到报章式分栏观感。 Read the badges: 01 tops the first column and 02 sits below it — columns fill column-wise (top-to-bottom, then next column), not row-wise. That is MDN's recorded limitation: unfit for row-order reading; widen the container for more columns, narrow for fewer; the rule toggle gives the newspaper look.", "Read the badges: 01 tops the first column and 02 sits below it — columns fill column-wise (top-to-bottom, then next column), not row-wise. That is MDN's recorded limitation: unfit for row-order reading; widen the container for more columns, narrow for fewer; the rule toggle gives the newspaper look.")}
         </p>
         <style>{css}</style>
       </div>

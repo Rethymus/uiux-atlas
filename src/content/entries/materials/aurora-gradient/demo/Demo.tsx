@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
 import { getEntryStore } from "@/lib/store";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
 
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 const css = `
@@ -101,7 +103,8 @@ const css = `
  * spots 为 JS 型参数——订阅 store 切 data-spots,隐藏第 4 个光斑。
  * reduced-motion 时 CSS 降级为静止。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const [spots, setSpots] = useState(() => store.get("spots") as string);
 
@@ -120,30 +123,36 @@ export default function Demo({ entryId, schema }: DemoProps) {
           <div className="aur-blob-d" />
         </div>
         <div className="aur-card">
-          <h3>极光之上 Aurora Above</h3>
+          <h3>{t("极光之上 Aurora Above", "Aurora Above")}</h3>
           <p>
-            文字卡独立于滤镜层:光斑 L 钉在 0.6–0.75,4.5:1 仍守得住 / The card sits outside the filter layer; blob L stays 0.6–0.75 so 4.5:1 holds.
+            {t(
+              "文字卡独立于滤镜层:光斑 L 钉在 0.6–0.75,4.5:1 仍守得住 / The card sits outside the filter layer; blob L stays 0.6–0.75 so 4.5:1 holds.",
+              "The card sits outside the filter layer; blob L stays 0.6–0.75 so 4.5:1 holds.",
+            )}
           </p>
         </div>
-        <div className="aur-toolbar" role="group" aria-label="光斑数量 Blob count">
+        <div className="aur-toolbar" role="group" aria-label={t("光斑数量 Blob count", "Blob count")}>
           <button
             type="button"
             aria-pressed={spots === "3"}
             onClick={() => store.set("spots", "3")}
           >
-            3 光斑
+            {t("3 光斑", "3 blobs")}
           </button>
           <button
             type="button"
             aria-pressed={spots === "4"}
             onClick={() => store.set("spots", "4")}
           >
-            4 光斑
+            {t("4 光斑", "4 blobs")}
           </button>
         </div>
         <p className="aur-note">
-          CodeFronts 配方:blur(42px) saturate(1.15)、inset:-25%、只动 transform;漂移 60s 级更接近氛围光,18s 为演示档。
-          {spots === "3" ? " 第 4 光斑已隐藏 / Blob D hidden." : ""}
+          {t(
+            "CodeFronts 配方:blur(42px) saturate(1.15)、inset:-25%、只动 transform;漂移 60s 级更接近氛围光,18s 为演示档。",
+            "CodeFronts recipe: blur(42px) saturate(1.15), inset:-25%, transform-only; 60s-class drift reads closer to ambient light — 18s is the demo setting.",
+          )}
+          {spots === "3" ? t(" 第 4 光斑已隐藏 / Blob D hidden.", " Blob D hidden.") : ""}
         </p>
         <style>{css}</style>
       </div>

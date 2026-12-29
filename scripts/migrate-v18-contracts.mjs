@@ -8,6 +8,19 @@
 //                    it only reports what would change and exits 1 while anything is pending;
 //                    add --write to land it.
 //   captureManifest 缺失即默认(round31 清理 C3):不带 --force-derived 时不会给缺这个字段的条目补写。
+//
+// —— V33 守卫 ——
+// 这是一次性的 V18 契约迁移脚本(当年把全部条目迁到 interaction/captureManifest 契约形状),迁移早已完成。
+// 现在直接重跑,会按「只补缺失字段」的旧语义给全部 263 份 schema.json 补写
+// promptTemplate.schemaVersion / interaction / interface / acceptanceEvidence——
+// round31 之后数据层已不再落这些静态字段,整跑等于把刚收口的数据层整体重写一遍。
+// 因此默认拒绝执行;确需重跑(如新工作树重建契约)必须显式加 --force,之后行为与加守卫前完全一致。
+if (!process.argv.includes("--force")) {
+  console.error("migrate-v18-contracts:这是一次性的 V18 契约迁移脚本,迁移早已完成,默认拒绝执行。");
+  console.error("现在整跑会给全部 263 份 schema.json 补写缺失的契约字段(schemaVersion / interaction / interface / acceptanceEvidence),把 round31 收口后的数据层整体重写。");
+  console.error("确需重跑(如新工作树重建契约)时显式加 --force 执行原逻辑;细粒度开关 --force-derived / --write 用法不变,见文件头部注释。");
+  process.exit(1);
+}
 import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";

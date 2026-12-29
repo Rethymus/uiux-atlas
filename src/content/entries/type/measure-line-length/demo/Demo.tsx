@@ -2,10 +2,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 type Lang = "en" | "zh";
@@ -15,6 +17,7 @@ const SAMPLE_EN =
   "Typography is the craft of endowing human language with a durable visual form. Good typography depends on quiet judgments made about each character, word and line of text; judgments the reader is not consciously aware of, but which accumulate into a texture of reading. The measure, or line length, is one of those quiet decisions: lines that run too long strain the eye's vertical tracking, while lines that break too soon chop the rhythm into fragments.";
 
 /** 中文样例:仅演示换行行为,不给出字符数判定(中文行长指导值未核实) */
+// demo-locale:keep CJK 换行样张,故意含中文
 const SAMPLE_ZH =
   "中文正文同样受行长约束。一行过长时,视线从行尾回到下一行首容易串行;一行过短则换行过频,阅读节奏被打碎。中西文混排时,ch 单位以数字 0 的宽度为基准,同一 ch 数在不同字体与字号下的物理宽度并不相同,需要结合实际度量核对。";
 
@@ -83,7 +86,8 @@ const css = `
  * 行长演示:measure / fontSize / align 为 CSS 变量型参数(经 DemoStage 注入 .demo-stage);
  * demo 内用逐字符 span + offsetTop 实时统计每行字符数,给出最长/平均行与 45–90 区间判定。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const [tick, setTick] = useState(0);
   const [lang, setLang] = useState<Lang>("en");
@@ -148,19 +152,24 @@ export default function Demo({ entryId, schema }: DemoProps) {
           ))}
         </p>
         <div className="m1-readout">
-          <span>行数 Lines <strong>{lines.length}</strong></span>
-          <span>最长行 Longest <strong>{max}</strong></span>
-          <span>平均行 Average <strong>{avg}</strong></span>
-          <span className="m1-verdict">{verdict.zh} / {verdict.en}</span>
+          <span>{t("行数 Lines", "Lines")} <strong>{lines.length}</strong></span>
+          <span>{t("最长行 Longest", "Longest")} <strong>{max}</strong></span>
+          <span>{t("平均行 Average", "Average")} <strong>{avg}</strong></span>
+          <span className="m1-verdict">{t(`${verdict.zh} / ${verdict.en}`, verdict.en)}</span>
         </div>
         <p className="m1-note">
-          判定口径为拉丁文本「字符(含空格)」;45–90 出自 Butterick《Practical Typography》(已核实),65ch 默认为社区常见惯例(未证实)。
-          The verdict counts Latin characters incl. spaces; 45–90 is verified from Butterick's Practical Typography, while the 65ch default is a community convention (unverified).
+          {t(
+            "判定口径为拉丁文本「字符(含空格)」;45–90 出自 Butterick《Practical Typography》(已核实),65ch 默认为社区常见惯例(未证实)。 The verdict counts Latin characters incl. spaces; 45–90 is verified from Butterick's Practical Typography, while the 65ch default is a community convention (unverified).",
+            "The verdict counts Latin characters incl. spaces; 45–90 is verified from Butterick's Practical Typography, while the 65ch default is a community convention (unverified).",
+          )}
         </p>
-        <div className="m1-langbar" role="group" aria-label="样例语言 Sample language">
-          {([["en", "英文 EN"], ["zh", "中文 ZH"]] as const).map(([id, label]) => (
+        <div className="m1-langbar" role="group" aria-label={t("样例语言 Sample language", "Sample language")}>
+          {([
+            { id: "en", zh: "英文 EN", en: "English" },
+            { id: "zh", zh: "中文 ZH", en: "Chinese" },
+          ] as const).map(({ id, zh, en }) => (
             <button key={id} type="button" aria-pressed={lang === id} onClick={() => setLang(id)}>
-              {label}
+              {t(zh, en)}
             </button>
           ))}
         </div>

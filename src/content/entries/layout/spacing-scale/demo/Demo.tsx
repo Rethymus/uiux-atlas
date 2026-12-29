@@ -2,10 +2,12 @@ import { useEffect, useState } from "react";
 import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 interface ScaleParams {
@@ -187,7 +189,8 @@ const css = `
  * 右列样例卡片(所有留白取同一个值:吸附 = 最近令牌,不吸附 = 原始值),
  * 底部四家交集。system/want/snap 均订阅 store;几何变化无 transition。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const read = (): ScaleParams => ({
     system: store.get("system") as string,
@@ -221,7 +224,9 @@ export default function Demo({ entryId, schema }: DemoProps) {
         <div className="spsc-head">
           <b>{scale.label}</b>
           <span>
-            {scale.base > 0 ? `基准 ${scale.base}px` : "基准未声明"} · {scale.tokens.length} 档 · {min}–{max}px
+            {scale.base > 0
+              ? t(`基准 ${scale.base}px · ${scale.tokens.length} 档 · ${min}–${max}px`, `Base ${scale.base}px · ${scale.tokens.length} steps · ${min}–${max}px`)
+              : t(`基准未声明 · ${scale.tokens.length} 档 · ${min}–${max}px`, `Base not declared · ${scale.tokens.length} steps · ${min}–${max}px`)}
           </span>
         </div>
         <div className="spsc-main">
@@ -242,14 +247,14 @@ export default function Demo({ entryId, schema }: DemoProps) {
               })}
             </div>
             <div className="spsc-range">
-              <span>想要的间距</span>
+              <span>{t("想要的间距", "Target spacing")}</span>
               <input
                 type="range"
                 min={0}
                 max={MAX_PX}
                 step={1}
                 value={want}
-                aria-label="想要的间距(像素)"
+                aria-label={t("想要的间距(像素)", "Target spacing (pixels)")}
                 onChange={(e) => store.set("want", Number(e.target.value))}
               />
               <span className="spsc-lval">{want}px</span>
@@ -266,12 +271,15 @@ export default function Demo({ entryId, schema }: DemoProps) {
                   {want}px = {near.name}
                 </b>
               ) : (
-                <b>{want}px 不在刻度上 · off-scale</b>
+                <b>{t(`${want}px 不在刻度上 · off-scale`, `${want}px off-scale`)}</b>
               )}
               <span>
                 {onScale
-                  ? "原始值正好落在刻度上"
-                  : `最近令牌 ${near.name}(${near.px}px),与 ${want}px 差 ${signed(near.delta)}px`}
+                  ? t("原始值正好落在刻度上", "Value lands exactly on the scale")
+                  : t(
+                      `最近令牌 ${near.name}(${near.px}px),与 ${want}px 差 ${signed(near.delta)}px`,
+                      `Nearest token ${near.name} (${near.px}px), differs from ${want}px by ${signed(near.delta)}px`,
+                    )}
               </span>
             </p>
             <div className="spsc-sample" aria-hidden="true">
@@ -279,32 +287,32 @@ export default function Demo({ entryId, schema }: DemoProps) {
                 <div className="spsc-card" style={{ padding: gap, gap }}>
                   <div className="spsc-inline" style={{ gap }}>
                     <span className="spsc-avatar" />
-                    <b>标题 Title</b>
+                    <b>{t("标题 Title", "Title")}</b>
                   </div>
-                  <p style={{ margin: 0 }}>一行说明文字,长度控制在两行以内。</p>
+                  <p style={{ margin: 0 }}>{t("一行说明文字,长度控制在两行以内。", "Description text, kept within two lines.")}</p>
                   <div className="spsc-inline" style={{ gap }}>
-                    <span className="spsc-chip">标签 tag</span>
-                    <span className="spsc-chip">标签 tag</span>
+                    <span className="spsc-chip">{t("标签 tag", "Tag")}</span>
+                    <span className="spsc-chip">{t("标签 tag", "Tag")}</span>
                   </div>
                   <div className="spsc-inline" style={{ gap }}>
-                    <span className="spsc-btn spsc-btn-primary">主操作</span>
-                    <span className="spsc-btn">次要</span>
+                    <span className="spsc-btn spsc-btn-primary">{t("主操作", "Primary")}</span>
+                    <span className="spsc-btn">{t("次要", "Secondary")}</span>
                   </div>
                 </div>
                 <span className={"spsc-cap" + (offScale ? " spsc-off" : "")}>
-                  卡片留白 gap = {gap}px · {near.name}
-                  {offScale ? "(不在刻度上 off-scale)" : ""}
+                  {t(`卡片留白 gap = ${gap}px · ${near.name}`, `Card gap = ${gap}px · ${near.name}`)}
+                  {offScale ? t("(不在刻度上 off-scale)", " (off-scale)") : ""}
                 </span>
               </div>
             </div>
             <div className="spsc-consensus">
-              <span>四家共有 all four</span>
+              <span>{t("四家共有 all four", "All four")}</span>
               {COMMON.map((v) => (
                 <span key={v} className={"spsc-chip" + (v === gap ? " spsc-hit" : "")}>
                   {v}
                 </span>
               ))}
-              <span className="spsc-note">Apple HIG · M3:未公布离散刻度</span>
+              <span className="spsc-note">{t("Apple HIG · M3:未公布离散刻度", "Apple HIG · M3: no published discrete scale")}</span>
             </div>
           </div>
         </div>

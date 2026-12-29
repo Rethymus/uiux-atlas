@@ -1795,8 +1795,8 @@ button.hero-open { font-family: var(--font-sans); }
     grid-template-columns: minmax(0, 1fr);
   }
 }
-/* Card(spec §3):标题 --step-1/600 → tagline 两行截断 → meta chips;
-   rest(surface+border)→ hover(border-strong + -2px + shadow-1)→ active(scale .99);
+/* Card(spec §3):缩略图(V33,可缺省,首元素)→ 标题 --step-1/600 → tagline 两行截断 →
+   meta chips;rest(surface+border)→ hover(border-strong + -2px + shadow-1)→ active(scale .99);
    卡片边界同时由底色差承载(--border 1.50:1 不作唯一识别依据,spec §8) */
 .entry-card {
   display: flex;
@@ -1809,6 +1809,10 @@ button.hero-open { font-family: var(--font-sans); }
   color: var(--text);
   min-width: 0;
   position: relative;
+  /* V33|缩略图出血到卡缘后由卡片圆角统一裁切四角(图自身不带圆角);
+     beam / card-link::after 均 inset:0 在卡内,focus ring 是自身 outline
+     不受自身 overflow 裁切,复用基类的配方卡(chips/cta)内容也都在 padding 内 */
+  overflow: hidden;
 }
 .entry-card:hover {
   border-color: var(--border-strong);
@@ -1823,6 +1827,21 @@ button.hero-open { font-family: var(--font-sans); }
 .entry-card:active {
   /* 容器级卡片按压保持 0.99(v2.6:--press-scale 0.96 只给控件级钮/chip,09 §4) */
   transform: translateY(0) scale(0.99);
+}
+/* V33|列表卡参考缩略图(V22 图源 thumb 档,白板 wb-thumb 同款):出血到卡片
+   上/左/右缘(负 margin 抵消 --space-5 padding),16:9 从 3:2 原图裁掉底部 ~15%
+   的读数/提示行,object-position: top center 保住顶部铭牌与演示主体;深色截图
+   与卡面(浅色主题白卡)之间用 1px 主题化 --border 发丝线过渡,避免「整块
+   贴上去」的观感;--fill-1 占位底兜懒加载未就位的空档 */
+.entry-thumb {
+  display: block;
+  width: calc(100% + var(--space-5) * 2);
+  margin: calc(var(--space-5) * -1) calc(var(--space-5) * -1) 0;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  object-position: top center;
+  border-bottom: 1px solid var(--border);
+  background: var(--fill-1);
 }
 .entry-card .entry-name {
   font-size: var(--step-1);
@@ -1885,6 +1904,23 @@ button.hero-open { font-family: var(--font-sans); }
     grid-template-columns: minmax(0, 200px) minmax(0, 1fr) auto;
     align-items: center;
     column-gap: var(--space-4);
+  }
+  /* V33|横排孤卡的缩略图:绝对定位铺左侧(38% 卡宽 × 全高,出血到卡缘;
+     卡根本就是 position:relative,图脱离 grid 流后文字三列模板原样保留,
+     高度由文字行决定、不被图片固有比率撑高;:has 门控只负责把文字区右移,
+     无图条目自动回落原布局),object-position: top left 保住铭牌 */
+  .entry-card--wide:has(.entry-thumb) {
+    padding-left: 38%;
+  }
+  .entry-card--wide .entry-thumb {
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 38%;
+    aspect-ratio: auto;
+    margin: 0;
+    border-bottom: 0;
+    border-right: 1px solid var(--border); /* 发丝线随图转竖,落在图/文字分界 */
+    object-position: top left;
   }
   .entry-card--wide .entry-tagline {
     -webkit-line-clamp: 2;

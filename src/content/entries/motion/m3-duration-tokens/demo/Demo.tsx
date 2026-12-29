@@ -2,10 +2,12 @@ import { useEffect, useMemo, useState } from "react";
 import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 /** M3 官方时长令牌表(调研 04§1.4,tokens-specs 页):四档 × 4 序号 */
@@ -79,7 +81,8 @@ const css = `
  *   long2 的官方搭档是 Emphasized,但 CSS 无等价贝塞尔,官方以 Standard 兜底)。
  * reduced-motion:直出终态,不按时长播放。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const readParams = () => ({ tier: store.get("tier") as string, step: store.get("step") as string });
   const [params, setParams] = useState(readParams);
@@ -120,25 +123,26 @@ export default function Demo({ entryId, schema }: DemoProps) {
             className="mtk-card mtk-run"
             style={{ ["--mtk-dur" as string]: `${ms}ms` }}
           >
-            <h3>采样卡片 Sample card</h3>
+            <h3>{t("采样卡片 Sample card", "Sample card")}</h3>
             <p>
-              入场时长 = {tokenName} = {ms}ms;曲线固定 Standard cubic-bezier(0.2, 0, 0, 1)。
-              {" "}
-              Entrance duration follows the selected official token.
+              {t(
+                `入场时长 = ${tokenName} = ${ms}ms;曲线固定 Standard cubic-bezier(0.2, 0, 0, 1)。 Entrance duration follows the selected official token.`,
+                `Entrance duration = ${tokenName} = ${ms}ms, curve fixed at Standard cubic-bezier(0.2, 0, 0, 1).`,
+              )}
             </p>
           </div>
         </div>
         <div className="mtk-readout">
           <span className="mtk-chip">{tokenName} = {ms}ms</span>
           <span className="mtk-chip">tier: {params.tier} / step: {params.step}</span>
-          {example && <span className="mtk-chip mtk-chip-official">{example.zh} / {example.en}</span>}
-          <span className="mtk-chip">{tier.guidance.zh} / {tier.guidance.en}</span>
+          {example && <span className="mtk-chip mtk-chip-official">{t(`${example.zh} / ${example.en}`, example.en)}</span>}
+          <span className="mtk-chip">{t(`${tier.guidance.zh} / ${tier.guidance.en}`, tier.guidance.en)}</span>
           {ms > 600 && (
             <span className="mtk-chip mtk-chip-warn">
-              &gt;600ms:官方仅限无用户输入的环境转场 / official: ambient, no user input
+              {t(">600ms:官方仅限无用户输入的环境转场 / official: ambient, no user input", ">600ms: official — ambient only, no user input")}
             </span>
           )}
-          {reduced && <span className="mtk-chip">reduced-motion: 直出终态 / final state rendered directly</span>}
+          {reduced && <span className="mtk-chip">{t("reduced-motion: 直出终态 / final state rendered directly", "reduced-motion: final state rendered directly")}</span>}
         </div>
         <style>{css}</style>
       </div>

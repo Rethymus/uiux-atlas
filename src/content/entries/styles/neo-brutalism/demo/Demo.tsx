@@ -1,10 +1,12 @@
 import { useState } from "react";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
 
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 const css = `
@@ -100,7 +102,8 @@ const css = `
  * 本条目无 JS 型参数,无需订阅 store;
  * 按压反馈 = translate 到阴影原点 + 阴影归零,硬切换无过渡。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const [picked, setPicked] = useState<Record<string, boolean>>({ fast: true });
 
   return (
@@ -110,11 +113,11 @@ export default function Demo({ entryId, schema }: DemoProps) {
           <span className="nb-badge">New · v4</span>
           <h3>Loud, flat, honest.</h3>
           <p className="nb-hint">
-            按住按钮:块面被按进纸里 / Hold a button: the block sinks into the paper.
+            {t("按住按钮:块面被按进纸里 / Hold a button: the block sinks into the paper.", "Hold a button: the block sinks into the paper.")}
           </p>
           <div className="nb-row">
-            <button type="button" className="nb-btn">主操作 Action</button>
-            <button type="button" className="nb-btn nb-btn-ghost">次要 Ghost</button>
+            <button type="button" className="nb-btn">{t("主操作 Action", "Action")}</button>
+            <button type="button" className="nb-btn nb-btn-ghost">{t("次要 Ghost", "Ghost")}</button>
           </div>
           <div className="nb-checks">
             <label className="nb-check">
@@ -123,7 +126,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
                 checked={!!picked.fast}
                 onChange={(e) => setPicked((p) => ({ ...p, fast: e.target.checked }))}
               />
-              黑描边 + 硬阴影 Thick outline + hard shadow
+              {t("黑描边 + 硬阴影 Thick outline + hard shadow", "Thick outline + hard shadow")}
             </label>
             <label className="nb-check">
               <input
@@ -131,7 +134,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
                 checked={!!picked.candy}
                 onChange={(e) => setPicked((p) => ({ ...p, candy: e.target.checked }))}
               />
-              单一糖果强调色 One candy accent
+              {t("单一糖果强调色 One candy accent", "One candy accent")}
             </label>
           </div>
         </div>

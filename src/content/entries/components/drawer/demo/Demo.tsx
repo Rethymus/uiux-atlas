@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import type { KeyboardEvent as ReactKeyboardEvent } from "react";
 import { getEntryStore } from "@/lib/store";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
 
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 type Placement = "top" | "right" | "bottom" | "left";
@@ -65,7 +67,8 @@ const css = `
  * 遮罩渲染与 aria-modal。transform 过渡滑入,reduced-motion 直达;
  * Esc 关闭,关闭后焦点归还触发按钮;mask=off 时非模态、不困焦。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const [placement, setPlacement] = useState(() => store.get("placement") as Placement);
   const [mask, setMask] = useState(() => store.get("mask") === "on");
@@ -129,10 +132,10 @@ export default function Demo({ entryId, schema }: DemoProps) {
     <DemoStage entryId={entryId} schema={schema}>
       <div className="drw-page">
         <button ref={triggerRef} type="button" className="drw-trigger" onClick={() => setOpen(true)}>
-          打开抽屉 Open drawer
+          {t("打开抽屉 Open drawer", "Open drawer")}
         </button>
         <p className="drw-hint">
-          Esc 关闭 · 厚度 {thickness}px · {mask ? "带遮罩(模态)" : "无遮罩(页面仍可交互)"} ·{" "}
+          {t(`Esc 关闭 · 厚度 ${thickness}px`, `Esc to close · thickness ${thickness}px`)} · {mask ? t("带遮罩(模态)", "masked (modal)") : t("无遮罩(页面仍可交互)", "no mask (page stays interactive)")} ·{" "}
           {mask ? "masked (modal)" : "no mask (page stays interactive)"}
         </p>
       </div>
@@ -156,22 +159,23 @@ export default function Demo({ entryId, schema }: DemoProps) {
         onKeyDown={onPanelKeyDown}
       >
         <div className="drw-head">
-          <h3 id="drw-title">编辑详情 Edit details</h3>
-          <button type="button" className="drw-x" aria-label="关闭 Close" onClick={close}>
+          <h3 id="drw-title">{t("编辑详情 Edit details", "Edit details")}</h3>
+          <button type="button" className="drw-x" aria-label={t("关闭 Close", "Close")} onClick={close}>
             ×
           </button>
         </div>
         <div className="drw-body">
           <p>
-            抽屉在不离开当前页的前提下承载子任务:<strong>placement</strong> 决定滑入边缘,
-            <strong>thickness</strong> 在左右抽屉上是宽度、上下抽屉上是高度。
-            The drawer hosts subtasks in place: <strong>placement</strong> picks the edge, while
+            {t("抽屉在不离开当前页的前提下承载子任务:", "The drawer hosts subtasks in place:")}<strong>placement</strong>
+            {t(" 决定滑入边缘,", " picks the edge,")}
+            <strong>thickness</strong>
+            {t(" 在左右抽屉上是宽度、上下抽屉上是高度。 The drawer hosts subtasks in place: ", " is width for left/right and height for top/bottom. The drawer hosts subtasks in place: ")}<strong>placement</strong> picks the edge, while
             <strong> thickness</strong> is width for left/right and height for top/bottom.
           </p>
           <p>
             {mask
-              ? "遮罩开启时为模态:Tab 困焦在面板内。"
-              : "遮罩关闭时为非模态:可以边看抽屉边操作页面。"}{" "}
+              ? t("遮罩开启时为模态:Tab 困焦在面板内。", "With mask: modal — Tab focus stays trapped in the panel.")
+              : t("遮罩关闭时为非模态:可以边看抽屉边操作页面。", "Without mask: non-modal — keep interacting with the page while the drawer is open.")}{" "}
             {mask ? "Modal: focus is trapped inside." : "Non-modal: interact with the page freely."}
           </p>
         </div>

@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
 import { getEntryStore } from "@/lib/store";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
 
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 interface GridParams {
@@ -43,7 +45,8 @@ const VB_H = 110;
  * SVG viewBox = 容器宽,等比真尺度画列轨,读数为真实 px;
  * 附 auto-fit 列数推导;无自主动画。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const read = (): GridParams => ({
     container: store.get("container") as number,
@@ -104,19 +107,19 @@ export default function Demo({ entryId, schema }: DemoProps) {
         </div>
         <div className="gm-formulas">
           <code>
-            colW = ({C} − ({n}−1)×{g}) / {n} = <b>{squeezed ? "塌陷 ≤ 0" : (Math.round(colW * 100) / 100).toFixed(2) + "px"}</b>
-            {squeezed && <span className="gm-warn">(槽过宽:/ gutter too wide)</span>}
+            colW = ({C} − ({n}−1)×{g}) / {n} = <b>{squeezed ? t("塌陷 ≤ 0", "collapsed ≤ 0") : (Math.round(colW * 100) / 100).toFixed(2) + "px"}</b>
+            {squeezed && <span className="gm-warn">{t("(槽过宽:/ gutter too wide)", "(gutter too wide)")}</span>}
           </code>
           <code>
-            auto-fit ⌊({C}+{g})/({minCol}+{g})⌋ = <b>{autoFit} 列 / columns</b> → 实宽 realized{" "}
+            auto-fit ⌊({C}+{g})/({minCol}+{g})⌋ = <b>{autoFit} {t("列 / columns", "columns")}</b> → {t("实宽 realized", "realized")}{" "}
             <b>{(Math.round(fitW * 100) / 100).toFixed(2)}px</b>
           </code>
         </div>
         <div className="gm-foot">
-          <span className="gm-tag">C = {C}px(TDesign/Ant 画板默认 1440)</span>
-          <span className="gm-tag">gap = {g}px(TDesign 官方固定槽)</span>
+          <span className="gm-tag">C = {C}px{t("(TDesign/Ant 画板默认 1440)", " (TDesign/Ant default 1440)")}</span>
+          <span className="gm-tag">gap = {g}px{t("(TDesign 官方固定槽)", " (TDesign fixed gutter)")}</span>
           <span className="gm-tag">minmax({minCol}px, 1fr)</span>
-          <span className="gm-tag">subgrid:卡片行 = 父网格行</span>
+          <span className="gm-tag">{t("subgrid:卡片行 = 父网格行", "subgrid: card rows = parent grid rows")}</span>
         </div>
         <style>{css}</style>
       </div>

@@ -2,10 +2,12 @@ import { useEffect, useState } from "react";
 import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 const css = `
@@ -135,7 +137,8 @@ const css = `
  * 内容层实底高对比。hue/bloom 为 CSS 变量型参数;layers 为 JS 型参数
  * (订阅 store 后切 data-layers,1/2 隐藏第三块玻璃、3 显示——Apple sparingly 上限)。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const [layers, setLayers] = useState(() => store.get("layers") as string);
 
@@ -150,29 +153,32 @@ export default function Demo({ entryId, schema }: DemoProps) {
   return (
     <DemoStage entryId={entryId} schema={schema}>
       <div className="sgd-scene" data-layers={layers}>
-        <nav className="sgd-glass sgd-nav" aria-label="玻璃导航 Glass nav">
+        <nav className="sgd-glass sgd-nav" aria-label={t("玻璃导航 Glass nav", "Glass nav")}>
           <span>◆ AURORA</span>
           <span className="sgd-links" aria-hidden="true">
             <span>Docs</span>
             <span>Pricing</span>
             <span>Blog</span>
           </span>
-          <button type="button" className="sgd-cta">开始 Start</button>
+          <button type="button" className="sgd-cta">{t("开始 Start", "Start")}</button>
         </nav>
         <section className="sgd-glass sgd-hero">
-          <p className="sgd-title">以光组织层级 Hierarchy through light</p>
+          <p className="sgd-title">{t("以光组织层级 Hierarchy through light", "Hierarchy through light")}</p>
           <p>
-            玻璃在导航层,内容在实底 / Glass carries the nav; content sits on solid ground.
+            {t("玻璃在导航层,内容在实底 / Glass carries the nav; content sits on solid ground.", "Glass carries the nav; content sits on solid ground.")}
           </p>
         </section>
         <div className="sgd-glass sgd-chip" aria-hidden="true">
-          泛光即层级 Bloom is hierarchy
+          {t("泛光即层级 Bloom is hierarchy", "Bloom is hierarchy")}
         </div>
         <div className="sgd-content">
-          <strong>内容层 · Content layer</strong> —— 高可读实底,不属于玻璃 / Solid, highly readable — never glass.
+          <strong>{t("内容层 · Content layer", "Content layer")}</strong>{t(" —— 高可读实底,不属于玻璃 / Solid, highly readable — never glass.", " — solid, highly readable, never glass.")}
         </div>
         <p className="sgd-note">
-          layers 切 1/2/3 看玻璃层数上限(sparingly 原则);hue 换全场唯一主光色。/ Toggle layers 1/2/3 for the glass ceiling (sparingly); hue recolors the scene's single key light.
+          {t(
+            "layers 切 1/2/3 看玻璃层数上限(sparingly 原则);hue 换全场唯一主光色。/ Toggle layers 1/2/3 for the glass ceiling (sparingly); hue recolors the scene's single key light.",
+            "Toggle layers 1/2/3 for the glass ceiling (sparingly); hue recolors the scene's single key light.",
+          )}
         </p>
         <style>{css}</style>
       </div>

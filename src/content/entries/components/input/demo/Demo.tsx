@@ -2,10 +2,12 @@ import { useEffect, useState } from "react";
 import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 const css = `
@@ -94,7 +96,8 @@ const HELP_TEXT: Record<string, { zh: string; en: string }> = {
  * size / status / clearable / maxLength 均为 JS 型参数——订阅 store 后
  * 改写舞台 data-*;输入值与清空为 demo 本地状态。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const [size, setSize] = useState(() => store.get("size") as string);
   const [status, setStatus] = useState(() => store.get("status") as string);
@@ -120,14 +123,14 @@ export default function Demo({ entryId, schema }: DemoProps) {
     <DemoStage entryId={entryId} schema={schema}>
       <div className="ip-stage" data-size={size} data-status={status} data-clearable={clearable}>
         <label className="ip-label" htmlFor="ip-demo-input">
-          用户名 Username
+          {t("用户名 Username", "Username")}
         </label>
         <div className="ip-wrap">
           <input
             id="ip-demo-input"
             type="text"
             value={value}
-            placeholder="请输入用户名 / Enter a username"
+            placeholder={t("请输入用户名 / Enter a username", "Enter a username")}
             aria-invalid={status === "error"}
             aria-describedby="ip-demo-help ip-demo-count"
             onChange={(e) => setValue(e.target.value)}
@@ -136,7 +139,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
             <button
               type="button"
               className="ip-clear"
-              aria-label="清空用户名 Clear username"
+              aria-label={t("清空用户名 Clear username", "Clear username")}
               onClick={() => {
                 setValue("");
                 document.getElementById("ip-demo-input")?.focus();
@@ -148,18 +151,18 @@ export default function Demo({ entryId, schema }: DemoProps) {
         </div>
         <div className="ip-meta">
           <p id="ip-demo-help" className="ip-help">
-            {HELP_TEXT[status]?.zh} / {HELP_TEXT[status]?.en}
+            {t(`${HELP_TEXT[status]?.zh ?? ""} / ${HELP_TEXT[status]?.en ?? ""}`, HELP_TEXT[status]?.en ?? "")}
           </p>
           {maxLength > 0 && (
             <p id="ip-demo-count" className={`ip-count${over ? " is-over" : ""}`} aria-live="polite">
               {value.length}/{maxLength}
-              {over ? " 已超出 over" : ""}
+              {over ? t(" 已超出 over", " over") : ""}
             </p>
           )}
         </div>
       </div>
       <style>{css}</style>
-      <p className="ip-hint">键盘 Keyboard:Tab 聚焦 · Ctrl/Cmd+A + Delete 清空 Clear</p>
+      <p className="ip-hint">{t("键盘 Keyboard:Tab 聚焦 · Ctrl/Cmd+A + Delete 清空 Clear", "Keyboard: Tab to focus · Ctrl/Cmd+A + Delete to clear")}</p>
     </DemoStage>
   );
 }

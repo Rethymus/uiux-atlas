@@ -1,51 +1,66 @@
 import { useEffect, useRef, useState } from "react";
 import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
+import { demoT, type DemoLocale, type DemoT } from "@/lib/demo-locale";
 import DemoStage from "@/components/DemoStage";
 
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 interface TabDef {
   key: string;
-  zh: string;
-  en: string;
-  body: { zh: string; en: string };
+  label: string;
+  heading: string;
+  title: string;
+  body: string;
   rows: string[];
 }
 
-const TABS: TabDef[] = [
+/** 文案常量(V33 本地化):改为接收 t 的工厂,组件体内调用 */
+const makeTabs = (t: DemoT): TabDef[] => [
   {
     key: "overview",
-    zh: "组件总览",
-    en: "Overview",
-    body: {
-      zh: "标签页把平级内容收进同一视图:一条标签轴 + 一块面板,切换不离开当前页面。",
-      en: "Tabs fold peer content into one view: a tab axis plus one panel, switching without leaving the page.",
-    },
-    rows: ["同视图平级切换 Peer switching", "内容预载即换显隐 Preloaded panels", "轴上承载计数与状态 Counts on tabs"],
+    label: t("组件总览", "Overview"),
+    heading: t("组件总览 Overview", "Overview"),
+    title: "Overview",
+    body: t(
+      "标签页把平级内容收进同一视图:一条标签轴 + 一块面板,切换不离开当前页面。 Tabs fold peer content into one view: a tab axis plus one panel, switching without leaving the page.",
+      "Tabs fold peer content into one view: a tab axis plus one panel, switching without leaving the page.",
+    ),
+    rows: [
+      t("同视图平级切换 Peer switching", "Peer switching"),
+      t("内容预载即换显隐 Preloaded panels", "Preloaded panels"),
+      t("轴上承载计数与状态 Counts on tabs", "Counts on tabs"),
+    ],
   },
   {
     key: "spec",
-    zh: "设计规范",
-    en: "Design spec",
-    body: {
-      zh: "线式以滑动指示条标记活动项;卡片式以边框卡片承载,活动卡与面板连成一体。",
-      en: "Line style marks the active tab with a sliding ink bar; card style uses bordered tabs that merge into the panel.",
-    },
+    label: t("设计规范", "Design spec"),
+    heading: t("设计规范 Design spec", "Design spec"),
+    title: "Design spec",
+    body: t(
+      "线式以滑动指示条标记活动项;卡片式以边框卡片承载,活动卡与面板连成一体。 Line style marks the active tab with a sliding ink bar; card style uses bordered tabs that merge into the panel.",
+      "Line style marks the active tab with a sliding ink bar; card style uses bordered tabs that merge into the panel.",
+    ),
     rows: ["type=line → ink bar", "type=card → bordered tabs", "animated → ink slide + pane fade"],
   },
   {
     key: "code",
-    zh: "键盘交互",
-    en: "Keyboard",
-    body: {
-      zh: "方向键在标签间漫游;内容已预载时选中随焦点(自动激活),Home/End 跳到首尾。",
-      en: "Arrow keys rove across tabs; with preloaded content selection follows focus (auto-activation), Home/End jump to the ends.",
-    },
-    rows: ["← →(top)/ ↑ ↓(left) 漫游", "Home / End 首尾", "Esc 无需处理——焦点常驻标签轴"],
+    label: t("键盘交互", "Keyboard"),
+    heading: t("键盘交互 Keyboard", "Keyboard"),
+    title: "Keyboard",
+    body: t(
+      "方向键在标签间漫游;内容已预载时选中随焦点(自动激活),Home/End 跳到首尾。 Arrow keys rove across tabs; with preloaded content selection follows focus (auto-activation), Home/End jump to the ends.",
+      "Arrow keys rove across tabs; with preloaded content selection follows focus (auto-activation), Home/End jump to the ends.",
+    ),
+    rows: [
+      t("← →(top)/ ↑ ↓(left) 漫游", "← →(top)/ ↑ ↓(left) rove"),
+      t("Home / End 首尾", "Home / End jump to the ends"),
+      t("Esc 无需处理——焦点常驻标签轴", "Esc needs no handling — focus stays on the tab axis"),
+    ],
   },
 ];
 
@@ -171,12 +186,14 @@ const css = `
  * 三个参数均为 JS 型(demo 订阅 store);标签轴实现 APG tabs 语义——roving tabindex、
  * 方向键漫游、内容已预载故采用选中随焦点的自动激活(调研 07§11)。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
+  const tabs = makeTabs(t);
   const store = getEntryStore(entryId, schema);
   const [position, setPosition] = useState(() => store.get("position") as string);
   const [type, setType] = useState(() => store.get("type") as string);
   const [animated, setAnimated] = useState(() => store.get("animated") as string);
-  const [active, setActive] = useState(TABS[0].key);
+  const [active, setActive] = useState(tabs[0].key);
   const [ink, setInk] = useState({ x: 0, size: 0 });
   const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const listRef = useRef<HTMLDivElement>(null);
@@ -213,23 +230,23 @@ export default function Demo({ entryId, schema }: DemoProps) {
   }, [active, position, type]);
 
   const onKeyDown = (e: React.KeyboardEvent) => {
-    const idx = TABS.findIndex((t) => t.key === active);
+    const idx = tabs.findIndex((tab) => tab.key === active);
     let target = -1;
     const nextKey = position === "top" ? "ArrowRight" : "ArrowDown";
     const prevKey = position === "top" ? "ArrowLeft" : "ArrowUp";
-    if (e.key === nextKey) target = (idx + 1) % TABS.length;
-    else if (e.key === prevKey) target = (idx - 1 + TABS.length) % TABS.length;
+    if (e.key === nextKey) target = (idx + 1) % tabs.length;
+    else if (e.key === prevKey) target = (idx - 1 + tabs.length) % tabs.length;
     else if (e.key === "Home") target = 0;
-    else if (e.key === "End") target = TABS.length - 1;
+    else if (e.key === "End") target = tabs.length - 1;
     if (target >= 0) {
       e.preventDefault();
-      const key = TABS[target].key;
+      const key = tabs[target].key;
       setActive(key); // 内容已预载 → 选中随焦点(APG 自动激活,调研 07§11)
       tabRefs.current[key]?.focus();
     }
   };
 
-  const activeDef = TABS.find((t) => t.key === active)!;
+  const activeDef = tabs.find((tab) => tab.key === active)!;
 
   return (
     <DemoStage entryId={entryId} schema={schema}>
@@ -239,29 +256,29 @@ export default function Demo({ entryId, schema }: DemoProps) {
             ref={listRef}
             className="tb-list"
             role="tablist"
-            aria-label="详情分区 Detail sections"
+            aria-label={t("详情分区 Detail sections", "Detail sections")}
             data-type={type}
             data-animated={animated}
             aria-orientation={position === "left" ? "vertical" : undefined}
             onKeyDown={onKeyDown}
           >
-            {TABS.map((t) => (
+            {tabs.map((tab) => (
               <button
-                key={t.key}
+                key={tab.key}
                 ref={(el) => {
-                  tabRefs.current[t.key] = el;
+                  tabRefs.current[tab.key] = el;
                 }}
                 type="button"
                 role="tab"
-                id={`tb-tab-${t.key}`}
-                aria-selected={active === t.key}
-                aria-controls={`tb-panel-${t.key}`}
-                tabIndex={active === t.key ? 0 : -1}
+                id={`tb-tab-${tab.key}`}
+                aria-selected={active === tab.key}
+                aria-controls={`tb-panel-${tab.key}`}
+                tabIndex={active === tab.key ? 0 : -1}
                 className="tb-tab"
-                title={t.en}
-                onClick={() => setActive(t.key)}
+                title={tab.title}
+                onClick={() => setActive(tab.key)}
               >
-                {t.zh}
+                {tab.label}
               </button>
             ))}
             {type === "line" && (
@@ -285,14 +302,14 @@ export default function Demo({ entryId, schema }: DemoProps) {
             aria-labelledby={`tb-tab-${activeDef.key}`}
             tabIndex={0}
           >
-            <h4>{activeDef.zh} {activeDef.en}</h4>
-            <p>{activeDef.body.zh} {activeDef.body.en}</p>
+            <h4>{activeDef.heading}</h4>
+            <p>{activeDef.body}</p>
             {activeDef.rows.map((r) => (
               <div key={r} className="tb-row">
                 {r}
               </div>
             ))}
-            <div className="tb-hint">方向键 / Home / End 可切换 · 面板内容已预载 Arrow keys, Home, End switch · panels preloaded</div>
+            <div className="tb-hint">{t("方向键 / Home / End 可切换 · 面板内容已预载 Arrow keys, Home, End switch · panels preloaded", "Arrow keys / Home / End switch · panels preloaded")}</div>
           </div>
         </div>
       </div>

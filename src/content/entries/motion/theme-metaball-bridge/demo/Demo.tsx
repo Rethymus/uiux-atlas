@@ -2,10 +2,12 @@ import { useEffect, useRef, useState } from "react";
 import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 interface BridgeParams {
@@ -193,7 +195,8 @@ const css = `
  * - prefers-reduced-motion:瞬时落位(时长视作 0),拖拽松手瞬时跳回。
  * 断裂瞬间膜 path 直接置空——绝不做两段拓扑不同 path 间的补间(spike 20a S7)。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const readParams = (): BridgeParams => ({
     handleLenRate: store.get("handleLenRate") as number,
@@ -251,7 +254,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
     }
     if (dChipRef.current) dChipRef.current.textContent = String(Math.round(d));
     if (linkChipRef.current) {
-      linkChipRef.current.textContent = d > maxDistNow() ? "已断膜 broken" : "膜连接 bridged";
+      linkChipRef.current.textContent = d > maxDistNow() ? t("已断膜 broken", "broken") : t("膜连接 bridged", "bridged");
     }
   };
 
@@ -451,7 +454,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
           />
         </svg>
         <div className="mb-page">
-          <p className="mb-title">液滴连接桥 Metaball Bridge</p>
+          <p className="mb-title">{t("液滴连接桥 Metaball Bridge", "Metaball Bridge")}</p>
           <div className="mb-chips" aria-hidden="true">
             <span className="mb-chip">r1 {R1}px</span>
             <span className="mb-chip">r2 {R2}px</span>
@@ -466,11 +469,14 @@ export default function Demo({ entryId, schema }: DemoProps) {
             </span>
           </div>
           <p className="mb-note">
-            小液滴可直接拖拽:靠近主液滴时膜颈融合,拉远超过 maxDist 即断裂 / Drag the small droplet: the membrane neck fuses on approach and snaps past maxDist. Click again mid-flight — the old run finishes instantly, the new one plays in full.
+            {t(
+              "小液滴可直接拖拽:靠近主液滴时膜颈融合,拉远超过 maxDist 即断裂 / Drag the small droplet: the membrane neck fuses on approach and snaps past maxDist. Click again mid-flight — the old run finishes instantly, the new one plays in full.",
+              "Drag the small droplet: the membrane neck fuses on approach and snaps past maxDist. Click again mid-flight — the old run finishes instantly, the new one plays in full.",
+            )}
           </p>
         </div>
         <button type="button" className="mb-toggle" data-fx-toggle onClick={onToggle}>
-          切换主题 Toggle
+          {t("切换主题 Toggle", "Toggle")}
         </button>
         <style>{css}</style>
       </div>

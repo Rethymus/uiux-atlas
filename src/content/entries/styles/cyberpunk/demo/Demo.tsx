@@ -1,10 +1,12 @@
 import { useState } from "react";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
 
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 const css = `
@@ -129,7 +131,8 @@ const css = `
  * boost 为本地交互状态(切换 glitch 强度),非条目参数。
  * prefers-reduced-motion:关闭全部动画,保留静态 RGB 分离与扫描线。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const [boost, setBoost] = useState(false);
 
   return (
@@ -156,7 +159,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
             </button>
           </div>
           <p className="cy-cite">
-            默认值为本条目基准设定,调研未记载官方数值 / Defaults are this entry's baseline, not documented values.
+            {t("默认值为本条目基准设定,调研未记载官方数值 / Defaults are this entry's baseline, not documented values.", "Defaults are this entry's baseline, not documented values.")}
           </p>
         </div>
       </div>

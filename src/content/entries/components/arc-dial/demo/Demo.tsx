@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
@@ -6,6 +7,7 @@ import DemoStage from "@/components/DemoStage";
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 const css = `
@@ -173,7 +175,8 @@ function degToRad(deg: number): number {
  * radius(--ad-radius) 与 strokeWidth(--ad-stroke-w) 为 CSS/JS 协同变量;
  * sweepAngle(270/360) / stepDeg(15/5/1) / wrapMode(clamp/loop) 为 JS 型参数。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const [sweepAngle, setSweepAngle] = useState(() => Number(store.get("sweepAngle")));
   const [radius, setRadius] = useState(() => Number(store.get("radius")));
@@ -390,7 +393,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
   const valueText =
     sweepAngle === 270
       ? `${tempC}°C · ${angle}°(${pct}%) / Thermostat ${tempC}°C (${angle} deg)`
-      : `${angle}° 旋转角 · 色相 H=${angle}° / Rotation ${angle} deg`;
+      : t(`${angle}° 旋转角 · 色相 H=${angle}° / Rotation ${angle} deg`, `${angle}° rotation · hue H=${angle}°`);
 
   return (
     <DemoStage entryId={entryId} schema={schema}>
@@ -402,7 +405,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
             style={{ width: `${size}px`, height: `${size}px` }}
             role="slider"
             tabIndex={0}
-            aria-label={sweepAngle === 270 ? "恒温弧形拨盘 Thermostat arc dial" : "环形角度拨盘 Circular angle dial"}
+            aria-label={sweepAngle === 270 ? t("恒温弧形拨盘 Thermostat arc dial", "Thermostat arc dial") : t("环形角度拨盘 Circular angle dial", "Circular angle dial")}
             aria-valuemin={0}
             aria-valuemax={maxAngle}
             aria-valuenow={angle}
@@ -470,7 +473,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
               <strong className="ad-value">{sweepAngle === 270 ? `${tempC}°C` : `${angle}°`}</strong>
               <span className="ad-sub">
                 {sweepAngle === 360 && <span className="ad-swatch" style={{ background: accentStroke }} />}
-                {sweepAngle === 270 ? `${angle}° · ${pct}%` : `色相 Hue · ${isLoop ? "循环" : "限位"}`}
+                {sweepAngle === 270 ? `${angle}° · ${pct}%` : t(`色相 Hue · ${isLoop ? "循环" : "限位"}`, `Hue · ${isLoop ? "loop" : "clamped"}`)}
               </span>
             </div>
           </div>
@@ -487,13 +490,13 @@ export default function Demo({ entryId, schema }: DemoProps) {
           <span className="ad-chip">sweep {sweepAngle}°</span>
           <span className="ad-chip">r = {radius}px</span>
           <span className="ad-chip">step {stepDeg}°</span>
-          <span className="ad-chip">{isLoop ? "loop 取模" : "clamp 限位"}</span>
+          <span className="ad-chip">{isLoop ? t("loop 取模", "loop (wraps)") : t("clamp 限位", "clamp (bounded)")}</span>
         </div>
       </div>
 
       <style>{css}</style>
       <p className="ad-hint">
-        绕环拖拽 / 滚轮 · 键盘 ←→↑↓ ±{stepDeg}° · PgUp/Dn ±{stepDeg * 3}° · Home/End
+        {t(`绕环拖拽 / 滚轮 · 键盘 ←→↑↓ ±${stepDeg}° · PgUp/Dn ±${stepDeg * 3}° · Home/End`, `Drag around the ring / scroll · keys ←→↑↓ ±${stepDeg}° · PgUp/Dn ±${stepDeg * 3}° · Home/End`)}
       </p>
     </DemoStage>
   );

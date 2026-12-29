@@ -1,12 +1,14 @@
 import { useState } from "react";
 import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 import { withBase } from "@/lib/urls";
 import DemoStage from "@/components/DemoStage";
 
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 type Backdrop = "alps" | "nebula" | "gradient";
@@ -142,7 +144,8 @@ const css = `
  * 切到「雪山(亮)」背景可现场对照:烟熏在亮背景上无需 clear-frost 的
  * 35% dimming 层(HIG §2.3【S】)——深基底长在材质里。无自主动画。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const [backdrop, setBackdrop] = useState<Backdrop>("alps");
   void store;
@@ -166,16 +169,19 @@ export default function Demo({ entryId, schema }: DemoProps) {
           )}
         </div>
         <div className="sm-card">
-          <p className="sm-title">烟熏玻璃 Smoked Glass</p>
+          <p className="sm-title">{t("烟熏玻璃 Smoked Glass", "Smoked Glass")}</p>
           <p className="sm-body">
-            背景只剩色温,不剩信息——文字对比天然稳固 / Only color temperature passes through — text contrast holds on its own.
+            {t(
+              "背景只剩色温,不剩信息——文字对比天然稳固 / Only color temperature passes through — text contrast holds on its own.",
+              "Only color temperature passes through — text contrast holds on its own.",
+            )}
           </p>
           <div className="sm-actions">
-            <button type="button" className="sm-btn sm-btn-primary">主操作 Action</button>
-            <button type="button" className="sm-btn">取消 Cancel</button>
+            <button type="button" className="sm-btn sm-btn-primary">{t("主操作 Action", "Action")}</button>
+            <button type="button" className="sm-btn">{t("取消 Cancel", "Cancel")}</button>
           </div>
         </div>
-        <div className="sm-toolbar" role="group" aria-label="背景切换 Backdrop switcher">
+        <div className="sm-toolbar" role="group" aria-label={t("背景切换 Backdrop switcher", "Backdrop switcher")}>
           {BACKDROPS.map((b) => (
             <button
               key={b.id}
@@ -184,13 +190,15 @@ export default function Demo({ entryId, schema }: DemoProps) {
               title={b.en}
               onClick={() => setBackdrop(b.id)}
             >
-              {b.zh}
+              {t(b.zh, b.en)}
             </button>
           ))}
         </div>
         <p className="sm-note">
-          density=0.8 即 §3.3 mist 档;亮背景上烟熏无需 35% dimming 层(clear-frost 的 HIG 规则)。
-          / density 0.8 equals §3.3's mist stop; over bright backdrops smoked needs no 35% dimming layer (clear-frost's HIG rule).
+          {t(
+            "density=0.8 即 §3.3 mist 档;亮背景上烟熏无需 35% dimming 层(clear-frost 的 HIG 规则)。 / density 0.8 equals §3.3's mist stop; over bright backdrops smoked needs no 35% dimming layer (clear-frost's HIG rule).",
+            "Density 0.8 equals §3.3's mist stop; over bright backdrops smoked needs no 35% dimming layer (clear-frost's HIG rule).",
+          )}
         </p>
         <style>{css}</style>
       </div>

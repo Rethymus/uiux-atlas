@@ -1,11 +1,13 @@
 import { useEffect, useState, type CSSProperties } from "react";
 import { getEntryStore } from "@/lib/store";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
 
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 /* ---------- 色彩转换(常数为 CSS Color 4 官方 sample 矩阵;已离线 roundtrip 验证:
@@ -121,7 +123,8 @@ const css = `
  * hue/chroma 为 CSS 变量型参数;mode 为 JS 型参数(srgb 时撤下增强层作对照)。
  * 色域徽标来自 matchMedia('(color-gamut: p3)'),监听 change 实时更新。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const readParams = () => ({
     hue: store.get("hue") as number,
@@ -161,12 +164,12 @@ export default function Demo({ entryId, schema }: DemoProps) {
     : { background: srgbCss };
 
   const trioText = [
-    `/* 渐进增强三件套(调研 06§3) */`,
+    t("/* 渐进增强三件套(调研 06§3) */", "/* progressive-enhancement trio (research 06§3) */"),
     `.brand-accent {`,
-    `  /* 1) sRGB 兜底:每台屏幕都能显示 */`,
+    t("  /* 1) sRGB 兜底:每台屏幕都能显示 */", "  /* 1) sRGB fallback: renders on every screen */"),
     `  color: ${srgbCss};`,
     `}`,
-    `/* 2) @supports 测 color() 语法  3) @media 测屏幕色域 */`,
+    t("/* 2) @supports 测 color() 语法  3) @media 测屏幕色域 */", "/* 2) @supports tests color() syntax  3) @media tests the screen gamut */"),
     `@supports (color: color(display-p3 1 0 0)) {`,
     `  @media (color-gamut: p3) {`,
     `    .brand-accent {`,
@@ -181,25 +184,25 @@ export default function Demo({ entryId, schema }: DemoProps) {
       <div className="p3-scene">
         <div className="p3-pair">
           <div className="p3-swatch" style={{ background: srgbCss }}>
-            <h4>sRGB 兜底 sRGB fallback</h4>
+            <h4>{t("sRGB 兜底 sRGB fallback", "sRGB fallback")}</h4>
             <code>{srgbCss}</code>
-            {wasClamped && <span>chroma {chroma.toFixed(2)} → {clampedChroma.toFixed(2)}(降 chroma 保色相)</span>}
+            {wasClamped && <span>chroma {chroma.toFixed(2)} → {clampedChroma.toFixed(2)}{t("(降 chroma 保色相)", " (chroma reduced, hue kept)")}</span>}
           </div>
           <div className="p3-swatch" style={rightStyle}>
-            <h4>P3 增强层 {enhanced ? "" : "(已撤下)"}</h4>
-            {enhanced ? <code>{p3Css}</code> : <span>对照:同一颜色不带增强规则的观感</span>}
+            <h4>{t(`P3 增强层 ${enhanced ? "" : "(已撤下)"}`, `P3 enhanced layer${enhanced ? "" : " (withdrawn)"}`)}</h4>
+            {enhanced ? <code>{p3Css}</code> : <span>{t("对照:同一颜色不带增强规则的观感", "Reference: how the same color looks without the enhancement rule")}</span>}
           </div>
         </div>
-        <pre className="p3-trio" role="group" tabIndex={0} aria-label="同一条声明的三种写法 Trio of declarations">{trioText}</pre>
+        <pre className="p3-trio" role="group" tabIndex={0} aria-label={t("同一条声明的三种写法 Trio of declarations", "Trio of declarations")}>{trioText}</pre>
         <div className="p3-meta">
           <span className="p3-chip">mode: {mode}</span>
-          <span className="p3-chip">L 固定 {L}(配黑字的可用明度)</span>
+          <span className="p3-chip">{t(`L 固定 ${L}(配黑字的可用明度)`, `L fixed at ${L} (usable lightness with black text)`)}</span>
           {gamutP3 === null ? (
-            <span className="p3-chip">色域检测中… detecting…</span>
+            <span className="p3-chip">{t("色域检测中… detecting…", "Detecting gamut…")}</span>
           ) : gamutP3 ? (
-            <span className="p3-chip">当前屏幕: P3 色域 / wide gamut — 右块更饱和</span>
+            <span className="p3-chip">{t("当前屏幕: P3 色域 / wide gamut — 右块更饱和", "Current screen: wide gamut (P3) — the right swatch is more saturated")}</span>
           ) : (
-            <span className="p3-chip p3-chip-warn">当前屏幕: sRGB — 两块近似(浏览器 gamut map)</span>
+            <span className="p3-chip p3-chip-warn">{t("当前屏幕: sRGB — 两块近似(浏览器 gamut map)", "Current screen: sRGB — the swatches look similar (browser gamut mapping)")}</span>
           )}
         </div>
         <style>{css}</style>

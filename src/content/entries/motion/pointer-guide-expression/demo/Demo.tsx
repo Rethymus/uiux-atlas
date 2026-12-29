@@ -3,8 +3,9 @@ import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
 import { installRecorder } from "@/lib/demo-kit/deterministic-recorder";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 
-interface DemoProps { entryId: string; schema: EntrySchema }
+interface DemoProps { entryId: string; schema: EntrySchema; locale?: DemoLocale }
 interface GuideParams { followMs: number; fadeInMs: number; expression: string; size: number; enabled: string }
 
 interface PointerFrame {
@@ -76,7 +77,8 @@ interface PointerWindow extends Window {
   __atlasPointerFx?: { getDiagnostics: () => unknown };
 }
 
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const read = (): GuideParams => ({ followMs: store.get("followMs") as number, fadeInMs: store.get("fadeInMs") as number, expression: store.get("expression") as string, size: store.get("size") as number, enabled: store.get("enabled") as string });
   const [params, setParams] = useState<GuideParams>(read);
@@ -191,7 +193,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
     <DemoStage entryId={entryId} schema={schema}>
       <div className="pge-stage" data-scene="pointer-guide" ref={stageRef}>
         <div className="pge-grid" aria-hidden="true"></div>
-        <div className="pge-copy"><strong>Pointer Guide / 指针向导</strong><p>移动指针观察跟随,点击任意目标触发一次表情。向导不拦截点击,也不替代原生光标。</p></div>
+        <div className="pge-copy"><strong>{t("Pointer Guide / 指针向导", "Pointer Guide")}</strong><p>{t("移动指针观察跟随,点击任意目标触发一次表情。向导不拦截点击,也不替代原生光标。", "Move the pointer to see it follow; click any target to trigger an expression. The guide never intercepts clicks or replaces the native cursor.")}</p></div>
         <div className="pge-targets"><button className="pge-target" type="button">Pick a card</button><button className="pge-target" type="button">Tune a value</button><button className="pge-target" type="button">Pour a theme</button></div>
         {/* 初始 rest 点放舞台内安全处(opacity:0 不可见):避免 0,0 落进铭牌区、表情芯片伸出舞台顶 */}
         <div className="pge-guide" data-pointer-guide-demo ref={guideRef} style={{ "--pge-size": `${params.size}px`, transform: "translate3d(24px, 96px, 0)" } as React.CSSProperties} aria-hidden="true">

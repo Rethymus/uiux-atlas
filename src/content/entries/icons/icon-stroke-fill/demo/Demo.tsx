@@ -3,10 +3,12 @@ import type { ReactNode } from "react";
 import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
+import { demoT, type DemoLocale, type DemoT } from "@/lib/demo-locale";
 
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 const css = `
@@ -76,10 +78,10 @@ const css = `
  * camera 镜头与 pin 圆点为「镂空」子形状——path 上内联 fill:none,fill=on 时仍保持中空,
  * 演示「写死属性封死继承」的对照。
  */
-const SHAPES: { name: string; label: string; art: ReactNode }[] = [
+const makeShapes = (t: DemoT): { name: string; label: string; art: ReactNode }[] => [
   {
     name: "sun",
-    label: "太阳 Sun",
+    label: t("太阳 Sun", "Sun"),
     art: (
       <>
         <circle cx="12" cy="12" r="4.25" />
@@ -96,12 +98,12 @@ const SHAPES: { name: string; label: string; art: ReactNode }[] = [
   },
   {
     name: "moon",
-    label: "月亮 Moon",
+    label: t("月亮 Moon", "Moon"),
     art: <path d="M20 14.3A8.3 8.3 0 1 1 9.7 4a7.5 7.5 0 0 0 10.3 10.3z" />,
   },
   {
     name: "camera",
-    label: "相机 Camera",
+    label: t("相机 Camera", "Camera"),
     art: (
       <>
         <path d="M8.6 6.5 9.8 4.9a1 1 0 0 1 .8-.4h2.8a1 1 0 0 1 .8.4l1.2 1.6H19a1.5 1.5 0 0 1 1.5 1.5v9a1.5 1.5 0 0 1-1.5 1.5H5a1.5 1.5 0 0 1-1.5-1.5v-9A1.5 1.5 0 0 1 5 6.5z" />
@@ -111,12 +113,12 @@ const SHAPES: { name: string; label: string; art: ReactNode }[] = [
   },
   {
     name: "bolt",
-    label: "闪电 Bolt",
+    label: t("闪电 Bolt", "Bolt"),
     art: <path d="M13.5 2.75 6 13.5h4.9L10.5 21.25 18 10.5h-4.9z" />,
   },
   {
     name: "flag",
-    label: "旗帜 Flag",
+    label: t("旗帜 Flag", "Flag"),
     art: (
       <>
         <path d="M5.5 3.25v17.5" />
@@ -126,14 +128,14 @@ const SHAPES: { name: string; label: string; art: ReactNode }[] = [
   },
   {
     name: "chat",
-    label: "对话 Chat",
+    label: t("对话 Chat", "Chat"),
     art: (
       <path d="M4.25 6.5A2.25 2.25 0 0 1 6.5 4.25h11a2.25 2.25 0 0 1 2.25 2.25v7a2.25 2.25 0 0 1-2.25 2.25H9.9L5.6 19.2a.45.45 0 0 1-.73-.35z" />
     ),
   },
   {
     name: "pin",
-    label: "定位 Pin",
+    label: t("定位 Pin", "Pin"),
     art: (
       <>
         <path d="M12 21.4C11.6 21 5.5 15.2 5.5 10.7a6.5 6.5 0 0 1 13 0c0 4.5-6.1 10.3-6.5 10.7z" />
@@ -143,7 +145,7 @@ const SHAPES: { name: string; label: string; art: ReactNode }[] = [
   },
   {
     name: "bookmark",
-    label: "书签 Bookmark",
+    label: t("书签 Bookmark", "Bookmark"),
     art: (
       <path d="M6.75 4.5a1 1 0 0 1 1-1h8.5a1 1 0 0 1 1 1v16.1l-5.25-3.4-5.25 3.4z" />
     ),
@@ -155,7 +157,8 @@ const SHAPES: { name: string; label: string; art: ReactNode }[] = [
  * fill / capJoin 为 JS 型参数——订阅 store 后切 data-fill / data-cap。
  * 8 枚自绘闭合图形;镂空子形状内联 fill:none,演示属性写死对继承的封死行为。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const [fill, setFill] = useState(() => store.get("fill") as string);
   const [capJoin, setCapJoin] = useState(() => store.get("capJoin") as string);
@@ -171,11 +174,13 @@ export default function Demo({ entryId, schema }: DemoProps) {
     [store],
   );
 
+  const shapes = makeShapes(t);
+
   return (
     <DemoStage entryId={entryId} schema={schema}>
       <div className="sf-scene" data-fill={fill} data-cap={capJoin}>
         <div className="sf-grid">
-          {SHAPES.map((s) => (
+          {shapes.map((s) => (
             <div key={s.name} className="sf-tile">
               <svg className="sf-ic sf-art" viewBox="0 0 24 24" aria-hidden="true">
                 {s.art}
@@ -188,8 +193,10 @@ export default function Demo({ entryId, schema }: DemoProps) {
           strokeWidth={strokeWidth} · fill={fill} · capJoin={capJoin}
         </div>
         <p className="sf-note">
-          太阳射线、旗杆是开放路径——填充开也无形可填,只留描边;相机镜头与定位圆点是写死
-          fill="none" 的镂空形状,永远保持中空。Open paths keep only their stroke; knockouts stay hollow.
+          {t(
+            "太阳射线、旗杆是开放路径——填充开也无形可填,只留描边;相机镜头与定位圆点是写死 fill=\"none\" 的镂空形状,永远保持中空。 Open paths keep only their stroke; knockouts stay hollow.",
+            "Open paths keep only their stroke; the camera lens and pin dot are knockout shapes hard-coded to fill=\"none\" and stay hollow forever.",
+          )}
         </p>
       </div>
       <style>{css}</style>

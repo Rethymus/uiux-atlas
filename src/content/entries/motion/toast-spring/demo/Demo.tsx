@@ -4,10 +4,12 @@ import type { Transition } from "motion/react";
 import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 interface ToastParams {
@@ -101,7 +103,8 @@ const css = `
  * (2) 卡角「输入反馈」元素在 pointerdown 后 100ms 内变色(两档一致,transition:none 即时生效);
  * (3) reduced-motion 下入场时长为 0(0ms WAAPI 动画直出终态)。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const readParams = (): ToastParams => ({
     stiffness: store.get("stiffness") as number,
@@ -132,15 +135,15 @@ export default function Demo({ entryId, schema }: DemoProps) {
   useEffect(() => {
     const timers = timersRef.current;
     return () => {
-      for (const t of timers.values()) clearTimeout(t);
+      for (const timer of timers.values()) clearTimeout(timer);
       timers.clear();
     };
   }, []);
 
   const dismiss = (id: number) => {
-    const t = timersRef.current.get(id);
-    if (t) {
-      clearTimeout(t);
+    const timer = timersRef.current.get(id);
+    if (timer) {
+      clearTimeout(timer);
       timersRef.current.delete(id);
     }
     setToasts((list) => list.filter((x) => x.id !== id));
@@ -213,9 +216,13 @@ export default function Demo({ entryId, schema }: DemoProps) {
 
   const rhythmChip = (label: string, target: number, got: number | null) => {
     const ok = got !== null && Math.round(got) === target;
+    const gotText = got === null ? "—" : `${Math.round(got)}ms`;
     return (
       <span className="ts-tag">
-        {label} 实测 {got === null ? "—" : `${Math.round(got)}ms`} / 设定 {target}ms {ok ? "✓" : ""}
+        {t(
+          `${label} 实测 ${gotText} / 设定 ${target}ms ${ok ? "✓" : ""}`,
+          `${label} measured ${gotText} / set ${target}ms ${ok ? "✓" : ""}`,
+        )}
       </span>
     );
   };
@@ -235,8 +242,8 @@ export default function Demo({ entryId, schema }: DemoProps) {
                 onPointerDown={(e) => measureFeedback(e.currentTarget, "regular")}
               >
                 <span className="ts-dot" aria-hidden="true" />
-                <span>已保存到云端 Saved to cloud</span>
-                <span className="ts-fb">输入反馈 FEEDBACK</span>
+                <span>{t("已保存到云端 Saved to cloud", "Saved to cloud")}</span>
+                <span className="ts-fb">{t("输入反馈 FEEDBACK", "Input feedback")}</span>
               </div>
               <div
                 ref={(el) => {
@@ -247,39 +254,41 @@ export default function Demo({ entryId, schema }: DemoProps) {
                 onPointerDown={(e) => measureFeedback(e.currentTarget, "ambient")}
               >
                 <span className="ts-dot" aria-hidden="true" />
-                <span>已保存到云端 Saved to cloud</span>
-                <span className="ts-fb">输入反馈 FEEDBACK</span>
+                <span>{t("已保存到云端 Saved to cloud", "Saved to cloud")}</span>
+                <span className="ts-fb">{t("输入反馈 FEEDBACK", "Input feedback")}</span>
               </div>
             </div>
             <div className="ts-readout" aria-live="off">
-              {rhythmChip("常规 500ms", REGULAR_MS, durations.regular)}
-              {rhythmChip("环境 2000ms", AMBIENT_MS, durations.ambient)}
+              {rhythmChip(t("常规 500ms", "Regular 500ms"), REGULAR_MS, durations.regular)}
+              {rhythmChip(t("环境 2000ms", "Ambient 2000ms"), AMBIENT_MS, durations.ambient)}
               <span className="ts-tag">
-                反馈延迟 常规 {feedback.regular === null ? "—" : `${feedback.regular.toFixed(1)}ms`} · 环境{" "}
-                {feedback.ambient === null ? "—" : `${feedback.ambient.toFixed(1)}ms`}(≤100ms,点按卡片实测)
+                {t(
+                  `反馈延迟 常规 ${feedback.regular === null ? "—" : `${feedback.regular.toFixed(1)}ms`} · 环境 ${feedback.ambient === null ? "—" : `${feedback.ambient.toFixed(1)}ms`}(≤100ms,点按卡片实测)`,
+                  `Feedback latency regular ${feedback.regular === null ? "—" : `${feedback.regular.toFixed(1)}ms`} · ambient ${feedback.ambient === null ? "—" : `${feedback.ambient.toFixed(1)}ms`} (≤100ms, tap a card)`,
+                )}
               </span>
-              {reduced && <span className="ts-tag">reduced-motion: 入场时长 0,直接出现</span>}
+              {reduced && <span className="ts-tag">{t("reduced-motion: 入场时长 0,直接出现", "reduced-motion: 0ms entrance, appears instantly")}</span>}
             </div>
             <button type="button" className="ts-launch" onClick={runRhythm}>
-              重播两档入场 Replay both entrances
+              {t("重播两档入场 Replay both entrances", "Replay both entrances")}
             </button>
           </>
         ) : (
           <>
-            <button type="button" className="ts-launch" onClick={() => fire("已保存到云端 Saved to cloud")}>
-              触发成功 Toast Fire a success toast
+            <button type="button" className="ts-launch" onClick={() => fire(t("已保存到云端 Saved to cloud", "Saved to cloud"))}>
+              {t("触发成功 Toast Fire a success toast", "Fire a success toast")}
             </button>
             <div className="ts-readout" aria-live="off">
               <span className="ts-tag">stiffness {params.stiffness}</span>
               <span className="ts-tag">damping {params.damping}</span>
               <span className="ts-tag">lifetime {params.lifetime}ms</span>
-              <span className="ts-tag">{reduced ? "reduced-motion: 纯 fade" : "spring 入场 · 0.4s 缓出退场"}</span>
+              <span className="ts-tag">{reduced ? t("reduced-motion: 纯 fade", "reduced-motion: fade only") : t("spring 入场 · 0.4s 缓出退场", "spring entrance · 0.4s ease-out exit")}</span>
             </div>
             <div className="ts-stack" role="status" aria-live="polite">
               <AnimatePresence initial={false}>
-                {toasts.map((t) => (
+                {toasts.map((toast) => (
                   <motion.div
-                    key={t.id}
+                    key={toast.id}
                     className="ts-toast"
                     initial={reduced ? { opacity: 0 } : { y: `${dir * 160}%`, scale: 0.6, opacity: 0.5 }}
                     animate={reduced ? { opacity: 1, transition: enterTransition() } : { y: "0%", scale: 1, opacity: 1, transition: enterTransition() }}
@@ -295,12 +304,12 @@ export default function Demo({ entryId, schema }: DemoProps) {
                     }
                   >
                     <span className="ts-dot" aria-hidden="true" />
-                    <span>{t.text}</span>
+                    <span>{toast.text}</span>
                     <button
                       type="button"
                       className="ts-close"
-                      aria-label={`关闭 ${t.text}`}
-                      onClick={() => dismiss(t.id)}
+                      aria-label={t(`关闭 ${toast.text}`, `Close ${toast.text}`)}
+                      onClick={() => dismiss(toast.id)}
                     >
                       ✕
                     </button>
@@ -312,8 +321,14 @@ export default function Demo({ entryId, schema }: DemoProps) {
         )}
         <p className="ts-hint">
           {params.pace === "rhythm"
-            ? "环境动效节奏(Glimmer / design.google Transparent Screens):周边视野通知 ≈2s 才不被读作闪现,用户输入反馈仍须即时(≤100ms,两档一致),Apple HIG Motion 同向;点按卡片实测反馈角标变色延迟 / Ambient rhythm (Glimmer): peripheral notifications travel ~2s to avoid reading as a flash, while input feedback stays instant (≤100ms, identical across tiers); tap a card to measure the feedback latency."
-            : `入场真弹簧(参数可调),退场 0.4s 纯缓出回边缘,${params.lifetime}ms 自动消失,堆叠上限 ${MAX_STACK} 条;toast 只承载非关键信息,与 components/toast(全局提示)条目互为姊妹条目 / True spring in, 0.4s ease-out back to the edge, auto-dismiss at ${params.lifetime}ms, stack capped at ${MAX_STACK}.`}
+            ? t(
+                "环境动效节奏(Glimmer / design.google Transparent Screens):周边视野通知 ≈2s 才不被读作闪现,用户输入反馈仍须即时(≤100ms,两档一致),Apple HIG Motion 同向;点按卡片实测反馈角标变色延迟 / Ambient rhythm (Glimmer): peripheral notifications travel ~2s to avoid reading as a flash, while input feedback stays instant (≤100ms, identical across tiers); tap a card to measure the feedback latency.",
+                "Ambient rhythm (Glimmer / design.google Transparent Screens): peripheral notifications travel ~2s to avoid reading as a flash, while input feedback stays instant (≤100ms, identical across tiers); tap a card to measure the feedback latency.",
+              )
+            : t(
+                `入场真弹簧(参数可调),退场 0.4s 纯缓出回边缘,${params.lifetime}ms 自动消失,堆叠上限 ${MAX_STACK} 条;toast 只承载非关键信息,与 components/toast(全局提示)条目互为姊妹条目 / True spring in, 0.4s ease-out back to the edge, auto-dismiss at ${params.lifetime}ms, stack capped at ${MAX_STACK}.`,
+                `True spring in, 0.4s ease-out back to the edge, auto-dismiss at ${params.lifetime}ms, stack capped at ${MAX_STACK}.`,
+              )}
         </p>
         <style>{css}</style>
       </div>

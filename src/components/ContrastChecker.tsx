@@ -3,18 +3,20 @@ import type { ParamStore } from "@/lib/store";
 import { getEntryStore } from "@/lib/store";
 import { contrastRatio, parseColorInput } from "@/lib/color";
 import type { EntrySchema } from "@/lib/types";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 
 interface ContrastCheckerProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 /** 四道阈值(WCAG 2.1):AA 正文 4.5 / AAA 正文 7 / 大字 3 / 非文本 3 */
 const GATES = [
-  { key: "aa", label: "AA 正文 body", threshold: 4.5 },
-  { key: "aaa", label: "AAA 正文 body", threshold: 7 },
-  { key: "large", label: "大字 large", threshold: 3 },
-  { key: "nontext", label: "非文本 non-text", threshold: 3 },
+  { key: "aa", label: "AA 正文 body", en: "AA body", threshold: 4.5 },
+  { key: "aaa", label: "AAA 正文 body", en: "AAA body", threshold: 7 },
+  { key: "large", label: "大字 large", en: "large", threshold: 3 },
+  { key: "nontext", label: "非文本 non-text", en: "non-text", threshold: 3 },
 ] as const;
 
 /**
@@ -48,7 +50,8 @@ function liveColors(entryId: string, store: ParamStore): [string, string] | null
  * 小钮,展开为悬浮面板;展示层无任何 transition/animation —— RM 由构造
  * 保证「无动效」,状态全部瞬时切换。
  */
-export default function ContrastChecker({ entryId, schema }: ContrastCheckerProps) {
+export default function ContrastChecker({ entryId, schema, locale }: ContrastCheckerProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const [open, setOpen] = useState(false);
   const [edited, setEdited] = useState<[boolean, boolean]>([false, false]);
@@ -83,34 +86,34 @@ export default function ContrastChecker({ entryId, schema }: ContrastCheckerProp
         aria-controls="cc-panel"
         onClick={() => setOpen((v) => !v)}
       >
-        {open ? "× 收起 / Close" : "对比度校验 / Contrast checker"}
+        {open ? t("× 收起 / Close", "× Close") : t("对比度校验 / Contrast checker", "Contrast checker")}
       </button>
       {open && (
-        <div className="cc-panel" id="cc-panel" role="group" aria-label="对比度校验 Contrast checker">
+        <div className="cc-panel" id="cc-panel" role="group" aria-label={t("对比度校验 Contrast checker", "Contrast checker")}>
           <div className="cc-field">
             <label className="cc-field-label" htmlFor="cc-input-a">
-              色 A / Color A
+              {t("色 A / Color A", "Color A")}
             </label>
             <input
               id="cc-input-a"
               className="cc-input"
               value={a}
               onChange={(e) => setField(0, e.target.value)}
-              placeholder="oklch(80% 0.12 220) 或 / or #1C1B1F"
+              placeholder={t("oklch(80% 0.12 220) 或 / or #1C1B1F", "oklch(80% 0.12 220) or #1C1B1F")}
               spellCheck={false}
             />
             <span className="cc-swatch" style={{ background: pa.ok ? a.trim() : "transparent" }} aria-hidden="true" />
           </div>
           <div className="cc-field">
             <label className="cc-field-label" htmlFor="cc-input-b">
-              色 B / Color B
+              {t("色 B / Color B", "Color B")}
             </label>
             <input
               id="cc-input-b"
               className="cc-input"
               value={b}
               onChange={(e) => setField(1, e.target.value)}
-              placeholder="oklch(0.8 0.12 220) 或 / or #FFFBFE"
+              placeholder={t("oklch(0.8 0.12 220) 或 / or #FFFBFE", "oklch(0.8 0.12 220) or #FFFBFE")}
               spellCheck={false}
             />
             <span className="cc-swatch" style={{ background: pb.ok ? b.trim() : "transparent" }} aria-hidden="true" />
@@ -124,20 +127,25 @@ export default function ContrastChecker({ entryId, schema }: ContrastCheckerProp
                       key={g.key}
                       className={ratio! >= g.threshold ? "cc-gate is-pass" : "cc-gate is-fail"}
                     >
-                      {g.label} {g.threshold}:1 {ratio! >= g.threshold ? "✓" : "✗"}
+                      {t(g.label, g.en)} {g.threshold}:1 {ratio! >= g.threshold ? "✓" : "✗"}
                     </span>
                   ))
-                : <span className="cc-invalid">无法解析 / unparseable — 用 oklch(L C H[/A]) 或 #hex</span>}
+                : <span className="cc-invalid">{t("无法解析 / unparseable — 用 oklch(L C H[/A]) 或 #hex", "unparseable — use oklch(L C H[/A]) or #hex")}</span>}
             </span>
           </div>
           <p className="cc-note">
-            判定用未舍入原值(4.499:1 显示 4.50 但为 ✗);比值按不透明 sRGB 计算。
-            Judged unrounded; ratio computed on opaque sRGB.
+            {t(
+              "判定用未舍入原值(4.499:1 显示 4.50 但为 ✗);比值按不透明 sRGB 计算。 Judged unrounded; ratio computed on opaque sRGB.",
+              "Judged unrounded; ratio computed on opaque sRGB.",
+            )}
             {hasAlpha && (
               <>
                 {" "}
                 <span className="cc-alpha-warn">
-                  检出 α&lt;1:未与底色合成,按该色不透明值判定 / alpha&lt;1 detected: judged on the opaque color, not composited.
+                  {t(
+                    "检出 α<1:未与底色合成,按该色不透明值判定 / alpha<1 detected: judged on the opaque color, not composited.",
+                    "alpha<1 detected: judged on the opaque color, not composited.",
+                  )}
                 </span>
               </>
             )}

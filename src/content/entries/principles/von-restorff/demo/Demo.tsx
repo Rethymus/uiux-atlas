@@ -2,10 +2,12 @@ import { useEffect, useRef, useState } from "react";
 import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 const SHOW_MS = 2500;
@@ -95,7 +97,8 @@ const css = `
 }
 `;
 
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const [tiles, setTiles] = useState(() => store.get("tiles") as number);
   const [cue, setCue] = useState(() => store.get("cue") as string);
@@ -117,16 +120,16 @@ export default function Demo({ entryId, schema }: DemoProps) {
     [store],
   );
 
-  useEffect(() => () => timers.current.forEach((t) => window.clearTimeout(t)), []);
+  useEffect(() => () => timers.current.forEach((id) => window.clearTimeout(id)), []);
 
   const start = () => {
-    timers.current.forEach((t) => window.clearTimeout(t));
+    timers.current.forEach((id) => window.clearTimeout(id));
     timers.current = [];
     setFeedback(null);
     setOddIndex(Math.floor(Math.random() * tiles));
     setPhase("show");
-    const t = window.setTimeout(() => setPhase("mask"), SHOW_MS);
-    timers.current.push(t);
+    const timerId = window.setTimeout(() => setPhase("mask"), SHOW_MS);
+    timers.current.push(timerId);
   };
 
   const answer = (i: number) => {
@@ -137,8 +140,8 @@ export default function Demo({ entryId, schema }: DemoProps) {
       ...s,
       [cueRef.current]: { ok: s[cueRef.current].ok + (ok ? 1 : 0), total: s[cueRef.current].total + 1 },
     }));
-    const t = window.setTimeout(start, 1200);
-    timers.current.push(t);
+    const timerId = window.setTimeout(start, 1200);
+    timers.current.push(timerId);
   };
 
   return (
@@ -147,23 +150,23 @@ export default function Demo({ entryId, schema }: DemoProps) {
         <p className="vr-status">
           {phase === "idle" && (
             <>
-              记住那个「不一样」的块
+              {t("记住那个「不一样」的块", "Spot the one that differs")}
               <br />
               <button type="button" onClick={start} style={{ marginTop: 8, border: 0, borderRadius: 9, padding: "7px 16px", background: "oklch(0.55 0.13 250)", color: "#fff", cursor: "pointer", fontSize: 13 }}>
-                开始一轮 Start
+                {t("开始一轮 Start", "Start")}
               </button>
             </>
           )}
-          {phase === "show" && "仔细看… Watch closely…"}
-          {phase === "mask" && !feedback && "哪个位置不一样? Which position was different?"}
+          {phase === "show" && t("仔细看… Watch closely…", "Watch closely…")}
+          {phase === "mask" && !feedback && t("哪个位置不一样? Which position was different?", "Which position was different?")}
           {feedback && (
             <span style={{ color: feedback.ok ? "var(--ok)" : "var(--danger)" }}>
-              {feedback.ok ? "✔ 正确 Correct" : "✕ 错了 Wrong"} — 下一轮…
+              {t(`${feedback.ok ? "✔ 正确 Correct" : "✕ 错了 Wrong"} — 下一轮…`, `${feedback.ok ? "✔ Correct" : "✕ Wrong"} — next round…`)}
             </span>
           )}
         </p>
 
-        <div className="vr-grid" style={{ gridTemplateColumns: `repeat(${Math.max(2, Math.ceil(tiles / 4))}, 56px)` }} role="group" aria-label="异类记忆网格 Oddball memory grid">
+        <div className="vr-grid" style={{ gridTemplateColumns: `repeat(${Math.max(2, Math.ceil(tiles / 4))}, 56px)` }} role="group" aria-label={t("异类记忆网格 Oddball memory grid", "Oddball memory grid")}>
           {Array.from({ length: tiles }, (_, i) => (
             /* 名字只给位置、不给「是不是异类」——那是本轮要记的信息;此前只在遮罩阶段有名字,
                展示 / 反馈阶段是无名按钮(axe button-name,V25) */
@@ -174,14 +177,14 @@ export default function Demo({ entryId, schema }: DemoProps) {
               data-cue={cue}
               data-odd={phase === "show" && i === oddIndex}
               data-masked={phase === "mask"}
-              aria-label={`位置 ${i + 1}`}
+              aria-label={t(`位置 ${i + 1}`, `Position ${i + 1}`)}
               onClick={() => answer(i)}
             />
           ))}
         </div>
 
-        <aside className="vr-score" aria-label="按线索统计 By cue">
-          <b>按线索统计 By cue</b>
+        <aside className="vr-score" aria-label={t("按线索统计 By cue", "By cue")}>
+          <b>{t("按线索统计 By cue", "By cue")}</b>
           {Object.entries(stats).map(([k, v]) => (
             <p key={k} style={{ margin: 0 }}>
               {k === cue ? "▶ " : ""}
@@ -191,8 +194,10 @@ export default function Demo({ entryId, schema }: DemoProps) {
         </aside>
 
         <p className="vr-hint">
-          展示 2.5 秒后全部遮罩;分别用三种线索各打几轮,对比记忆命中率——与众不同者最容易被记住。
-          Watch 2.5s, then all mask. Play a few rounds per cue and compare — the different one is remembered.
+          {t(
+            "展示 2.5 秒后全部遮罩;分别用三种线索各打几轮,对比记忆命中率——与众不同者最容易被记住。 Watch 2.5s, then all mask. Play a few rounds per cue and compare — the different one is remembered.",
+            "Watch 2.5s, then all mask. Play a few rounds per cue and compare — the different one is remembered.",
+          )}
         </p>
         <style>{css}</style>
       </div>

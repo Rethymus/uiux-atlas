@@ -1,10 +1,12 @@
 import { useState } from "react";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
 
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 const css = `
@@ -99,7 +101,8 @@ const FLAGS: { id: Flag; zh: string; en: string }[] = [
  * 四个百分比为 CSS 变量型参数(经 DemoStage 注入);
  * 状态开关为 demo 内部交互,指针事件 + focus-visible + 手动开关可把四层同时点亮。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   void schema;
   const [flags, setFlags] = useState<Record<Flag, boolean>>({
     hover: false,
@@ -133,9 +136,9 @@ export default function Demo({ entryId, schema }: DemoProps) {
           <span className="m3-layer" data-state="focus" />
           <span className="m3-layer" data-state="press" />
           <span className="m3-layer" data-state="drag" />
-          <span className="m3-label">状态层 State Layers</span>
+          <span className="m3-label">{t("状态层 State Layers", "State layers")}</span>
         </button>
-        <div className="m3-controls" role="group" aria-label="状态开关 State toggles">
+        <div className="m3-controls" role="group" aria-label={t("状态开关 State toggles", "State toggles")}>
           {FLAGS.map((f) => (
             <button
               key={f.id}
@@ -149,7 +152,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
           ))}
         </div>
         <p className="m3-caption">
-          已点亮 {lit}/4 层——悬停/按下按钮也会真实触发;四层同亮 = 8+10+10+16% 叠加。
+          {t(`已点亮 ${lit}/4 层——悬停/按下按钮也会真实触发;四层同亮 = 8+10+10+16% 叠加。`, `Lit ${lit}/4 layers — hovering/pressing the button also triggers; all four lit = 8+10+10+16% stacked.`)}
           {all ? " All four layers stacked." : ""}
         </p>
       </div>

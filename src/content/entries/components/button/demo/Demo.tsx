@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { getEntryStore } from "@/lib/store";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
 
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 const css = `
@@ -110,7 +112,8 @@ function Spinner() {
  * 订阅 store 后落到 data-variant/data-size 属性与行为上;点击后短暂进入
  * loading 1.6s,演示转圈与交互阻断。APG Button:原生 button,Space/Enter 激活。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const [variant, setVariant] = useState(() => store.get("variant") as string);
   const [size, setSize] = useState(() => store.get("size") as string);
@@ -146,21 +149,21 @@ export default function Demo({ entryId, schema }: DemoProps) {
   return (
     <DemoStage entryId={entryId} schema={schema}>
       <div className="btn-scene">
-        <div className="btn-row" role="group" aria-label="四个变体的活按钮 Variant showcase">
+        <div className="btn-row" role="group" aria-label={t("四个变体的活按钮 Variant showcase", "Variant showcase")}>
           <button type="button" className="btn" data-variant="primary" onClick={() => setClicks((c) => c + 1)}>
-            主操作
+            {t("主操作", "Primary")}
           </button>
           <button type="button" className="btn" data-variant="secondary" onClick={() => setClicks((c) => c + 1)}>
-            次操作
+            {t("次操作", "Secondary")}
           </button>
           <button type="button" className="btn" data-variant="text" onClick={() => setClicks((c) => c + 1)}>
-            文字按钮
+            {t("文字按钮", "Text button")}
           </button>
           <button type="button" className="btn" data-variant="dashed" onClick={() => setClicks((c) => c + 1)}>
-            虚线按钮
+            {t("虚线按钮", "Dashed button")}
           </button>
         </div>
-        <div className="btn-col-label">参数按钮(点击试按压与 loading)Specimen — click for press + loading</div>
+        <div className="btn-col-label">{t("参数按钮(点击试按压与 loading)Specimen — click for press + loading", "Specimen — click for press + loading")}</div>
         <div className="btn-row">
           <button
             type="button"
@@ -172,7 +175,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
             onClick={fire}
           >
             {loading ? <Spinner /> : null}
-            {loading ? "加载中 Loading" : "提交订单 Submit"}
+            {loading ? t("加载中 Loading", "Loading") : t("提交订单 Submit", "Submit order")}
           </button>
           <button
             type="button"
@@ -181,7 +184,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
             disabled={disabledParam === "on"}
             onClick={() => setClicks((c) => c + 1)}
           >
-            取消 Cancel
+            {t("取消 Cancel", "Cancel")}
           </button>
         </div>
         <div className="btn-readout" aria-live="polite">

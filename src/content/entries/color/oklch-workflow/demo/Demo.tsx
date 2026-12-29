@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
 import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 import DemoStage from "@/components/DemoStage";
 
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 /**
@@ -130,7 +132,8 @@ const fmtRatio = (r: number): string => `${r.toFixed(2)}:1`;
  * demo 内实现 oklch→sRGB 标准换算并实时计算对黑/白两色底的 WCAG 对比度。
  * 依据 Evil Martians 工作流(调研 06§2):L=0.8 任意色相配黑字清晰;C 实测上限≈0.37。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const [, setTick] = useState(0);
 
@@ -169,28 +172,27 @@ export default function Demo({ entryId, schema }: DemoProps) {
     <DemoStage entryId={entryId} schema={schema}>
       <div className="oc-stage">
         <div className="oc-swatch" style={{ backgroundColor: paint }}>
-          <span className="oc-sample oc-black">黑字示例 / Black text</span>
-          <span className="oc-aa oc-black">正文按 4.5:1(AA)· 7:1(AAA)判定 / body text thresholds</span>
-          <span className="oc-sample oc-white">白字示例 / White text</span>
-          <span className="oc-aa oc-white">大字阈值减半:3:1(AA)· 4.5:1(AAA) / large-text thresholds</span>
+          <span className="oc-sample oc-black">{t("黑字示例 / Black text", "Black text")}</span>
+          <span className="oc-aa oc-black">{t("正文按 4.5:1(AA)· 7:1(AAA)判定 / body text thresholds", "body text: 4.5:1 (AA) · 7:1 (AAA)")}</span>
+          <span className="oc-sample oc-white">{t("白字示例 / White text", "White text")}</span>
+          <span className="oc-aa oc-white">{t("大字阈值减半:3:1(AA)· 4.5:1(AAA) / large-text thresholds", "large text: 3:1 (AA) · 4.5:1 (AAA)")}</span>
         </div>
         <div className="oc-panel">
           <span className="oc-code">{oklchString}</span>
           <span className="oc-code">≈ {paint}</span>
           <div className="oc-contrast">
-            <span>对黑字 / vs black</span>
+            <span>{t("对黑字 / vs black", "vs black")}</span>
             <span className="oc-ratio">{fmtRatio(vsBlack)}</span>
             {badges(vsBlack)}
           </div>
           <div className="oc-contrast">
-            <span>对白字 / vs white</span>
+            <span>{t("对白字 / vs white", "vs white")}</span>
             <span className="oc-ratio">{fmtRatio(vsWhite)}</span>
             {badges(vsWhite)}
           </div>
           {clipped && (
             <span className="oc-clip">
-              超出 sRGB 色域:已按浏览器现状直接裁剪 RGB(色相会偏移);P3 覆盖规则请手写。
-              Out of sRGB gamut — clipped like browsers do; hand-write P3 overrides.
+              {t("超出 sRGB 色域:已按浏览器现状直接裁剪 RGB(色相会偏移);P3 覆盖规则请手写。 Out of sRGB gamut — clipped like browsers do; hand-write P3 overrides.", "Out of sRGB gamut — clipped like browsers do; hand-write P3 overrides.")}
             </span>
           )}
         </div>

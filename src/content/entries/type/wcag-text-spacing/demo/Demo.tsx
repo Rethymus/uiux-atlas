@@ -2,10 +2,12 @@ import { useEffect, useState } from "react";
 import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 /** WCAG SC 1.4.12 四阈值(字号倍数;W3C 理解文档原文核对,调研 05§18) */
@@ -44,7 +46,8 @@ const css = `
  * demo 订阅 store 实时比对该四值与 SC 1.4.12 阈值,展示达标徽标;
  * 「设为 WCAG 阈值」经 store.set 写回,参数面板同步更新。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const [tick, setTick] = useState(0);
 
@@ -57,28 +60,28 @@ export default function Demo({ entryId, schema }: DemoProps) {
 
   const checks = [
     {
-      name: "行高 line-height",
+      name: t("行高 line-height", "line-height"),
       value: lineHeight,
       threshold: THRESHOLDS.lineHeight,
       pass: lineHeight >= THRESHOLDS.lineHeight,
       fmt: (v: number) => `${v.toFixed(2)}×`,
     },
     {
-      name: "段距 paragraph",
+      name: t("段距 paragraph", "paragraph spacing"),
       value: paragraphGap,
       threshold: THRESHOLDS.paragraphGap,
       pass: paragraphGap >= THRESHOLDS.paragraphGap,
       fmt: (v: number) => `${v.toFixed(2)}em`,
     },
     {
-      name: "字距 letter-spacing",
+      name: t("字距 letter-spacing", "letter-spacing"),
       value: letterSpacing,
       threshold: THRESHOLDS.letterSpacing,
       pass: letterSpacing >= THRESHOLDS.letterSpacing,
       fmt: (v: number) => `${v.toFixed(3)}em`,
     },
     {
-      name: "词距 word-spacing",
+      name: t("词距 word-spacing", "word-spacing"),
       value: wordSpacing,
       threshold: THRESHOLDS.wordSpacing,
       pass: wordSpacing >= THRESHOLDS.wordSpacing,
@@ -96,11 +99,11 @@ export default function Demo({ entryId, schema }: DemoProps) {
           {checks.map((c) => (
             <span key={c.name} className="ts-badge" data-pass={c.pass}>
               {c.pass ? "✓" : "✗"} {c.name} <strong>{c.fmt(c.value)}</strong>
-              <span aria-hidden="true">/ 阈值 {c.fmt(c.threshold)}</span>
+              <span aria-hidden="true">{t(`/ 阈值 ${c.fmt(c.threshold)}`, `/ threshold ${c.fmt(c.threshold)}`)}</span>
             </span>
           ))}
           <span className="ts-badge" data-pass={allPass}>
-            {allPass ? "SC 1.4.12 达标 Pass" : "低于阈值 Below thresholds"}
+            {allPass ? t("SC 1.4.12 达标 Pass", "SC 1.4.12 pass") : t("低于阈值 Below thresholds", "Below thresholds")}
           </span>
         </div>
         <div className="ts-panel">
@@ -114,10 +117,10 @@ export default function Demo({ entryId, schema }: DemoProps) {
               store.set("wordSpacing", THRESHOLDS.wordSpacing);
             }}
           >
-            设为 WCAG 阈值 Set to WCAG thresholds
+            {t("设为 WCAG 阈值 Set to WCAG thresholds", "Set to WCAG thresholds")}
           </button>
           <button type="button" className="ts-btn" onClick={() => store.reset()}>
-            还原默认 Reset defaults
+            {t("还原默认 Reset defaults", "Reset defaults")}
           </button>
         </div>
         <div className="ts-prose">
@@ -128,14 +131,17 @@ export default function Demo({ entryId, schema }: DemoProps) {
             spacing to 0.16 times, no content or functionality may be lost.
           </p>
           <p>
-            文本可以被覆写:行高涨到字号的 1.5 倍、段距涨到 2 倍、字距涨到 0.12 倍时,
-            标题不截断、按钮不错位、弹层不裁字——这就是 1.4.12 要求的「内容仍可用」。
-            词距对无空格分词的中文基本无效,中文站点请重点核对行高与段距。
+            {t(
+              "文本可以被覆写:行高涨到字号的 1.5 倍、段距涨到 2 倍、字距涨到 0.12 倍时, 标题不截断、按钮不错位、弹层不裁字——这就是 1.4.12 要求的「内容仍可用」。 词距对无空格分词的中文基本无效,中文站点请重点核对行高与段距。",
+              "Text can be overridden: line height to 1.5× the font size, paragraph spacing to 2×, letter spacing to 0.12× — headings unclipped, buttons unmoved, overlays uncut; that is 1.4.12's 'content remains usable'. Word spacing barely affects Chinese (no inter-word spaces); focus on line height and paragraph spacing.",
+            )}
           </p>
         </div>
         <p className="ts-note">
-          四阈值出自 WCAG 成功准则 1.4.12(W3C 理解文档原文核对):行高 ≥1.5×、段距 ≥2×、字距 ≥0.12×、词距 ≥0.16× 字号,均为用户覆写值而非设计默认。
-          The four thresholds come from WCAG SC 1.4.12 (verified against the W3C Understanding document): line height ≥1.5×, paragraph spacing ≥2×, letter spacing ≥0.12×, word spacing ≥0.16× the font size — user-override values, not design defaults.
+          {t(
+            "四阈值出自 WCAG 成功准则 1.4.12(W3C 理解文档原文核对):行高 ≥1.5×、段距 ≥2×、字距 ≥0.12×、词距 ≥0.16× 字号,均为用户覆写值而非设计默认。 The four thresholds come from WCAG SC 1.4.12 (verified against the W3C Understanding document): line height ≥1.5×, paragraph spacing ≥2×, letter spacing ≥0.12×, word spacing ≥0.16× the font size — user-override values, not design defaults.",
+            "The four thresholds come from WCAG SC 1.4.12 (verified against the W3C Understanding document): line height ≥1.5×, paragraph spacing ≥2×, letter spacing ≥0.12×, word spacing ≥0.16× the font size — user-override values, not design defaults.",
+          )}
         </p>
       </div>
       <style>{css}</style>

@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
 import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 import DemoStage from "@/components/DemoStage";
 
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 /** 条目高度档位:真实 DOM 文本驱动,高度不一才能看出泳道与行带的差别 */
@@ -22,7 +24,8 @@ const LANE_ITEMS = [
   { n: "10", len: 2 },
 ];
 
-const FILLER = "不等高条目 Uneven item. "; // 重复 n 次近似不同高度
+const FILLER = "不等高条目 Uneven item. "; // 重复 n 次近似不同高度(zh 串保持原样,作 t() 的 zh 实参)
+const FILLER_EN = "Uneven item. ";
 
 const css = `
 .gl-wrap { width: 100%; display: flex; flex-direction: column; gap: 8px; }
@@ -98,7 +101,8 @@ const css = `
  * 浏览器是否原生支持:支持 → 泳道排布;不支持 → 普通网格回退(行带错位可见,
  * 这正是泳道要解决的问题)。columns 档切换到多列瀑布流兜底(全平台可用)。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const [engine, setEngine] = useState(() => store.get("engine") as string);
 
@@ -123,37 +127,42 @@ export default function Demo({ entryId, schema }: DemoProps) {
           <span>engine = {engine}</span>
           <span className={`gl-chip ${engine === "columns" ? "gl-chip-cols" : nativeLanes ? "gl-chip-native" : "gl-chip-fallback"}`}>
             {engine === "columns"
-              ? "columns 多列兜底(全平台)"
+              ? t("columns 多列兜底(全平台)", "columns multi-column fallback (works everywhere)")
               : nativeLanes
-                ? "本浏览器原生支持 grid-lanes → 泳道排布"
-                : "本浏览器未实现 grid-lanes → 回退普通网格"}
+                ? t("本浏览器原生支持 grid-lanes → 泳道排布", "this browser natively supports grid-lanes → lane layout")
+                : t("本浏览器未实现 grid-lanes → 回退普通网格", "grid-lanes not implemented here → plain grid fallback")}
           </span>
         </div>
-        <div className="gl-wall" data-engine={engine} tabIndex={0} aria-label="条目墙 demo items wall">
+        <div className="gl-wall" data-engine={engine} tabIndex={0} aria-label={t("条目墙 demo items wall", "Demo items wall")}>
           {LANE_ITEMS.map((it) => (
             <div className="gl-card" key={it.n}>
-              <b>条目 {it.n}</b>
-              <span>{FILLER.repeat(it.len)}</span>
+              <b>{t(`条目 ${it.n}`, `Item ${it.n}`)}</b>
+              <span>{t(FILLER, FILLER_EN).repeat(it.len)}</span>
             </div>
           ))}
         </div>
         <div className="gl-bottom">
-          <pre className="gl-code" aria-label="当前生效的声明 active declarations">
+          <pre className="gl-code" aria-label={t("当前生效的声明 active declarations", "Active declarations")}>
 {engine === "columns"
   ? `.gl-wall { display: block; columns: auto var(--gl-min); column-gap: var(--gl-gap); }\n.gl-card { break-inside: avoid; margin-bottom: var(--gl-gap); }`
-  : `.gl-wall {\n  display: grid;         /* 回退:所有浏览器 */\n  display: grid-lanes;   /* Safari 26.4+ / Firefox Nightly */\n  grid-template-columns: repeat(auto-fill, minmax(var(--gl-min), 1fr));\n  gap: var(--gl-gap);\n}`}
+  : t(
+      `.gl-wall {\n  display: grid;         /* 回退:所有浏览器 */\n  display: grid-lanes;   /* Safari 26.4+ / Firefox Nightly */\n  grid-template-columns: repeat(auto-fill, minmax(var(--gl-min), 1fr));\n  gap: var(--gl-gap);\n}`,
+      `.gl-wall {\n  display: grid;         /* fallback: all browsers */\n  display: grid-lanes;   /* Safari 26.4+ / Firefox Nightly */\n  grid-template-columns: repeat(auto-fill, minmax(var(--gl-min), 1fr));\n  gap: var(--gl-gap);\n}`,
+    )}
           </pre>
           <p className="gl-hint">
             {engine === "grid-lanes" && !nativeLanes
-              ? "当前浏览器未实现 grid-lanes,双写声明回退普通网格:不等高条目按行带对齐,同一行被最高条目拖累——行带错位正是泳道布局要解决的问题。Safari 26.4+ / Firefox Nightly 将呈现「条目进入剩余空间最多的列」的泳道排布。"
+              ? t("当前浏览器未实现 grid-lanes,双写声明回退普通网格:不等高条目按行带对齐,同一行被最高条目拖累——行带错位正是泳道布局要解决的问题。Safari 26.4+ / Firefox Nightly 将呈现「条目进入剩余空间最多的列」的泳道排布。", "This browser lacks grid-lanes, so the dual write falls back to a plain grid: uneven items align in row bands dragged by the tallest sibling — the very problem lanes solve. Safari 26.4+ / Firefox Nightly will place each item into the column with the most remaining space.")
               : engine === "grid-lanes" && nativeLanes
-                ? "本浏览器原生支持 grid-lanes:条目逐个放入列轨道、自动进入剩余空间最多的列,另一轴依次堆叠——无行带错位。"
-                : "columns 多列是全平台可用的兜底:内容沿列流动、卡片 break-inside: avoid 防截断;注意顺序按列排布(自上而下再换列),不适合按行序阅读的内容。"}
-            {engine === "grid-lanes" && !nativeLanes
-              ? " This browser lacks grid-lanes, so the dual write falls back to a plain grid: uneven items align in row bands dragged by the tallest sibling — the very problem lanes solve. Safari 26.4+ / Firefox Nightly will place each item into the column with the most remaining space."
-              : engine === "grid-lanes" && nativeLanes
-                ? " This browser natively supports grid-lanes: items drop into tracks one by one, entering the column with the most remaining space — no row-band misalignment."
-                : " The columns multi-column fallback works everywhere: content flows down columns with break-inside: avoid; note the order runs down each column, unfit for row-order reading."}
+                ? t("本浏览器原生支持 grid-lanes:条目逐个放入列轨道、自动进入剩余空间最多的列,另一轴依次堆叠——无行带错位。", "This browser natively supports grid-lanes: items drop into tracks one by one, entering the column with the most remaining space — no row-band misalignment.")
+                : t("columns 多列是全平台可用的兜底:内容沿列流动、卡片 break-inside: avoid 防截断;注意顺序按列排布(自上而下再换列),不适合按行序阅读的内容。", "The columns multi-column fallback works everywhere: content flows down columns with break-inside: avoid; note the order runs down each column, unfit for row-order reading.")}
+            {locale !== "en"
+              ? engine === "grid-lanes" && !nativeLanes
+                ? " This browser lacks grid-lanes, so the dual write falls back to a plain grid: uneven items align in row bands dragged by the tallest sibling — the very problem lanes solve. Safari 26.4+ / Firefox Nightly will place each item into the column with the most remaining space."
+                : engine === "grid-lanes" && nativeLanes
+                  ? " This browser natively supports grid-lanes: items drop into tracks one by one, entering the column with the most remaining space — no row-band misalignment."
+                  : " The columns multi-column fallback works everywhere: content flows down columns with break-inside: avoid; note the order runs down each column, unfit for row-order reading."
+              : null}
           </p>
         </div>
         <style>{css}</style>

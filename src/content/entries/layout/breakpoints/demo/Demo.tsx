@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { demoT, type DemoLocale, type DemoT } from "@/lib/demo-locale";
 import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
@@ -6,6 +7,7 @@ import DemoStage from "@/components/DemoStage";
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 interface BpParams {
@@ -40,7 +42,8 @@ interface Sys {
  * out/design-study/v28-foundation/research.md §2)。只在图里出现的数值不收:
  * M3 与 Fluent 2 未公布各档列数/槽/边距;Apple 不用像素断点。
  */
-const SYSTEMS: Sys[] = [
+/** 六家体系数据工厂:t 只在组件体内可用(M3 panes 里的建议文案含中文) */
+const makeSystems = (t: DemoT): Sys[] => [
   {
     id: "m3",
     label: "Material 3",
@@ -52,7 +55,7 @@ const SYSTEMS: Sys[] = [
       { name: "Large", from: 1200, range: "1200–1599dp" },
       { name: "Extra-large", from: 1600, range: "1600dp+" },
     ],
-    panes: ["1", "1(推荐)或 2", "1 或 2(推荐)", "1 或 2(推荐)", "1 到 3(推荐)"],
+    panes: ["1", t("1(推荐)或 2", "1 or 2 (recommended)"), t("1 或 2(推荐)", "1 or 2 (recommended)"), t("1 或 2(推荐)", "1 or 2 (recommended)"), t("1 到 3(推荐)", "1-3 (recommended)")],
   },
   {
     id: "fluent",
@@ -136,17 +139,17 @@ function clsAt(sys: Sys, viewport: number): { cls: Cls; index: number } | null {
   return found ? { cls: found, index } : null;
 }
 
-function caption(sys: Sys, index: number): string {
+function caption(t: DemoT, sys: Sys, index: number): string {
   if (sys.kind === "columns" && sys.cols && sys.margin) {
     const cols = sys.cols[index];
     const margin = sys.margin[index];
-    if (sys.gutter) return `${cols} 列 · 槽 ${sys.gutter[index]}px · 边距 ${margin}px`;
-    return `${cols} 列 · padding 16px · margin ${margin}px`;
+    if (sys.gutter) return t(`${cols} 列 · 槽 ${sys.gutter[index]}px · 边距 ${margin}px`, `${cols} columns · gutter ${sys.gutter[index]}px · margin ${margin}px`);
+    return t(`${cols} 列 · padding 16px · margin ${margin}px`, `${cols} columns · padding 16px · margin ${margin}px`);
   }
-  if (sys.kind === "panes") return `pane 数(官方建议):${sys.panes?.[index]}`;
-  if (sys.kind === "framework") return "12 列框架为常见做法;各档列数、槽、边距未公布";
-  if (sys.kind === "grid24") return "24 栅格;槽推荐 (16 + 8n) px;各档 span 自行分配";
-  return "compact / regular:尺寸类由系统按设备、窗口与多任务状态给出";
+  if (sys.kind === "panes") return t(`pane 数(官方建议):${sys.panes?.[index]}`, `Panes (official advice): ${sys.panes?.[index]}`);
+  if (sys.kind === "framework") return t("12 列框架为常见做法;各档列数、槽、边距未公布", "12-column framework is common practice; per-class columns, gutters, margins unpublished");
+  if (sys.kind === "grid24") return t("24 栅格;槽推荐 (16 + 8n) px;各档 span 自行分配", "24-grid; gutters recommended at (16 + 8n) px; spans assigned per class");
+  return t("compact / regular:尺寸类由系统按设备、窗口与多任务状态给出", "compact / regular: the system decides the size class (device, window, multitasking)");
 }
 
 function Schematic({ sys, index, viewport }: { sys: Sys; index: number; viewport: number }) {
@@ -266,8 +269,10 @@ const css = `
  * 开启对照时下方并排六条阈值轨道;底部是所选体系当前档的示意图与「六家各归哪一档」读数。
  * system/viewport/compare 均订阅 store;无 transition。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
+  const systems = makeSystems(t);
   const read = (): BpParams => ({
     system: store.get("system") as string,
     viewport: store.get("viewport") as number,
@@ -283,7 +288,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
     [store],
   );
 
-  const sys = SYSTEMS.find((s) => s.id === p.system) ?? SYSTEMS[0];
+  const sys = systems.find((s) => s.id === p.system) ?? systems[0];
   const viewport = Math.min(AXIS_MAX, Math.max(0, p.viewport));
   const hit = clsAt(sys, viewport);
   const compare = p.compare === "on";
@@ -292,14 +297,14 @@ export default function Demo({ entryId, schema }: DemoProps) {
     <DemoStage entryId={entryId} schema={schema}>
       <div className="brk-stage">
         <div className="brk-top">
-          <span>视口宽度 viewport</span>
+          <span>{t("视口宽度 viewport", "Viewport width")}</span>
           <input
             type="range"
             min={320}
             max={1920}
             step={1}
             value={viewport}
-            aria-label="视口宽度(像素)"
+            aria-label={t("视口宽度(像素)", "Viewport width (px)")}
             onChange={(e) => store.set("viewport", Number(e.target.value))}
           />
           <span className="brk-vpval">{viewport}px</span>
@@ -308,7 +313,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
           <div className="brk-band" aria-hidden="true">
             {sys.classes.length === 0 ? (
               <div className="brk-hatch">
-                <span>compact ↔ regular:由系统给出,无固定阈值</span>
+                <span>{t("compact ↔ regular:由系统给出,无固定阈值", "compact ↔ regular: set by the system, no fixed thresholds")}</span>
               </div>
             ) : (
               sys.classes.map((c, i) => {
@@ -333,7 +338,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
           </div>
           {compare && (
             <div className="brk-lanes" aria-hidden="true">
-              {SYSTEMS.map((s) => (
+              {systems.map((s) => (
                 <div key={s.id} className={"brk-lane" + (s.id === sys.id ? " brk-active" : "")}>
                   <span className="brk-lane-name">{s.label}</span>
                   <span className="brk-lane-track">
@@ -359,22 +364,22 @@ export default function Demo({ entryId, schema }: DemoProps) {
         <div className="brk-bottom">
           <div className="brk-schem" aria-hidden="true">
             <Schematic sys={sys} index={hit ? hit.index : 0} viewport={viewport} />
-            <span className="brk-cap">{caption(sys, hit ? hit.index : 0)}</span>
+            <span className="brk-cap">{caption(t, sys, hit ? hit.index : 0)}</span>
           </div>
           <div className="brk-readout">
-            <b>在 {viewport}px 处,六家各归哪一档</b>
+            <b>{t(`在 ${viewport}px 处,六家各归哪一档`, `At ${viewport}px, where each system lands`)}</b>
             <ul>
-              {SYSTEMS.map((s) => {
+              {systems.map((s) => {
                 const h = clsAt(s, viewport);
                 return (
                   <li key={s.id} className={s.id === sys.id ? "brk-active" : ""}>
                     <span>{s.label}</span>
-                    <span>{h ? `${h.cls.name} · ${h.cls.range}` : "尺寸类随设备,无像素断点"}</span>
+                    <span>{h ? `${h.cls.name} · ${h.cls.range}` : t("尺寸类随设备,无像素断点", "Size classes follow the device — no pixel breakpoints")}</span>
                   </li>
                 );
               })}
             </ul>
-            <span className="brk-note">同一宽度,六家给出不同答案;两套体系的断点不能混用。</span>
+            <span className="brk-note">{t("同一宽度,六家给出不同答案;两套体系的断点不能混用。", "Same width, different answers; the systems' breakpoints must not be mixed.")}</span>
           </div>
         </div>
         <style>{css}</style>

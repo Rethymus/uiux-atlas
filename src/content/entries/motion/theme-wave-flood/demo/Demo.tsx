@@ -2,10 +2,12 @@ import { useEffect, useRef, useState } from "react";
 import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 interface WaveParams {
@@ -182,7 +184,8 @@ const css = `
  * - prefers-reduced-motion:瞬时 commit(时长视作 0,data-fx-duration 同步为 "0")。
  * demo 走 spike 20a S4 实证的「普通元素 + 逐帧 path」通路,不依赖 startViewTransition。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const readParams = (): WaveParams => ({
     amplitude: store.get("amplitude") as number,
@@ -228,9 +231,9 @@ export default function Demo({ entryId, schema }: DemoProps) {
   );
 
   /** 主题落定 + 液层隐藏(一次性原子提交,界面永不停在半途) */
-  const commit = (t: ThemeName) => {
-    themeRef.current = t;
-    setTheme(t);
+  const commit = (next: ThemeName) => {
+    themeRef.current = next;
+    setTheme(next);
     setFlood(null);
   };
 
@@ -298,7 +301,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
         data-fx-target={flood ?? undefined}
       >
         <div className="wf-page">
-          <p className="wf-title">波浪涌入 Wave Flood</p>
+          <p className="wf-title">{t("波浪涌入 Wave Flood", "Wave Flood")}</p>
           <div className="wf-cards" aria-hidden="true">
             <div className="wf-card" />
             <div className="wf-card" />
@@ -310,18 +313,27 @@ export default function Demo({ entryId, schema }: DemoProps) {
             <span className="wf-tag">k≈{(TWO_PI / Math.max(params.wavelength, 1)).toFixed(4)} rad/px</span>
             <span className="wf-tag">{reduced ? "duration 0 (reduce)" : `${params.duration}ms`}</span>
             <span className="wf-tag">
-              {params.direction === "up" ? "↑ 自下向上" : params.direction === "down" ? "↓ 自上向下" : params.direction === "left" ? "→ 自左向右" : "← 自右向左"}
+              {params.direction === "up"
+                ? t("↑ 自下向上", "↑ from bottom")
+                : params.direction === "down"
+                  ? t("↓ 自上向下", "↓ from top")
+                  : params.direction === "left"
+                    ? t("→ 自左向右", "→ from left")
+                    : t("← 自右向左", "← from right")}
             </span>
           </div>
           <p className="wf-note">
-            点击后新主题色以波浪液面上涨覆盖,覆盖完成瞬间翻转主题 / The new theme floods in as a wave surface; the theme flips the instant coverage completes. Click again mid-wave: the old run finishes instantly, the new one plays in full.
+            {t(
+              "点击后新主题色以波浪液面上涨覆盖,覆盖完成瞬间翻转主题 / The new theme floods in as a wave surface; the theme flips the instant coverage completes. Click again mid-wave: the old run finishes instantly, the new one plays in full.",
+              "The new theme floods in as a wave surface; the theme flips the instant coverage completes. Click again mid-wave: the old run finishes instantly, the new one plays in full.",
+            )}
           </p>
         </div>
         <svg className="wf-flood" aria-hidden="true" focusable="false">
           <path ref={pathRef} className="wf-flood-body" />
         </svg>
         <button type="button" className="wf-toggle" data-fx-toggle onClick={onToggle}>
-          切换主题 Toggle
+          {t("切换主题 Toggle", "Toggle")}
         </button>
         <style>{css}</style>
       </div>

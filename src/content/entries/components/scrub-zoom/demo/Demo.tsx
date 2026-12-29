@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
@@ -6,6 +7,7 @@ import DemoStage from "@/components/DemoStage";
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 const MIN = 24;
@@ -190,7 +192,8 @@ const css = `
 }
 `;
 
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const [gain, setGain] = useState(() => store.get("gain") as number);
   const [maxScale, setMaxScale] = useState(() => store.get("maxScale") as number);
@@ -335,8 +338,8 @@ export default function Demo({ entryId, schema }: DemoProps) {
             max={MAX}
             step={1}
             value={value}
-            aria-label="图标尺寸 Icon size"
-            aria-valuetext={`图标尺寸 ${value} 像素，占 ${pctInt}% / Icon size ${value} px, ${pctInt}%`}
+            aria-label={t("图标尺寸 Icon size", "Icon size")}
+            aria-valuetext={t(`图标尺寸 ${value} 像素，占 ${pctInt}% / Icon size ${value} px, ${pctInt}%`, `Icon size ${value} px, ${pctInt}%`)}
             onPointerDown={handlePointerDown}
             onPointerUp={handleRelease}
             onPointerCancel={handleRelease}
@@ -396,14 +399,14 @@ export default function Demo({ entryId, schema }: DemoProps) {
             </span>
             <span className="sz-curve-sub">
               {mode === "velocity"
-                ? `速度模式 · v ≥ ${vCap.toFixed(1)} 步/50ms 触顶`
-                : `恒定模式 · 拖拽保持 ${maxScale.toFixed(1)}×`}
+                ? t(`速度模式 · v ≥ ${vCap.toFixed(1)} 步/50ms 触顶`, `Velocity · caps at v ≥ ${vCap.toFixed(1)} steps/50ms`)
+                : t(`恒定模式 · 拖拽保持 ${maxScale.toFixed(1)}×`, `Constant · drag holds ${maxScale.toFixed(1)}×`)}
             </span>
           </div>
         </div>
       </div>
       <style>{css}</style>
-      <p className="sz-hint">键盘 Keyboard: ←/→ 步进 · PageUp/Down ±10 · Home/End 端点</p>
+      <p className="sz-hint">{t("键盘 Keyboard: ←/→ 步进 · PageUp/Down ±10 · Home/End 端点", "Keyboard: ←/→ step · PageUp/Down ±10 · Home/End endpoints")}</p>
     </DemoStage>
   );
 }

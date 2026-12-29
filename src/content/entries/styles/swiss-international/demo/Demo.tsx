@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
@@ -6,6 +7,7 @@ import DemoStage from "@/components/DemoStage";
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 const css = `
@@ -157,7 +159,8 @@ const css = `
  * cols / grid 为 JS 型参数——订阅 store 后以内联 style 重算栅格列数/跨列(span 不走 calc,保证兼容)。
  * 字体为系统无衬线栈近似 Helvetica(不加载商业字体);栅格叠层 aria-hidden。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const [cols, setCols] = useState(() => store.get("cols") as number);
   const [grid, setGrid] = useState(() => store.get("grid") as string);
@@ -197,9 +200,9 @@ export default function Demo({ entryId, schema }: DemoProps) {
             <span className="sw-caption">Fig. 01 — Objektiv</span>
           </div>
           <div className="sw-body" style={{ gridColumn: `span ${bodySpan}` }}>
-            <p>数学网格是信息结构手段 / The grid is a device for information structure.</p>
+            <p>{t("数学网格是信息结构手段 / The grid is a device for information structure.", "The grid is a device for information structure.")}</p>
             <p>
-              层级只靠尺寸、字重与位置建立——齐左不齐右,非对称但平衡;唯一的强调色只出现在结构处。
+              {t("层级只靠尺寸、字重与位置建立——齐左不齐右,非对称但平衡;唯一的强调色只出现在结构处。", "Hierarchy by size, weight and position alone—flush left, ragged right, asymmetric yet balanced; the single accent appears only at structure.")}
             </p>
           </div>
           <div className="sw-foot">
@@ -213,13 +216,13 @@ export default function Demo({ entryId, schema }: DemoProps) {
             ))}
           </div>
         </div>
-        <div className="sw-toggle" role="group" aria-label="栅格叠层 Grid overlay switcher">
+        <div className="sw-toggle" role="group" aria-label={t("栅格叠层 Grid overlay switcher", "Grid overlay switcher")}>
           <button
             type="button"
             aria-pressed={grid === "on"}
             onClick={() => store.set("grid", grid === "on" ? "off" : "on")}
           >
-            栅格 Grid
+            {t("栅格 Grid", "Grid")}
           </button>
         </div>
       </div>

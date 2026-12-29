@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { getEntryStore } from "@/lib/store";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
 
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 /** —— 零依赖缓动求解(调研 14§6.1,算法核对自 CSS Easing 2 规范) —— */
@@ -88,6 +90,10 @@ const css = `
 .em-stage { animation: em-in 0.4s ease-out both; }
 @keyframes em-in { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .em-stage { animation: none; } }
+/* 英文页 360 档:读数标签的英文更长,单个标签比读数行还宽、会伸出场地 → 允许标签内换行;中文页标签短,不触发 */
+@media (max-width: 480px) {
+  html:lang(en) .em-tag { white-space: normal; overflow-wrap: anywhere; }
+}
 `;
 
 /* vd-10(视觉评审·桌面深浅):viewBox 比例对齐容器——原 300×220 被非等比拉伸至
@@ -112,7 +118,8 @@ const AXIS_LEFT = ((gx(0) / W) * 100).toFixed(2);
  * 细线 = 参数化 bezier 精确曲线,虚线 = linear() 采样折线;
  * 时间滑杆(demo 本地)+ 回放小点(reduced-motion 禁用);无自主动画。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const read = (): EaseParams => ({
     curve: store.get("curve") as [number, number, number, number],
@@ -217,7 +224,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
           <span className="em-axis" style={{ left: `calc(${AXIS_LEFT}% + 3px)`, top: `calc(${AXIS_ZERO}% - 13px)` }}>0</span>
         </div>
         <div className="em-slider">
-          <label htmlFor={`${entryId}-t`}>时间进度 t = {fmt(time, 2)}</label>
+          <label htmlFor={`${entryId}-t`}>{t(`时间进度 t = ${fmt(time, 2)}`, `Time progress t = ${fmt(time, 2)}`)}</label>
           <input
             id={`${entryId}-t`}
             type="range"
@@ -228,22 +235,24 @@ export default function Demo({ entryId, schema }: DemoProps) {
             onChange={(e) => setTime(Number(e.target.value))}
           />
           <button type="button" className="em-replay" onClick={replay} disabled={reduced.current || replaying}>
-            {replaying ? "回放中…" : "回放 Replay"}
+            {replaying ? t("回放中…", "Replaying…") : t("回放 Replay", "Replay")}
           </button>
         </div>
         <div className="em-read">
           <span className="em-tag">
-            牛顿:{isBezierMode ? <b>主路径</b> : "对照"} t={fmt(tSolved, 4)},{iters} 轮收敛,y={fmt(yNewton, 4)}
+            {t("牛顿:", "Newton:")}{isBezierMode ? <b>{t("主路径", "primary")}</b> : t("对照", "reference")} t={fmt(tSolved, 4)},{iters}{t(" 轮收敛,y=", " iterations to converge, y=")}{fmt(yNewton, 4)}
           </span>
           <span className="em-tag">
-            linear():{!isBezierMode ? <b>主路径</b> : "对照"} y={fmt(yLin, 4)}(段内两点一线)
+            linear():{!isBezierMode ? <b>{t("主路径", "primary")}</b> : t("对照", "reference")} y={fmt(yLin, 4)}{t("(段内两点一线)", " (two-point line within a segment)")}
           </span>
           <span className="em-tag">
-            采样偏差 max|Δ| = <b>{fmt(maxErr, 4)}</b>({p.segments} 段)
-          </span>
+            {t("采样偏差 max|Δ| = ", "Sampling deviation max|Δ| = ")}<b>{fmt(maxErr, 4)}</b>({p.segments}{t(" 段)", " segments)")}</span>
         </div>
         <p className="em-foot">
-          细橙 = 精确参数化曲线(x(t),y(t)) · 蓝虚 = linear() 采样折线 · 求值必经「由 x 反解 t」
+          {t(
+            "细橙 = 精确参数化曲线(x(t),y(t)) · 蓝虚 = linear() 采样折线 · 求值必经「由 x 反解 t」",
+            "Thin orange = the exact parametric curve (x(t),y(t)) · blue dashed = the linear() sampled polyline · evaluation must always solve x back to t",
+          )}
         </p>
         <style>{css}</style>
       </div>

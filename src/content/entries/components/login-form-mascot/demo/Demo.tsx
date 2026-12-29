@@ -3,8 +3,9 @@ import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
 import { installRecorder } from "@/lib/demo-kit/deterministic-recorder";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 
-interface DemoProps { entryId: string; schema: EntrySchema }
+interface DemoProps { entryId: string; schema: EntrySchema; locale?: DemoLocale }
 type CharacterState = "idle" | "email-focus" | "password-focus" | "submitting" | "error" | "success";
 type Reaction = "gaze" | "wave" | "bounce";
 
@@ -22,6 +23,7 @@ export function loginFrameAt(rawStep: number): LoginFrame {
   if (step < 36) return { state: "idle", email: "", password: "", status: "", reaction: "gaze" };
   if (step < 72) return { state: "email-focus", email: "pilot@atlas.dev", password: "", status: "", reaction: "gaze" };
   if (step < 108) return { state: "password-focus", email: "pilot@atlas.dev", password: "demo-password", status: "", reaction: "gaze" };
+  // demo-locale:keep 录制 trace 契约串(status 进入 __TRACE,必须逐字节稳定)
   if (step < 156) return { state: "submitting", email: "pilot@atlas.dev", password: "demo-password", status: "正在提交… / Submitting…", reaction: "wave" };
   if (step < 240) return { state: "error", email: "error@atlas.dev", password: "demo-password", status: "登录失败,请检查邮箱。/ Login failed. Check your email.", reaction: "bounce" };
   if (step < 300) return { state: "success", email: "pilot@atlas.dev", password: "demo-password", status: "登录成功。/ Signed in.", reaction: "wave" };
@@ -73,7 +75,8 @@ const css = `
 html[data-rec="true"] .lfm-wing, html[data-rec="true"] .lfm-head, html[data-rec="true"] .lfm-eye, html[data-rec="true"] .lfm-antenna, html[data-rec="true"] .lfm-moth { transition: none !important; animation: none !important; }
 `;
 
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const [reaction, setReaction] = useState(store.get("reaction") as Reaction);
   const [intensity, setIntensity] = useState(store.get("intensity") as number);
@@ -141,14 +144,14 @@ export default function Demo({ entryId, schema }: DemoProps) {
     if (new URLSearchParams(window.location.search).has("rec")) return;
     touched.current = true;
     setState("submitting");
-    setStatus("正在提交… / Submitting…");
+    setStatus(t("正在提交… / Submitting…", "Submitting…"));
     window.setTimeout(() => {
       if (email.toLowerCase().includes("error")) {
         setState("error");
-        setStatus("登录失败,请检查邮箱。/ Login failed. Check your email.");
+        setStatus(t("登录失败,请检查邮箱。/ Login failed. Check your email.", "Login failed. Check your email."));
       } else {
         setState("success");
-        setStatus("登录成功。/ Signed in.");
+        setStatus(t("登录成功。/ Signed in.", "Signed in."));
       }
     }, 500);
   };
@@ -160,17 +163,17 @@ export default function Demo({ entryId, schema }: DemoProps) {
         <div className="lfm-frame">
           <form className="lfm-form" data-login-form onSubmit={submit}>
             <p className="lfm-kicker">NIGHT POST · ACCOUNT</p>
-            <h3>欢迎回来 / Welcome back</h3>
-            <p>信使已就位。输入账号,它会替你守住这次登录。</p>
+            <h3>{t("欢迎回来 / Welcome back", "Welcome back")}</h3>
+            <p>{t("信使已就位。输入账号,它会替你守住这次登录。", "Your courier is ready. Enter your account and it will guard this sign-in.")}</p>
             <div className="lfm-field">
-              <label htmlFor={`${entryId}-email`}>邮箱 / Email</label>
+              <label htmlFor={`${entryId}-email`}>{t("邮箱 / Email", "Email")}</label>
               <input id={`${entryId}-email`} data-field="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} onFocus={() => setState("email-focus")} autoComplete="email" />
             </div>
             <div className="lfm-field">
-              <label htmlFor={`${entryId}-password`}>密码 / Password</label>
+              <label htmlFor={`${entryId}-password`}>{t("密码 / Password", "Password")}</label>
               <input id={`${entryId}-password`} data-field="password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} onFocus={() => setState("password-focus")} autoComplete="current-password" />
             </div>
-            <button className="lfm-submit" data-action="submit" type="submit" disabled={state === "submitting"}>登录 / Sign in</button>
+            <button className="lfm-submit" data-action="submit" type="submit" disabled={state === "submitting"}>{t("登录 / Sign in", "Sign in")}</button>
             <p className="lfm-status" role="status" data-role="status">{status}</p>
           </form>
           <div className="lfm-character" data-palette={palette}>

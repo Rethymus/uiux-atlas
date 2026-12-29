@@ -2,10 +2,12 @@ import { useEffect, useRef, useState } from "react";
 import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 const css = `
@@ -139,7 +141,8 @@ const css = `
 
 type Phase = "idle" | "showing" | "recall" | "scored";
 
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const [digits, setDigits] = useState(() => store.get("digits") as number);
   const [chunk, setChunk] = useState(() => store.get("chunk") as number);
@@ -191,9 +194,9 @@ export default function Demo({ entryId, schema }: DemoProps) {
     <DemoStage entryId={entryId} schema={schema}>
       <div className="ml-wrap">
         <div className="ml-card">
-          <strong>回忆实验 Recall</strong>
-          <div className="ml-digits" aria-label="待记忆数字串 Digit string to memorize">
-            {phase === "idle" && <span style={{ color: "var(--text-dim)" }}>点「开始一轮」生成数字串 / Press Start to generate</span>}
+          <strong>{t("回忆实验 Recall", "Recall test")}</strong>
+          <div className="ml-digits" aria-label={t("待记忆数字串 Digit string to memorize", "Digit string to memorize")}>
+            {phase === "idle" && <span style={{ color: "var(--text-dim)" }}>{t("点「开始一轮」生成数字串 / Press Start to generate", "Press Start to generate the digits")}</span>}
             {phase === "showing" &&
               showing.map((d, i) => (
                 <span key={i} style={{ display: "contents" }}>
@@ -203,7 +206,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
                   <span className="ml-digit">{d}</span>
                 </span>
               ))}
-            {phase === "recall" && <span style={{ color: "var(--text-dim)" }}>凭记忆输入 / Type from memory</span>}
+            {phase === "recall" && <span style={{ color: "var(--text-dim)" }}>{t("凭记忆输入 / Type from memory", "Type from memory")}</span>}
             {phase === "scored" &&
               scored.map((c, i) => (
                 <span key={i} className="ml-cell" data-hit={c.hit}>
@@ -214,14 +217,14 @@ export default function Demo({ entryId, schema }: DemoProps) {
           <div className="ml-actions">
             {phase === "idle" && (
               <button type="button" className="ml-btn" onClick={start}>
-                开始一轮 Start
+                {t("开始一轮 Start", "Start")}
               </button>
             )}
-            {phase === "showing" && <span>3 秒后隐藏… hiding in 3s</span>}
+            {phase === "showing" && <span>{t("3 秒后隐藏… hiding in 3s", "Hiding in 3s…")}</span>}
             {phase === "recall" && (
               <>
                 <label htmlFor="ml-recall" style={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)" }}>
-                  你记得的数字 Digits you recall
+                  {t("你记得的数字 Digits you recall", "Digits you recall")}
                 </label>
                 <input
                   id="ml-recall"
@@ -230,37 +233,39 @@ export default function Demo({ entryId, schema }: DemoProps) {
                   value={answer}
                   onChange={(e) => setAnswer(e.target.value)}
                   onKeyDown={(e) => e.key === "Enter" && grade()}
-                  placeholder="如 493020…"
+                  placeholder={t("如 493020…", "e.g. 493020…")}
                   inputMode="numeric"
                 />
                 <button type="button" className="ml-btn" onClick={grade}>
-                  记分 Score
+                  {t("记分 Score", "Score")}
                 </button>
               </>
             )}
             {phase === "scored" && (
               <>
                 <span className="ml-score">
-                  命中 {hits}/{digits} · 最佳 best {best}/{digits}
+                  {t(`命中 ${hits}/${digits} · 最佳 best ${best}/${digits}`, `Hits ${hits}/${digits} · Best ${best}/${digits}`)}
                 </span>
                 <button type="button" className="ml-btn" onClick={start}>
-                  再来一轮 Again
+                  {t("再来一轮 Again", "Again")}
                 </button>
               </>
             )}
           </div>
         </div>
 
-        <aside className="ml-toolbar" aria-label="怎么玩 How to">
-          <strong>怎么玩 How to</strong>
+        <aside className="ml-toolbar" aria-label={t("怎么玩 How to", "How to")}>
+          <strong>{t("怎么玩 How to", "How to")}</strong>
           <p style={{ margin: "4px 0 0" }}>
-            先把 chunk 设为 0(不分组)打一轮,再把 chunk 调到 3 打一轮——同样的 10 个数字,分块后工作记忆只需持 4 项。
-            Set chunk to 0 (unchunked) for one round, then chunk=3 — the same 10 digits become 4 items.
+            {t(
+              "先把 chunk 设为 0(不分组)打一轮,再把 chunk 调到 3 打一轮——同样的 10 个数字,分块后工作记忆只需持 4 项。 Set chunk to 0 (unchunked) for one round, then chunk=3 — the same 10 digits become 4 items.",
+              "Set chunk to 0 (unchunked) for one round, then chunk=3 — the same 10 digits become 4 items.",
+            )}
           </p>
         </aside>
 
         <p className="ml-hint">
-          展示固定 3 秒(demo 节奏);按位计分,绿色=命中,红色=错漏。Display is fixed at 3s; per-position scoring.
+          {t("展示固定 3 秒(demo 节奏);按位计分,绿色=命中,红色=错漏。Display is fixed at 3s; per-position scoring.", "Display is fixed at 3s; per-position scoring, green = hit, red = miss.")}
         </p>
       </div>
       <style>{css}</style>

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
@@ -88,6 +88,8 @@ export default function Demo({ entryId, schema }: DemoProps) {
   const [params, setParams] = useState(readParams);
   const [hover, setHover] = useState<Hover | null>(null);
   const [tipPos, setTipPos] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
+  // V32 模式:面板宽度放进 state——渲染体保持纯、不读布局;首帧未量到时回退 W
+  const [panelWidth, setPanelWidth] = useState<number | null>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const hideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -111,6 +113,23 @@ export default function Demo({ entryId, schema }: DemoProps) {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [hover]);
+
+  // 首次量一次,之后每次面板尺寸变化(ResizeObserver)重测;值不变不 setState,避免多余渲染。
+  // 采集器截图途中 ResizeObserver 会送来 0–8px 宽的瞬时盒子(V31 §2.2 / V32),放不下提示框的宽度不按它算
+  useLayoutEffect(() => {
+    const panel = panelRef.current;
+    if (!panel) return;
+    const measure = () => {
+      const w = panel.offsetWidth;
+      if (w < 240) return;
+      setPanelWidth((prev) => (prev === w ? prev : w));
+    };
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(measure);
+    ro.observe(panel);
+    return () => ro.disconnect();
+  }, []);
 
   const follow = params.tooltipFollow === "on";
 
@@ -249,7 +268,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
               style={
                 follow
                   ? {
-                      left: Math.min(Math.max(8, tipPos.x + 14), (panelRef.current?.clientWidth ?? W) - 170),
+                      left: Math.min(Math.max(8, tipPos.x + 14), (panelWidth ?? W) - 170),
                       top: Math.max(4, tipPos.y - 46),
                     }
                   : { right: 12, top: 6 }

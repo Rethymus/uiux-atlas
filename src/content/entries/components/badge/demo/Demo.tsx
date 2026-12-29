@@ -2,10 +2,12 @@ import { useEffect, useState } from "react";
 import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 const css = `
@@ -67,7 +69,8 @@ const css = `
  * 徽标演示:count / max / dot 为 JS 型参数(订阅 store);offset 为 CSS 变量型(--bd-offset)。
  * count 归零隐藏、超 max 封顶 `N+`;工具条 +1/清零 经 store.set 与参数面板双向同步。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const [count, setCount] = useState(() => store.get("count") as number);
   const [max, setMax] = useState(() => store.get("max") as number);
@@ -87,7 +90,10 @@ export default function Demo({ entryId, schema }: DemoProps) {
   const visible = count > 0; // antd:count 为 0 默认隐藏(showZero 默认 false)
   const label = count > max ? `${max}+` : `${count}`; // antd:超出封顶显示 `${overflowCount}+`
   // 可访问名以可见文案「收件箱 Inbox」开头,再读未读数(WCAG 2.5.3;axe label-content-name-mismatch,V25)
-  const hostLabel = `收件箱 Inbox,${visible ? `${label} 条未读 unread` : "无未读 no unread"}`;
+  const hostLabel = t(
+    `收件箱 Inbox,${visible ? `${label} 条未读 unread` : "无未读 no unread"}`,
+    `Inbox, ${visible ? `${label} unread` : "no unread"}`,
+  );
 
   const bump = () => {
     const next = Math.min(99, count + 1);
@@ -102,7 +108,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
         <div className="bd-hosts">
           <div className="bd-host">
             <button type="button" className="bd-btn" aria-label={hostLabel}>
-              收件箱 Inbox
+              {t("收件箱 Inbox", "Inbox")}
             </button>
             {visible && (
               <span className={`bd-badge${pop ? " bd-pop" : ""}`} aria-hidden="true">
@@ -111,8 +117,8 @@ export default function Demo({ entryId, schema }: DemoProps) {
             )}
           </div>
           <div className="bd-host">
-            <div className="bd-avatar" role="img" aria-label="用户头像,林晚">
-              林
+            <div className="bd-avatar" role="img" aria-label={t("用户头像,林晚", "User avatar, Lin Wan")}>
+              {t("林", "L")}
             </div>
             {visible && (
               <span className={`bd-badge${pop ? " bd-pop" : ""}`} aria-hidden="true">
@@ -124,13 +130,13 @@ export default function Demo({ entryId, schema }: DemoProps) {
         <div className="bd-note">
           {visible
             ? dot === "on"
-              ? `dot 模式:数字隐藏,count = ${count}`
-              : `显示 ${label}${count > max ? `(封顶 max = ${max})` : ""}`
-            : "count = 0:徽标隐藏(antd showZero 默认 false)"}
+              ? t(`dot 模式:数字隐藏,count = ${count}`, `Dot mode: number hidden, count = ${count}`)
+              : t(`显示 ${label}${count > max ? `(封顶 max = ${max})` : ""}`, `${label} shown${count > max ? ` (capped, max = ${max})` : ""}`)
+            : t("count = 0:徽标隐藏(antd showZero 默认 false)", "count = 0: badge hidden (antd showZero defaults to false)")}
         </div>
-        <div className="bd-toolbar" role="group" aria-label="徽标计数操作 Count actions">
-          <button type="button" onClick={bump}>+1 新消息</button>
-          <button type="button" onClick={() => store.set("count", 0)}>清零 Clear</button>
+        <div className="bd-toolbar" role="group" aria-label={t("徽标计数操作 Count actions", "Count actions")}>
+          <button type="button" onClick={bump}>{t("+1 新消息", "+1 new")}</button>
+          <button type="button" onClick={() => store.set("count", 0)}>{t("清零 Clear", "Clear")}</button>
         </div>
       </div>
       <style>{css}</style>

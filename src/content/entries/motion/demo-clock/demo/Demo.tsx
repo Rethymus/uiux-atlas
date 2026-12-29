@@ -4,10 +4,12 @@ import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
 import { DemoControlBar } from "@/lib/demo-kit";
 import { mulberry32, useDemoClock, usePrefersReducedMotion } from "@/lib/demo-kit";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 interface StageParams {
@@ -148,7 +150,8 @@ function drawScene(
  * - reduced-motion:默认暂停(RM 全停),点播放 = 用户显式意图;
  * - 录制:support 探测不支持 → DemoControlBar 整体隐藏 REC 按钮。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const readParams = (): StageParams => ({
     seed: store.get("seed") as number,
@@ -249,12 +252,16 @@ export default function Demo({ entryId, schema }: DemoProps) {
             ref={canvasRef}
             className="dc-canvas"
             role="img"
-            aria-label={`确定性演示台:seed ${params.seed},${params.particles} 枚粒子 + ${params.waves} 层波形,固定步长 16.67ms`}
+            aria-label={t(
+              `确定性演示台:seed ${params.seed},${params.particles} 枚粒子 + ${params.waves} 层波形,固定步长 16.67ms`,
+              `Deterministic demo stage: seed ${params.seed}, ${params.particles} particles + ${params.waves} wave layers, fixed 16.67ms step`,
+            )}
           />
         </div>
         {/* V26:控制条移出画布包裹层、与舞台内容同宽——画布收窄到 640px 后,同宽的控制条排不进一行会折成两行 */}
         <DemoControlBar
           clock={clock}
+          locale={locale}
           seed={{ value: params.seed, min: 1, max: 9999, onChange: (v) => store.set("seed", v) }}
           speed={{ value: params.speed, onChange: (v) => store.set("speed", String(v)) }}
           getCanvas={() => canvasRef.current}
@@ -262,18 +269,23 @@ export default function Demo({ entryId, schema }: DemoProps) {
           recordName="demo-clock"
         />
         <p className="dc-hint">
-          场景 = f(seed, step) 纯函数:粒子与波形全部由 mulberry32(seed) 派生流解析重绘,scrub 倒拖也逐帧精确;
-          时钟固定步长 16.67ms,0.5×/1×/2× 只改真实时间→步数的换算。
+          {t(
+            "场景 = f(seed, step) 纯函数:粒子与波形全部由 mulberry32(seed) 派生流解析重绘,scrub 倒拖也逐帧精确; 时钟固定步长 16.67ms,0.5×/1×/2× 只改真实时间→步数的换算。",
+            "The scene = f(seed, step) is a pure function: particles and waves redraw analytically from mulberry32(seed) derived streams; scrubbing backwards lands frame-exact. The clock step is fixed at 16.67ms — 0.5×/1×/2× only change the real-time to step-count conversion.",
+          )}
         </p>
         <p className="dc-hint">
           <span className="dc-hint-tag">RM</span>
-          reduced-motion 默认暂停,点播放为显式观看;不支持 MediaRecorder 的浏览器自动隐藏 ● REC(Safari 旧版等),
-          录制导出 4 秒 webm(step 0 起)。
-          The scene is a pure function of (seed, step): every dot and wave redraws analytically —
-          scrubbing backwards lands exactly, same seed + same step replays frame-identical.
+          {t(
+            "reduced-motion 默认暂停,点播放为显式观看;不支持 MediaRecorder 的浏览器自动隐藏 ● REC(Safari 旧版等), 录制导出 4 秒 webm(step 0 起)。 The scene is a pure function of (seed, step): every dot and wave redraws analytically — scrubbing backwards lands exactly, same seed + same step replays frame-identical.",
+            "Reduced motion starts paused — pressing play is an explicit request; browsers without MediaRecorder hide the ● REC button automatically (older Safari, etc.), recordings export a 4s webm from step 0. The scene is a pure function of (seed, step): every dot and wave redraws analytically — scrubbing backwards lands exactly, same seed + same step replays frame-identical.",
+          )}
         </p>
         <p className="dc-sr">
-          演示时钟:固定步长 {DURATION_STEPS} 步循环画布动画,seed 控制随机布局,scrub 可拖到任意帧,录制按钮导出 webm 视频。
+          {t(
+            `演示时钟:固定步长 ${DURATION_STEPS} 步循环画布动画,seed 控制随机布局,scrub 可拖到任意帧,录制按钮导出 webm 视频。`,
+            `Demo clock: fixed-step canvas animation looping over ${DURATION_STEPS} steps; the seed controls the random layout, scrubbing moves to any frame, and the record button exports a webm video.`,
+          )}
         </p>
         <style>{css}</style>
       </div>

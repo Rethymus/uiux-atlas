@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
@@ -6,6 +7,7 @@ import DemoStage from "@/components/DemoStage";
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 const css = `
@@ -73,7 +75,8 @@ const css = `
  * 经 DemoStage 注入 .demo-stage 后被 keyframes 与 transform-origin 直接消费,demo 无需订阅。
  * 交互完整:点击外部关闭、Esc 关闭、打开焦点入面板、关闭归还触发钮(WAI-APG Dialog 语义)。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   void store;
   const [open, setOpen] = useState(false);
@@ -96,8 +99,8 @@ export default function Demo({ entryId, schema }: DemoProps) {
   useEffect(() => {
     if (!open) return;
     const onDown = (e: PointerEvent) => {
-      const t = e.target as Node;
-      if (panelRef.current?.contains(t) || triggerRef.current?.contains(t)) return;
+      const target = e.target as Node;
+      if (panelRef.current?.contains(target) || triggerRef.current?.contains(target)) return;
       setOpen(false);
     };
     const onKey = (e: KeyboardEvent) => {
@@ -119,7 +122,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
           ref={panelRef}
           data-open={open ? "true" : "false"}
           role="dialog"
-          aria-label="从触发钮弹入的浮层 overlay entering from its trigger"
+          aria-label={t("从触发钮弹入的浮层 overlay entering from its trigger", "Overlay entering from its trigger")}
           aria-hidden={!open}
           /* V25 修:aria-hidden 只对辅助技术隐藏,不改变可聚焦性——关闭态里两个按钮仍在 Tab 序
              (axe aria-hidden-focus;此前没报是因为减动效下关闭态被填成 opacity 1,axe 把它当成
@@ -127,16 +130,18 @@ export default function Demo({ entryId, schema }: DemoProps) {
           inert={!open}
           tabIndex={-1}
         >
-          <h4>浮层 Overlay</h4>
+          <h4>{t("浮层 Overlay", "Overlay")}</h4>
           <p>
-            初态 scale {`var(--overlay-scale)`} + 位移 {`var(--overlay-shift)`} + fade,
-            origin 取触发钮方向;Esc / 点击外部关闭。
+            {t(
+              `初态 scale ${`var(--overlay-scale)`} + 位移 ${`var(--overlay-shift)`} + fade, origin 取触发钮方向;Esc / 点击外部关闭。`,
+              `Initial scale ${`var(--overlay-scale)`} + shift ${`var(--overlay-shift)`} + fade; origin points at the trigger; Esc / click outside to close.`,
+            )}
           </p>
           <button type="button" className="ov-item" onClick={() => setOpen(false)}>
-            条目一(点我关闭)Item one
+            {t("条目一(点我关闭)Item one", "Item one")}
           </button>
           <button type="button" className="ov-item" onClick={() => setOpen(false)}>
-            条目二 Item two
+            {t("条目二 Item two", "Item two")}
           </button>
         </div>
         <div className="ov-anchor">
@@ -150,13 +155,13 @@ export default function Demo({ entryId, schema }: DemoProps) {
               setToggles((n) => n + 1);
             }}
           >
-            {open ? "关闭 Close" : "打开浮层 Open overlay"}
+            {open ? t("关闭 Close", "Close") : t("打开浮层 Open overlay", "Open overlay")}
           </button>
         </div>
         <div className="ov-state" aria-live="off">
           {toggles > 0
-            ? `打开 ${Math.ceil(toggles / 2)} 次 · 入 ${`--overlay-in-ms`} / 出 ${`--overlay-out-ms`}`
-            : "点按钮,看浮层从锚点方向弹入 / Click to pop the overlay from its anchor"}
+            ? t(`打开 ${Math.ceil(toggles / 2)} 次 · 入 ${`--overlay-in-ms`} / 出 ${`--overlay-out-ms`}`, `Opened ${Math.ceil(toggles / 2)} times · in ${`--overlay-in-ms`} / out ${`--overlay-out-ms`}`)
+            : t("点按钮,看浮层从锚点方向弹入 / Click to pop the overlay from its anchor", "Click to pop the overlay from its anchor")}
         </div>
         <style>{css}</style>
       </div>

@@ -2,14 +2,16 @@ import { useEffect, useState } from "react";
 import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 /** 三档布局 → grid-template-areas 字符串与列定义(重排零 DOM 改动) */
-const AREA_PRESETS: Record<string, { areas: string; cols: string; rows: string; label: string }> = {
+const AREA_PRESETS: Record<string, { areas: string; cols: string; rows: string; label: string; en: string }> = {
   "desktop-left": {
     areas: `"header header"
 "side   main"
@@ -17,6 +19,7 @@ const AREA_PRESETS: Record<string, { areas: string; cols: string; rows: string; 
     cols: "var(--hg-side) 1fr",
     rows: "auto 1fr auto",
     label: "侧栏在左 sidebar left",
+    en: "sidebar left",
   },
   "desktop-right": {
     areas: `"header header"
@@ -25,6 +28,7 @@ const AREA_PRESETS: Record<string, { areas: string; cols: string; rows: string; 
     cols: "1fr var(--hg-side)",
     rows: "auto 1fr auto",
     label: "侧栏在右 sidebar right",
+    en: "sidebar right",
   },
   stacked: {
     areas: `"header"
@@ -34,6 +38,7 @@ const AREA_PRESETS: Record<string, { areas: string; cols: string; rows: string; 
     cols: "1fr",
     rows: "auto 1fr auto auto",
     label: "单列堆叠 stacked",
+    en: "stacked",
   },
 };
 
@@ -98,7 +103,8 @@ const css = `
  * 改动,纯字符串重排);gap / sideWidth 为 CSS 型参数(--hg-gap / --hg-side)。
  * 读数区实时显示当前 areas 字符串,「改字符串就重排」一眼可见。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const [layout, setLayout] = useState(() => store.get("layout") as string);
 
@@ -124,37 +130,37 @@ export default function Demo({ entryId, schema }: DemoProps) {
           }}
         >
           <div className="hg-cell hg-header" style={{ gridArea: "header" }}>
-            <b>header 页头</b>
+            <b>{t("header 页头", "header")}</b>
             <span>grid-area: header</span>
           </div>
           <div className="hg-cell hg-side" style={{ gridArea: "side" }}>
-            <b>side 侧栏</b>
+            <b>{t("side 侧栏", "side")}</b>
             <span>grid-area: side · var(--hg-side)</span>
           </div>
           <div className="hg-cell hg-main" style={{ gridArea: "main" }}>
-            <b>main 主栏</b>
-            <span>grid-area: main · 1fr 吃下剩余空间 The main column takes the rest.</span>
+            <b>{t("main 主栏", "main")}</b>
+            <span>{t("grid-area: main · 1fr 吃下剩余空间 The main column takes the rest.", "grid-area: main · 1fr takes the rest")}</span>
           </div>
           <div className="hg-cell hg-footer" style={{ gridArea: "footer" }}>
-            <b>footer 页脚</b>
+            <b>{t("footer 页脚", "footer")}</b>
             <span>grid-area: footer</span>
           </div>
         </div>
         <div className="hg-readout" aria-live="polite">
           <span>layout = {layout}</span>
-          <span className="hg-chip">{preset.label}</span>
+          <span className="hg-chip">{t(preset.label, preset.en)}</span>
         </div>
-        <pre className="hg-code" aria-label="当前 grid-template-areas 声明 the active grid-template-areas declaration">
+        <pre className="hg-code" aria-label={t("当前 grid-template-areas 声明 the active grid-template-areas declaration", "the active grid-template-areas declaration")}>
 {`grid-template-areas:
   ${preset.areas.split("\n").join("\n  ")};
 grid-template-columns: ${preset.cols};
 grid-template-rows: ${preset.rows};`}
         </pre>
         <p className="hg-hint">
-          切换三档:DOM 一个字都没动,只有 areas 字符串在变——同名 token(header/side/main/footer)合并为命名区域,成员用 grid-area 入座。
-          Switch the modes: the DOM never changes, only the areas string does — same-name tokens (header/side/main/footer) merge into named areas and members sit via grid-area.
-          注意 DOM 顺序恒为 header → side → main → footer,读屏顺序不随视觉重排(WCAG 1.3.2)。
-          The DOM order stays header → side → main → footer; screen-reader order never follows the visual re-order (WCAG 1.3.2).
+          {t(
+            "切换三档:DOM 一个字都没动,只有 areas 字符串在变——同名 token(header/side/main/footer)合并为命名区域,成员用 grid-area 入座。 Switch the modes: the DOM never changes, only the areas string does — same-name tokens (header/side/main/footer) merge into named areas and members sit via grid-area. 注意 DOM 顺序恒为 header → side → main → footer,读屏顺序不随视觉重排(WCAG 1.3.2)。 The DOM order stays header → side → main → footer; screen-reader order never follows the visual re-order (WCAG 1.3.2).",
+            "Switch the modes: the DOM never changes, only the areas string does — same-name tokens (header/side/main/footer) merge into named areas and members sit via grid-area. The DOM order stays header → side → main → footer; screen-reader order never follows the visual re-order (WCAG 1.3.2).",
+          )}
         </p>
         <style>{css}</style>
       </div>

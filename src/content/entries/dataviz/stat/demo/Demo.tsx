@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import { getEntryStore } from "@/lib/store";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
 
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 type Unit = "none" | "percent" | "millis";
@@ -184,7 +186,8 @@ const css = `
 }
 `;
 
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const readParams = () => ({
     value: store.get("value") as number,
@@ -206,7 +209,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
   const [shown, setShown] = useState(value);
   const tweenRef = useRef<number | null>(null);
   const [rm, setRm] = useState(false);
-  const [lastAction, setLastAction] = useState("默认态:4,820 · delta ↑ 12.4% default combo");
+  const [lastAction, setLastAction] = useState(() => t("默认态:4,820 · delta ↑ 12.4% default combo", "Default state: 4,820 · delta ↑ 12.4%"));
   const [log, setLog] = useState<LogEntryTmp[]>([]);
   const logIdRef = useRef(0);
   const logListRef = useRef<HTMLUListElement>(null);
@@ -236,21 +239,21 @@ export default function Demo({ entryId, schema }: DemoProps) {
     setShown((cur) => {
       if (cur === value) return cur;
       if (rm) {
-        setLastAction(`直显终值 ${fmt(value, dec)}${UNIT_SUFFIX[unit]}(RM 跳过补间)`);
+        setLastAction(t(`直显终值 ${fmt(value, dec)}${UNIT_SUFFIX[unit]}(RM 跳过补间)`, `Final value shown ${fmt(value, dec)}${UNIT_SUFFIX[unit]} (RM skips tween)`));
         return value;
       }
       const start = cur;
       const t0 = performance.now();
       const DUR = 400;
-      const step = (t: number) => {
-        const k = Math.min(1, (t - t0) / DUR);
+      const step = (now: number) => { // 参数改名 now,避开翻译函数 t
+        const k = Math.min(1, (now - t0) / DUR);
         const eased = 1 - Math.pow(1 - k, 3);
         setShown(Math.round(start + (value - start) * eased));
         if (k < 1) tweenRef.current = requestAnimationFrame(step);
         else {
           tweenRef.current = null;
-          setLastAction(`补间完成 · ${fmt(value, dec)}${UNIT_SUFFIX[unit]}`);
-          addLog(`value 补间 ${Math.round(start)} → ${value} · 400ms 有界后静止`);
+          setLastAction(t(`补间完成 · ${fmt(value, dec)}${UNIT_SUFFIX[unit]}`, `Tween complete · ${fmt(value, dec)}${UNIT_SUFFIX[unit]}`));
+          addLog(t(`value 补间 ${Math.round(start)} → ${value} · 400ms 有界后静止`, `value tween ${Math.round(start)} → ${value} · settles after bounded 400ms`));
         }
       };
       tweenRef.current = requestAnimationFrame(step);
@@ -274,7 +277,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
       <div className="st-stage">
         <div className="st-field">
           <div className="st-card">
-            <p className="st-caption">今日访问量</p>
+            <p className="st-caption">{t("今日访问量", "Visits today")}</p>
             <p className="st-number" aria-label={`${fmt(shown, dec)}${suffix}`}>
               {fmt(shown, dec)}
               {suffix && (
@@ -289,7 +292,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
                   ↑
                 </span>
                 <span>
-                  {deltaMode === "percent" ? `${DELTA_PCT}% vs 昨日` : `${DELTA_ABS} vs 昨日`}
+                  {deltaMode === "percent" ? t(`${DELTA_PCT}% vs 昨日`, `${DELTA_PCT}% vs yesterday`) : t(`${DELTA_ABS} vs 昨日`, `${DELTA_ABS} vs yesterday`)}
                 </span>
               </p>
             )}
@@ -299,8 +302,8 @@ export default function Demo({ entryId, schema }: DemoProps) {
             </svg>
           </div>
         </div>
-        <div className="st-panel" role="group" aria-label="读数条 Readouts">
-          <p className="st-panel-title">读数条 Readouts</p>
+        <div className="st-panel" role="group" aria-label={t("读数条 Readouts", "Readouts")}>
+          <p className="st-panel-title">{t("读数条 Readouts", "Readouts")}</p>
           <ul className="st-log" ref={logListRef}>
             {log.map((l) => (
               <li key={l.id} data-kind={l.kind}>

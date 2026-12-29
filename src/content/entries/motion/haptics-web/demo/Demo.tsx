@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
 import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 import DemoStage from "@/components/DemoStage";
 
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 const PULSE_MEANING: Record<string, { zh: string; en: string }> = {
@@ -76,7 +78,8 @@ const css = `
  * - 能力检测:navigator.vibrate 缺失(iOS Safari 等)→ 仅视觉脉冲 + 明确标注;
  *   视觉脉冲(时间轴条 + 圆点节拍)任何环境都播,信息不依赖「振了」这一事件。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const readParams = () => ({
     pulses: store.get("pulses") as string,
@@ -143,23 +146,23 @@ export default function Demo({ entryId, schema }: DemoProps) {
             ))}
           </div>
           <button type="button" className="hb-play" onClick={play}>
-            播放振动 Play haptic
+            {t("播放振动 Play haptic", "Play haptic")}
           </button>
           <button type="button" className="hb-cancel" onClick={cancel}>
-            取消 vibrate(0)
+            {t("取消 vibrate(0)", "Cancel vibrate(0)")}
           </button>
         </div>
         <div className="hb-readout">
           <span className="hb-chip">pattern = [{pattern.join(", ")}]</span>
           <span className="hb-chip">total {total}ms</span>
-          <span className="hb-chip hb-chip-ok">{meaning.zh} / {meaning.en}</span>
+          <span className="hb-chip hb-chip-ok">{t(`${meaning.zh} / ${meaning.en}`, meaning.en)}</span>
           {supported === true && (
-            <span className="hb-chip hb-chip-warn">navigator.vibrate 可用;桌面/静音/勿扰下可能无感(MDN)/ API present, but desktops/muted modes may stay silent</span>
+            <span className="hb-chip hb-chip-warn">{t("navigator.vibrate 可用;桌面/静音/勿扰下可能无感(MDN)/ API present, but desktops/muted modes may stay silent", "navigator.vibrate present, but desktops/muted modes may stay silent (MDN)")}</span>
           )}
           {supported === false && (
-            <span className="hb-chip hb-chip-warn">本环境无 navigator.vibrate(iOS Safari 等)——仅视觉脉冲示意 / no navigator.vibrate here (iOS Safari etc.) — visual pulse only</span>
+            <span className="hb-chip hb-chip-warn">{t("本环境无 navigator.vibrate(iOS Safari 等)——仅视觉脉冲示意 / no navigator.vibrate here (iOS Safari etc.) — visual pulse only", "No navigator.vibrate here (iOS Safari etc.) — visual pulse only")}</span>
           )}
-          <span className="hb-chip hb-chip-note">on/off 毫秒值为演示值(官方未给);需 sticky user activation(按钮即手势)/ on/off ms are demo values (none official); sticky user activation required (the button is the gesture)</span>
+          <span className="hb-chip hb-chip-note">{t("on/off 毫秒值为演示值(官方未给);需 sticky user activation(按钮即手势)/ on/off ms are demo values (none official); sticky user activation required (the button is the gesture)", "on/off ms are demo values (none official); sticky user activation required (the button is the gesture)")}</span>
         </div>
         <style>{css}</style>
       </div>

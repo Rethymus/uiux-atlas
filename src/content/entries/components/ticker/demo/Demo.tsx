@@ -2,8 +2,9 @@ import { useEffect, useRef, useState } from "react";
 import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 
-interface DemoProps { entryId: string; schema: EntrySchema; }
+interface DemoProps { entryId: string; schema: EntrySchema; locale?: DemoLocale; }
 type DeltaMode = "sign" | "arrow" | "color";
 type FlashMode = "on" | "off";
 
@@ -60,7 +61,8 @@ const SYMBOLS = ["ALPHA", "BRAVO", "DELTA", "ECHO", "KILO", "NOVA", "ORION", "ZU
 const BASE = [102.5, 87.25, 512.0, 45.75, 233.9, 68.4, 190.2, 15.8];
 const TICKS_TOTAL = 6;
 
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const rp = () => ({
     symbolCount: store.get("symbolCount") as number,
@@ -80,7 +82,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
   const [streaming, setStreaming] = useState(false);
   const [flashRow, setFlashRow] = useState(-1);
   const [rm, setRm] = useState(false);
-  const [last, setLast] = useState("默认态:静态快照 · 5 标的 · 忙档未发起");
+  const [last, setLast] = useState(t("默认态:静态快照 · 5 标的 · 忙档未发起", "Idle: static snapshot · 5 symbols · not started"));
   const [log, setLog] = useState<LogEntryTmp[]>([]);
   const lid = useRef(0);
   const logRef = useRef<HTMLUListElement>(null);
@@ -143,8 +145,8 @@ export default function Demo({ entryId, schema }: DemoProps) {
     streamingRef.current = true;
     setStreaming(true);
     let done = 0;
-    setLast(`流式发起 · ${TICKS_TOTAL} 拍 · 节拍 ${intervalRef.current}s`);
-    addL(`流式发起(有界 ${TICKS_TOTAL} 拍)`, "event");
+    setLast(t(`流式发起 · ${TICKS_TOTAL} 拍 · 节拍 ${intervalRef.current}s`, `Streaming started · ${TICKS_TOTAL} ticks · ${intervalRef.current}s cadence`));
+    addL(t(`流式发起(有界 ${TICKS_TOTAL} 拍)`, `Streaming started (bounded, ${TICKS_TOTAL} ticks)`), "event");
     timerRef.current = window.setInterval(() => {
       done += 1;
       setTick(done);
@@ -155,12 +157,12 @@ export default function Demo({ entryId, schema }: DemoProps) {
         window.clearTimeout(flashTimerRef.current);
         flashTimerRef.current = window.setTimeout(() => setFlashRow(-1), 400);
       }
-      setLast(`第 ${done}/${TICKS_TOTAL} 拍 · 变动最大 ${SYMBOLS[mv] ?? ""}`);
-      addL(`拍 ${done}:价格游走 · ${SYMBOLS[mv] ?? ""} 变动最大`, "event");
+      setLast(t(`第 ${done}/${TICKS_TOTAL} 拍 · 变动最大 ${SYMBOLS[mv] ?? ""}`, `Tick ${done}/${TICKS_TOTAL} · biggest mover ${SYMBOLS[mv] ?? ""}`));
+      addL(t(`拍 ${done}:价格游走 · ${SYMBOLS[mv] ?? ""} 变动最大`, `Tick ${done}: price walk · ${SYMBOLS[mv] ?? ""} moved most`), "event");
       if (done >= TICKS_TOTAL) {
         stop();
-        setLast(`忙档结束(拍满自动停) · 回到静态快照`);
-        addL(`拍满 ${TICKS_TOTAL} · 自动停回静态`, "event");
+        setLast(t("忙档结束(拍满自动停) · 回到静态快照", "Busy phase done (auto-stopped after all ticks) · back to static snapshot"));
+        addL(t(`拍满 ${TICKS_TOTAL} · 自动停回静态`, `All ${TICKS_TOTAL} ticks done · auto-stopped back to static`), "event");
       }
     }, Math.max(400, intervalRef.current * 1000));
   };
@@ -178,7 +180,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
       <style>{css}</style>
       <div className="tk-stage">
         <div className="tk-field">
-          <ul className="tk-list" aria-live="off" aria-label={`行情快照 · ${streaming ? "流式进行中" : "静态"}`}>
+          <ul className="tk-list" aria-live="off" aria-label={t(`行情快照 · ${streaming ? "流式进行中" : "静态"}`, `Market snapshot · ${streaming ? "streaming" : "static"}`)}>
             {SYMBOLS.slice(0, n).map((sym, i) => {
               const prev = priceFor(Math.max(0, tick), i);
               const base0 = priceFor(0, i);
@@ -195,12 +197,12 @@ export default function Demo({ entryId, schema }: DemoProps) {
             })}
           </ul>
           <button type="button" className="tk-btn" data-busy={streaming} onClick={streaming ? stop : start}>
-            {streaming ? `流式进行中(点按提前停)` : `开启流式(${TICKS_TOTAL} 拍)`}
+            {streaming ? t("流式进行中(点按提前停)", "Streaming (tap to stop early)") : t(`开启流式(${TICKS_TOTAL} 拍)`, `Start streaming (${TICKS_TOTAL} ticks)`)}
           </button>
-          <p className="tk-hint">闲档静态零动画 · 忙档 {TICKS_TOTAL} 拍自动停 · 确定性游走 f(tick, idx)</p>
+          <p className="tk-hint">{t(`闲档静态零动画 · 忙档 ${TICKS_TOTAL} 拍自动停 · 确定性游走 f(tick, idx)`, `Idle: static, zero animation · busy: auto-stops after ${TICKS_TOTAL} ticks · deterministic walk f(tick, idx)`)}</p>
         </div>
-        <div className="tk-panel" role="group" aria-label="读数条 Readouts">
-          <p className="tk-panel-title">读数条 Readouts</p>
+        <div className="tk-panel" role="group" aria-label={t("读数条 Readouts", "Readouts")}>
+          <p className="tk-panel-title">{t("读数条 Readouts", "Readouts")}</p>
           <ul className="tk-log" ref={logRef}>
             {log.map(l => <li key={l.id} data-kind={l.kind}>{l.text}</li>)}
           </ul>

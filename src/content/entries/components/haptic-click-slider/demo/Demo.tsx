@@ -3,10 +3,12 @@ import { getEntryStore } from "@/lib/store";
 import { getAudioContextCtor } from "@/lib/platform-capabilities";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 const css = `
@@ -177,7 +179,8 @@ const css = `
 }
 `;
 
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const [steps, setSteps] = useState(() => store.get("steps") as number);
   const [vibrateMs, setVibrateMs] = useState(() => store.get("vibrateMs") as number);
@@ -185,7 +188,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
   const [value, setValue] = useState(5);
   const [pulseKey, setPulseKey] = useState(0);
   const [reducedMotion, setReducedMotion] = useState(false);
-  const [lastTier, setLastTier] = useState("待触发 Ready");
+  const [lastTier, setLastTier] = useState(t("待触发 Ready", "Ready"));
 
   const audioCtxRef = useRef<AudioContext | null>(null);
   const hasVibrate =
@@ -245,7 +248,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
     setValue(nextVal);
 
     if (reducedMotion) {
-      setLastTier("L3 减动效静态高亮 / Reduced-motion static");
+      setLastTier(t("L3 减动效静态高亮 / Reduced-motion static", "Reduced-motion static"));
       return;
     }
 
@@ -264,8 +267,8 @@ export default function Demo({ entryId, schema }: DemoProps) {
 
     setLastTier(
       vibrated
-        ? `L1 硬件振动 ${vibrateMs}ms + 视觉脉冲`
-        : "L2 视觉脉冲 80ms（无硬件振动）",
+        ? t(`L1 硬件振动 ${vibrateMs}ms + 视觉脉冲`, `L1 hardware vibration ${vibrateMs}ms + visual pulse`)
+        : t("L2 视觉脉冲 80ms（无硬件振动）", "L2 visual pulse 80ms (no hardware vibration)"),
     );
   };
 
@@ -288,17 +291,17 @@ export default function Demo({ entryId, schema }: DemoProps) {
       <div className="hc-stage">
         <div className="hc-header">
           <span className="hc-readout">
-            档位 {value} / {steps}（{pctInt}%）
+            {t(`档位 ${value} / ${steps}（${pctInt}%）`, `Step ${value} / ${steps} (${pctInt}%)`)}
           </span>
           <div className="hc-badges">
             <span className="hc-badge" data-active={hasVibrate && !reducedMotion ? "true" : "false"}>
-              vibrate: {hasVibrate ? "API 有" : "降级"}
+              vibrate: {hasVibrate ? t("API 有", "available") : t("降级", "fallback")}
             </span>
             <span className="hc-badge" data-active={!reducedMotion ? "true" : "false"}>
-              pulse: {reducedMotion ? "关" : "80ms"}
+              pulse: {reducedMotion ? t("关", "Off") : "80ms"}
             </span>
             <span className="hc-badge" data-active={reducedMotion ? "true" : "false"}>
-              RM: {reducedMotion ? "开" : "关"}
+              RM: {reducedMotion ? t("开", "On") : t("关", "Off")}
             </span>
           </div>
         </div>
@@ -319,8 +322,11 @@ export default function Demo({ entryId, schema }: DemoProps) {
             max={steps}
             step={1}
             value={value}
-            aria-label="触觉档位滑杆 Haptic detent slider"
-            aria-valuetext={`第 ${value} 档，共 ${steps} 档（${pctInt}%） / Step ${value} of ${steps} (${pctInt}%)`}
+            aria-label={t("触觉档位滑杆 Haptic detent slider", "Haptic detent slider")}
+            aria-valuetext={t(
+              `第 ${value} 档，共 ${steps} 档（${pctInt}%） / Step ${value} of ${steps} (${pctInt}%)`,
+              `Step ${value} of ${steps} (${pctInt}%)`,
+            )}
             onKeyDown={handleKeyDown}
             onChange={(e) => triggerDetent(Number(e.target.value))}
           />
@@ -342,17 +348,17 @@ export default function Demo({ entryId, schema }: DemoProps) {
           </div>
         ) : (
           <p className="hc-ticks-note">
-            &gt;10 档自动隐藏刻度（WinUI 阈值） / Ticks auto-hidden above 10 steps
+            {t(">10 档自动隐藏刻度（WinUI 阈值） / Ticks auto-hidden above 10 steps", "Ticks auto-hidden above 10 steps")}
           </p>
         )}
 
         <p className="hc-log" aria-live="polite">
-          当前通道 Channel: {lastTier}
+          {t(`当前通道 Channel: ${lastTier}`, `Channel: ${lastTier}`)}
           {sound === "on" ? " · 12ms click" : ""}
         </p>
       </div>
       <style>{css}</style>
-      <p className="hc-hint">键盘 Keyboard: ←/→ 切档 · PageUp/Down ±2 · Home/End 端点</p>
+      <p className="hc-hint">{t("键盘 Keyboard: ←/→ 切档 · PageUp/Down ±2 · Home/End 端点", "Keyboard: ←/→ step · PageUp/Down ±2 · Home/End ends")}</p>
     </DemoStage>
   );
 }

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
@@ -6,6 +7,7 @@ import DemoStage from "@/components/DemoStage";
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 /** SF Pro 官方 tracking 曲线锚点(调研 01§2.2,HIG Typography §Tracking values 66 行实抓;em = ‱/1000) */
@@ -107,7 +109,8 @@ const css = `
  * 曲线小图为官方锚点折线(01§2.2),游标随字号移动;行高比读数出自 apple.com 实测锚点(01§2.3)。
  * 无动画样张;游标过渡在 prefers-reduced-motion 时关闭。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const [tick, setTick] = useState(0);
   const [trackingMode, setTrackingMode] = useState(() => store.get("trackingMode") as string);
@@ -154,27 +157,29 @@ export default function Demo({ entryId, schema }: DemoProps) {
           </div>
           <div className="dt-read">
             <span className="dt-badge">trackingMode <strong>{trackingMode}</strong></span>
-            <span className="dt-badge">应用字距 <strong>{applied >= 0 ? "+" : ""}{applied.toFixed(4)}em</strong>
-              {trackingMode === "auto" ? "(SF 曲线插值)" : "(手动)"}</span>
-            <span className="dt-badge">字号 <strong>{size}px</strong> · 字重 <strong>{weight}</strong>(wght 轴)</span>
-            <span className="dt-badge">建议行高比 <strong>{lh}</strong>(apple.com 实测锚点插值)</span>
-            <span className="dt-badge">本站 hero 档 <strong>48px / −0.02em / 1.12</strong></span>
-            <span className="dt-badge">apple.com 56px 档 <strong>600 / −0.005em / 1.0714</strong></span>
+            <span className="dt-badge">{t("应用字距 ", "Applied tracking ")}<strong>{applied >= 0 ? "+" : ""}{applied.toFixed(4)}em</strong>
+              {trackingMode === "auto" ? t("(SF 曲线插值)", "(SF curve)") : t("(手动)", "(manual)")}</span>
+            <span className="dt-badge">{t("字号 ", "Size ")}<strong>{size}px</strong>{t(" · 字重 ", " · Weight ")}<strong>{weight}</strong>{t("(wght 轴)", " (wght axis)")}</span>
+            <span className="dt-badge">{t("建议行高比 ", "Suggested line-height ")}<strong>{lh}</strong>{t("(apple.com 实测锚点插值)", " (interpolated from apple.com anchors)")}</span>
+            <span className="dt-badge">{t("本站 hero 档 ", "This site's hero step ")}<strong>48px / −0.02em / 1.12</strong></span>
+            <span className="dt-badge">{t("apple.com 56px 档 ", "apple.com 56px step ")}<strong>600 / −0.005em / 1.0714</strong></span>
           </div>
         </div>
         <div className="dt-spec">
+          {/* demo-locale:keep 字形样张,故意含中文(展示级排版中英混排) */}
           <p className="dt-line">Display 展示级排版 0123</p>
           <p className="dt-caption">
-            字号越大字距越紧、行高比越低——样张行高固定 1.12(本站 hero 同款);
-            auto 模式下字距随上方游标在 SF 官方曲线上移动。
-            注意原生曲线与网页实践在 48–56px 段的分歧(+0.006 vs −0.005/−0.02em),两套数值并列如实展示。
+            {t(
+              "字号越大字距越紧、行高比越低——样张行高固定 1.12(本站 hero 同款); auto 模式下字距随上方游标在 SF 官方曲线上移动。 注意原生曲线与网页实践在 48–56px 段的分歧(+0.006 vs −0.005/−0.02em),两套数值并列如实展示。",
+              "Bigger sizes → tighter tracking, lower line-height ratio — the specimen line is fixed at 1.12 (same as this site's hero); in auto mode tracking follows the cursor along the official SF curve. Note the native curve and web practice diverge at 48–56px (+0.006 vs −0.005/−0.02em); both are shown side by side as-is.",
+            )}
           </p>
         </div>
         <p className="dt-note">
-          曲线锚点:SF Pro tracking(HIG Typography §Tracking values,66 行实抓,调研 01§2.2;
-          17pt −26‱ 全曲线最紧、80pt+ 归零);行高比锚点:apple.com 网页实测(01§2.3);
-          本站手法:--step-5 clamp + lh 1.12 + ls −0.02em(src/styles/global.css:163、883-888)。
-          pt 档按 1x 折算近似,曲线用于教学感知而非像素复刻。
+          {t(
+            "曲线锚点:SF Pro tracking(HIG Typography §Tracking values,66 行实抓,调研 01§2.2; 17pt −26‱ 全曲线最紧、80pt+ 归零);行高比锚点:apple.com 网页实测(01§2.3); 本站手法:--step-5 clamp + lh 1.12 + ls −0.02em(src/styles/global.css:163、883-888)。 pt 档按 1x 折算近似,曲线用于教学感知而非像素复刻。",
+            "Curve anchors: SF Pro tracking (HIG Typography §Tracking values, 66 rows scraped, research 01§2.2; 17pt −26‱ tightest overall, 80pt+ back to zero); line-height anchors: apple.com measurements (01§2.3); this site's recipe: --step-5 clamp + lh 1.12 + ls −0.02em (src/styles/global.css:163, 883-888). pt steps approximated at 1x; the curve teaches perception, not pixel replication.",
+          )}
         </p>
       </div>
       <style>{css}</style>

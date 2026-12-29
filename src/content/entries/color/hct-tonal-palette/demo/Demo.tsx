@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { demoT, type DemoLocale, type DemoT } from "@/lib/demo-locale";
 import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
@@ -6,6 +7,7 @@ import DemoStage from "@/components/DemoStage";
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 /**
@@ -467,16 +469,16 @@ const css = `
 }
 `;
 
-/** 同一列内的角色档位标注(库内 contrastLevel 0 约定) */
-const ROLE_TAGS: Record<number, { zh: string; en: string }> = {
-  100: { zh: "on-色·亮", en: "on-color, light" },
-  90: { zh: "container·亮", en: "container, light" },
-  80: { zh: "accent·暗", en: "accent, dark" },
-  50: { zh: "求解枢轴", en: "solver pivot" },
-  40: { zh: "accent·亮", en: "accent, light" },
-  30: { zh: "container·暗", en: "container, dark" },
-  20: { zh: "on-色·暗", en: "on-color, dark" },
-};
+/** 同一列内的角色档位标注(库内 contrastLevel 0 约定);文案工厂:t 只在组件体内可用 */
+const makeRoleTags = (t: DemoT): Record<number, { label: string }> => ({
+  100: { label: t("on-色·亮 / on-color, light", "on-color, light") },
+  90: { label: t("container·亮 / container, light", "container, light") },
+  80: { label: t("accent·暗 / accent, dark", "accent, dark") },
+  50: { label: t("求解枢轴 / solver pivot", "solver pivot") },
+  40: { label: t("accent·亮 / accent, light", "accent, light") },
+  30: { label: t("container·暗 / container, dark", "container, dark") },
+  20: { label: t("on-色·暗 / on-color, dark", "on-color, dark") },
+});
 
 const TONES = [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 95, 99, 100];
 /** 墨色按实际 sRGB 相对亮度取对比度更大的一侧(V25:原先按 tone / 亮度阈值一刀切,tone 50–70 落在两侧都不达 AA 的区间) */
@@ -500,8 +502,10 @@ const inkForHex = (hex: string): string => {
  * hue/chroma/tone 订阅后由内嵌的 material-color-utilities TS 移植求解;
  * 选中档读出「请求 chroma / 实际 chroma」,超出可达上限时如实标注截断。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
+  const roleTags = makeRoleTags(t);
   const [, setTick] = useState(0);
 
   useEffect(
@@ -516,15 +520,15 @@ export default function Demo({ entryId, schema }: DemoProps) {
   const chroma = store.get("chroma") as number;
   const tone = Number(store.get("tone") as string);
 
-  const rows = TONES.map((t) => {
-    const argb = solveToInt(hue, chroma, t);
+  const rows = TONES.map((tn) => {
+    const argb = solveToInt(hue, chroma, tn);
     const cam = camFromInt(argb);
     return {
-      tone: t,
+      tone: tn,
       hex: hexOf(argb),
       achieved: cam.chroma,
       clamped: Math.abs(cam.chroma - chroma) > 0.5 && chroma > 0,
-      selected: t === tone,
+      selected: tn === tone,
       ink: inkForHex(hexOf(argb)),
     };
   });
@@ -534,7 +538,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
   return (
     <DemoStage entryId={entryId} schema={schema}>
       <div className="ht-stage">
-        <div className="ht-ladder" role="list" aria-label="13 档 tone 阶梯 13-step tone ladder">
+        <div className="ht-ladder" role="list" aria-label={t("13 档 tone 阶梯 13-step tone ladder", "13-step tone ladder")}>
           {rows.map((r) => (
             <div
               key={r.tone}
@@ -545,10 +549,8 @@ export default function Demo({ entryId, schema }: DemoProps) {
             >
               <span className="ht-tone">{r.tone}</span>
               <span className="ht-hex">{r.hex}</span>
-              {ROLE_TAGS[r.tone] && (
-                <span className="ht-role">
-                  {ROLE_TAGS[r.tone].zh} / {ROLE_TAGS[r.tone].en}
-                </span>
+              {roleTags[r.tone] && (
+                <span className="ht-role">{roleTags[r.tone].label}</span>
               )}
             </div>
           ))}
@@ -556,16 +558,20 @@ export default function Demo({ entryId, schema }: DemoProps) {
         <div className="ht-panel">
           <span className="ht-code">{`HCT(${hue}°, ${chroma}, ${tone})`}</span>
           <span className="ht-code">{selectedRow.hex}</span>
-          <span className="ht-code">{`tone 差 40 → 对比度 ≥3:1;差 50 → ≥4.5:1`}</span>
+          <span className="ht-code">{t(`tone 差 40 → 对比度 ≥3:1;差 50 → ≥4.5:1`, `tone diff 40 → contrast ≥3:1; diff 50 → ≥4.5:1`)}</span>
           {requested > 0 && selectedRow.clamped && (
             <span className="ht-clamp">
-              选中档请求 chroma {requested},实际可达 {selectedRow.achieved.toFixed(1)}——已按求解器官方行为截断(近黑近白色度骤降)。
-              Requested chroma {requested} but only {selectedRow.achieved.toFixed(1)} achievable at this tone — clamped per the official solver behavior.
+              {t(
+                `选中档请求 chroma ${requested},实际可达 ${selectedRow.achieved.toFixed(1)}——已按求解器官方行为截断(近黑近白色度骤降)。 Requested chroma ${requested} but only ${selectedRow.achieved.toFixed(1)} achievable at this tone — clamped per the official solver behavior.`,
+                `Requested chroma ${requested} but only ${selectedRow.achieved.toFixed(1)} achievable at this tone — clamped per the official solver behavior.`,
+              )}
             </span>
           )}
           <span className="ht-caption">
-            固定 hue/chroma,只动 tone(CIE L\*)。tone 即角色:亮色 accent 取 40、暗色取 80,container 90/30,on-色 100/20(material-color-utilities contrastLevel 0 约定)。
-            Fixed hue/chroma; only tone (CIE L\*) moves. Tone is the role: light accent 40, dark accent 80, containers 90/30, on-colors 100/20 (contrastLevel 0 convention).
+            {t(
+              "固定 hue/chroma,只动 tone(CIE L\\*)。tone 即角色:亮色 accent 取 40、暗色取 80,container 90/30,on-色 100/20(material-color-utilities contrastLevel 0 约定)。 Fixed hue/chroma; only tone (CIE L\\*) moves. Tone is the role: light accent 40, dark accent 80, containers 90/30, on-colors 100/20 (contrastLevel 0 convention).",
+              "Fixed hue/chroma; only tone (CIE L\\*) moves. Tone is the role: light accent 40, dark accent 80, containers 90/30, on-colors 100/20 (contrastLevel 0 convention).",
+            )}
           </span>
         </div>
       </div>

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { demoT, type DemoLocale, type DemoT } from "@/lib/demo-locale";
 import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
@@ -6,6 +7,7 @@ import DemoStage from "@/components/DemoStage";
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 const css = `
@@ -97,21 +99,22 @@ const css = `
 }
 `;
 
-type TagItem = { id: string; zh: string; en: string };
+type TagItem = { id: string; label: string };
 
-const TAGS: TagItem[] = [
-  { id: "todo", zh: "待办", en: "Todo" },
-  { id: "doing", zh: "进行中", en: "Doing" },
-  { id: "review", zh: "评审中", en: "Review" },
-  { id: "done", zh: "已完成", en: "Done" },
+/** 标签与五色对照文案工厂:t 只在组件体内可用(模块顶层不能调用) */
+const makeTags = (t: DemoT): TagItem[] => [
+  { id: "todo", label: t("待办 Todo", "Todo") },
+  { id: "doing", label: t("进行中 Doing", "Doing") },
+  { id: "review", label: t("评审中 Review", "Review") },
+  { id: "done", label: t("已完成 Done", "Done") },
 ];
 
-const LEGEND: { color: string; zh: string; en: string }[] = [
-  { color: "red", zh: "红", en: "Red" },
-  { color: "orange", zh: "橙", en: "Orange" },
-  { color: "green", zh: "绿", en: "Green" },
-  { color: "blue", zh: "蓝", en: "Blue" },
-  { color: "gray", zh: "灰", en: "Gray" },
+const makeLegend = (t: DemoT): { color: string; label: string }[] => [
+  { color: "red", label: t("红 Red", "Red") },
+  { color: "orange", label: t("橙 Orange", "Orange") },
+  { color: "green", label: t("绿 Green", "Green") },
+  { color: "blue", label: t("蓝 Blue", "Blue") },
+  { color: "gray", label: t("灰 Gray", "Gray") },
 ];
 
 /**
@@ -120,12 +123,15 @@ const LEGEND: { color: string; zh: string; en: string }[] = [
  * 下排为五色静态对照。关闭动画只动 opacity/transform(0.18s,取 antd
  * motionDurationMid 0.2s 档附近),reduced-motion 时瞬时移除。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
+  const tags = makeTags(t);
+  const legend = makeLegend(t);
   const [color, setColor] = useState(() => store.get("color") as string);
   const [closable, setClosable] = useState(() => store.get("closable") as string);
   const [bordered, setBordered] = useState(() => store.get("bordered") as string);
-  const [alive, setAlive] = useState<string[]>(() => TAGS.map((t) => t.id));
+  const [alive, setAlive] = useState<string[]>(() => tags.map((x) => x.id));
   const [closing, setClosing] = useState<string | null>(null);
   const closeTimer = useRef<number | undefined>(undefined);
   const pendingFocus = useRef<string | null>(null);
@@ -166,26 +172,26 @@ export default function Demo({ entryId, schema }: DemoProps) {
     }, 180);
   };
 
-  const restore = () => setAlive(TAGS.map((t) => t.id));
+  const restore = () => setAlive(tags.map((x) => x.id));
 
   return (
     <DemoStage entryId={entryId} schema={schema}>
       <div className="tag-scene" data-bordered={bordered}>
         {/* group 而不是 list:子项是 button,list 只允许 listitem(axe aria-required-children,V25) */}
-        <div className="tag-row" role="group" aria-label="可关闭标签组 Closable tag group">
-          {TAGS.map((t) =>
-            alive.includes(t.id) ? (
-              <span key={t.id} className={`tag tag-${color} ${closing === t.id ? "tag-closing" : ""}`}>
-                {t.zh} {t.en}
+        <div className="tag-row" role="group" aria-label={t("可关闭标签组 Closable tag group", "Closable tag group")}>
+          {tags.map((tag) =>
+            alive.includes(tag.id) ? (
+              <span key={tag.id} className={`tag tag-${color} ${closing === tag.id ? "tag-closing" : ""}`}>
+                {tag.label}
                 {closable === "on" ? (
                   <button
                     type="button"
                     className="tag-x"
-                    aria-label={`移除标签 ${t.zh} ${t.en} — Remove tag`}
+                    aria-label={t(`移除标签 ${tag.label} — Remove tag`, `Remove tag ${tag.label}`)}
                     ref={(el) => {
-                      closeRefs.current.set(t.id, el);
+                      closeRefs.current.set(tag.id, el);
                     }}
-                    onClick={() => closeTag(t.id)}
+                    onClick={() => closeTag(tag.id)}
                   >
                     ✕
                   </button>
@@ -196,23 +202,23 @@ export default function Demo({ entryId, schema }: DemoProps) {
           <button
             type="button"
             className="tag-reset"
-            disabled={alive.length === TAGS.length}
+            disabled={alive.length === tags.length}
             ref={resetRef}
             onClick={restore}
           >
-            恢复全部 Restore
+            {t("恢复全部 Restore", "Restore")}
           </button>
         </div>
         <div className="tag-row tag-legend">
-          <span className="tag-legend-label">五色对照 Palette:</span>
-          {LEGEND.map((l) => (
+          <span className="tag-legend-label">{t("五色对照 Palette:", "Palette:")}</span>
+          {legend.map((l) => (
             <span key={l.color} className={`tag tag-${l.color}`}>
-              {l.zh} {l.en}
+              {l.label}
             </span>
           ))}
         </div>
         <div className="tag-readout" aria-live="polite">
-          color={color} · closable={closable} · bordered={bordered} · remaining={alive.length}/{TAGS.length}
+          color={color} · closable={closable} · bordered={bordered} · remaining={alive.length}/{tags.length}
         </div>
       </div>
       <style>{css}</style>

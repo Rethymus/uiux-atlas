@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { demoT, type DemoLocale, type DemoT } from "@/lib/demo-locale";
 import { getEntryStore } from "@/lib/store";
 import { windowSlot, setWindowSlot } from "@/lib/window-mirror";
 import { getWordSegmenterCtor } from "@/lib/platform-capabilities";
@@ -8,11 +9,12 @@ import DemoStage from "@/components/DemoStage";
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 /* 演示文本:故意让 **粗体 / `行内码 / [链接 在流中先后经历「未闭合 → 闭合」,
    与 Streamdown remend 的自愈对象一一对应(调研 15§1.1)。 */
-const TARGET = `## 流式渲染协议 Streaming Protocol
+const TARGET_ZH = `## 流式渲染协议 Streaming Protocol
 
 AI 回答按 **token 流**渐进到达,渲染层要在不完整语法下保持版面稳定。
 
@@ -21,6 +23,19 @@ AI 回答按 **token 流**渐进到达,渲染层要在不完整语法下保持�
 - 半截链接:流中先出现 [Streamdown 官方文档](https://streamdown.ai/docs),闭合前要可渲染不可误导。
 
 流结束后光标移除,已完成段落保持稳定(Streamdown 块级 memo)。`;
+
+const TARGET_EN = `## Streaming Protocol
+
+The AI answer arrives progressively as **token streams**; the renderer must keep the layout stable under incomplete syntax.
+
+- Unclosed bold: this sentence is **half bold mid-stream and only closes later;
+- Inline code: the typing rhythm is controlled by smoothStream's \`delayInMs\`;
+- Half-open link: [Streamdown docs](https://streamdown.ai/docs) appears mid-stream and must stay renderable, not misleading, before it closes.
+
+When the stream ends the caret is removed; finished paragraphs stay stable (Streamdown block memo).`;
+
+/** 演示文本工厂:t 只在组件体内可用 */
+const makeTarget = (t: DemoT) => t(TARGET_ZH, TARGET_EN);
 
 /** 逐词分段:优先 Intl.Segmenter(word),回退正则——CJK 逐字、拉丁逐词 */
 const TOKEN_RE = /\n|[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]|[A-Za-z0-9][A-Za-z0-9'’\-]*|\s+|[^\s]/gu;
@@ -244,7 +259,8 @@ const css = `
  * animDurationMs 为 CSS 变量型参数(--srd-anim-ms,经 DemoStage 注入)。
  * 光标用最后子元素 ::after(Streamdown --streamdown-caret 同型),锁底可被上滚/wheel 立即打断。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const [caretType, setCaretType] = useState(() => store.get("caretType") as string);
   const [animStyle, setAnimStyle] = useState(() => store.get("animStyle") as string);
@@ -252,7 +268,8 @@ export default function Demo({ entryId, schema }: DemoProps) {
   const [repair, setRepair] = useState(() => store.get("unclosedRepair") as string);
   const [lockBottom, setLockBottom] = useState(() => store.get("lockBottom") as string);
 
-  const units = useMemo(() => segmentText(TARGET), []);
+  const target = makeTarget(t);
+  const units = useMemo(() => segmentText(target), [target]);
   const [count, setCount] = useState(0);
   const [run, setRun] = useState<RunState>("streaming");
   const [pinned, setPinned] = useState(true);
@@ -330,22 +347,22 @@ export default function Demo({ entryId, schema }: DemoProps) {
   const lines = useMemo(() => parseBody(units.slice(0, count).join(""), repair === "on"), [units, count, repair]);
   const streaming = run === "streaming";
   const status = streaming
-    ? `生成中 Generating… ${count}/${units.length} tokens`
+    ? t(`生成中 Generating… ${count}/${units.length} tokens`, `Generating… ${count}/${units.length} tokens`)
     : run === "paused"
-      ? "已停止 Stopped(可继续/重播)Stopped — resume or replay"
-      : `已完成 Done · ${units.length} tokens`;
+      ? t("已停止 Stopped(可继续/重播)Stopped — resume or replay", "Stopped — resume or replay")
+      : t(`已完成 Done · ${units.length} tokens`, `Done · ${units.length} tokens`);
 
   return (
     <DemoStage entryId={entryId} schema={schema}>
       {/* 种子契约(V20):data-behavior-state 供打断模糊器逐行对拍状态机 */}
       <div className="srd-wrap" data-behavior-state={run}>
-        <div className="srd-tools" role="group" aria-label="流控制 Stream controls">
-          <button type="button" onClick={replay}>重播 Replay</button>
+        <div className="srd-tools" role="group" aria-label={t("流控制 Stream controls", "Stream controls")}>
+          <button type="button" onClick={replay}>{t("重播 Replay", "Replay")}</button>
           {streaming ? (
-            <button type="button" onClick={() => setRun("paused")}>停止 Stop</button>
+            <button type="button" onClick={() => setRun("paused")}>{t("停止 Stop", "Stop")}</button>
           ) : (
             <button type="button" onClick={() => { setRun("streaming"); }} disabled={run === "done"}>
-              继续 Resume
+              {t("继续 Resume", "Resume")}
             </button>
           )}
         </div>
@@ -361,7 +378,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
           <div
             className="srd-body"
             role="log"
-            aria-label="AI 流式回答 AI streaming answer"
+            aria-label={t("AI 流式回答 AI streaming answer", "AI streaming answer")}
             data-live={streaming ? "true" : "false"}
             data-caret={caretType}
             data-anim={animStyle === "off" ? undefined : animStyle}
@@ -405,13 +422,13 @@ export default function Demo({ entryId, schema }: DemoProps) {
               setPinned(true);
             }}
           >
-            ↓ 回到底部 Jump to bottom
+            {t("↓ 回到底部 Jump to bottom", "Jump to bottom")}
           </button>
         )}
         <p className="srd-status" aria-live="polite">{status}</p>
       </div>
       <style>{css}</style>
-      <p className="srd-hint">上滚即打断锁底 Scroll up to interrupt · 流中注意未闭合语法先按闭合态渲染 Watch unclosed syntax heal mid-stream</p>
+      <p className="srd-hint">{t("上滚即打断锁底 Scroll up to interrupt · 流中注意未闭合语法先按闭合态渲染 Watch unclosed syntax heal mid-stream", "Scroll up to interrupt · Watch unclosed syntax heal mid-stream")}</p>
     </DemoStage>
   );
 }

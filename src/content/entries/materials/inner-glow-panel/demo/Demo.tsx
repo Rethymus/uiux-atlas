@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
 import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 import DemoStage from "@/components/DemoStage";
 
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 const css = `
@@ -94,7 +96,8 @@ const css = `
  * direction 为 JS 型参数——订阅 store 后切 data-direction(omni 整体泛光 / top 单侧顶光)。
  * 无自主动画;选中态同时有圆点冗余指示,不只靠光。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const [direction, setDirection] = useState(() => store.get("direction") as string);
   const [selected, setSelected] = useState(1);
@@ -111,9 +114,9 @@ export default function Demo({ entryId, schema }: DemoProps) {
     <DemoStage entryId={entryId} schema={schema}>
       <div className="ig-scene" data-direction={direction}>
         <div className="ig-panel">
-          <p className="ig-title">内发光面板 Inner-Glow Panel</p>
-          <div className="ig-rows" role="listbox" aria-label="分区选择 Sections">
-            {["概览 Overview", "指标 Metrics", "日志 Logs"].map((label, i) => (
+          <p className="ig-title">{t("内发光面板 Inner-Glow Panel", "Inner-Glow Panel")}</p>
+          <div className="ig-rows" role="listbox" aria-label={t("分区选择 Sections", "Sections")}>
+            {[t("概览 Overview", "Overview"), t("指标 Metrics", "Metrics"), t("日志 Logs", "Logs")].map((label, i) => (
               <div
                 key={label}
                 role="option"
@@ -135,7 +138,10 @@ export default function Demo({ entryId, schema }: DemoProps) {
           </div>
         </div>
         <p className="ig-note">
-          direction 切整体泛光/单侧顶光;intensity 拉过 25% 看内光开始糊住内容。/ Switch direction between the omni wash and top light; push intensity past 25% to watch the wash smear the content.
+          {t(
+            "direction 切整体泛光/单侧顶光;intensity 拉过 25% 看内光开始糊住内容。/ Switch direction between the omni wash and top light; push intensity past 25% to watch the wash smear the content.",
+            "Switch direction between the omni wash and top light; push intensity past 25% to watch the wash smear the content.",
+          )}
         </p>
         <style>{css}</style>
       </div>

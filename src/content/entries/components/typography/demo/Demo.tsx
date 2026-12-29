@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
@@ -6,6 +7,7 @@ import DemoStage from "@/components/DemoStage";
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 const css = `
@@ -99,8 +101,10 @@ const LEVEL_META: Record<string, { ariaLevel?: number; metrics: string }> = {
   caption: { metrics: "12px / 1.6667" },
 };
 
-const ELL_TEXT =
+const ELL_TEXT_ZH =
   "单行省略:文字排印的参数敏感度决定复刻精度——同一行文本在 14px 主字号下,行高每偏差 0.1,整页的密度感都会漂移 Single-line ellipsis specimen 0123456789";
+const ELL_TEXT_EN =
+  "Single-line ellipsis: how precisely the type parameters are matched decides fidelity—at a 14px body size, a 0.1 drift in line height shifts the density of the whole page. Specimen 0123456789";
 
 /**
  * 文字排印演示:level / type / ellipsis 三个 JS 型参数由 demo 订阅 store 消费。
@@ -108,7 +112,8 @@ const ELL_TEXT =
  * type 决定整块文字色、ellipsis=on 时对超长行做单行截断。
  * 阶梯/标本用 div+role="heading" 表达层级,不向宿主页面文档大纲注入重复 h1。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const [level, setLevel] = useState(() => store.get("level") as string);
   const [type, setType] = useState(() => store.get("type") as string);
@@ -125,6 +130,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
   );
 
   const meta = LEVEL_META[level] ?? LEVEL_META.body;
+  const ellText = t(ELL_TEXT_ZH, ELL_TEXT_EN);
 
   return (
     <DemoStage entryId={entryId} schema={schema}>
@@ -134,7 +140,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
             <div key={row.level} className="lad-row">
               <span className="lad-chip">{row.chip}</span>
               <div className={`lad-sample lv-${row.level}`}>
-                文字排印层级 Aa 0123
+                {t("文字排印层级 Aa 0123", "Type scale Aa 0123")}
               </div>
             </div>
           ))}
@@ -145,14 +151,16 @@ export default function Demo({ entryId, schema }: DemoProps) {
             role={meta.ariaLevel ? "heading" : undefined}
             aria-level={meta.ariaLevel}
           >
-            标本标题 Specimen Title
+            {t("标本标题 Specimen Title", "Specimen Title")}
           </div>
           <p className="ty-p">
-            正文承担长阅读:主字号 14px、行高 1.5714(≈22px),由自然指数曲线生成;
-            标题沿同一曲线取大档,层级靠字号、字重与颜色三通道同时表达。
+            {t(
+              "正文承担长阅读:主字号 14px、行高 1.5714(≈22px),由自然指数曲线生成;标题沿同一曲线取大档,层级靠字号、字重与颜色三通道同时表达。",
+              "Body text carries long reading: 14px size, 1.5714 line height (≈22px), from a natural exponential curve; headings climb the same curve—hierarchy via size, weight and color.",
+            )}
           </p>
-          <p className={`ty-ell ${ellipsis === "on" ? "ell-on" : ""}`} title={ellipsis === "on" ? ELL_TEXT : undefined}>
-            {ELL_TEXT}
+          <p className={`ty-ell ${ellipsis === "on" ? "ell-on" : ""}`} title={ellipsis === "on" ? ellText : undefined}>
+            {ellText}
           </p>
         </div>
         <div className="ty-readout" aria-live="polite">

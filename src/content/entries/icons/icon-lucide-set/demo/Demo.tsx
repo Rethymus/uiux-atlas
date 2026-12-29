@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
@@ -7,6 +8,7 @@ import DemoStage from "@/components/DemoStage";
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 const css = `
@@ -171,14 +173,38 @@ const ARTS: Record<string, Record<string, ReactNode>> = {
   },
 };
 
-/** 六套风格配置(网格/线宽/交付/许可均出自 07 §0/§1 官方核验值) */
+/** 六套风格配置(网格/线宽/交付/许可均出自 07 §0/§1 官方核验值);zh 文案与 en 对照同行,渲染经 t() 二选一 */
 const SETS = [
-  { id: "lucide", zh: "Lucide", art: "lineA", mode: "line", sw: 2, license: "ISC", spec: "24×24 · 2px · round(源码定值)", note: "Feather 社区续作;全家桶 9 框架包;规范文档最完整" },
-  { id: "feather", zh: "Feather", art: "lineA", mode: "line", sw: 2, license: "MIT", spec: "24×24 · 2px · round", note: "极简主义原点;官方雪碧图 feather-sprite.svg 开箱即用;久未发版" },
-  { id: "heroicons", zh: "Heroicons", art: "lineB", mode: "line", sw: 1.5, license: "MIT", spec: "24/20/16 · outline 实测 1.5px", note: "Tailwind 官方出品;三档独立重绘;不接受新图标 PR" },
-  { id: "phosphor", zh: "Phosphor", art: "solidA", mode: "solid", sw: 0, license: "MIT", spec: "256×256(实测)· fill 路径", note: "六权重含 Fill/Duotone(底 0.2);权重像素值未证实" },
-  { id: "material-symbols", zh: "Material Symbols", art: "lineC", mode: "line", sw: 2, license: "Apache-2.0", spec: "24 基准 · wght 100–700 变轴", note: "变量字体四轴(opsz/wght/GRAD/FILL);opsz 默认 24" },
-  { id: "material-icons", zh: "Material Icons 经典", art: "solidB", mode: "solid", sw: 0, license: "Apache-2.0", spec: "24 · 五样式填充", note: "五样式 2022 年起停止更新;新项目需评估迁移" },
+  {
+    id: "lucide", zh: "Lucide", art: "lineA", mode: "line", sw: 2, license: "ISC",
+    spec: "24×24 · 2px · round(源码定值)", note: "Feather 社区续作;全家桶 9 框架包;规范文档最完整",
+    en: { name: "Lucide", spec: "24×24 · 2px · round (from source)", note: "Feather community sequel; 9 framework packages; fullest docs" },
+  },
+  {
+    id: "feather", zh: "Feather", art: "lineA", mode: "line", sw: 2, license: "MIT",
+    spec: "24×24 · 2px · round", note: "极简主义原点;官方雪碧图 feather-sprite.svg 开箱即用;久未发版",
+    en: { name: "Feather", spec: "24×24 · 2px · round", note: "Minimalism origin; official feather-sprite.svg included; no recent releases" },
+  },
+  {
+    id: "heroicons", zh: "Heroicons", art: "lineB", mode: "line", sw: 1.5, license: "MIT",
+    spec: "24/20/16 · outline 实测 1.5px", note: "Tailwind 官方出品;三档独立重绘;不接受新图标 PR",
+    en: { name: "Heroicons", spec: "24/20/16 · outline measured 1.5px", note: "Official from Tailwind; three sizes redrawn; no new icon PRs" },
+  },
+  {
+    id: "phosphor", zh: "Phosphor", art: "solidA", mode: "solid", sw: 0, license: "MIT",
+    spec: "256×256(实测)· fill 路径", note: "六权重含 Fill/Duotone(底 0.2);权重像素值未证实",
+    en: { name: "Phosphor", spec: "256×256 (measured) · fill paths", note: "Six weights incl. Fill/Duotone (bg 0.2); weight px unverified" },
+  },
+  {
+    id: "material-symbols", zh: "Material Symbols", art: "lineC", mode: "line", sw: 2, license: "Apache-2.0",
+    spec: "24 基准 · wght 100–700 变轴", note: "变量字体四轴(opsz/wght/GRAD/FILL);opsz 默认 24",
+    en: { name: "Material Symbols", spec: "24 base · wght 100–700 variable axis", note: "Variable font, four axes (opsz/wght/GRAD/FILL); opsz default 24" },
+  },
+  {
+    id: "material-icons", zh: "Material Icons 经典", art: "solidB", mode: "solid", sw: 0, license: "Apache-2.0",
+    spec: "24 · 五样式填充", note: "五样式 2022 年起停止更新;新项目需评估迁移",
+    en: { name: "Material Icons", spec: "24 · five styles, filled", note: "Five styles stopped updating in 2022; assess migration" },
+  },
 ] as const;
 
 function GlyphSvg({ setId, glyph, size }: { setId: string; glyph: string; size: number }) {
@@ -210,7 +236,8 @@ function GlyphSvg({ setId, glyph, size }: { setId: string; glyph: string; size: 
  * 开源图标集对照:set / glyph 为 JS 型参数;六枚迷你卡可点击(经 store.set 同步参数面板)。
  * 图形为自绘示意(非官方库文件拷贝);许可与网格/线宽数值均出自 07 §0/§1 官方核验。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const [setId, setSetId] = useState(() => store.get("set") as string);
   const [glyph, setGlyph] = useState(() => store.get("glyph") as string);
@@ -234,10 +261,10 @@ export default function Demo({ entryId, schema }: DemoProps) {
             <GlyphSvg setId={setId} glyph={glyph} size={88} />
           </span>
           <div className="ls-meta">
-            <span className="ls-setname">{cfg.zh}</span>
-            <span className="ls-spec">{cfg.spec}</span>
+            <span className="ls-setname">{t(cfg.zh, cfg.en.name)}</span>
+            <span className="ls-spec">{t(cfg.spec, cfg.en.spec)}</span>
             <span className="ls-license">{cfg.license}</span>
-            <span className="ls-note">{cfg.note}</span>
+            <span className="ls-note">{t(cfg.note, cfg.en.note)}</span>
           </div>
         </div>
         <div className="ls-strip">
@@ -248,10 +275,10 @@ export default function Demo({ entryId, schema }: DemoProps) {
               className="ls-mini"
               aria-pressed={s.id === setId}
               onClick={() => store.set("set", s.id)}
-              title={s.zh}
+              title={t(s.zh, s.en.name)}
             >
               <GlyphSvg setId={s.id} glyph={glyph} size={34} />
-              <em>{s.zh}</em>
+              <em>{t(s.zh, s.en.name)}</em>
               <i>{s.license}</i>
             </button>
           ))}

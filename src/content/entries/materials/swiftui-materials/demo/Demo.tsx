@@ -1,27 +1,30 @@
 import { useEffect, useState } from "react";
 import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
+import { demoT, type DemoLocale, type DemoT } from "@/lib/demo-locale";
 import { withBase } from "@/lib/urls";
 import DemoStage from "@/components/DemoStage";
 
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 type Backdrop = "alps" | "nebula";
 
-const BACKDROPS: { id: Backdrop; zh: string; en: string }[] = [
-  { id: "alps", zh: "雪山", en: "Alps photo" },
-  { id: "nebula", zh: "星空", en: "Nebula photo" },
+/** 文案常量(V33 本地化):改为接收 t 的工厂,组件体内调用;title 保持英文名(zh 页行为不变) */
+const makeBackdrops = (t: DemoT): { id: Backdrop; label: string; title: string }[] => [
+  { id: "alps", label: t("雪山", "Alps photo"), title: "Alps photo" },
+  { id: "nebula", label: t("星空", "Nebula photo"), title: "Nebula photo" },
 ];
 
-const VIBRANCY_ROWS = [
-  { id: "default", zh: "default 主级 · 正文与关键信息", en: "default · body & key info" },
-  { id: "secondary", zh: "secondary 次级 · 辅助说明", en: "secondary · supporting copy" },
-  { id: "tertiary", zh: "tertiary 三级 · 时间戳/占位", en: "tertiary · timestamps/placeholders" },
-  { id: "quaternary", zh: "quaternary 四级 · 装饰性", en: "quaternary · decorative" },
-] as const;
+const makeVibrancyRows = (t: DemoT): { id: string; label: string }[] => [
+  { id: "default", label: t("default 主级 · 正文与关键信息 / default · body & key info", "default · body & key info") },
+  { id: "secondary", label: t("secondary 次级 · 辅助说明 / secondary · supporting copy", "secondary · supporting copy") },
+  { id: "tertiary", label: t("tertiary 三级 · 时间戳/占位 / tertiary · timestamps/placeholders", "tertiary · timestamps/placeholders") },
+  { id: "quaternary", label: t("quaternary 四级 · 装饰性 / quaternary · decorative", "quaternary · decorative") },
+];
 
 const css = `
 .demo-stage { --sm-alpha: 0.30; --sm-blur: 20px; }
@@ -89,7 +92,10 @@ const css = `
  * 订阅 store 切 data-material(驱动社区近似的薄层透明度/模糊)与 data-vibrancy(高亮层级行);
  * quaternary + ultraThin/thin 为官方禁用组合(A10),出现时显示警告。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
+  const backdrops = makeBackdrops(t);
+  const vibrancyRows = makeVibrancyRows(t);
   const store = getEntryStore(entryId, schema);
   const [material, setMaterial] = useState(() => store.get("material") as string);
   const [vibrancy, setVibrancy] = useState(() => store.get("vibrancy") as string);
@@ -110,49 +116,47 @@ export default function Demo({ entryId, schema }: DemoProps) {
     <DemoStage entryId={entryId} schema={schema}>
       <div className="sm-scene" data-material={material} data-vibrancy={vibrancy}>
         <img src={withBase(`photos/glass-${backdrop}.jpg`)} alt="" width={1600} height={1067} loading="lazy" decoding="async" />
-        <section className="sm-panel" aria-label="材质面板示例 Material panel sample">
-          <h3>材质面板 Material Panel</h3>
+        <section className="sm-panel" aria-label={t("材质面板示例 Material panel sample", "Material panel sample")}>
+          <h3>{t("材质面板 Material Panel", "Material Panel")}</h3>
           <p className="sm-note">
-            档位越厚越实:alpha/blur 为社区近似值,官方未公布数值 /
-            Thicker tiers are more opaque: alpha/blur are community approximations, Apple publishes no numbers.
+            {t("档位越厚越实:alpha/blur 为社区近似值,官方未公布数值 / Thicker tiers are more opaque: alpha/blur are community approximations, Apple publishes no numbers.", "Thicker tiers are more opaque: alpha/blur are community approximations, Apple publishes no numbers.")}
           </p>
-          <div className="sm-rows" role="listbox" aria-label="vibrancy 层级 vibrancy tiers">
-            {VIBRANCY_ROWS.map((row) => (
+          <div className="sm-rows" role="listbox" aria-label={t("vibrancy 层级 vibrancy tiers", "vibrancy tiers")}>
+            {vibrancyRows.map((row) => (
               <p
                 key={row.id}
                 className="sm-row"
                 role="option"
                 aria-selected={vibrancy === row.id}
                 data-tier={row.id}
-                style={{ animationDelay: `${VIBRANCY_ROWS.findIndex((r) => r.id === row.id) * 0.04}s` }}
+                style={{ animationDelay: `${vibrancyRows.findIndex((r) => r.id === row.id) * 0.04}s` }}
               >
-                {row.zh} / {row.en}
+                {row.label}
               </p>
             ))}
             <hr className="sm-sep" aria-hidden="true" />
           </div>
           {disallowed ? (
             <p className="sm-warn" role="alert">
-              官方禁用:quaternary 在 ultraThin/thin 材质上对比度不足(HIG A10)/
-              Officially disallowed: quaternary on ultraThin/thin lacks contrast (HIG A10).
+              {t("官方禁用:quaternary 在 ultraThin/thin 材质上对比度不足(HIG A10)/ Officially disallowed: quaternary on ultraThin/thin lacks contrast (HIG A10).", "Officially disallowed: quaternary on ultraThin/thin lacks contrast (HIG A10).")}
             </p>
           ) : null}
         </section>
-        <div className="sm-toolbar" role="group" aria-label="背景切换 Backdrop switcher">
-          {BACKDROPS.map((b) => (
+        <div className="sm-toolbar" role="group" aria-label={t("背景切换 Backdrop switcher", "Backdrop switcher")}>
+          {backdrops.map((b) => (
             <button
               key={b.id}
               type="button"
               aria-pressed={backdrop === b.id}
-              title={b.en}
+              title={b.title}
               onClick={() => setBackdrop(b.id)}
             >
-              {b.zh}
+              {b.label}
             </button>
           ))}
         </div>
         <p className="sm-alpha-table">
-          material={material} · vibrancy={vibrancy} · 近似 alpha≈{MATERIAL_ALPHA[material] ?? "?"}
+          {t(`material=${material} · vibrancy=${vibrancy} · 近似 alpha≈${MATERIAL_ALPHA[material] ?? "?"}`, `material=${material} · vibrancy=${vibrancy} · approx alpha≈${MATERIAL_ALPHA[material] ?? "?"}`)}
         </p>
       </div>
       <style>{css}</style>

@@ -4,10 +4,12 @@ import { useReducedMotion } from "motion/react";
 import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 interface MorphParams {
@@ -212,7 +214,8 @@ const css = `
  *   重定目标 = 捕获当前进度从 p 续跑到新目标(与 CSS transition 同语义,连点不卡半途);
  * - reduced-motion:rAF 直落终态、--ttm-duration 钉 0ms、data-fx-duration 置 "0"。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const readParams = (): MorphParams => ({
     morph: store.get("morph") as string,
@@ -286,11 +289,11 @@ export default function Demo({ entryId, schema }: DemoProps) {
     const start = performance.now();
     const dur = Math.max(1, params.duration);
     const tick = (now: number) => {
-      const t = Math.min(1, (now - start) / dur);
-      const p = from + (target - from) * bezierEase(t, ease.x1, ease.y1, ease.x2, ease.y2);
+      const prog = Math.min(1, (now - start) / dur);
+      const p = from + (target - from) * bezierEase(prog, ease.x1, ease.y1, ease.x2, ease.y2);
       morphP.current = p;
       paintMorph(p);
-      rafRef.current = t < 1 ? requestAnimationFrame(tick) : null;
+      rafRef.current = prog < 1 ? requestAnimationFrame(tick) : null;
     };
     rafRef.current = requestAnimationFrame(tick);
     return stopRaf;
@@ -299,14 +302,14 @@ export default function Demo({ entryId, schema }: DemoProps) {
 
   useEffect(() => stopRaf, []);
 
-  const toggle = () => setTheme((t) => (t === "light" ? "dark" : "light"));
+  const toggle = () => setTheme((cur) => (cur === "light" ? "dark" : "light"));
 
   const stageStyle = {
     "--ttm-duration": `${params.duration}ms`,
     "--ttm-ease": ease.css,
   } as CSSProperties;
 
-  const toggleAria = "切换深浅主题 Toggle dark / light theme";
+  const toggleAria = t("切换深浅主题 Toggle dark / light theme", "Toggle dark / light theme");
 
   return (
     <DemoStage entryId={entryId} schema={schema}>
@@ -346,7 +349,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
         </svg>
 
         <div className="tt-row">
-          <span className="tt-side" data-on={theme === "light"}>日 Day</span>
+          <span className="tt-side" data-on={theme === "light"}>{t("日 Day", "Day")}</span>
 
           {params.morph === "gooey" && (
             <button
@@ -414,16 +417,16 @@ export default function Demo({ entryId, schema }: DemoProps) {
             </button>
           )}
 
-          <span className="tt-side" data-on={theme === "dark"}>月 Moon</span>
+          <span className="tt-side" data-on={theme === "dark"}>{t("月 Moon", "Moon")}</span>
         </div>
 
         {/* 三招对照条:同 recipe 同步;role=img + aria-label,不进可聚焦树 */}
-        <div className="tt-mirrors" role="group" aria-label="三招对照 Three techniques side by side">
+        <div className="tt-mirrors" role="group" aria-label={t("三招对照 Three techniques side by side", "Three techniques side by side")}>
           <div
             className="tt-mirror"
             data-active={params.morph === "gooey"}
             role="img"
-            aria-label="液滴融合:行进液滴与两极液滴分离与汇合 Gooey: droplets separate and merge"
+            aria-label={t("液滴融合:行进液滴与两极液滴分离与汇合 Gooey: droplets separate and merge", "Gooey: traveling droplet separates from and merges with the pole droplets")}
           >
             <span className="tt-mini-goo" aria-hidden="true">
               <span className="tt-mini-goo-liquid">
@@ -438,7 +441,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
             className="tt-mirror"
             data-active={params.morph === "path"}
             role="img"
-            aria-label="路径插值:两条同构 M+4C+Z path 逐坐标变形 Path morph: same-structure M+4C+Z paths"
+            aria-label={t("路径插值:两条同构 M+4C+Z path 逐坐标变形 Path morph: same-structure M+4C+Z paths", "Path morph: same-structure M+4C+Z paths, interpolated per coordinate")}
           >
             <svg className="tt-mini-icon" viewBox="0 0 48 48" aria-hidden="true">
               <path className="tt-morph-path" d={SUN_PATH} />
@@ -449,7 +452,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
             className="tt-mirror"
             data-active={params.morph === "rotateScale"}
             role="img"
-            aria-label="旋转缩放:日/月双层图标旋转缩放换位 Rotate & scale: glyph layers swap"
+            aria-label={t("旋转缩放:日/月双层图标旋转缩放换位 Rotate & scale: glyph layers swap", "Rotate & scale: sun/moon glyph layers swap by rotation and scale")}
           >
             <svg className="tt-mini-icon" viewBox="0 0 48 48" aria-hidden="true">
               <g className="tt-rs-sun">
@@ -481,20 +484,22 @@ export default function Demo({ entryId, schema }: DemoProps) {
           <span className="tt-tag">morph {params.morph}</span>
           <span className="tt-tag">duration {params.duration}ms</span>
           <span className="tt-tag">bounce {params.bounce.toFixed(2)}</span>
-          <span className="tt-tag">过冲 ≈{overshoot.toFixed(1)}%</span>
+          <span className="tt-tag">{t(`过冲 ≈${overshoot.toFixed(1)}%`, `overshoot ≈${overshoot.toFixed(1)}%`)}</span>
           <span className="tt-tag">data-fx-theme={theme}</span>
-          <span className="tt-tag">{reduced ? "reduced-motion: 0ms" : "duration 实时"}</span>
+          <span className="tt-tag">{reduced ? "reduced-motion: 0ms" : t("duration 实时", "duration live")}</span>
         </div>
 
         <p className="tt-hint">
-          点击按钮即翻转舞台 data-fx-theme,三招共用同一 duration/bounce 配方;动画进行中再点会从当前状态重定目标跑满时长
-          (CSS transition 原生重定目标、rAF 路径插值捕获当前进度续跑),不停在半途;prefers-reduced-motion 下时长视作 0、瞬时完成。
-          Clicking flips data-fx-theme; mid-animation re-clicks retarget from the current state — never stuck halfway.
+          {t(
+            "点击按钮即翻转舞台 data-fx-theme,三招共用同一 duration/bounce 配方;动画进行中再点会从当前状态重定目标跑满时长 (CSS transition 原生重定目标、rAF 路径插值捕获当前进度续跑),不停在半途;prefers-reduced-motion 下时长视作 0、瞬时完成。 Clicking flips data-fx-theme; mid-animation re-clicks retarget from the current state — never stuck halfway.",
+            "Clicking flips the stage data-fx-theme; the three techniques share one duration/bounce recipe; mid-animation re-clicks retarget from the current state and run the full duration (CSS transition retargets natively, the rAF path morph resumes from current progress), never stuck halfway; under prefers-reduced-motion duration is 0 and it completes instantly.",
+          )}
         </p>
         <p className="tt-hint">
-          goo 滤镜(blur 10 + alpha 18/−7 + atop)逐字取自 CSS-Tricks《The Gooey Effect》,滤镜加容器并留出血;300ms 对齐 M3 Standard
-          档;路径插值两条 path 同为 M+4C+Z、26 个数,逐坐标线性插值。页面级主题揭示见 color/theme-transition 与
-          motion/view-transitions 条目,多页衔接见 motion/page-transitions。
+          {t(
+            "goo 滤镜(blur 10 + alpha 18/−7 + atop)逐字取自 CSS-Tricks《The Gooey Effect》,滤镜加容器并留出血;300ms 对齐 M3 Standard 档;路径插值两条 path 同为 M+4C+Z、26 个数,逐坐标线性插值。页面级主题揭示见 color/theme-transition 与 motion/view-transitions 条目,多页衔接见 motion/page-transitions。",
+            "The goo filter (blur 10 + alpha 18/−7 + atop) is taken verbatim from CSS-Tricks' “The Gooey Effect”; the filter sits on the container with bleed; 300ms matches the M3 Standard tier. Both morph paths are M+4C+Z with 26 numbers, linearly interpolated per coordinate. For page-level theme reveals see color/theme-transition and motion/view-transitions; for multi-page handoff see motion/page-transitions.",
+          )}
         </p>
         <style>{css}</style>
       </div>

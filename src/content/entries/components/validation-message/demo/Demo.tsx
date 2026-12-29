@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { demoT, type DemoLocale, type DemoT } from "@/lib/demo-locale";
 import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
@@ -6,6 +7,7 @@ import DemoStage from "@/components/DemoStage";
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 type DetailTier = "detailed" | "concise";
@@ -23,16 +25,16 @@ interface LogEntry {
 /** 邮箱正则(教学级:非空、含 @、@ 后含域名点) */
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-const COPY = {
+const makeCopy = (t: DemoT) => ({
   invalid: {
-    detailed: "地址需包含 @ 与域名,例如 name@example.com",
-    concise: "邮箱格式不正确",
+    detailed: t("地址需包含 @ 与域名,例如 name@example.com", "Must include @ and a domain, e.g. name@example.com"),
+    concise: t("邮箱格式不正确", "Invalid email"),
   },
   valid: {
-    detailed: "邮箱格式正确——可用于登录与找回",
-    concise: "邮箱格式正确",
+    detailed: t("邮箱格式正确——可用于登录与找回", "Valid email — usable for sign-in and recovery"),
+    concise: t("邮箱格式正确", "Valid email"),
   },
-} as const;
+});
 
 const HELP_TEXT = "邮箱用于登录与找回,不会公开";
 
@@ -195,7 +197,8 @@ const css = `
 }
 `;
 
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const readParams = () => ({
     detail: store.get("detail") as DetailTier,
@@ -215,7 +218,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
   // 默认态 = 「已提交出错过」的呈现态:预填非法值 + 判定为非法 + 消息内联可见
   const [value, setValue] = useState("user@");
   const [verdict, setVerdict] = useState<Verdict>("invalid");
-  const [lastAction, setLastAction] = useState("默认态:预填非法值 · 错误消息内联可见");
+  const [lastAction, setLastAction] = useState(t("默认态:预填非法值 · 错误消息内联可见", "Default: invalid prefill · error visible inline"));
   const [log, setLog] = useState<LogEntry[]>([]);
   const logIdRef = useRef(0);
   const logListRef = useRef<HTMLUListElement>(null);
@@ -231,23 +234,25 @@ export default function Demo({ entryId, schema }: DemoProps) {
 
   const judge = (raw: string, via: string): Verdict => {
     const v: Verdict = EMAIL_RE.test(raw) ? "valid" : "invalid";
+    const word = v === "valid" ? t("合法", "valid") : t("非法", "invalid");
+    const mark = v === "valid" ? t("合法 ✓", "valid ✓") : t("非法 ✗", "invalid ✗");
     setVerdict(v);
-    setLastAction(`判定:${v === "valid" ? "合法" : "非法"}(${via})`);
-    addLog(`判定:${v === "valid" ? "合法 ✓" : "非法 ✗"} · 触发=${via}`, "event");
+    setLastAction(t(`判定:${word}(${via})`, `${word} (${via})`));
+    addLog(t(`判定:${mark} · 触发=${via}`, `Verdict: ${mark} · trigger=${via}`), "event");
     return v;
   };
 
   const handleChange = (raw: string) => {
     setValue(raw);
     // strategy = 输入家族 I3 轴双挂:instant 档逐键即判,submit 档只改值不判
-    if (strategy === "instant") judge(raw, "即时 keystroke");
+    if (strategy === "instant") judge(raw, t("即时 keystroke", "instant keystroke"));
   };
 
   const revalidate = () => {
-    judge(value, "重新校验按钮");
+    judge(value, t("重新校验按钮", "Revalidate button"));
   };
 
-  const copy = COPY[verdict][detail];
+  const copy = makeCopy(t)[verdict][detail];
   const msgId = "vm-message-text";
 
   return (
@@ -257,7 +262,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
         <div className="vm-field">
           <div className="vm-card">
             <label className="vm-label" htmlFor="vm-email">
-              邮箱 Email
+              {t("邮箱 Email", "Email")}
             </label>
             <input
               id="vm-email"
@@ -281,14 +286,14 @@ export default function Demo({ entryId, schema }: DemoProps) {
               )}
               <span>{copy}</span>
             </p>
-            {helpText === "on" && <p className="vm-help">{HELP_TEXT}</p>}
+            {helpText === "on" && <p className="vm-help">{t(HELP_TEXT, "For sign-in and recovery; not public")}</p>}
             <button type="button" className="vm-btn" onClick={revalidate}>
-              重新校验
+              {t("重新校验", "Revalidate")}
             </button>
           </div>
         </div>
-        <div className="vm-panel" role="group" aria-label="读数条 Readouts">
-          <p className="vm-panel-title">读数条 Readouts</p>
+        <div className="vm-panel" role="group" aria-label={t("读数条 Readouts", "Readouts")}>
+          <p className="vm-panel-title">{t("读数条 Readouts", "Readouts")}</p>
           <ul className="vm-log" ref={logListRef}>
             {log.map((l) => (
               <li key={l.id} data-kind={l.kind}>

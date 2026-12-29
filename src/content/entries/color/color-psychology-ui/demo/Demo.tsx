@@ -2,10 +2,12 @@ import { useEffect, useState } from "react";
 import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 /* ---------- WCAG 对比度计算(公式出处 WCAG 2.1,调研 06§17;
@@ -113,7 +115,8 @@ const BAND_COPY: Record<"warm" | "cool", { zh: string; en: string }> = {
  * 对比度按 WCAG 2.1 公式实时计算(黑/白两枚);
  * 暖冷带按色相自动判定,注释文案全部标注「编辑性,未证实」。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const readParams = () => ({
     textColor: store.get("textColor") as string,
@@ -141,7 +144,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
     const aaa = r >= 7;
     return (
       <span className={aa ? "psy-pass" : "psy-fail"}>
-        {r.toFixed(2)}:1 · {aaa ? "AAA" : aa ? "AA" : "不达标 fail"}
+        {r.toFixed(2)}:1 · {aaa ? "AAA" : aa ? "AA" : t("不达标 fail", "Fail")}
       </span>
     );
   };
@@ -153,28 +156,30 @@ export default function Demo({ entryId, schema }: DemoProps) {
           className="psy-mood"
           style={{ backgroundColor: faceCss, color: textColor === "white" ? "#fff" : "#000" }}
         >
-          <h3>情绪探针 Mood probe</h3>
+          <h3>{t("情绪探针 Mood probe", "Mood probe")}</h3>
           <p>
-            对比度是硬约束,情绪是软叙事。Contrast is the hard constraint; mood is the soft narrative.
+            {t("对比度是硬约束,情绪是软叙事。Contrast is the hard constraint; mood is the soft narrative.", "Contrast is the hard constraint; mood is the soft narrative.")}
           </p>
-          <button type="button" className="psy-cta">行动号召 CTA</button>
+          <button type="button" className="psy-cta">{t("行动号召 CTA", "CTA")}</button>
         </div>
         <div className="psy-panel">
           <div className="psy-row">
             <span className="psy-chip">L {L.toFixed(2)} · C {C.toFixed(2)} · H {H}°</span>
-            <span className="psy-chip">{band === "warm" ? "暖 warm" : "冷 cool"}</span>
-            <span className="psy-chip">黑字 black {verdict(blackRatio)}</span>
-            <span className="psy-chip">白字 white {verdict(whiteRatio)}</span>
-            <span className="psy-chip">当前 live {verdict(liveRatio)}</span>
+            <span className="psy-chip">{band === "warm" ? t("暖 warm", "Warm") : t("冷 cool", "Cool")}</span>
+            <span className="psy-chip">{t("黑字 black ", "Black ")}{verdict(blackRatio)}</span>
+            <span className="psy-chip">{t("白字 white ", "White ")}{verdict(whiteRatio)}</span>
+            <span className="psy-chip">{t("当前 live ", "Live ")}{verdict(liveRatio)}</span>
           </div>
           <div className="psy-edit">
-            <strong>编辑性总结,未证实 / Editorial, unverified:</strong>
-            {BAND_COPY[band].zh} — {BAND_COPY[band].en}
+            <strong>{t("编辑性总结,未证实 / Editorial, unverified:", "Editorial, unverified:")}</strong>
+            {t(`${BAND_COPY[band].zh} — ${BAND_COPY[band].en}`, BAND_COPY[band].en)}
           </div>
           <div className="psy-row">
             <span className="psy-chip psy-pass">
-              可证实 L≥0.87 配黑字对比度都好(Evil Martians)— 当前 L {L.toFixed(2)}{" "}
-              {L >= 0.87 ? "✓ 规则成立" : "✗ 已离开规则区"}
+              {t(
+                `可证实 L≥0.87 配黑字对比度都好(Evil Martians)— 当前 L ${L.toFixed(2)} ${L >= 0.87 ? "✓ 规则成立" : "✗ 已离开规则区"}`,
+                `Verifiable: at L≥0.87 black text always passes (Evil Martians) — current L ${L.toFixed(2)} ${L >= 0.87 ? "✓ rule holds" : "✗ out of the rule zone"}`,
+              )}
             </span>
           </div>
         </div>

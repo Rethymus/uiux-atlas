@@ -19,6 +19,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { UseDemoClockApi } from "./useDemoClock";
 import { canvasRecordingSupport, downloadBlob, recordCanvasToWebm, type WebmSupport } from "./recorder";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 
 export interface DemoControlBarProps {
   /** useDemoClock 的返回值(播放/暂停/scrub/速度档外的瞬态引擎状态)。 */
@@ -41,6 +42,8 @@ export interface DemoControlBarProps {
   recordSeconds?: number;
   /** 录制文件名主体(默认 "demo-kit";产出 <主体>-seed<seed>.webm)。 */
   recordName?: string;
+  /** 界面语言(V33:aria-label / title 等文案经 demoT 二选一;缺省 zh,渲染与既往逐字节相同)。 */
+  locale?: DemoLocale;
 }
 
 /** 速度档位(控制条唯一暴露的三档;引擎不限档,这里限 UI 档)。 */
@@ -48,7 +51,8 @@ const SPEED_STEPS = [0.5, 1, 2] as const;
 const SPEED_LABEL: Record<number, string> = { 0.5: "0.5×", 1: "1×", 2: "2×" };
 
 export default function DemoControlBar(props: DemoControlBarProps) {
-  const { clock, seed, speed, getCanvas, recordSeconds = 4, recordName = "demo-kit" } = props;
+  const { clock, seed, speed, getCanvas, recordSeconds = 4, recordName = "demo-kit", locale } = props;
+  const t = demoT(locale);
 
   const [support, setSupport] = useState<WebmSupport | null>(null);
   const [recording, setRecording] = useState(false); // 0 = 空闲;否则 0–100(%)
@@ -106,15 +110,15 @@ export default function DemoControlBar(props: DemoControlBarProps) {
   const seedMax = seed?.max ?? 9999;
 
   return (
-    <div className="dkc-bar" role="group" aria-label="演示控制 Demo playback controls">
+    <div className="dkc-bar" role="group" aria-label={t("演示控制 Demo playback controls", "Demo playback controls")}>
       {/* 播放/暂停(aria-pressed = 播放中;RM 下默认暂停,点按属显式意图) */}
       <button
         type="button"
         className="dkc-btn"
         data-dkc="play"
         aria-pressed={clock.playing}
-        aria-label={clock.playing ? "暂停 Pause" : "播放 Play"}
-        title={clock.playing ? "暂停 Pause" : "播放 Play"}
+        aria-label={clock.playing ? t("暂停 Pause", "Pause") : t("播放 Play", "Play")}
+        title={clock.playing ? t("暂停 Pause", "Pause") : t("播放 Play", "Play")}
         onClick={() => clock.toggle()}
       >
         {clock.playing ? "❚❚" : "▶"}
@@ -125,8 +129,8 @@ export default function DemoControlBar(props: DemoControlBarProps) {
         type="button"
         className="dkc-btn"
         data-dkc="rewind"
-        aria-label="回到起点 Restart from step 0"
-        title="回到起点 Restart"
+        aria-label={t("回到起点 Restart from step 0", "Restart from step 0")}
+        title={t("回到起点 Restart", "Restart")}
         onClick={() => clock.restart()}
       >
         ⟲
@@ -134,7 +138,7 @@ export default function DemoControlBar(props: DemoControlBarProps) {
 
       {/* 速度三档(radio 语义:单选;档位写条目 store,面板/快照同源) */}
       {speed && (
-        <div className="dkc-speeds" role="group" aria-label="速度 Speed">
+        <div className="dkc-speeds" role="group" aria-label={t("速度 Speed", "Speed")}>
           {SPEED_STEPS.map((s) => (
             <button
               key={s}
@@ -143,7 +147,7 @@ export default function DemoControlBar(props: DemoControlBarProps) {
               data-dkc="speed"
               data-speed={s}
               aria-pressed={speed.value === s}
-              aria-label={`速度 ${SPEED_LABEL[s]}`}
+              aria-label={t(`速度 ${SPEED_LABEL[s]}`, `Speed ${SPEED_LABEL[s]}`)}
               onClick={() => speed.onChange(s)}
             >
               {SPEED_LABEL[s]}
@@ -161,7 +165,7 @@ export default function DemoControlBar(props: DemoControlBarProps) {
         max={clock.durationSteps}
         step={1}
         value={clock.step}
-        aria-label={`进度 scrub(step ${clock.step}/${clock.durationSteps})`}
+        aria-label={t(`进度 scrub(step ${clock.step}/${clock.durationSteps})`, `Scrub (step ${clock.step}/${clock.durationSteps})`)}
         aria-valuetext={`step ${clock.step} of ${clock.durationSteps}`}
         onChange={(e) => clock.scrubTo(Number(e.target.value))}
       />
@@ -185,7 +189,7 @@ export default function DemoControlBar(props: DemoControlBarProps) {
             max={seedMax}
             step={1}
             value={seed.value}
-            aria-label={`随机种子 seed(${seedMin}–${seedMax})`}
+            aria-label={t(`随机种子 seed(${seedMin}–${seedMax})`, `Random seed (${seedMin}–${seedMax})`)}
             onChange={onSeedInput}
           />
         </label>
@@ -199,10 +203,10 @@ export default function DemoControlBar(props: DemoControlBarProps) {
           data-dkc="record"
           aria-label={
             recording
-              ? `REC ${Math.round(progress * 100)}% — 录制中 recording`
-              : `REC — 录制 ${recordSeconds} 秒导出 webm Record ${recordSeconds}s to webm`
+              ? t(`REC ${Math.round(progress * 100)}% — 录制中 recording`, `REC ${Math.round(progress * 100)}% — recording`)
+              : t(`REC — 录制 ${recordSeconds} 秒导出 webm Record ${recordSeconds}s to webm`, `Record ${recordSeconds}s to webm`)
           }
-          title={support.reason === "ok" ? `录制导出 webm(${recordSeconds}s)` : support.reason}
+          title={support.reason === "ok" ? t(`录制导出 webm(${recordSeconds}s)`, `Record to webm (${recordSeconds}s)`) : support.reason}
           disabled={recording}
           onClick={() => void startRecording()}
         >

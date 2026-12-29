@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 import DemoStage from "@/components/DemoStage";
 
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 type PhaseKey = "skeleton" | "indeterminate" | "percent" | "done";
@@ -121,7 +123,8 @@ const css = `
  * - phase 参数强制固定某形态供对照(percent 档跑完仍完成);
  * - reduced-motion:脉动/扫光/淡入停(CSS 媒体查询),百分比数值与文字照常推进(信息非装饰)。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const [total, setTotal] = useState(() => store.get("total") as number);
   const [phaseParam, setPhaseParam] = useState(() => store.get("phase") as string);
@@ -161,7 +164,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
     let last: PhaseKey | null = null;
 
     const step = (now: number) => {
-      const t = now - start;
+      const elapsed = now - start;
       let next: PhaseKey;
       let pct = -1;
       let remainMs = 0;
@@ -170,17 +173,17 @@ export default function Demo({ entryId, schema }: DemoProps) {
       else if (phaseParam === "indeterminate") next = "indeterminate";
       else if (phaseParam === "percent") {
         // percent 档:从 0 跑满 total,然后完成
-        pct = Math.min(100, (t / total) * 100);
-        remainMs = total - t;
+        pct = Math.min(100, (elapsed / total) * 100);
+        remainMs = total - elapsed;
         next = pct >= 100 ? "done" : "percent";
       } else {
         // auto:NN/g 阈值分段
-        if (t < SKELETON_MS) next = "skeleton";
-        else if (t < SKELETON_MS + LOOP_MS) next = "indeterminate";
+        if (elapsed < SKELETON_MS) next = "skeleton";
+        else if (elapsed < SKELETON_MS + LOOP_MS) next = "indeterminate";
         else {
           const span = Math.max(1, total - SKELETON_MS - LOOP_MS);
-          pct = Math.min(100, ((t - SKELETON_MS - LOOP_MS) / span) * 100);
-          remainMs = total - t;
+          pct = Math.min(100, ((elapsed - SKELETON_MS - LOOP_MS) / span) * 100);
+          remainMs = total - elapsed;
           next = pct >= 100 ? "done" : "percent";
         }
       }
@@ -191,7 +194,10 @@ export default function Demo({ entryId, schema }: DemoProps) {
         if (barRef.current) barRef.current.setAttribute("aria-valuenow", String(Math.round(clamped)));
         if (pctTextRef.current) {
           const remainS = Math.max(0, Math.round(remainMs / 1000));
-          pctTextRef.current.textContent = `${Math.round(clamped)}% · 预计还需 ~${remainS}s / ~${remainS}s left`;
+          pctTextRef.current.textContent = t(
+            `${Math.round(clamped)}% · 预计还需 ~${remainS}s / ~${remainS}s left`,
+            `${Math.round(clamped)}% · ~${remainS}s left`,
+          );
         }
       }
 
@@ -204,7 +210,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
         }
       }
 
-      if (next !== "done" && !(phaseParam === "skeleton" && t > SKELETON_MS * 3) && !(phaseParam === "indeterminate" && t > SKELETON_MS * 3)) {
+      if (next !== "done" && !(phaseParam === "skeleton" && elapsed > SKELETON_MS * 3) && !(phaseParam === "indeterminate" && elapsed > SKELETON_MS * 3)) {
         rafRef.current = requestAnimationFrame(step);
       }
     };
@@ -216,16 +222,16 @@ export default function Demo({ entryId, schema }: DemoProps) {
   }, [runId, phaseParam, total]);
 
   const phaseLabel: Record<PhaseKey, string> = {
-    skeleton: "骨架 skeleton · 不确定(什么都不知道)",
-    indeterminate: "循环扫光 looped bar · 在加载,但不知要多久",
-    percent: "百分比 percent · 知道还剩多少",
-    done: "完成 done · 内容快速淡入",
+    skeleton: t("骨架 skeleton · 不确定(什么都不知道)", "Skeleton · indeterminate (nothing known yet)"),
+    indeterminate: t("循环扫光 looped bar · 在加载,但不知要多久", "Looped bar · loading, duration unknown"),
+    percent: t("百分比 percent · 知道还剩多少", "Percent · remaining is known"),
+    done: t("完成 done · 内容快速淡入", "Done · content fades in fast"),
   };
 
   const thresholdHint =
     phaseParam === "auto"
-      ? "0–1s 骨架 → 1–3s 循环(2–10s 区间语义)→ 之后百分比(≥10s 语义)"
-      : "强制形态对照 / pinned form for comparison";
+      ? t("0–1s 骨架 → 1–3s 循环(2–10s 区间语义)→ 之后百分比(≥10s 语义)", "0–1s skeleton → 1–3s loop (2–10s band) → percent after (≥10s)")
+      : t("强制形态对照 / pinned form for comparison", "Pinned form for comparison");
 
   return (
     <DemoStage entryId={entryId} schema={schema}>
@@ -233,14 +239,14 @@ export default function Demo({ entryId, schema }: DemoProps) {
         <div className="pm-card" ref={cardRef} aria-busy="true">
           <div className="pm-head">
             <span aria-live="polite">
-              {phase === "done" ? "加载完成 Done / 加载完成 Done" : phase === "percent" ? (
-                <>正在加载 Loading… <span ref={pctTextRef}>0%</span></>
+              {phase === "done" ? t("加载完成 Done / 加载完成 Done", "Done") : phase === "percent" ? (
+                <>{t("正在加载 Loading… ", "Loading… ")}<span ref={pctTextRef}>0%</span></>
               ) : (
-                "正在加载 Loading…"
+                t("正在加载 Loading…", "Loading…")
               )}
             </span>
             <button type="button" className="pm-reload" onClick={() => setRunId((n) => n + 1)}>
-              重播 Replay
+              {t("重播 Replay", "Replay")}
             </button>
           </div>
           <div className="pm-body">
@@ -274,8 +280,8 @@ export default function Demo({ entryId, schema }: DemoProps) {
                 <div className="pm-done-row">
                   <div className="pm-done-avatar" aria-hidden="true" />
                   <div className="pm-done-text">
-                    <strong>内容已就绪 Content ready</strong>
-                    <small>骨架 → 循环 → 百分比 → 快速淡入,形态随确定性演进 / forms evolve as certainty grows</small>
+                    <strong>{t("内容已就绪 Content ready", "Content ready")}</strong>
+                    <small>{t("骨架 → 循环 → 百分比 → 快速淡入,形态随确定性演进 / forms evolve as certainty grows", "Skeleton → loop → percent → quick fade-in, forms evolve as certainty grows")}</small>
                     <div className="pm-done-block" style={{ background: "color-mix(in srgb, var(--text-dim) 14%, transparent)" }} />
                   </div>
                 </div>
@@ -287,13 +293,13 @@ export default function Demo({ entryId, schema }: DemoProps) {
           <span className="pm-chip pm-chip-accent">{phaseLabel[phase]}</span>
           <span className="pm-chip">total {total / 1000}s · pulse 1200ms</span>
           <span className="pm-chip">{thresholdHint}</span>
-          {reduced && <span className="pm-chip">reduced-motion: 动画停、数值照走 / motion off, values on</span>}
+          {reduced && <span className="pm-chip">{t("reduced-motion: 动画停、数值照走 / motion off, values on", "reduced-motion: motion off, values on")}</span>}
         </div>
         <p className="pm-hint">
-          NN/g 阈值编排:&lt;1s 即时状态即可、1s+ 必须给指示、循环动画适合 2–10s、≥10s 用百分比 + 文字 + 完成时间估计;不确定段不编造
-          aria-valuenow,确定段才同步数值。目标梯度效应:越接近终点,收尾的确定感越重要 / NN/g orchestration: instant under 1s, an
-          indicator past 1s, loops for 2–10s, percent + text + ETA at 10s+; the indeterminate phase invents no aria-valuenow, the
-          determinate one syncs it. Goal-gradient: near the end, certainty is the motivator.
+          {t(
+            "NN/g 阈值编排:<1s 即时状态即可、1s+ 必须给指示、循环动画适合 2–10s、≥10s 用百分比 + 文字 + 完成时间估计;不确定段不编造 aria-valuenow,确定段才同步数值。目标梯度效应:越接近终点,收尾的确定感越重要 / NN/g orchestration: instant under 1s, an indicator past 1s, loops for 2–10s, percent + text + ETA at 10s+; the indeterminate phase invents no aria-valuenow, the determinate one syncs it. Goal-gradient: near the end, certainty is the motivator.",
+            "NN/g orchestration: instant under 1s, an indicator past 1s, loops for 2–10s, percent + text + ETA at 10s+; the indeterminate phase invents no aria-valuenow, the determinate one syncs it. Goal-gradient: near the end, certainty is the motivator.",
+          )}
         </p>
       </div>
       <style>{css}</style>

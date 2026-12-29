@@ -3,10 +3,12 @@ import { getEntryStore } from "@/lib/store";
 import { contrastRatio, oklchToSrgb } from "@/lib/color";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 /** 0–1 域 gamma sRGB 三元组(本文件局部类型;函数从 @/lib/color 取,类型不从其导入) */
@@ -164,7 +166,8 @@ const css = `
  * softBg/borderMix/hoverMix 为 CSS 变量型参数(进语义层 color-mix 的 calc)。
  * JS 侧只做复核读数:品牌 hex、白字与 on-brand 的对比度(层结构本体全在 CSS)。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const read = () => ({
     theme: store.get("theme") as ThemeKey,
@@ -180,13 +183,13 @@ export default function Demo({ entryId, schema }: DemoProps) {
     [store],
   );
 
-  const t = THEMES[p.theme];
-  const brandHex = rgb01ToHex(oklchToSrgb(t.l, t.c, t.h).rgb);
+  const theme = THEMES[p.theme];
+  const brandHex = rgb01ToHex(oklchToSrgb(theme.l, theme.c, theme.h).rgb);
   // on-brand = color-mix(in oklab, brand, white 85%) → brand 15% + white 85%(补研 12§11 片段)
-  const onBrand = mixInOklab(t, WHITE, 15);
+  const onBrand = mixInOklab(theme, WHITE, 15);
   const onBrandHex = rgb01ToHex(oklchToSrgb(onBrand.l, onBrand.c, onBrand.h).rgb);
   // soft = color-mix(brand softBg%, transparent),场景为白底,透明混合按白底近似取 hex 复核
-  const soft = mixInOklab(t, WHITE, p.softBg);
+  const soft = mixInOklab(theme, WHITE, p.softBg);
   const softHex = rgb01ToHex(oklchToSrgb(soft.l, soft.c, soft.h).rgb);
 
   const whiteOnBrand = contrastRatio(hexToRgb01("#FFFFFF"), hexToRgb01(brandHex));
@@ -210,23 +213,25 @@ export default function Demo({ entryId, schema }: DemoProps) {
         <div className="tk-card">
           <div className="tk-head">
             <span className="tk-dot" aria-hidden="true" />
-            <b>多品牌换肤 Multi-brand theme · {p.theme}</b>
+            <b>{t(`多品牌换肤 Multi-brand theme · ${p.theme}`, `Multi-brand theme · ${p.theme}`)}</b>
           </div>
           <p>
-            卡片/按钮/徽章的 CSS 一个字都没改——上面只重挂了 primitive 层的 --tk-brand。
-            Not a byte of this card's CSS changed — only the primitive --tk-brand remounted above.
+            {t(
+              "卡片/按钮/徽章的 CSS 一个字都没改——上面只重挂了 primitive 层的 --tk-brand。 Not a byte of this card's CSS changed — only the primitive --tk-brand remounted above.",
+              "Not a byte of this card's CSS changed — only the primitive --tk-brand remounted above.",
+            )}
           </p>
           <div className="tk-chipRow">
-            <span className="tk-chip">soft bg 语义底</span>
-            <span className="tk-chip">border 语义边</span>
-            <span className="tk-chip">on-primary 语义字</span>
+            <span className="tk-chip">{t("soft bg 语义底", "soft bg surface")}</span>
+            <span className="tk-chip">{t("border 语义边", "border stroke")}</span>
+            <span className="tk-chip">{t("on-primary 语义字", "on-primary text")}</span>
           </div>
           <button type="button" className="tk-btn">
-            主操作(hover 试加深)Action
+            {t("主操作(hover 试加深)Action", "Action")}
           </button>
         </div>
         <div className="tk-panel">
-          <div className="tk-chips" role="group" aria-label="主题 Theme(primitive 层)">
+          <div className="tk-chips" role="group" aria-label={t("主题 Theme(primitive 层)", "Theme (primitive layer)")}>
             {(Object.keys(THEMES) as ThemeKey[]).map((k) => (
               <button key={k} type="button" aria-pressed={p.theme === k} onClick={() => store.set("theme", k)}>
                 {k}
@@ -235,21 +240,21 @@ export default function Demo({ entryId, schema }: DemoProps) {
           </div>
           <div className="tk-layer">
             <span className="tk-layerTag" data-active="true">
-              ① primitive <em>每主题一行 · brand {brandHex}{p.theme === "blue" ? "(越域裁剪)" : ""}</em>
+              ① primitive <em>{t(`每主题一行 · brand ${brandHex}`, `One line per theme · brand ${brandHex}`)}{p.theme === "blue" ? t("(越域裁剪)", " (gamut-clipped)") : ""}</em>
             </span>
-            <span className="tk-code">{`--tk-brand: ${t.oklch};`}</span>
+            <span className="tk-code">{`--tk-brand: ${theme.oklch};`}</span>
           </div>
           <div className="tk-layer">
-            <span className="tk-layerTag">② semantic <em>主题无关 · color-mix 现场派生</em></span>
+            <span className="tk-layerTag">② semantic <em>{t("主题无关 · color-mix 现场派生", "theme-agnostic · derived live via color-mix")}</em></span>
             <span className="tk-code">{semanticCode}</span>
           </div>
           <div className="tk-layer">
-            <span className="tk-layerTag">③ component <em>零 hex · 只消费语义变量</em></span>
+            <span className="tk-layerTag">③ component <em>{t("零 hex · 只消费语义变量", "zero hex · consumes semantic vars only")}</em></span>
             <span className="tk-code">{`.tk-btn { background: var(--tk-primary);\n  color: var(--tk-on-primary); }\n.tk-btn:hover { background: var(--tk-primary-hover); }`}</span>
           </div>
           <div className="tk-metric">
             <b>{whiteOnBrand.toFixed(2)}:1</b>
-            <span>白字 on 品牌底(三主题同配方实测 3.62 / 4.74 / 3.70——结论不跨主题搬运)</span>
+            <span>{t("白字 on 品牌底(三主题同配方实测 3.62 / 4.74 / 3.70——结论不跨主题搬运)", "White on brand (measured 3.62 / 4.74 / 3.70 across the three themes — not transferable)")}</span>
             <span className="tk-badge" data-ok={whiteOnBrand >= 4.5}>
               AA {whiteOnBrand >= 4.5 ? "✓" : "✗"}
             </span>
@@ -257,7 +262,10 @@ export default function Demo({ entryId, schema }: DemoProps) {
           <div className="tk-metric">
             <b>{onBrandOnBrand.toFixed(2)}:1</b>
             <span>
-              on-brand({onBrandHex})on 品牌底:过 UI/大字档、不过正文 AA(3.06–3.90,补研 12§11 配方)
+              {t(
+                `on-brand(${onBrandHex})on 品牌底:过 UI/大字档、不过正文 AA(3.06–3.90,补研 12§11 配方)`,
+                `on-brand (${onBrandHex}) on brand: passes UI/large-text, fails body AA (3.06–3.90, recipe 12§11)`,
+              )}
             </span>
             <span className="tk-badge" data-ok={onBrandOnBrand >= 4.5}>
               AA {onBrandOnBrand >= 4.5 ? "✓" : "✗"}
@@ -265,17 +273,22 @@ export default function Demo({ entryId, schema }: DemoProps) {
           </div>
           <div className="tk-metric">
             <b>{darkOnSoft.toFixed(2)}:1</b>
-            <span>深字(#1C1B1F)on soft 语义底({softHex}):淡底配深字是安全侧</span>
+            <span>{t(`深字(#1C1B1F)on soft 语义底(${softHex}):淡底配深字是安全侧`, `Dark text (#1C1B1F) on soft surface (${softHex}): dark-on-light is the safe side`)}</span>
             <span className="tk-badge" data-ok={darkOnSoft >= 4.5}>
               AA {darkOnSoft >= 4.5 ? "✓" : "✗"}
             </span>
           </div>
           <p className="tk-off">
-            当前浏览器不支持 color-mix(),语义层退化为中性灰兜底 token(@supports 回退),不冒认任何主题派生色。
+            {t(
+              "当前浏览器不支持 color-mix(),语义层退化为中性灰兜底 token(@supports 回退),不冒认任何主题派生色。",
+              "This browser doesn't support color-mix(); the semantic layer falls back to neutral-gray tokens (@supports fallback) — no theme-derived colors are claimed.",
+            )}
           </p>
           <p className="tk-note">
-            三套 primitive 值逐字取自补研 12§11 片段;三层架构为 Primer 实测分层 + Android「语义化分配 color
-            role」同构(调研 06§10)。判定不四舍五入(调研 06§17);换主题 = 整组对比度重跑。
+            {t(
+              "三套 primitive 值逐字取自补研 12§11 片段;三层架构为 Primer 实测分层 + Android「语义化分配 color role」同构(调研 06§10)。判定不四舍五入(调研 06§17);换主题 = 整组对比度重跑。",
+              "The three primitive values are verbatim from research 12§11; the three-layer architecture mirrors Primer's measured layering and Android's semantic color-role assignment (research 06§10). Verdicts are never rounded (research 06§17); switching themes re-runs the whole contrast set.",
+            )}
           </p>
         </div>
       </div>

@@ -19,6 +19,10 @@ const ID_PATTERN = /\bid="[a-zA-Z][a-zA-Z0-9_-]*"/g;
 
 /** 赋值给变量的模板串:变量名 → 内容(锚在「= `」上,注释里的孤立反引号不参与配对) */
 const ASSIGN = /(?:const|let|var)\s+([$\w]+)\s*=\s*`((?:[^`\\]|\\.)*)`/g;
+/** V33 起的另一类载体:文案跟随页面语言后,CSS 里的伪元素 content 要经 t() 拼进去,模板串挪进了工厂函数
+ *  `const makeCss = (t: DemoT) => \`…\``;组件里 `const css = makeCss(t)` 再注入 <style>。两步都能读到才算 */
+const FUNC_ASSIGN = /(?:const|let|var)\s+([$\w]+)\s*=\s*(?:\([^)]*\)|[$a-z_]\w*)\s*=>\s*`((?:[^`\\]|\\.)*)`/g;
+const ALIAS_CALL = /(?:const|let|var)\s+([$\w]+)\s*=\s*([$\w]+)\s*\(/g;
 /** JSX 里的 <style>{表达式}</style>:实测 270/272 个 demo 是 <style>{css}</style>,另有 3 个是内联模板串或拼两个变量 */
 const STYLE_TAG = /<style[^>]*>\s*\{([\s\S]*?)\}\s*<\/style>/g;
 
@@ -30,12 +34,19 @@ const STYLE_TAG = /<style[^>]*>\s*\{([\s\S]*?)\}\s*<\/style>/g;
 function injectedStyleChunks(src) {
   const assigns = new Map();
   for (const m of src.matchAll(ASSIGN)) assigns.set(m[1], m[2]);
+  const funcTemplates = new Map();
+  for (const m of src.matchAll(FUNC_ASSIGN)) funcTemplates.set(m[1], m[2]);
+  const aliases = new Map();
+  for (const m of src.matchAll(ALIAS_CALL)) if (funcTemplates.has(m[2])) aliases.set(m[1], m[2]);
   const out = [];
   for (const tag of src.matchAll(STYLE_TAG)) {
-    for (const name of tag[1].match(/[$a-z_][\w$]*/gi) ?? []) if (assigns.has(name)) out.push(assigns.get(name));
+    for (const name of tag[1].match(/[$a-z_][\w$]*/gi) ?? []) {
+      if (assigns.has(name)) out.push(assigns.get(name));
+      else if (aliases.has(name)) out.push(funcTemplates.get(aliases.get(name)));
+    }
     for (const t of tag[1].matchAll(/`((?:[^`\\]|\\.)*)`/g)) out.push(t[1]);
   }
-  return out.map((c) => c.replace(/\/\*[\s\S]*?\*\//g, ""));
+  return out.map((c) => c.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\$\{[^}]*\}/g, ""));
 }
 
 /** 声明块:至少一条「属性: 值」 */

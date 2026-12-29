@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
 import { getEntryStore } from "@/lib/store";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
 
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 const css = `
@@ -65,7 +67,8 @@ const css = `
  * contrast / grainOpacity 为 CSS 变量型参数(经 DemoStage 注入)。
  * 本条目为纯静态质感,无动画,reduced-motion 无需降级。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const [bf, setBf] = useState(() => store.get("baseFrequency") as number);
   const [oct, setOct] = useState(() => store.get("numOctaves") as number);
@@ -92,7 +95,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
     <DemoStage entryId={entryId} schema={schema}>
       <div className="gr-scene" style={{ isolation: "isolate" }}>
         <figure className="gr-card">
-          <figcaption>无噪点:注意暗部色带 Banding</figcaption>
+          <figcaption>{t("无噪点:注意暗部色带 Banding", "No grain: watch for banding")}</figcaption>
         </figure>
         <figure className="gr-card">
           <div
@@ -101,12 +104,11 @@ export default function Demo({ entryId, schema }: DemoProps) {
             style={{ backgroundImage: noiseUri }}
           />
           <figcaption>
-            有噪点 Grain(baseFrequency {bf.toFixed(2)} / octaves {oct})
+            {t("有噪点 Grain", "Grain")}(baseFrequency {bf.toFixed(2)} / octaves {oct})
           </figcaption>
         </figure>
         <p className="gr-note">
-          CSS-Tricks:fractalNoise 0.65/3 + contrast(170%) brightness(1000%);层 opacity 0.16 取
-          CodeFronts 轻量变体。
+          {t("CSS-Tricks:fractalNoise 0.65/3 + contrast(170%) brightness(1000%);层 opacity 0.16 取 CodeFronts 轻量变体。", "CSS-Tricks: fractalNoise 0.65/3 + contrast(170%) brightness(1000%); layer opacity 0.16 from the CodeFronts lightweight variant.")}
         </p>
         <style>{css}</style>
       </div>

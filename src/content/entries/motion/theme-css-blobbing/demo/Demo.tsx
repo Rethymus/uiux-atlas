@@ -2,10 +2,12 @@ import { useEffect, useRef, useState } from "react";
 import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 interface BlobParams {
@@ -63,7 +65,8 @@ const POSES: Record<string, [number, number][]> = {
  * 数值出处:contrast 20 / blur 15px / 显式实底 / 高对比 / padding 出血均取
  * Coyier《Shape Blobbing in CSS》逐字(调研 20§2.7);500ms 对齐 M3 大容器档(§5)。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const readParams = (): BlobParams => ({
     duration: store.get("duration") as number,
@@ -154,20 +157,23 @@ export default function Demo({ entryId, schema }: DemoProps) {
           ))}
         </div>
         <div className="cblob-page">
-          <p className="cblob-title">纯 CSS 形状融合 CSS Blobbing</p>
+          <p className="cblob-title">{t("纯 CSS 形状融合 CSS Blobbing", "CSS Blobbing")}</p>
           <div className="cblob-chips" aria-hidden="true">
             <span className="cblob-chip">contrast {String(store.get("contrast"))}</span>
             <span className="cblob-chip">blur {String(store.get("blur"))}</span>
             <span className="cblob-chip">blobs {count}</span>
             <span className="cblob-chip">{reduced ? "duration 0 (reduce)" : `${params.duration}ms`}</span>
-            <span className="cblob-chip">{merged ? "聚拢中 congealing" : "分散 scattered"}</span>
+            <span className="cblob-chip">{merged ? t("聚拢中 congealing", "congealing") : t("分散 scattered", "scattered")}</span>
           </div>
           <p className="cblob-note">
-            点击后圆点聚拢:模糊区互相抬升对比即粘连成一滴 / On click the dots congeal — their halos raise each other's contrast into one drop. Text stays outside the filtered layer; cost climbs with blob count.
+            {t(
+              "点击后圆点聚拢:模糊区互相抬升对比即粘连成一滴 / On click the dots congeal — their halos raise each other's contrast into one drop. Text stays outside the filtered layer; cost climbs with blob count.",
+              "On click the dots congeal — their halos raise each other's contrast into one drop. Text stays outside the filtered layer; cost climbs with blob count.",
+            )}
           </p>
         </div>
         <button type="button" className="cblob-toggle" data-fx-toggle onClick={onToggle}>
-          切换主题 Toggle
+          {t("切换主题 Toggle", "Toggle")}
         </button>
         <style>{css}</style>
       </div>

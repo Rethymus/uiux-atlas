@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
@@ -6,6 +7,7 @@ import DemoStage from "@/components/DemoStage";
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 const css = `
@@ -80,7 +82,8 @@ const css = `
  * ratio 为 JS 型参数——订阅 store 后在 React 内逐级换算字阶并以内联字号渲染;
  * space / accent 为 CSS 变量型参数(经 DemoStage 注入 .demo-stage)。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const [ratio, setRatio] = useState(() => store.get("ratio") as number);
 
@@ -106,24 +109,26 @@ export default function Demo({ entryId, schema }: DemoProps) {
     <DemoStage entryId={entryId} schema={schema}>
       <div className="min-scene">
         <div className="min-page">
-          <p className="min-eyebrow">Minimal · 基线 Baseline</p>
+          <p className="min-eyebrow">{t("Minimal · 基线 Baseline", "Minimal · baseline")}</p>
           <h1 className="min-h1" style={{ fontSize: fmt(steps[4].size) }}>
-            一个想法一个屏幕 One idea, one screen
+            {t("一个想法一个屏幕 One idea, one screen", "One idea, one screen")}
           </h1>
           <p className="min-body">
-            留白即设计系统:层级靠字阶与间距刻度,不靠边框与卡片。
-            Whitespace is the design system — hierarchy comes from the type scale and spacing steps, not borders.
+            {t(
+              "留白即设计系统:层级靠字阶与间距刻度,不靠边框与卡片。 Whitespace is the design system — hierarchy comes from the type scale and spacing steps, not borders.",
+              "Whitespace is the design system — hierarchy comes from the type scale and spacing steps, not borders.",
+            )}
           </p>
-          <button type="button" className="min-cta">开始使用 Get started</button>
+          <button type="button" className="min-cta">{t("开始使用 Get started", "Get started")}</button>
           <hr className="min-divider" />
-          <div className="min-scale" aria-label="字阶标本 Type-scale specimen">
+          <div className="min-scale" aria-label={t("字阶标本 Type-scale specimen", "Type-scale specimen")}>
             {steps.map((s) => (
               <div key={s.key} className="min-scale-row">
                 <span className="min-scale-label">
                   {s.en} · {fmt(s.size)}
                 </span>
                 <span className="min-scale-sample" style={{ fontSize: fmt(s.size) }}>
-                  {s.zh}
+                  {t(s.zh, s.en)}
                 </span>
               </div>
             ))}

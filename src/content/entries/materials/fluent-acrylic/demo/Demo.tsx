@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { getEntryStore } from "@/lib/store";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 import type { EntrySchema } from "@/lib/types";
 import { withBase } from "@/lib/urls";
 import DemoStage from "@/components/DemoStage";
@@ -7,6 +8,7 @@ import DemoStage from "@/components/DemoStage";
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 type Backdrop = "alps" | "nebula";
@@ -88,7 +90,8 @@ const css = `
  * fallback 为 JS 型参数——订阅 store 切 data-fallback,对应官方 AlwaysUseFallback。
  * 数值说明:tintOpacity 0.6 / lum 0.35 为社区常见值(调研仅记载参数名,官方未公布默认)。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const [fallback, setFallback] = useState(() => store.get("fallback") as string);
   const [backdrop, setBackdrop] = useState<Backdrop>("alps");
@@ -105,34 +108,38 @@ export default function Demo({ entryId, schema }: DemoProps) {
     <DemoStage entryId={entryId} schema={schema}>
       <div className="fa-scene" data-fallback={fallback}>
         <img src={withBase(`photos/glass-${backdrop}.jpg`)} alt="" width={1600} height={1067} loading="lazy" decoding="async" />
-        <section className="fa-window" aria-label="in-app acrylic 窗口示例 in-app acrylic window sample">
+        <section className="fa-window" aria-label={t("in-app acrylic 窗口示例 in-app acrylic window sample", "in-app acrylic window sample")}>
           <div className="fa-acrylic">
             <div className="fa-lum" aria-hidden="true" />
             <div className="fa-noise" aria-hidden="true" />
             <div className="fa-titlebar">
-              <span>in-app acrylic 演示 · In-app acrylic demo</span>
+              <span>{t("in-app acrylic 演示 · In-app acrylic demo", "In-app acrylic demo")}</span>
               <span className="fa-captions" aria-hidden="true">
                 <span>─</span><span>☐</span><span>✕</span>
               </span>
             </div>
             <div className="fa-body">
-              <h4>亚克力面板 Acrylic Panel</h4>
+              <h4>{t("亚克力面板 Acrylic Panel", "Acrylic Panel")}</h4>
               <p>
-                模糊 → 亮度层(TintLuminosityOpacity)→ 色调层(TintColor × TintOpacity)→ 噪点层 /
-                blur → luminosity (TintLuminosityOpacity) → tint (TintColor × TintOpacity) → noise.
+                {t(
+                  `模糊 → 亮度层(TintLuminosityOpacity)→ 色调层(TintColor × TintOpacity)→ 噪点层 / blur → luminosity (TintLuminosityOpacity) → tint (TintColor × TintOpacity) → noise.`,
+                  `blur → luminosity (TintLuminosityOpacity) → tint (TintColor × TintOpacity) → noise.`,
+                )}
               </p>
               <p>
-                tintOpacity / lum 默认 0.6 / 0.35 为社区常见值,官方未公布默认(未证实) /
-                The 0.6 / 0.35 defaults are community-common; no official defaults are published (unverified).
+                {t(
+                  `tintOpacity / lum 默认 0.6 / 0.35 为社区常见值,官方未公布默认(未证实) / The 0.6 / 0.35 defaults are community-common; no official defaults are published (unverified).`,
+                  `The 0.6 / 0.35 defaults are community-common; no official defaults are published (unverified).`,
+                )}
               </p>
             </div>
             <div className="fa-commandbar">
-              <button type="button" className="fa-cmdbtn">命令 Command</button>
-              <button type="button" className="fa-cmdbtn">确定 OK</button>
+              <button type="button" className="fa-cmdbtn">{t("命令 Command", "Command")}</button>
+              <button type="button" className="fa-cmdbtn">{t("确定 OK", "OK")}</button>
             </div>
           </div>
         </section>
-        <div className="fa-toolbar" role="group" aria-label="背景切换 Backdrop switcher">
+        <div className="fa-toolbar" role="group" aria-label={t("背景切换 Backdrop switcher", "Backdrop switcher")}>
           {BACKDROPS.map((b) => (
             <button
               key={b.id}
@@ -141,13 +148,13 @@ export default function Demo({ entryId, schema }: DemoProps) {
               title={b.en}
               onClick={() => setBackdrop(b.id)}
             >
-              {b.zh}
+              {t(b.zh, b.en)}
             </button>
           ))}
         </div>
         <p className="fa-badge" aria-live="polite">
-          <span>{fallback === "on" ? "AlwaysUseFallback:纯色回退 solid fallback" : "亚克力完整栈 acrylic stack"}</span>
-          <span>层序 blur → luminosity → tint → noise</span>
+          <span>{fallback === "on" ? t("AlwaysUseFallback:纯色回退 solid fallback", "AlwaysUseFallback: solid fallback") : t("亚克力完整栈 acrylic stack", "Full acrylic stack")}</span>
+          <span>{t("层序 blur → luminosity → tint → noise", "Layer order blur → luminosity → tint → noise")}</span>
         </p>
       </div>
       <style>{css}</style>

@@ -1,10 +1,12 @@
 import { getEntryStore } from "@/lib/store";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
 
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 const css = `
@@ -96,7 +98,8 @@ const css = `
  * 铁律:只动 box-shadow 的 alpha/blur,禁 scale/translate(MDN 前庭触发源);
  * prefers-reduced-motion 时静止在中间帧静态值(保留静态光,不黑掉)。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   void store;
 
@@ -105,19 +108,19 @@ export default function Demo({ entryId, schema }: DemoProps) {
       <div className="brg-scene">
         <div className="brg-status">
           <span className="brg-dot" aria-hidden="true" />
-          <span>在线 Online</span>
+          <span>{t("在线 Online", "Online")}</span>
         </div>
         <div className="brg-panel">
           <p className="brg-title">
-            会话保持中 Session alive
+            {t("会话保持中 Session alive", "Session alive")}
             <span className="brg-badge">LIVE</span>
           </p>
           <p>
-            光斑以 3.2s 周期往复,只动 alpha/blur / The halo oscillates on a 3.2s cycle, alpha/blur only.
+            {t("光斑以 3.2s 周期往复,只动 alpha/blur / The halo oscillates on a 3.2s cycle, alpha/blur only.", "The halo oscillates on a 3.2s cycle, alpha/blur only.")}
           </p>
         </div>
         <p className="brg-note">
-          period 调慢到 5s+ 是氛围光、2s 是状态灯;amplitude 封顶 60%。/ Slow period past 5s for mood halos, 2s for status lights; amplitude caps at 60%.
+          {t("period 调慢到 5s+ 是氛围光、2s 是状态灯;amplitude 封顶 60%。/ Slow period past 5s for mood halos, 2s for status lights; amplitude caps at 60%.", "Slow period past 5s+ for mood halos, 2s for status lights; amplitude caps at 60%.")}
         </p>
         <style>{css}</style>
       </div>

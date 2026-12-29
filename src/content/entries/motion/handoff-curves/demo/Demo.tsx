@@ -3,10 +3,12 @@ import type { PointerEvent as ReactPointerEvent, KeyboardEvent as ReactKeyboardE
 import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 interface HandoffParams {
@@ -37,7 +39,7 @@ const computeZeta = (k: number, c: number): ZetaInfo => {
   return { zeta: Math.round(zeta * 1000) / 1000, overshoot: Math.round(overshoot * 10) / 10 };
 };
 
-const css = `
+const makeCss = (targetLabel: string) => `
 .hc-stage { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 12px; padding: 20px; overflow: hidden; }
 .hc-lane {
   position: relative;
@@ -62,7 +64,7 @@ const css = `
   pointer-events: none;
 }
 .hc-marker::after {
-  content: "目标 target";
+  content: "${targetLabel}";
   position: absolute;
   top: -20px;
   left: 50%;
@@ -116,7 +118,9 @@ const css = `
  * - reduced-motion:跟手保留,释放直出落点(x=0),不积分;
  * - 键盘:轨道可聚焦,Enter/Space 触发固定速度甩动(FLICK_VELOCITY=1500 px/s,演示值)。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
+  const css = makeCss(t("目标 target", "target"));
   const store = getEntryStore(entryId, schema);
   const readParams = (): HandoffParams => ({
     stiffness: store.get("stiffness") as number,
@@ -291,7 +295,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
           onKeyDown={onLaneKeyDown}
           role="button"
           tabIndex={0}
-          aria-label="接力轨道:按住拖拽跟手,松手交给弹簧;回车触发固定速度甩动 / handoff lane: drag to track, release to spring; Enter flicks"
+          aria-label={t("接力轨道:按住拖拽跟手,松手交给弹簧;回车触发固定速度甩动 / handoff lane: drag to track, release to spring; Enter flicks", "handoff lane: drag to track, release to spring; Enter flicks")}
         >
           <div className="hc-marker" />
           <div className="hc-puck" ref={puckRef} />
@@ -301,27 +305,27 @@ export default function Demo({ entryId, schema }: DemoProps) {
             |v| <span ref={velLiveRef}>0 px/s</span>
           </span>
           <span className="hc-chip">
-            ζ {zeta} · 预计过冲 {zeta >= 1 ? "0(过阻尼 / over-damped)" : `≈${overshoot}%`}
+            {t(`ζ ${zeta} · 预计过冲 ${zeta >= 1 ? "0(过阻尼 / over-damped)" : `≈${overshoot}%`}`, `ζ ${zeta} · expected overshoot ${zeta >= 1 ? "0 (over-damped)" : `≈${overshoot}%`}`)}
           </span>
           {releaseInfo && (
             <span className={`hc-chip${releaseInfo.inherited ? "" : " hc-chip-warn"}`}>
               {releaseInfo.inherited
-                ? `释放 ${releaseInfo.v} px/s → 速度已交接 / velocity handed over`
-                : `释放 ${releaseInfo.v} px/s → 归零重启(反例)/ restarted from rest`}
+                ? t(`释放 ${releaseInfo.v} px/s → 速度已交接 / velocity handed over`, `released at ${releaseInfo.v} px/s → velocity handed over`)
+                : t(`释放 ${releaseInfo.v} px/s → 归零重启(反例)/ restarted from rest`, `released at ${releaseInfo.v} px/s → restarted from rest (counter-example)`)}
             </span>
           )}
-          {reduced && <span className="hc-chip">reduced-motion: 释放直出落点 / release lands directly</span>}
+          {reduced && <span className="hc-chip">{t("reduced-motion: 释放直出落点 / release lands directly", "reduced-motion: release lands directly")}</span>}
         </div>
         <div className="hc-actions">
           <button type="button" className="hc-btn" onClick={flick}>
-            甩一下 Flick
+            {t("甩一下 Flick", "Flick")}
           </button>
         </div>
         <p className="hc-hint">
-          慢慢拖再松手:方块几乎原地归位;快甩再松手:速度一起交棒,弹簧带着惯性冲过头再收住。切 handoff=off
-          对照——同样的甩动,回程明显「没劲」,这就是 duration-based「从静止重启」的代价 / drag slowly and let go: the block
-          settles in place; flick hard and release: the velocity hands over and the spring overshoots before settling. Switch
-          handoff=off for the contrast — the same flick returns lifeless: the cost of restarting from rest.
+          {t(
+            "慢慢拖再松手:方块几乎原地归位;快甩再松手:速度一起交棒,弹簧带着惯性冲过头再收住。切 handoff=off 对照——同样的甩动,回程明显「没劲」,这就是 duration-based「从静止重启」的代价 / drag slowly and let go: the block settles in place; flick hard and release: the velocity hands over and the spring overshoots before settling. Switch handoff=off for the contrast — the same flick returns lifeless: the cost of restarting from rest.",
+            "Drag slowly and release: the block settles back in place; flick hard and release: the velocity hands over and the spring overshoots before settling. Switch handoff=off for the contrast — the same flick returns noticeably lifeless: the cost of restarting from rest.",
+          )}
         </p>
       </div>
       <style>{css}</style>

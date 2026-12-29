@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
 import { getEntryStore } from "@/lib/store";
+import { demoT, type DemoLocale, type DemoT } from "@/lib/demo-locale";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
 
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 /**
@@ -96,18 +98,21 @@ const css = `
 }
 `;
 
-const BANDS = [
-  { key: "dominant", zh: "主导 Dominant" },
-  { key: "secondary", zh: "辅助 Secondary" },
-  { key: "accent", zh: "强调 Accent" },
-] as const;
+const makeBands = (t: DemoT) =>
+  [
+    { key: "dominant", zh: t("主导 Dominant", "Dominant") },
+    { key: "secondary", zh: t("辅助 Secondary", "Secondary") },
+    { key: "accent", zh: t("强调 Accent", "Accent") },
+  ] as const;
 
 /**
  * 60-30-10 演示:三个占比为 JS 型参数——订阅后归一化为 100(总和不必为 100),
  * 驱动构图条与线框示意三段的 flex 比例;三色固定,参数只调占比。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
+  const BANDS = makeBands(t);
   const [, setTick] = useState(0);
 
   useEffect(
@@ -143,12 +148,12 @@ export default function Demo({ entryId, schema }: DemoProps) {
         </div>
         <div className="r60-total">
           {dominant} + {secondary} + {accent} = {total}
-          {total !== 100 ? " → 已归一化 / normalized" : ""}
+          {total !== 100 ? t(" → 已归一化 / normalized", " → normalized") : ""}
         </div>
         <div className="r60-frame">
           <section className="r60-band" style={{ flexGrow: dominant, background: COLORS.dominant }}>
             <span className="r60-band-label" style={{ color: "#374151" }}>
-              主导画布 Canvas · {pct(dominant).toFixed(1)}%
+              {t("主导画布 Canvas", "Dominant canvas")} · {pct(dominant).toFixed(1)}%
             </span>
             <span className="r60-line w60" />
             <span className="r60-line w40" />
@@ -156,14 +161,14 @@ export default function Demo({ entryId, schema }: DemoProps) {
           </section>
           <section className="r60-band" style={{ flexGrow: secondary, background: COLORS.secondary }}>
             <span className="r60-band-label" style={{ color: "#374151" }}>
-              辅助面板 Panel · {pct(secondary).toFixed(1)}%
+              {t("辅助面板 Panel", "Secondary panel")} · {pct(secondary).toFixed(1)}%
             </span>
             <span className="r60-card" />
             <span className="r60-card" />
           </section>
           <section className="r60-band" style={{ flexGrow: accent, background: COLORS.accent }}>
             <span className="r60-band-label" style={{ color: "#FFFFFF" }}>
-              强调 Accent · {pct(accent).toFixed(1)}%
+              {t("强调 Accent", "Accent")} · {pct(accent).toFixed(1)}%
             </span>
             <span className="r60-cta">CTA</span>
             <span className="r60-dot" />

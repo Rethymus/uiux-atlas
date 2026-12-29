@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { demoT, type DemoLocale, type DemoT } from "@/lib/demo-locale";
 import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
@@ -6,10 +7,18 @@ import DemoStage from "@/components/DemoStage";
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 type Direction = "up" | "down" | "left" | "right" | "fade";
-const ITEMS = ["收件箱 Inbox", "日程 Calendar", "备忘 Notes", "待办 Tasks", "归档 Archive"];
+/** 列表项文案工厂:t 只在组件体内可用(模块顶层常量含中文) */
+const makeItems = (t: DemoT) => [
+  t("收件箱 Inbox", "Inbox"),
+  t("日程 Calendar", "Calendar"),
+  t("备忘 Notes", "Notes"),
+  t("待办 Tasks", "Tasks"),
+  t("归档 Archive", "Archive"),
+];
 
 /** 进入方向 → 初态位移(fade = 无位移);来源暗示遵循 M3 空间模型 */
 const FROM: Record<Direction, string> = {
@@ -69,7 +78,8 @@ const css = `
  *   = M3 官方配对表(调研 04§1.4),退场按反向序交错;
  * - reduced-motion:去掉位移(--ch-from: none),纯 opacity 交错淡入。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const readParams = () => ({ stagger: store.get("stagger") as number, direction: store.get("direction") as Direction });
   const [params, setParams] = useState(readParams);
@@ -95,7 +105,8 @@ export default function Demo({ entryId, schema }: DemoProps) {
     return () => mq.removeEventListener("change", sync);
   }, []);
 
-  const n = ITEMS.length;
+  const items = makeItems(t);
+  const n = items.length;
   const spread = params.stagger * (n - 1);
   const play = (p: "in" | "out") => {
     setPhase(p);
@@ -106,8 +117,8 @@ export default function Demo({ entryId, schema }: DemoProps) {
     <DemoStage entryId={entryId} schema={schema}>
       <div className="ch-scene" data-reduced={reduced}>
         <div className="ch-stage">
-          <ul className="ch-list" aria-label="编排演示列表 Choreography demo list">
-            {ITEMS.map((label, i) => (
+          <ul className="ch-list" aria-label={t("编排演示列表 Choreography demo list", "Choreography demo list")}>
+            {items.map((label, i) => (
               <li
                 key={`${phase}-${nonce}-${i}`}
                 className={`ch-item ${phase === "in" ? "ch-in" : "ch-out"}`}
@@ -125,15 +136,15 @@ export default function Demo({ entryId, schema }: DemoProps) {
           </ul>
         </div>
         <div className="ch-readout">
-          <button type="button" className="ch-btn" onClick={() => play("in")}>播放入场 Enter</button>
-          <button type="button" className="ch-btn" onClick={() => play("out")}>播放退场 Exit</button>
+          <button type="button" className="ch-btn" onClick={() => play("in")}>{t("播放入场 Enter", "Enter")}</button>
+          <button type="button" className="ch-btn" onClick={() => play("out")}>{t("播放退场 Exit", "Exit")}</button>
           <span className="ch-chip">delay = i × {params.stagger}ms</span>
           <span className="ch-chip">spread = {params.stagger} × {n - 1} = {spread}ms</span>
           <span className="ch-chip ch-chip-official">
-            入 250ms std-decel / 出 200ms std-accel(官方配对)
+            {t("入 250ms std-decel / 出 200ms std-accel(官方配对)", "In 250ms std-decel / out 200ms std-accel (official pairing)")}
           </span>
           <span className="ch-chip">direction: {params.direction}</span>
-          {reduced && <span className="ch-chip">reduced-motion: 纯 opacity 交错淡入 / opacity-only stagger</span>}
+          {reduced && <span className="ch-chip">{t("reduced-motion: 纯 opacity 交错淡入 / opacity-only stagger", "reduced-motion: opacity-only stagger")}</span>}
         </div>
         <style>{css}</style>
       </div>

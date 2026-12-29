@@ -2,10 +2,12 @@ import { useEffect, useRef, useState } from "react";
 import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 /** —— 零依赖韵律公式(调研 14§7.1,实跑核验:16×1.5=24;15×1.5=22.5→24) —— */
@@ -71,6 +73,7 @@ const css = `
 @media (prefers-reduced-motion: reduce) { .rh-stage { animation: none; } }
 `;
 
+// demo-locale:keep 中英混排韵律样张,故意含中文(CJK 行高下限是本演示读数的一部分)
 const SAMPLE_ZH =
   "字号乘倍率出密度,吸附到基线半格出秩序。Density from fs × m; order from the snap。宁可上行距,不破网格。";
 
@@ -93,7 +96,8 @@ function detectTextBoxTrim(): boolean {
  * text-edge 取值仍属 preview(只解析不渲染),会出现「@supports 真但高度不变」,
  * 读数以「声明被接受但未渲染」如实区分。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const read = (): RhythmParams & { trim: string } => ({
     fontSize: store.get("fontSize") as number,
@@ -172,28 +176,29 @@ export default function Demo({ entryId, schema }: DemoProps) {
             snap({p.unit}) → <b>{lh}px</b>
           </span>
           <span className="rh-tag">
-            Δ = <b>{delta >= 0 ? "+" : ""}{delta}px</b>(宁上行距 / airier wins)
+            Δ = <b>{delta >= 0 ? "+" : ""}{delta}px</b>{t("(宁上行距 / airier wins)", "(airier wins)")}
           </span>
           <span className="rh-tag">
-            实际倍率 = <b>{effRatio}</b>
+            {t("实际倍率 = ", "Effective ratio = ")}<b>{effRatio}</b>
           </span>
           <span className="rh-tag" data-warn={cjkOk ? undefined : "1"}>
-            CJK 下限 ≥ {Math.round(cjkFloor * 10) / 10}px:{cjkOk ? "✓" : "✗ 低于 CLREQ 下限"}
+            {t(`CJK 下限 ≥ ${Math.round(cjkFloor * 10) / 10}px:`, `CJK floor ≥ ${Math.round(cjkFloor * 10) / 10}px:`)}
+            {cjkOk ? "✓" : t("✗ 低于 CLREQ 下限", "✗ below the CLREQ floor")}
           </span>
         </div>
         {/* text-box-trim 开关:按钮 + 标题前后盒高差读数(≈ lh − cap-height) */}
         <div className="rh-trim" data-trim={trimOn ? "on" : "off"}>
-          <p className="rh-trim-head">text-box-trim 实装开关 · trim toggle(标题 {titleFs}px/{lh}px)</p>
+          <p className="rh-trim-head">{t(`text-box-trim 实装开关 · trim toggle(标题 ${titleFs}px/${lh}px)`, `text-box-trim live toggle (title ${titleFs}px/${lh}px)`)}</p>
           <div className="rh-trim-row">
             <p
               ref={titleRef}
               className="rh-title"
               style={{ fontSize: `${titleFs}px`, lineHeight: `${lh}px` }}
             >
-              标题 Title Aa
+              {t("标题 Title Aa", "Title Aa")}
             </p>
             <button type="button" className="rh-btn" style={{ fontSize: `${p.fontSize}px`, lineHeight: `${lh}px` }}>
-              按钮 Button
+              {t("按钮 Button", "Button")}
             </button>
             <span className="rh-trim-read" aria-live="polite">
               @supports (text-box: trim-both cap alphabetic) ={" "}
@@ -205,32 +210,34 @@ export default function Demo({ entryId, schema }: DemoProps) {
               hasBoth ? (
                 firefoxPreviewCase ? (
                   <span>
-                    声明被引擎<b>接受但未渲染该取值</b>(Firefox 154 text-edge 取值 preview 口径)——两态盒高相同({measured.hOff}px)。
+                    {t("声明被引擎", "The declaration is ")}<b>{t("接受但未渲染该取值", "accepted but this value is not rendered")}</b>
+                    {t(`(Firefox 154 text-edge 取值 preview 口径)——两态盒高相同(${measured.hOff}px)。`, ` by the engine (Firefox 154 treats text-edge values as preview) — both states have the same box height (${measured.hOff}px).`)}
                   </span>
                 ) : (
                   <span>
-                    关:{measured.hOff}px → 开:{measured.hOn}px,Δ = <b>{actualDelta}px</b>;理论 ≈ lh − cap ={" "}
-                    {lh} − {capPx}(cap≈0.727em 估算)= <b>{expectedDelta}px</b>
-                    {Math.abs(actualDelta - expectedDelta) <= 1.5 ? " ✓" : "(实测口径差异,如实呈现)"}
+                    {t("关:", "Off: ")}{measured.hOff}px{t(" → 开:", " → on: ")}{measured.hOn}{t("px,Δ = ", "px, Δ = ")}<b>{actualDelta}px</b>{t(";理论 ≈ lh − cap =", "; theoretical ≈ lh − cap =")}{" "}
+                    {lh} − {capPx}{t("(cap≈0.727em 估算)= ", " (cap ≈ 0.727em estimate) = ")}<b>{expectedDelta}px</b>
+                    {Math.abs(actualDelta - expectedDelta) <= 1.5 ? " ✓" : t("(实测口径差异,如实呈现)", " (measured and theoretical differ; shown as-is)")}
                     ;computed textBoxTrim = <b>{measured.computedTrim || "—"}</b>
                   </span>
                 )
               ) : (
                 <span>
-                  切换开关读取两态盒高(字号/行高变更后需重测)/ toggle the switch to measure both states (re-measure after size or leading changes)
+                  {t("切换开关读取两态盒高(字号/行高变更后需重测)/ toggle the switch to measure both states (re-measure after size or leading changes)", "Toggle the switch to measure both states (re-measure after size or leading changes)")}
                 </span>
               )
             ) : (
               <span data-warn="1">
-                本引擎不支持:两态盒高相同({measured.hOff || measured.hOn || "—"}
-                px),text-box 声明被整条丢弃;手调回退值:line-height: 1(盒高≈{titleFs}px)或负 margin ≈ −
-                {Math.round(((lh - capPx) / 2) * 10) / 10}px(上下各收 {Math.round(((lh - capPx) / 2) * 10) / 10}px)。Safari 26.5 竖排 text-box 失效,同样按不支持口径处理。
+                {t("本引擎不支持:两态盒高相同(", "Not supported in this engine: both states have the same box height (")}{measured.hOff || measured.hOn || "—"}
+                {t("px),text-box 声明被整条丢弃;手调回退值:line-height: 1(盒高≈", "px), the text-box declaration is dropped entirely; manual fallbacks: line-height: 1 (box ≈ ")}{titleFs}
+                {t("px)或负 margin ≈ −", "px) or negative margin ≈ −")}
+                {Math.round(((lh - capPx) / 2) * 10) / 10}{t("px(上下各收 ", "px (off ")}{Math.round(((lh - capPx) / 2) * 10) / 10}{t("px)。Safari 26.5 竖排 text-box 失效,同样按不支持口径处理。", "px on each side). Safari 26.5 vertical text also fails, handled the same way.")}
               </span>
             )}
           </div>
         </div>
         <p className="rh-foot">
-          韵律线 = 吸附行高的等距投影;线与行盒重合即节奏成立。Rhythm rules = equidistant projection of the snapped leading.
+          {t("韵律线 = 吸附行高的等距投影;线与行盒重合即节奏成立。Rhythm rules = equidistant projection of the snapped leading.", "Rhythm rules = equidistant projection of the snapped leading.")}
         </p>
         <style>{css}</style>
       </div>

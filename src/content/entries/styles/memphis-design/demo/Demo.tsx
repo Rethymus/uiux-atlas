@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import type { CSSProperties } from "react";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
@@ -7,6 +8,7 @@ import DemoStage from "@/components/DemoStage";
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 type Motif = "squiggle" | "zigzag" | "dot";
@@ -173,7 +175,8 @@ const css = `
  * density / motif / palette 为 JS 型参数——订阅 store 重排母题/换母题/换编排。
  * Shuffle 按钮换 seed(本地状态,非条目参数)。prefers-reduced-motion:关闭入场动画。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const [density, setDensity] = useState(() => store.get("density") as number);
   const [motif, setMotif] = useState(() => store.get("motif") as Motif);
@@ -210,13 +213,13 @@ export default function Demo({ entryId, schema }: DemoProps) {
         <div className="mm-card">
           <h2>MEMPHIS</h2>
           <p>
-            之字纹、波点与蚯蚓线拒绝和谐 / Zigzags, dots & squiggles refuse to harmonize.
+            {t("之字纹、波点与蚯蚓线拒绝和谐 / Zigzags, dots & squiggles refuse to harmonize.", "Zigzags, dots & squiggles refuse to harmonize.")}
           </p>
           <button type="button" className="mm-btn" onClick={() => setSeed((s) => s + 1)}>
             Shuffle ↻
           </button>
         </div>
-        <div className="mm-toggle" role="group" aria-label="母题切换 Motif switcher">
+        <div className="mm-toggle" role="group" aria-label={t("母题切换 Motif switcher", "Motif switcher")}>
           {(["squiggle", "zigzag", "dot"] as Motif[]).map((m) => (
             <button
               key={m}

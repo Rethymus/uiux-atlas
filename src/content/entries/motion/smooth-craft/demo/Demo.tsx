@@ -2,12 +2,14 @@ import { useEffect, useRef, useState } from "react";
 import { animate, motion, useMotionValue, useReducedMotion } from "motion/react";
 import type { AnimationPlaybackControls, Transition } from "motion/react";
 import { getEntryStore } from "@/lib/store";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
 
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 interface CraftParams {
@@ -62,7 +64,8 @@ const css = `
  * - layerHint 演示 will-change / translateZ(0) 的提层提示(MDN:最后手段、用后即撤)。
  * 三个参数均为 JS 型枚举(订阅 store 切换 data/css 状态);reduced-motion 时静止直出。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const readParams = (): CraftParams => ({
     animateProperty: store.get("animateProperty") as string,
@@ -119,8 +122,8 @@ export default function Demo({ entryId, schema }: DemoProps) {
       const box = boxRef.current;
       if (lane && box && !reducedRef.current) {
         const max = Math.max(10, lane.clientWidth - 46);
-        const t = (now / 2000) % 1; // 2s 一个来回
-        const x = (max / 2) * (1 - Math.cos(t * 2 * Math.PI));
+        const phase = (now / 2000) % 1; // 2s 一个来回(改名避开翻译函数 t)
+        const x = (max / 2) * (1 - Math.cos(phase * 2 * Math.PI));
         const prop = paramsRef.current.animateProperty;
         const zLift = paramsRef.current.layerHint === "translateZ" ? " translateZ(0)" : "";
         if (prop === "left") {
@@ -206,11 +209,11 @@ export default function Demo({ entryId, schema }: DemoProps) {
       <div className="sm-stage">
         <div className="sm-lane-label">
           <span>
-            轨 A · 属性对照:动画 <b>{params.animateProperty === "left" ? "left(触发布局)" : "transform(合成器)"}</b>
+            {t("轨 A · 属性对照:动画 ", "Lane A · property compare, animating ")}<b>{params.animateProperty === "left" ? t("left(触发布局)", "left (layout)") : t("transform(合成器)", "transform (compositor)")}</b>
           </span>
-          <span className="sm-tag">帧间隔均值 {stats.avg.toFixed(1)}ms</span>
-          <span className="sm-tag">&gt;25ms 长帧 {stats.long}/60</span>
-          <span className="sm-tag">提层 {params.layerHint === "none" ? "无" : params.layerHint}</span>
+          <span className="sm-tag">{t(`帧间隔均值 ${stats.avg.toFixed(1)}ms`, `Avg frame interval ${stats.avg.toFixed(1)}ms`)}</span>
+          <span className="sm-tag">{t(`>25ms 长帧 ${stats.long}/60`, `>25ms long frames ${stats.long}/60`)}</span>
+          <span className="sm-tag">{t(`提层 ${params.layerHint === "none" ? "无" : params.layerHint}`, `Layer hint ${params.layerHint === "none" ? "none" : params.layerHint}`)}</span>
         </div>
         <div className="sm-lane" ref={laneARef} aria-hidden="true">
           <div className="sm-box" ref={boxRef} />
@@ -218,10 +221,10 @@ export default function Demo({ entryId, schema }: DemoProps) {
 
         <div className="sm-lane-label">
           <span>
-            轨 B · 中断接力:<b>{params.interruptMode === "tween" ? "tween(从静止重启)" : "spring(速度接力)"}</b>
+            {t("轨 B · 中断接力:", "Lane B · interrupt relay:")}<b>{params.interruptMode === "tween" ? t("tween(从静止重启)", "tween (restarts from rest)") : t("spring(速度接力)", "spring (velocity handoff)")}</b>
           </span>
           <button type="button" className="sm-btn sm-btn-ghost" onClick={reTarget}>
-            中途切换目标 Re-target mid-flight
+            {t("中途切换目标 Re-target mid-flight", "Re-target mid-flight")}
           </button>
         </div>
         <div className="sm-lane" ref={laneBRef} aria-hidden="true">
@@ -229,12 +232,14 @@ export default function Demo({ entryId, schema }: DemoProps) {
         </div>
 
         <div className="sm-actions">
-          <span className="sm-tag">web.dev 实测:动 top/left 丢帧约 50%,transform 约 1%(Chrome FPS 面板)</span>
+          <span className="sm-tag">{t("web.dev 实测:动 top/left 丢帧约 50%,transform 约 1%(Chrome FPS 面板)", "web.dev measured: animating top/left drops ~50% of frames; transform ~1% (Chrome FPS panel)")}</span>
         </div>
         <p className="sm-hint">
-          逐帧直写 el.style.transform(不经 CSS 变量);will-change 是最后手段——demo 仅作演示切换,生产上应动画前置、
-          animationend 后即撤 / Per-frame writes go straight to el.style.transform; will-change is a last resort — set before animating, remove on animationend.
-          {reduced ? " · reduced-motion: 静止直出" : ""}
+          {t(
+            `逐帧直写 el.style.transform(不经 CSS 变量);will-change 是最后手段——demo 仅作演示切换,生产上应动画前置、 animationend 后即撤 / Per-frame writes go straight to el.style.transform; will-change is a last resort — set before animating, remove on animationend.`,
+            `Per-frame writes go straight to el.style.transform; will-change is a last resort — set before animating, remove on animationend.`,
+          )}
+          {reduced ? t(" · reduced-motion: 静止直出", " · reduced-motion: static output") : ""}
         </p>
         <style>{css}</style>
       </div>

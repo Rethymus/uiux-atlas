@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
@@ -6,6 +7,7 @@ import DemoStage from "@/components/DemoStage";
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 const css = `
@@ -58,7 +60,8 @@ const nextRand = (() => {
  * 等宽时 Δ=0,比例宽度时 Δ>0——结论由测量产生,不写死。
  * prefers-reduced-motion 时停止计数动画,仅保留静态数值与探针。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const [tick, setTick] = useState(0);
   const [values, setValues] = useState(() => [12830457, 90210, 12.4]);
@@ -126,34 +129,34 @@ export default function Demo({ entryId, schema }: DemoProps) {
       <div className="tn-wrap">
         <div className="tn-panel">
           <span className="tn-badge" data-pass={aligned}>
-            {aligned ? "✓ 等宽生效 Equal-width" : "✗ 宽度不一 Uneven widths"} Δ = {probe.delta.toFixed(1)} px
+            {aligned ? t("✓ 等宽生效 Equal-width", "✓ Equal-width") : t("✗ 宽度不一 Uneven widths", "✗ Uneven widths")} Δ = {probe.delta.toFixed(1)} px
           </span>
           <span className="tn-badge" data-pass={jitSpread < 0.5}>
-            {live ? "计数中 counting" : "已暂停 paused"} · 列宽波动 jitter {fmtPx(jitSpread)}
+            {live ? t("计数中 counting", "counting") : t("已暂停 paused", "paused")} · {t("列宽波动 jitter", "jitter")} {fmtPx(jitSpread)}
           </span>
           <span className="tn-badge">font-variant-numeric: {numericStyle}{slashedZero === "on" ? " slashed-zero" : ""}</span>
           <span className="tn-badge">countSpeed: {countSpeed} · period {Math.max(100, 1000 - countSpeed * 100)}ms</span>
         </div>
         <div className="tn-board" data-zero={slashedZero}>
           <div className="tn-row">
-            <span className="tn-label">营收 Revenue</span>
+            <span className="tn-label">{t("营收 Revenue", "Revenue")}</span>
             <span className="tn-num" ref={jitRef}>¥ {values[0].toLocaleString("en-US")}</span>
           </div>
           <div className="tn-row">
-            <span className="tn-label">订单 Orders</span>
+            <span className="tn-label">{t("订单 Orders", "Orders")}</span>
             <span className="tn-num">{values[1].toLocaleString("en-US")}</span>
           </div>
           <div className="tn-row">
-            <span className="tn-label">环比 Delta</span>
+            <span className="tn-label">{t("环比 Delta", "Delta")}</span>
             <span className="tn-num">+{values[2].toFixed(1)} %</span>
           </div>
           <div className="tn-row">
-            <span className="tn-label">O / 0 对照(斜杠零开关)</span>
-            <span className="tn-num">O0 · 编号 0070 · ¥1,200.00</span>
+            <span className="tn-label">{t("O / 0 对照(斜杠零开关)", "O / 0 comparison (slashed-zero toggle)")}</span>
+            <span className="tn-num">{t("O0 · 编号 0070 · ¥1,200.00", "O0 · No. 0070 · ¥1,200.00")}</span>
           </div>
         </div>
         <div className="tn-probe">
-          <span>静态探针 Static probe</span>
+          <span>{t("静态探针 Static probe", "Static probe")}</span>
           <span className="tn-num" ref={probeARef}>1111111111</span>
           <span>{fmtPx(probe.a)}</span>
           <span />
@@ -161,13 +164,10 @@ export default function Demo({ entryId, schema }: DemoProps) {
           <span>{fmtPx(probe.b)}</span>
         </div>
         <p className="tn-note">
-          探针实测当前字体(Inter Variable,含 tnum 特性表,调研 05§24)在两种数字串下的渲染宽度:
-          等宽风格 Δ≈0、列宽波动≈0;比例宽度风格 Δ 与波动由字形决定。斜杠零由 slashed-zero OpenType
-          特性提供,字体不含该表时声明无效但无害。
-          The probe measures rendered widths under the current font (Inter Variable ships the tnum
-          table, research 05 §24): equal-width styles give Δ≈0 and zero jitter; proportional styles
-          vary by glyph. The slashed zero comes from the slashed-zero OpenType feature — inert but
-          harmless when the font lacks the table.
+          {t(
+            "探针实测当前字体(Inter Variable,含 tnum 特性表,调研 05§24)在两种数字串下的渲染宽度: 等宽风格 Δ≈0、列宽波动≈0;比例宽度风格 Δ 与波动由字形决定。斜杠零由 slashed-zero OpenType 特性提供,字体不含该表时声明无效但无害。 The probe measures rendered widths under the current font (Inter Variable ships the tnum table, research 05 §24): equal-width styles give Δ≈0 and zero jitter; proportional styles vary by glyph. The slashed zero comes from the slashed-zero OpenType feature — inert but harmless when the font lacks the table.",
+            "The probe measures rendered widths under the current font (Inter Variable ships the tnum table, research 05 §24): equal-width styles give Δ≈0 and zero jitter; proportional styles vary by glyph. The slashed zero comes from the slashed-zero OpenType feature — inert but harmless when the font lacks the table.",
+          )}
         </p>
       </div>
       <style>{css}</style>

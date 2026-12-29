@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
 import type { ComponentType } from "react";
 import type { EntrySchema } from "@/lib/types";
+import type { DemoProps } from "@/lib/demo-locale";
 
-type DemoComponent = ComponentType<{ entryId: string; schema: EntrySchema }>;
+// V33:演示 props 带 locale(文案跟随白板页面语言),与条目页 DemoHost 同一形状
+type DemoComponent = ComponentType<DemoProps>;
 
 /** entryId → schema.json 懒加载表(Vite 按此表把各 schema 切成异步 chunk) */
 const schemaModules = import.meta.glob<{ default: EntrySchema }>("/src/content/entries/*/*/schema.json");

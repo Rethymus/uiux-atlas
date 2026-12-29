@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { getEntryStore } from "@/lib/store";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
 
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 /** 视口 px→rem 折算根字号,与 Utopia 换算一致(调研 05§13 输出样本反推验证) */
@@ -106,7 +108,8 @@ const css = `
  * 又写进预览区的 CSS 变量(字号随真实浏览器视口缩放);
  * 另配「模拟视口宽度」滑杆,按同一公式换算出该宽度下的实际 px 值。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const readScale = (): StepInfo[] =>
     buildSteps({
@@ -133,14 +136,14 @@ export default function Demo({ entryId, schema }: DemoProps) {
   return (
     <DemoStage entryId={entryId} schema={schema}>
       <div className="fts-wrap">
-          <pre className="fts-code" role="group" tabIndex={0} aria-label="生成的 clamp 代码 generated clamp code">
+          <pre className="fts-code" role="group" tabIndex={0} aria-label={t("生成的 clamp 代码 generated clamp code", "Generated clamp code")}>
             {steps.map((s) => `--step-${s.n}: ${clampValue(s)};`).join("\n")}
           </pre>
           <div className="fts-preview" ref={previewRef}>
             {steps.map((s) => (
               <div className="fts-row" key={s.n}>
                 <span className="fts-label">--step-{s.n}</span>
-                {/* 预览按 0.75× 展示收进舞台;相对级差不变,精确 px 见右侧读数 */}
+                {/* 预览按 0.75× 展示收进舞台;相对级差不变,精确 px 见右侧读数;demo-locale:keep 字阶样张,故意含中文 */}
                 <span className="fts-sample" style={{ fontSize: `calc(var(--step-${s.n}) * 0.75)` }}>
                   排版 Fluid Type Aa 123
                 </span>
@@ -152,7 +155,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
           </div>
         <label className="fts-sim">
           <span>
-            模拟视口宽度 Simulated viewport <strong>{simVw}px</strong>
+            {t("模拟视口宽度 Simulated viewport", "Simulated viewport")} <strong>{simVw}px</strong>
           </span>
           <input
             type="range"
@@ -160,15 +163,15 @@ export default function Demo({ entryId, schema }: DemoProps) {
             max={1920}
             step={1}
             value={simVw}
-            aria-label="模拟视口宽度 Simulated viewport width"
+            aria-label={t("模拟视口宽度 Simulated viewport width", "Simulated viewport width")}
             onChange={(e) => setSimVw(Number(e.target.value))}
           />
         </label>
         <p className="fts-hint">
-          预览字号由生成的 clamp() 变量驱动,缩放浏览器窗口即可看到插值;右侧是模拟视口宽度下按同一公式换算的实际 px;
-          舞台内预览按 0.75× 显示(级差不变)。 Preview sizes come from the generated clamp() variables — resize the browser to
-          see interpolation; badges show px computed by the same formula at the simulated width; the in-stage preview is shown at
-          0.75× (same ratios).
+          {t(
+            "预览字号由生成的 clamp() 变量驱动,缩放浏览器窗口即可看到插值;右侧是模拟视口宽度下按同一公式换算的实际 px; 舞台内预览按 0.75× 显示(级差不变)。 Preview sizes come from the generated clamp() variables — resize the browser to see interpolation; badges show px computed by the same formula at the simulated width; the in-stage preview is shown at 0.75× (same ratios).",
+            "Preview sizes come from the generated clamp() variables — resize the browser window to see the interpolation; the readouts show px computed by the same formula at the simulated width; the in-stage preview is shown at 0.75× (same ratios).",
+          )}
         </p>
       </div>
       <style>{css}</style>

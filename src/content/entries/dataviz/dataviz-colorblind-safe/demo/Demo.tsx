@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
 import { getEntryStore } from "@/lib/store";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
 
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 type SimId = "normal" | "deuteranopia" | "protanopia" | "tritanopia";
@@ -100,7 +102,8 @@ function Marker({ x, y, shape, fill }: { x: number; y: number; shape: string; fi
  * simulation / redundancy 均为 JS 型参数——订阅 store。
  * 滤镜经 CSS 变量 --cvd-filter 注入 figure;矩阵系数为社区流传值,已如实标注。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const readParams = () => ({
     simulation: store.get("simulation") as SimId,
@@ -154,7 +157,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
           </defs>
         </svg>
 
-        <div className="cb-toolbar" role="group" aria-label="模拟模式切换 Simulation mode switcher">
+        <div className="cb-toolbar" role="group" aria-label={t("模拟模式切换 Simulation mode switcher", "Simulation mode switcher")}>
           {SIM_OPTIONS.map((o) => (
             <button
               key={o.id}
@@ -162,7 +165,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
               aria-pressed={sim === o.id}
               onClick={() => store.set("simulation", o.id)}
             >
-              {o.zh} {o.en}
+              {t(`${o.zh} ${o.en}`, o.en)}
             </button>
           ))}
           <button
@@ -170,14 +173,14 @@ export default function Demo({ entryId, schema }: DemoProps) {
             aria-pressed={red}
             onClick={() => store.set("redundancy", red ? "off" : "on")}
           >
-            冗余编码 {red ? "On" : "Off"}
+            {t(`冗余编码 ${red ? "On" : "Off"}`, `Redundancy ${red ? "On" : "Off"}`)}
           </button>
         </div>
 
         <div className="cb-charts" style={{ "--cvd-filter": filterVar } as React.CSSProperties}>
           {/* 图 A:分组柱状图 */}
           <figure>
-            <svg viewBox={`0 0 ${BW} ${BH}`} width={BW} role="img" aria-label="分组柱状图 Grouped bar chart">
+            <svg viewBox={`0 0 ${BW} ${BH}`} width={BW} role="img" aria-label={t("分组柱状图 Grouped bar chart", "Grouped bar chart")}>
               {[0, 50, 100].map((v) => (
                 <line key={v} x1={M.left} x2={BW - M.right} y1={yBar(v)} y2={yBar(v)} stroke="currentColor" opacity="0.14" />
               ))}
@@ -201,12 +204,12 @@ export default function Demo({ entryId, schema }: DemoProps) {
                 </g>
               ))}
             </svg>
-            <figcaption>柱 Bars</figcaption>
+            <figcaption>{t("柱 Bars", "Bars")}</figcaption>
           </figure>
 
           {/* 图 B:折线图 */}
           <figure>
-            <svg viewBox={`0 0 ${LW} ${LH}`} width={LW} role="img" aria-label="折线图 Line chart">
+            <svg viewBox={`0 0 ${LW} ${LH}`} width={LW} role="img" aria-label={t("折线图 Line chart", "Line chart")}>
               {[0, 50, 100].map((v) => (
                 <line key={v} x1={M.left} x2={LW - M.right} y1={yLine(v)} y2={yLine(v)} stroke="currentColor" opacity="0.14" />
               ))}
@@ -225,15 +228,15 @@ export default function Demo({ entryId, schema }: DemoProps) {
                 </g>
               ))}
             </svg>
-            <figcaption>线 Lines</figcaption>
+            <figcaption>{t("线 Lines", "Lines")}</figcaption>
           </figure>
         </div>
 
         <p className="cb-note">
           {sim === "normal"
-            ? "绿盲/红盲下朱红与蓝绿会塌成相近色——切到模拟视图亲自验证。"
-            : "注意朱红与蓝绿系列的塌缩;打开冗余编码后靠纹理/线型/标记仍可区分。"}
-          {" "}feColorMatrix 直接作用于 sRGB(近似,偏暗);系数为社区流传 Machado 2009 值,未证实。
+            ? t("绿盲/红盲下朱红与蓝绿会塌成相近色——切到模拟视图亲自验证。", "Under deutan/protanopia, vermillion and bluish green collapse into near-identical colors — switch to a simulated view to verify it yourself.")
+            : t("注意朱红与蓝绿系列的塌缩;打开冗余编码后靠纹理/线型/标记仍可区分。", "Watch the vermillion/bluish-green collapse; with redundant encoding on, texture/dash/marker still tell them apart.")}
+          {t(" feColorMatrix 直接作用于 sRGB(近似,偏暗);系数为社区流传 Machado 2009 值,未证实。", " feColorMatrix acts directly on sRGB values (approximate, darkens); the coefficients are the community-circulated Machado 2009 values — unverified.")}
         </p>
       </div>
       <style>{css}</style>

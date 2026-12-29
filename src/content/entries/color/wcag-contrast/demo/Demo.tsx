@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
@@ -6,6 +7,7 @@ import DemoStage from "@/components/DemoStage";
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 /**
@@ -149,19 +151,20 @@ const css = `
 }
 `;
 
-/** 四项阈值:AA 正文 4.5 / AAA 正文 7 / 大字 AA 3 / 非文本 3(WCAG 2.1 Understanding) */
+/** 四项阈值:AA 正文 4.5 / AAA 正文 7 / 大字 AA 3 / 非文本 3(WCAG 2.1 Understanding);en 为英文页文案,渲染时经 t() 二选一 */
 const GATES = [
-  { key: "aa", label: "AA 4.5:1", threshold: 4.5 },
-  { key: "aaa", label: "AAA 7:1", threshold: 7 },
-  { key: "large", label: "大字 Large 3:1", threshold: 3 },
-  { key: "nontext", label: "非文本 Non-text 3:1", threshold: 3 },
+  { key: "aa", label: "AA 4.5:1", en: "AA 4.5:1", threshold: 4.5 },
+  { key: "aaa", label: "AAA 7:1", en: "AAA 7:1", threshold: 7 },
+  { key: "large", label: "大字 Large 3:1", en: "Large 3:1", threshold: 3 },
+  { key: "nontext", label: "非文本 Non-text 3:1", en: "Non-text 3:1", threshold: 3 },
 ] as const;
 
 /**
  * WCAG 对比度演示:前景/背景为 CSS 变量型参数(demo 同时读值计算),
  * textScale 为 JS 型参数——订阅后切换样字档位与适用阈值(大字减半)。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const [scale, setScale] = useState(() => store.get("textScale") as string);
   const [, setTick] = useState(0);
@@ -194,18 +197,20 @@ export default function Demo({ entryId, schema }: DemoProps) {
         <div className="wc-preview" data-scale={scale}>
           {scale === "large" ? (
             <>
-              <span className="wc-sample-large">大字 Large text 24px</span>
-              <span className="wc-sample-large-bold">粗体大字 Bold 18.66px ≈ 14pt bold</span>
+              <span className="wc-sample-large">{t("大字 Large text 24px", "Large text 24px")}</span>
+              <span className="wc-sample-large-bold">{t("粗体大字 Bold 18.66px ≈ 14pt bold", "Bold large text 18.66px ≈ 14pt bold")}</span>
             </>
           ) : (
             <span className="wc-sample-normal">
-              正文样字 Body text —— WCAG 2.1 对比度四道阈值实时判定。
-              The four WCAG 2.1 contrast gates, judged live.
+              {t(
+                "正文样字 Body text —— WCAG 2.1 对比度四道阈值实时判定。 The four WCAG 2.1 contrast gates, judged live.",
+                "Body text — the four WCAG 2.1 contrast gates, judged live.",
+              )}
             </span>
           )}
           <span className="wc-nonText">
             <span className="wc-check" aria-hidden="true" />
-            非文本样本 Non-text sample(3:1 / SC 1.4.11)
+            {t("非文本样本 Non-text sample(3:1 / SC 1.4.11)", "Non-text sample (3:1 / SC 1.4.11)")}
           </span>
         </div>
         <div className="wc-panel">
@@ -221,27 +226,26 @@ export default function Demo({ entryId, schema }: DemoProps) {
             {valid &&
               GATES.map((g) => (
                 <span key={g.key} className={`wc-badge ${ratio >= g.threshold ? "wc-pass" : "wc-fail"}`}>
-                  {g.label} {ratio >= g.threshold ? "✓" : "✗"}
+                  {t(g.label, g.en)} {ratio >= g.threshold ? "✓" : "✗"}
                 </span>
               ))}
           </div>
-          <div className="wc-scale" role="group" aria-label="字号档位 Text scale">
+          <div className="wc-scale" role="group" aria-label={t("字号档位 Text scale", "Text scale")}>
             <button type="button" aria-pressed={scale === "normal"} onClick={() => setScale("normal")}>
-              正文 Normal
+              {t("正文 Normal", "Normal")}
             </button>
             <button type="button" aria-pressed={scale === "large"} onClick={() => setScale("large")}>
-              大字 Large
+              {t("大字 Large", "Large")}
             </button>
           </div>
           <p className="wc-note">
             {valid ? (
-              <>
-                判定用未舍入原值,显示保留两位(4.499:1 显示 4.50 但为 ✗)。
-                大字 = ≥18pt(≈24px)或 ≥14pt(≈18.66px)粗体,阈值减半。
-                Judged unrounded, displayed to two decimals. Large = ≥18pt (≈24px) or ≥14pt bold, halved thresholds.
-              </>
+              t(
+                "判定用未舍入原值,显示保留两位(4.499:1 显示 4.50 但为 ✗)。 大字 = ≥18pt(≈24px)或 ≥14pt(≈18.66px)粗体,阈值减半。 Judged unrounded, displayed to two decimals. Large = ≥18pt (≈24px) or ≥14pt bold, halved thresholds.",
+                "Judged unrounded, displayed to two decimals (4.499:1 shows 4.50 but fails). Large = ≥18pt (≈24px) or ≥14pt (≈18.66px) bold, halved thresholds.",
+              )
             ) : (
-              <span className="wc-invalid">hex 无法解析 / unparseable hex — use #RRGGBB or #RGB</span>
+              <span className="wc-invalid">{t("hex 无法解析 / unparseable hex — use #RRGGBB or #RGB", "Unparseable hex — use #RRGGBB or #RGB")}</span>
             )}
           </p>
         </div>

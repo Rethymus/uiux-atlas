@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
 import { getEntryStore } from "@/lib/store";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
 
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 const TIERS = ["lowest", "low", "container", "high", "highest"] as const;
@@ -72,7 +74,8 @@ const css = `
  * mode/tier 为 JS 型参数;hue/chroma 经 --ts-hue/--ts-chroma 注入(CSS 变量型)。
  * L 阶梯为演示值(官方逐档 tone 值未在本调研中核实):亮色降 L、深色升 L(提亮=前进)。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const readParams = () => ({
     mode: store.get("mode") as string,
@@ -97,30 +100,30 @@ export default function Demo({ entryId, schema }: DemoProps) {
     <DemoStage entryId={entryId} schema={schema}>
       <div className="ts-scene" data-mode={mode}>
         <div className="ts-stack">
-          {TIERS.map((t, i) => {
+          {TIERS.map((tierKey, i) => {
             const L = ladder[i];
-            const active = tier === t;
+            const active = tier === tierKey;
             return (
               <div
-                key={t}
+                key={tierKey}
                 className="ts-card"
                 data-active={active}
                 style={{ backgroundColor: `oklch(${L} var(--ts-chroma) var(--ts-hue))` }}
               >
-                <h4>{ROLE_NAME[t]}</h4>
+                <h4>{ROLE_NAME[tierKey]}</h4>
                 <span className="ts-sub">
-                  oklch({L} · {mode}) · L×100 ≈ {Math.round(L * 100)}(tone 模拟 / simulated)
+                  oklch({L} · {mode}) · L×100 ≈ {Math.round(L * 100)}{t("(tone 模拟 / simulated)", "(tone simulated)")}
                 </span>
               </div>
             );
           })}
         </div>
         <div className="ts-meta">
-          <span className="ts-chip">mode: {mode}(层级方向:提亮=前进)</span>
+          <span className="ts-chip">mode: {mode}{t("(层级方向:提亮=前进)", " (brighter = forward)")}</span>
           <span className="ts-chip">
             tier: {ROLE_NAME[tier as Tier] ?? tier} · oklch({ladder[TIERS.indexOf(tier as Tier)]} {chroma} {hue})
           </span>
-          <span className="ts-note">五档角色名为官方(M3 博客,调研 02§B7);L 阶梯与 chroma 为演示值,官方逐档 tone 值未核实 / Tier names official; ladder values illustrative.</span>
+          <span className="ts-note">{t("五档角色名为官方(M3 博客,调研 02§B7);L 阶梯与 chroma 为演示值,官方逐档 tone 值未核实 / Tier names official; ladder values illustrative.", "Tier names are official (M3 blog); the L ladder and chroma are illustrative; official per-tier tone values unverified.")}</span>
         </div>
         <style>{css}</style>
       </div>

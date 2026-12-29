@@ -2,10 +2,12 @@ import { useEffect, useRef, useState } from "react";
 import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 interface CountParams {
@@ -105,7 +107,8 @@ const css = `
  * 无障碍按 css-tricks 评论区结论:动画节点 aria-hidden + sr-only 终值;
  * prefers-reduced-motion(web.dev 的 matchMedia + change 监听惯例,调研 04§6.2)直出终值。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const readParams = (): CountParams => ({
     duration: store.get("duration") as number,
@@ -169,7 +172,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
     <DemoStage entryId={entryId} schema={schema}>
       <div className="cu-stage">
         <div className="cu-card">
-          <span className="cu-label">年度访客 Annual visitors</span>
+          <span className="cu-label">{t("年度访客 Annual visitors", "Annual visitors")}</span>
           <div className="cu-value" aria-hidden="true">
             {display}
           </div>
@@ -185,12 +188,14 @@ export default function Demo({ entryId, schema }: DemoProps) {
               className="cu-replay"
               onClick={() => setRunId((n) => n + 1)}
             >
-              重播 Replay
+              {t("重播 Replay", "Replay")}
             </button>
           </div>
           <p className="cu-hint">
-            改动右侧参数立即重播 / parameter changes replay instantly。
-            reduced-motion 时直出终值 / final value under reduced motion。
+            {t(
+              "改动右侧参数立即重播 / parameter changes replay instantly。 reduced-motion 时直出终值 / final value under reduced motion。",
+              "Parameter changes replay instantly; under reduced motion the final value is shown directly.",
+            )}
           </p>
         </div>
       </div>

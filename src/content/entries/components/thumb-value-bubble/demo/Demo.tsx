@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import type { CSSProperties, FocusEvent, KeyboardEvent } from "react";
+import { demoT, type DemoLocale, type DemoT } from "@/lib/demo-locale";
 import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
@@ -7,6 +8,7 @@ import DemoStage from "@/components/DemoStage";
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 const css = `
@@ -258,59 +260,61 @@ const css = `
 `;
 
 interface FormatSpec {
-  labelZh: string;
-  labelEn: string;
+  /** 整串标签(zh 页保持原「中文 English」双语拼接) */
+  label: string;
   min: number;
   max: number;
   step: number;
   pageStep: number;
   formatShort: (v: number) => string;
-  formatAriaZh: (v: number) => string;
+  /** meta 行展示的 aria-valuetext 样例 */
+  formatSample: (v: number) => string;
+  /** 写入 input 的 aria-valuetext(zh 页保持原双语串) */
   formatAria: (v: number) => string;
 }
 
-const FORMATS: Record<string, FormatSpec> = {
+/** 三种格式文案工厂:t 只在组件体内可用 */
+const makeFormats = (t: DemoT): Record<string, FormatSpec> => ({
   time: {
-    labelZh: "播放进度",
-    labelEn: "Playback Time",
+    label: t("播放进度 Playback Time", "Playback Time"),
     min: 0,
     max: 180,
     step: 1,
     pageStep: 15,
     formatShort: (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`,
-    formatAriaZh: (s) => `${Math.floor(s / 60)}分${s % 60}秒（共 3分00秒）`,
-    formatAria: (s) => `${Math.floor(s / 60)}分${s % 60}秒（共 3分00秒） / ${Math.floor(s / 60)}m ${s % 60}s of 3m 00s`,
+    formatSample: (s) => t(`${Math.floor(s / 60)}分${s % 60}秒（共 3分00秒）`, `${Math.floor(s / 60)}m ${s % 60}s of 3m 00s`),
+    formatAria: (s) => t(`${Math.floor(s / 60)}分${s % 60}秒（共 3分00秒） / ${Math.floor(s / 60)}m ${s % 60}s of 3m 00s`, `${Math.floor(s / 60)}m ${s % 60}s of 3m 00s`),
   },
   percent: {
-    labelZh: "屏幕亮度",
-    labelEn: "Brightness",
+    label: t("屏幕亮度 Brightness", "Brightness"),
     min: 0,
     max: 100,
     step: 1,
     pageStep: 10,
     formatShort: (v) => `${v}%`,
-    formatAriaZh: (v) => `亮度 ${v}%`,
-    formatAria: (v) => `亮度 ${v}% / Brightness ${v}%`,
+    formatSample: (v) => t(`亮度 ${v}%`, `Brightness ${v}%`),
+    formatAria: (v) => t(`亮度 ${v}% / Brightness ${v}%`, `Brightness ${v}%`),
   },
   temp: {
-    labelZh: "空调目标温度",
-    labelEn: "Target Temp",
+    label: t("空调目标温度 Target Temp", "Target Temp"),
     min: 16,
     max: 30,
     step: 0.5,
     pageStep: 2,
     formatShort: (v) => `${v.toFixed(1)}°C`,
-    formatAriaZh: (v) => `目标温度 ${v.toFixed(1)} 摄氏度`,
-    formatAria: (v) => `目标温度 ${v.toFixed(1)} 摄氏度 / Target ${v.toFixed(1)} degrees Celsius`,
+    formatSample: (v) => t(`目标温度 ${v.toFixed(1)} 摄氏度`, `Target ${v.toFixed(1)} degrees Celsius`),
+    formatAria: (v) => t(`目标温度 ${v.toFixed(1)} 摄氏度 / Target ${v.toFixed(1)} degrees Celsius`, `Target ${v.toFixed(1)} degrees Celsius`),
   },
-};
+});
 
 /**
  * 拇指跟随数值气泡演示:<output> 借同一 --val 经 calc() 追踪 20px 拇指中心,
  * 避免触屏 scrub 手指遮挡,并将格式化文案同步写入 aria-valuetext。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
+  const FORMATS = makeFormats(t);
   const [visibility, setVisibility] = useState(() => store.get("visibility") as string);
   const [bubbleHeight, setBubbleHeight] = useState(() => store.get("bubbleHeight") as number);
   const [placement, setPlacement] = useState(() => store.get("placement") as string);
@@ -387,7 +391,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
       <div className="tvb-card" data-placement={placement}>
         <div className="tvb-head">
           <label className="tvb-label" htmlFor="tvb-demo-range">
-            {spec.labelZh} {spec.labelEn}
+            {spec.label}
           </label>
           <span className="tvb-sub" aria-hidden="true">
             {spec.formatShort(spec.min)} – {spec.formatShort(spec.max)}
@@ -432,7 +436,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
 
         <div className="tvb-meta" aria-hidden="true">
           <span>
-            aria-valuetext: <code>{spec.formatAriaZh(clamped)}</code>
+            aria-valuetext: <code>{spec.formatSample(clamped)}</code>
           </span>
           <span>
             h: <code>{bubbleHeight}px</code>
@@ -446,7 +450,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
         </div>
       </div>
       <style>{css}</style>
-      <p className="tvb-hint">按住拖或 Tab 聚焦出气泡 · APG: ←/→ 步进 · PageUp/Down 大步 · Home/End 端点</p>
+      <p className="tvb-hint">{t("按住拖或 Tab 聚焦出气泡 · APG: ←/→ 步进 · PageUp/Down 大步 · Home/End 端点", "Drag or Tab to show the bubble · APG: ←/→ steps · PageUp/Down pages · Home/End ends")}</p>
     </DemoStage>
   );
 }

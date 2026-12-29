@@ -3,10 +3,12 @@ import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
 import { withBase } from "@/lib/urls";
 import DemoStage from "@/components/DemoStage";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 type Backdrop = "alps" | "nebula";
@@ -136,7 +138,8 @@ const css = `
  * mode 为 JS 型参数——订阅 store 后切 data-mode。
  * 背景亮/暗切换用于验证「下层内容偏亮时加压暗」的官方建议场景。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const [mode, setMode] = useState(() => store.get("mode") as string);
   const [backdrop, setBackdrop] = useState<Backdrop>("alps");
@@ -157,22 +160,24 @@ export default function Demo({ entryId, schema }: DemoProps) {
         </div>
         <div className="dim-scrim-solid" aria-hidden="true" />
         <div className="dim-scrim-grad" aria-hidden="true" />
-        <div className="dim-dialog" role="dialog" aria-label="压暗层演示弹窗 Dimming demo dialog">
-          <h3>模态弹窗 Modal dialog</h3>
+        <div className="dim-dialog" role="dialog" aria-label={t("压暗层演示弹窗 Dimming demo dialog", "Dimming demo dialog")}>
+          <h3>{t("模态弹窗 Modal dialog", "Modal dialog")}</h3>
           <p>
-            真身应为 dialog::backdrop——不继承任何属性,颜色须完整声明。
-            Natively this lives on dialog::backdrop, which inherits nothing.
+            {t(
+              "真身应为 dialog::backdrop——不继承任何属性,颜色须完整声明。 Natively this lives on dialog::backdrop, which inherits nothing.",
+              "Natively this lives on dialog::backdrop, which inherits nothing.",
+            )}
           </p>
           <div className="dim-dialog-actions">
-            <button type="button" className="dim-btn dim-btn-ghost">取消 Cancel</button>
-            <button type="button" className="dim-btn">确定 OK</button>
+            <button type="button" className="dim-btn dim-btn-ghost">{t("取消 Cancel", "Cancel")}</button>
+            <button type="button" className="dim-btn">{t("确定 OK", "OK")}</button>
           </div>
         </div>
         <p className="dim-caption">
-          文字压图 Caption over photo
-          <small>梯度式只在底部峰值处达到 α 档位——图心保留 / The gradient peaks at the caption; the subject stays clear.</small>
+          {t("文字压图 Caption over photo", "Caption over photo")}
+          <small>{t("梯度式只在底部峰值处达到 α 档位——图心保留 / The gradient peaks at the caption; the subject stays clear.", "The gradient peaks at the caption; the subject stays clear.")}</small>
         </p>
-        <div className="dim-toolbar" role="group" aria-label="背景切换 Backdrop switcher">
+        <div className="dim-toolbar" role="group" aria-label={t("背景切换 Backdrop switcher", "Backdrop switcher")}>
           {BACKDROPS.map((b) => (
             <button
               key={b.id}
@@ -181,12 +186,15 @@ export default function Demo({ entryId, schema }: DemoProps) {
               title={b.en}
               onClick={() => setBackdrop(b.id)}
             >
-              {b.zh}
+              {t(b.zh, b.en)}
             </button>
           ))}
         </div>
         <p className="dim-note">
-          α 默认 35%(HIG 官方建议);下层偏亮时压暗、偏暗时减档——切「暗图」对照。
+          {t(
+            "α 默认 35%(HIG 官方建议);下层偏亮时压暗、偏暗时减档——切「暗图」对照。",
+            "α defaults to 35% (HIG recommendation); dim when the layer below is bright, ease off when dark — switch to the dark photo to compare.",
+          )}
         </p>
         <style>{css}</style>
       </div>

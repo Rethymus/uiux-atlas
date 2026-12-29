@@ -2,10 +2,12 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
+import { demoT, type DemoLocale, type DemoT } from "@/lib/demo-locale";
 
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 type Placement = "top" | "right" | "bottom" | "left";
@@ -16,10 +18,10 @@ interface TriggerDef {
   tip: string;
 }
 
-const TRIGGERS: TriggerDef[] = [
-  { id: "save", label: "保存 Save", tip: "保存到草稿箱 Saves to drafts · ⌘S" },
-  { id: "share", label: "分享 Share", tip: "生成只读链接 Creates a read-only link" },
-  { id: "del", label: "删除 Delete", tip: "移入回收站 Moves to trash · 不可恢复 Irreversible" },
+const makeTriggers = (t: DemoT): TriggerDef[] => [
+  { id: "save", label: t("保存 Save", "Save"), tip: t("保存到草稿箱 Saves to drafts · ⌘S", "Saves to drafts · ⌘S") },
+  { id: "share", label: t("分享 Share", "Share"), tip: t("生成只读链接 Creates a read-only link", "Creates a read-only link") },
+  { id: "del", label: t("删除 Delete", "Delete"), tip: t("移入回收站 Moves to trash · 不可恢复 Irreversible", "Moves to trash · Irreversible") },
 ];
 
 const css = `
@@ -82,8 +84,10 @@ const css = `
  * 交互遵循 APG Tooltip:hover 与 focus 双触发、出现延迟 100ms(antd
  * mouseEnterDelay 默认 0.1s)、Esc 隐藏、气泡不进 Tab 序列。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
+  const triggers = makeTriggers(t);
   const [placement, setPlacement] = useState(() => store.get("placement") as Placement);
   const [theme, setTheme] = useState(() => store.get("theme") as string);
   const [arrow, setArrow] = useState(() => store.get("arrow") === "on");
@@ -129,34 +133,34 @@ export default function Demo({ entryId, schema }: DemoProps) {
     <DemoStage entryId={entryId} schema={schema}>
       <div className="ttp-page">
         <div className="ttp-row">
-          {TRIGGERS.map((t) => (
-            <span key={t.id} className="ttp-wrap">
+          {triggers.map((tr) => (
+            <span key={tr.id} className="ttp-wrap">
               <button
                 type="button"
                 className="ttp-btn"
-                aria-describedby={shown === t.id ? `ttp-${t.id}` : undefined}
-                onMouseEnter={() => show(t.id)}
+                aria-describedby={shown === tr.id ? `ttp-${tr.id}` : undefined}
+                onMouseEnter={() => show(tr.id)}
                 onMouseLeave={hide}
-                onFocus={() => show(t.id)}
+                onFocus={() => show(tr.id)}
                 onBlur={hide}
               >
-                {t.label}
+                {tr.label}
               </button>
               <span
-                id={`ttp-${t.id}`}
+                id={`ttp-${tr.id}`}
                 role="tooltip"
-                className={shown === t.id ? "ttp-pop is-shown" : "ttp-pop"}
+                className={shown === tr.id ? "ttp-pop is-shown" : "ttp-pop"}
                 data-placement={placement}
                 data-theme={theme}
                 data-arrow={arrow ? "on" : "off"}
               >
-                {t.tip}
+                {tr.tip}
               </span>
             </span>
           ))}
         </div>
         <p className="ttp-hint">
-          hover 或 Tab 聚焦出提示,Esc 隐藏 · Hover or Tab to reveal, Esc hides
+          {t("hover 或 Tab 聚焦出提示,Esc 隐藏 · Hover or Tab to reveal, Esc hides", "Hover or Tab to reveal, Esc hides")}
         </p>
       </div>
       <style>{css}</style>

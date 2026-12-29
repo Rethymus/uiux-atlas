@@ -1,10 +1,12 @@
 import { getEntryStore } from "@/lib/store";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
 
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 const css = `
@@ -98,22 +100,23 @@ const css = `
  * (序列化为 cubic-bezier(...) 直接进 transition-timing-function)。
  * 按压 squash 是输入驱动反馈;prefers-reduced-motion 时按配方禁用形变。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   void store;
 
   return (
     <DemoStage entryId={entryId} schema={schema}>
       <div className="gm-scene">
-        <button type="button" className="gm-jelly">按我一下 Press me</button>
+        <button type="button" className="gm-jelly">{t("按我一下 Press me", "Press me")}</button>
         <div className="gm-card">
-          <p className="gm-title">果冻凝胶 Gel Material</p>
+          <p className="gm-title">{t("果冻凝胶 Gel Material", "Gel material")}</p>
           <p>
-            高光内衬 + 底部加浓 + 回弹,三件套缺一不可 / Glossy lining + bottom density + bounce — all three or it is just a translucent button.
+            {t("高光内衬 + 底部加浓 + 回弹,三件套缺一不可 / Glossy lining + bottom density + bounce — all three or it is just a translucent button.", "Glossy lining + bottom density + bounce — all three or it is just a translucent button.")}
           </p>
         </div>
         <p className="gm-note">
-          按住胶囊体验 squash & 回弹;调 candy 换糖色、squish 拉满看「滑向塑料」。/ Hold the capsule for squash & bounce; switch candy for a new flavor, max squish to slide toward plastic.
+          {t("按住胶囊体验 squash & 回弹;调 candy 换糖色、squish 拉满看「滑向塑料」。/ Hold the capsule for squash & bounce; switch candy for a new flavor, max squish to slide toward plastic.", "Hold the capsule for squash & bounce; switch candy for a new flavor, max squish to slide toward plastic.")}
         </p>
         <style>{css}</style>
       </div>

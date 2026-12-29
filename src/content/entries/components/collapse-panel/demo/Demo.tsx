@@ -3,27 +3,38 @@ import type { KeyboardEvent as ReactKeyboardEvent, MouseEvent as ReactMouseEvent
 import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
+import { demoT, type DemoLocale, type DemoT } from "@/lib/demo-locale";
 
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
-const PANELS = [
+const makePanels = (t: DemoT) => [
   {
     key: "basic",
-    label: "基本信息 Basic info",
-    body: "张小明 · 138****6688 · zhang@example.com\n注册于 2024-03 · 实名已认证",
+    label: t("基本信息 Basic info", "Basic info"),
+    body: t(
+      "张小明 · 138****6688 · zhang@example.com\n注册于 2024-03 · 实名已认证",
+      "Alice · 138****6688 · alice@example.com\nRegistered 2024-03 · identity verified",
+    ),
   },
   {
     key: "address",
-    label: "收货地址 Shipping address",
-    body: "广东省 深圳市 南山区 科技园南区 8 栋 1201\n(默认地址,下单页可直接带出)",
+    label: t("收货地址 Shipping address", "Shipping address"),
+    body: t(
+      "广东省 深圳市 南山区 科技园南区 8 栋 1201\n(默认地址,下单页可直接带出)",
+      "8-1201 Keji Park South, Nanshan, Shenzhen, Guangdong\n(default address, pre-filled at checkout)",
+    ),
   },
   {
     key: "invoice",
-    label: "发票开具 Invoice",
-    body: "电子普通发票 · 抬头:某某科技有限公司 · 税号 91440300XXXXXXXXXX\n(可选区块,默认收起不干扰主流程)",
+    label: t("发票开具 Invoice", "Invoice"),
+    body: t(
+      "电子普通发票 · 抬头:某某科技有限公司 · 税号 91440300XXXXXXXXXX\n(可选区块,默认收起不干扰主流程)",
+      "General e-invoice · title: Example Tech Co., Ltd. · tax ID 91440300XXXXXXXXXX\n(optional section, collapsed by default)",
+    ),
   },
 ];
 
@@ -99,8 +110,10 @@ const css = `
  * on=手风琴单开(开新收旧)| off=多开;start|end 换箭头位置;header|icon|disabled 换指针点击目标。
  * 键盘:Tab 在标题间移动,Enter/Space 切换(与 collapsible 档位无关,键盘路径不让步)。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
+  const panels = makePanels(t);
   const [accordion, setAccordion] = useState(() => store.get("accordion") as string);
   const [placement, setPlacement] = useState(() => store.get("expandIconPlacement") as string);
   const [collapsible, setCollapsible] = useState(() => store.get("collapsible") as string);
@@ -148,7 +161,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
     <DemoStage entryId={entryId} schema={schema}>
       <div className="cp-stage" data-placement={placement} data-collapsible={collapsible}>
         <ul className="cp-group">
-          {PANELS.map((p) => {
+          {panels.map((p) => {
             const isOpen = openKeys.includes(p.key);
             const regionId = `cp-region-${p.key}`;
             const btnId = `cp-btn-${p.key}`;
@@ -185,7 +198,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
         </ul>
       </div>
       <style>{css}</style>
-      <p className="cp-hint">键盘 Keyboard:Tab 移动 · Enter/Space 切换 · 面板 role=region 回指标题</p>
+      <p className="cp-hint">{t("键盘 Keyboard:Tab 移动 · Enter/Space 切换 · 面板 role=region 回指标题", "Keyboard: Tab to move · Enter/Space to toggle · each panel is role=region labelled by its header")}</p>
     </DemoStage>
   );
 }

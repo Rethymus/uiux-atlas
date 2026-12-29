@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { CSSProperties, KeyboardEvent } from "react";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
@@ -7,6 +8,7 @@ import DemoStage from "@/components/DemoStage";
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 const css = `
@@ -323,7 +325,8 @@ const SUB_DT = 0.004; // 4ms 半隐式欧拉固定子步(与 motion/spring-integ
  * 上层装饰拇指按拖拽速度挤压拉伸并经半隐式欧拉弹簧(默认 Motion 100/10)回弹。
  * rAF 内零 React setState: 直接通过 ref 写 CSS 变量与 scale 读数节点。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const [maxStretch, setMaxStretch] = useState(() => store.get("maxStretch") as number);
   const [stiffness, setStiffness] = useState(() => store.get("stiffness") as number);
@@ -547,7 +550,11 @@ export default function Demo({ entryId, schema }: DemoProps) {
   const zeta = damping / (2 * Math.sqrt(stiffness));
   const feelZh = zeta < 0.7 ? "欠阻尼回弹" : zeta < 0.98 ? "轻过冲" : "临界/过阻尼";
   const feelEn = zeta < 0.7 ? "Underdamped bounce" : zeta < 0.98 ? "Gentle overshoot" : "Critical / overdamped";
-  const valueText = `回弹强度 ${value}%（${feelZh}，ζ=${zeta.toFixed(2)}） / Intensity ${value}% (${feelEn}, ζ=${zeta.toFixed(2)})`;
+  const feel = t(feelZh, feelEn);
+  const valueText = t(
+    `回弹强度 ${value}%（${feel}，ζ=${zeta.toFixed(2)}） / Intensity ${value}% (${feelEn}, ζ=${zeta.toFixed(2)})`,
+    `Intensity ${value}% (${feel}, ζ=${zeta.toFixed(2)})`,
+  );
   const shellStyle = { "--val": value / 100 } as CSSProperties;
 
   return (
@@ -555,14 +562,14 @@ export default function Demo({ entryId, schema }: DemoProps) {
       <div className="jt-card">
         <div className="jt-head">
           <label className="jt-label" htmlFor="jt-demo-range">
-            果冻拇指 Jelly Thumb
+            {t("果冻拇指 Jelly Thumb", "Jelly Thumb")}
           </label>
           <div className="jt-actions">
             <span className="jt-readout" aria-hidden="true">
               {value}%
             </span>
             <button type="button" className="jt-flick-btn" onClick={triggerFlick}>
-              快拖弹跳测试 Flick
+              {t("快拖弹跳测试 Flick", "Flick")}
             </button>
           </div>
         </div>
@@ -606,7 +613,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
 
         <div className="jt-metrics" aria-hidden="true">
           <span>
-            ζ = <code>{zeta.toFixed(2)}</code> ({feelZh})
+            ζ = <code>{zeta.toFixed(2)}</code> ({t(feelZh, feelEn)})
           </span>
           <span>
             cap: <code>{(1 + maxStretch).toFixed(2)}×{(1 / (1 + maxStretch)).toFixed(2)}</code>
@@ -617,11 +624,11 @@ export default function Demo({ entryId, schema }: DemoProps) {
           <span>
             k/c: <code>{stiffness}/{damping}</code>
           </span>
-          {reducedMotion && <span>RM: 变色降级</span>}
+          {reducedMotion && <span>{t("RM: 变色降级", "RM: color-only fallback")}</span>}
         </div>
       </div>
       <style>{css}</style>
-      <p className="jt-hint">快拖或点 Flick 观察弹簧回弹 · APG: ←/→ ±1 · PageUp/Down ±10 · Home/End 端点</p>
+      <p className="jt-hint">{t("快拖或点 Flick 观察弹簧回弹 · APG: ←/→ ±1 · PageUp/Down ±10 · Home/End 端点", "Drag fast or press Flick to see the spring settle · APG: ←/→ ±1 · PageUp/Down ±10 · Home/End ends")}</p>
     </DemoStage>
   );
 }

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
@@ -6,6 +7,7 @@ import DemoStage from "@/components/DemoStage";
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 interface Result {
@@ -124,7 +126,8 @@ const css = `
  * size / distance 为 CSS 变量型参数(经 DemoStage 注入 .demo-stage),demo 不订阅;
  * 计时与错误统计由 demo 本地状态驱动,难度指数按 Shannon 形式 ID=log2(2D/W) 本地实算。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const [phase, setPhase] = useState<"idle" | "aiming">("idle");
   const [lastMs, setLastMs] = useState<number | null>(null);
@@ -136,7 +139,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
 
   useEffect(
     () => () => {
-      timers.current.forEach((t) => window.clearTimeout(t));
+      timers.current.forEach((timerId) => window.clearTimeout(timerId));
     },
     [],
   );
@@ -162,15 +165,15 @@ export default function Demo({ entryId, schema }: DemoProps) {
     if (phase !== "aiming") return;
     setMisses((m) => m + 1);
     setFlash(true);
-    const t = window.setTimeout(() => setFlash(false), 500);
-    timers.current.push(t);
+    const timerId = window.setTimeout(() => setFlash(false), 500);
+    timers.current.push(timerId);
   };
 
   return (
     <DemoStage entryId={entryId} schema={schema}>
       <div className="ft-field" data-phase={phase} onClick={miss}>
         <button type="button" className="ft-start" onClick={(e) => { e.stopPropagation(); startRun(); }}>
-          {phase === "aiming" ? "移动!Go!" : "起点 Start"}
+          {phase === "aiming" ? t("移动!Go!", "Go!") : t("起点 Start", "Start")}
         </button>
         <button
           type="button"
@@ -178,22 +181,22 @@ export default function Demo({ entryId, schema }: DemoProps) {
           data-running={phase === "aiming"}
           onClick={(e) => { e.stopPropagation(); hit(); }}
         >
-          目标
+          {t("目标", "Target")}
           <br />
           Target
         </button>
         <span className="ft-miss" data-flash={flash}>MISS ✕</span>
 
         <dl className="ft-panel" onClick={(e) => e.stopPropagation()}>
-          <dt>上次耗时 Last</dt>
+          <dt>{t("上次耗时 Last", "Last")}</dt>
           <dd>{lastMs == null ? "—" : `${Math.round(lastMs)} ms`}</dd>
-          <dt>难度指数 ID = log₂(2D/W)</dt>
+          <dt>{t("难度指数 ID = log₂(2D/W)", "ID = log₂(2D/W)")}</dt>
           <dd>{id.toFixed(2)} bit</dd>
-          <dt>脱靶 Misses</dt>
+          <dt>{t("脱靶 Misses", "Misses")}</dt>
           <dd>{misses}</dd>
           {results.length > 0 && (
             <>
-              <dt>最近成绩 Recent</dt>
+              <dt>{t("最近成绩 Recent", "Recent")}</dt>
               <ul className="ft-log">
                 {results.map((r, i) => (
                   <li key={i}>
@@ -206,8 +209,10 @@ export default function Demo({ entryId, schema }: DemoProps) {
         </dl>
 
         <p className="ft-hint">
-          点击起点后尽快命中目标;把 size 调小、distance 调大,感受耗时与脱靶如何上升。
-          Click Start, then hit the target. Shrink size and stretch distance to feel time and misses climb.
+          {t(
+            "点击起点后尽快命中目标;把 size 调小、distance 调大,感受耗时与脱靶如何上升。 Click Start, then hit the target. Shrink size and stretch distance to feel time and misses climb.",
+            "Click Start, then hit the target. Shrink size and stretch distance to feel time and misses climb.",
+          )}
         </p>
       </div>
       <style>{css}</style>

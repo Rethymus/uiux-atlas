@@ -1,10 +1,12 @@
 import { useState, type CSSProperties } from "react";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
 
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 const STEPS = [0, 4, 8, 16, 32] as const;
@@ -102,7 +104,8 @@ const css = `
  * 阴影公式为 Web 趋势近似(非 Fluent 实际光照算法),卡片矩形投影遵循 ThemeShadow 矩形限定。
  * 浅/暗画布对照;reduced-motion 时去除过渡。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   void entryId;
   const [theme, setTheme] = useState<"light" | "dark">("light");
 
@@ -115,27 +118,26 @@ export default function Demo({ entryId, schema }: DemoProps) {
               z={z}
             </div>
           ))}
-          <div className="fl-card param">参数卡 param z</div>
+          <div className="fl-card param">{t("参数卡 param z", "Param card z")}</div>
         </div>
-        <div className="ts-toolbar" role="group" aria-label="画布主题 Canvas theme">
+        <div className="ts-toolbar" role="group" aria-label={t("画布主题 Canvas theme", "Canvas theme")}>
           <button
             type="button"
             aria-pressed={theme === "light"}
             onClick={() => setTheme("light")}
           >
-            浅色 Light
+            {t("浅色 Light", "Light")}
           </button>
           <button
             type="button"
             aria-pressed={theme === "dark"}
             onClick={() => setTheme("dark")}
           >
-            暗色 Dark
+            {t("暗色 Dark", "Dark")}
           </button>
         </div>
         <p className="ts-note">
-          Web 近似公式(非 ThemeShadow 本体);z 语义、Receivers、矩形限定见 WinUI API
-          文档;拖拽抬升/主题适配由系统按 z 自动计算。
+          {t("Web 近似公式(非 ThemeShadow 本体);z 语义、Receivers、矩形限定见 WinUI API 文档;拖拽抬升/主题适配由系统按 z 自动计算。", "Web approximation of the formula (not ThemeShadow itself); z semantics, receivers, and the rectangular bounds are in the WinUI API docs; drag elevation and theme adaptation are computed automatically from z.")}
         </p>
         <style>{css}</style>
       </div>

@@ -2,10 +2,12 @@ import { useEffect, useState } from "react";
 import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
+import { demoT, type DemoLocale, type DemoT } from "@/lib/demo-locale";
 
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 type Scheme = "light" | "dark";
@@ -171,6 +173,8 @@ const css = `
   color: var(--text-dim);
 }
 .fav-notes { flex: 1; min-width: 0; margin: 0; padding-inline: 0; font-size: 11px; line-height: 1.55; color: var(--text-dim); width: 100%; }
+/* 英文页标签文案更长("RSS fallback favicon.ico" 167px,超过 150px 上限会被裁):上限放到 190px;中文页不受影响 */
+html:lang(en) .fav-tab { max-width: 190px; }
 @media (max-width: 640px) {
   .fav-bottom { flex-direction: column; }
 }
@@ -188,18 +192,21 @@ function Glyph({ fill }: { fill: string }) {
   );
 }
 
-const HEAD_CODE = `<link rel="icon" href="/favicon.ico" sizes="32x32">
+const makeHeadCode = (t: DemoT) => {
+  const svgNote = t("内嵌 <style>,系统深色模式自动反色", "inline <style>, auto-inverts with system dark mode");
+  return `<link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/manifest.webmanifest">
 
-<!-- icon.svg:内嵌 <style>,系统深色模式自动反色 -->
+<!-- icon.svg:${svgNote} -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
   <style>@media (prefers-color-scheme: dark){
     .g{fill:#f0f0f0}
   }</style>
   <path class="g" fill="#0f0f0f" d="…"/>
 </svg>`;
+};
 
 /**
  * Favicon 体系演示:
@@ -208,7 +215,8 @@ const HEAD_CODE = `<link rel="icon" href="/favicon.ico" sizes="32x32">
  * - padding(CSS 变量)在 apple-touch 面板上可视化 20px 内边距建议;
  * - maskable(JS)叠加 409×409 安全圆(512 画布)并给出圆形裁切预览。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const [scheme, setScheme] = useState(() => store.get("scheme") as Scheme);
   const [maskable, setMaskable] = useState(() => store.get("maskable") as Maskable);
@@ -227,6 +235,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
   const padding = store.get("padding") as number;
   const padWarn = padding < 12;
   const safeOn = maskable === "show";
+  const headCode = makeHeadCode(t);
 
   return (
     <DemoStage entryId={entryId} schema={schema}>
@@ -235,23 +244,23 @@ export default function Demo({ entryId, schema }: DemoProps) {
           <div className="fav-tabs">
             <div className="fav-tab" data-active="true">
               <Glyph fill={glyphFill} />
-              本站 icon.svg(16px)
+              {t("本站 icon.svg(16px)", "Site icon.svg (16px)")}
             </div>
             <div className="fav-tab">
               <span className="fav-ico" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", background: "#64748b", borderRadius: 3 }}>
                 <Glyph fill="#ffffff" />
               </span>
-              RSS 回落 favicon.ico
+              {t("RSS 回落 favicon.ico", "RSS fallback favicon.ico")}
             </div>
             <div className="fav-tab">
               {/* staging 反色:浅色模式给暗 tile + 亮 glyph,与生产恒相反 */}
               <span className="fav-ico" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", background: dark ? "#0f0f0f" : "#f4f4f5", borderRadius: 3 }}>
                 <Glyph fill={dark ? "#f0f0f0" : "#0f0f0f"} />
               </span>
-              staging(反色)
+              {t("staging(反色)", "staging (inverted)")}
             </div>
           </div>
-          <div className="fav-chrome-body">favicon 随系统深色模式自动换色 — 演示以 scheme 开关模拟 OS 偏好</div>
+          <div className="fav-chrome-body">{t("favicon 随系统深色模式自动换色 — 演示以 scheme 开关模拟 OS 偏好", "favicon swaps with system dark mode — simulated here with the scheme toggle")}</div>
         </div>
         <div className="fav-panels">
           <div className="fav-card">
@@ -260,7 +269,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
               <Glyph fill={dark ? "#f0f0f0" : "#ffffff"} />
               <div className="fav-touch-pad" />
             </div>
-            <p>内边距 {padding}px(建议 20px)+ 品牌背景色;虚线框内是遮罩安全范围</p>
+            <p>{t(`内边距 ${padding}px(建议 20px)+ 品牌背景色;虚线框内是遮罩安全范围`, `Padding ${padding}px (recommended 20px) + brand background; the dashed box is the mask-safe area`)}</p>
           </div>
           <div className="fav-card">
             <h4>icon-mask.png · 512×512</h4>
@@ -270,26 +279,33 @@ export default function Demo({ entryId, schema }: DemoProps) {
               </div>
               <div className="fav-safe" data-off={!safeOn} />
             </div>
-            <p>安全区 409×409 中央圆(比值 ≈0.8);glyph 必须整体落在圆内</p>
+            <p>{t("安全区 409×409 中央圆(比值 ≈0.8);glyph 必须整体落在圆内", "Safe area = the 409×409 center circle (ratio ≈0.8); the glyph must fit inside")}</p>
           </div>
           <div className="fav-card">
-            <h4>启动器圆形裁切预览</h4>
+            <h4>{t("启动器圆形裁切预览", "Launcher circular-crop preview")}</h4>
             <div className="fav-circle">
               <Glyph fill={dark ? "#f0f0f0" : glyphFill} />
             </div>
-            <p>{safeOn ? "已标 purpose:\"maskable\":按安全区设计,裁切不破相" : "未标 maskable:各启动器遮罩盲裁,四角内容随时被切"}</p>
+            <p>{safeOn ? t("已标 purpose:\"maskable\":按安全区设计,裁切不破相", "Marked purpose:\"maskable\": designed to the safe area, survives cropping") : t("未标 maskable:各启动器遮罩盲裁,四角内容随时被切", "Not marked maskable: launchers blind-crop, corners can be clipped any time")}</p>
           </div>
         </div>
         <p className="fav-warn" data-empty={!padWarn && safeOn}>
-          {padWarn ? `内边距 ${padding}px < 12px:系统遮罩一旦更激进的圆角就会裁进 glyph(Evil Martians 建议 ≈20px)` : ""}
-          {!padWarn && !safeOn ? "未显示安全区 = 「没标 purpose:\"maskable\"」的裸图状态" : ""}
+          {padWarn
+            ? t(
+                `内边距 ${padding}px < 12px:系统遮罩一旦更激进的圆角就会裁进 glyph(Evil Martians 建议 ≈20px)`,
+                `Padding ${padding}px < 12px: a more aggressive mask shape would clip into the glyph (Evil Martians suggest ≈20px)`,
+              )
+            : ""}
+          {!padWarn && !safeOn
+            ? t("未显示安全区 = 「没标 purpose:\"maskable\"」的裸图状态", "No safe-area ring = the bare image state of missing purpose:\"maskable\"")
+            : ""}
         </p>
         <div className="fav-bottom">
-          <pre className="fav-code">{HEAD_CODE}</pre>
+          <pre className="fav-code">{headCode}</pre>
           <ul className="fav-notes">
-            <li>favicon.ico 固定 32×32、放根目录:RSS 阅读器只认 /favicon.ico 路径;sizes="32x32" 顺带修 Chrome 忽略 SVG 的 bug;</li>
-            <li>manifest.webmanifest 仅 PWA 需要;icon-192.png 给常规场景,512×512 那张声明 purpose:"maskable";</li>
-            <li>rel="shortcut icon" 从来不是有效写法,现代浏览器只认 rel="icon"。</li>
+            <li>{t("favicon.ico 固定 32×32、放根目录:RSS 阅读器只认 /favicon.ico 路径;sizes=\"32x32\" 顺带修 Chrome 忽略 SVG 的 bug;", "favicon.ico stays 32×32 at the site root: RSS readers only look for /favicon.ico; sizes=\"32x32\" also fixes Chrome ignoring the SVG;")}</li>
+            <li>{t("manifest.webmanifest 仅 PWA 需要;icon-192.png 给常规场景,512×512 那张声明 purpose:\"maskable\";", "manifest.webmanifest is only needed for PWA; icon-192.png for everyday use, and the 512×512 icon declares purpose:\"maskable\";")}</li>
+            <li>{t("rel=\"shortcut icon\" 从来不是有效写法,现代浏览器只认 rel=\"icon\"。", "rel=\"shortcut icon\" was never valid; modern browsers only recognize rel=\"icon\".")}</li>
           </ul>
         </div>
         <style>{css}</style>

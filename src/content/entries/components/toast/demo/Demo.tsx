@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import { getEntryStore } from "@/lib/store";
+import { demoT, type DemoLocale, type DemoT } from "@/lib/demo-locale";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
 
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 type Placement =
@@ -32,12 +34,13 @@ const TRIGGERS: { kind: ToastKind; zh: string; en: string }[] = [
   { kind: "info", zh: "信息", en: "Info" },
 ];
 
-const TOAST_TEXT: Record<ToastKind, string> = {
-  success: "已保存到草稿箱 Saved to drafts",
-  error: "网络错误,保存失败 Network error",
-  warning: "存储空间不足 Storage almost full",
-  info: "已同步 3 项更改 3 changes synced",
-};
+/** toast 文案按语言生成(模块顶层拿不到 t,用工厂) */
+const makeToastText = (t: DemoT): Record<ToastKind, string> => ({
+  success: t("已保存到草稿箱 Saved to drafts", "Saved to drafts"),
+  error: t("网络错误,保存失败 Network error", "Network error, failed to save"),
+  warning: t("存储空间不足 Storage almost full", "Storage almost full"),
+  info: t("已同步 3 项更改 3 changes synced", "3 changes synced"),
+});
 
 const css = `
 .demo-stage { --toast-accent: #1677ff; }
@@ -196,7 +199,8 @@ function ToastRow({ toast, duration, stiffness, damping, isTop, onDone }: ToastR
  * 入场弹簧默认 stiffness=100 / damping=10 = Motion spring.ts 源码默认(调研 10 §6.3);
  * 卡片层缩放/淡入 0.35s cubic-bezier(.21,1.02,.73,1) 为 react-hot-toast 入场曲线(调研 10 §5.1)。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const [duration, setDuration] = useState(() => store.get("duration") as number);
   const [placement, setPlacement] = useState(() => store.get("placement") as Placement);
@@ -205,6 +209,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
   const [damping, setDamping] = useState(() => store.get("damping") as number);
   const [toasts, setToasts] = useState<ToastEntry[]>([]);
   const nextId = useRef(1);
+  const TOAST_TEXT = makeToastText(t);
 
   useEffect(
     () =>
@@ -231,7 +236,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
   };
 
   const dismiss = useCallback((id: number) => {
-    setToasts((prev) => prev.filter((t) => t.id !== id));
+    setToasts((prev) => prev.filter((toast) => toast.id !== id));
   }, []);
 
   useEffect(() => {
@@ -257,21 +262,21 @@ export default function Demo({ entryId, schema }: DemoProps) {
   return (
     <DemoStage entryId={entryId} schema={schema}>
       <div className="tst-page">
-        <p className="tst-page-title">页面内容 Page content</p>
-        <div className="tst-btns" role="group" aria-label="触发全局提示 Trigger toasts">
+        <p className="tst-page-title">{t("页面内容 Page content", "Page content")}</p>
+        <div className="tst-btns" role="group" aria-label={t("触发全局提示 Trigger toasts", "Trigger toasts")}>
           {TRIGGERS.map((b) => (
             <button key={b.kind} type="button" className="tst-btn" onClick={() => push(b.kind)}>
-              {b.zh} {b.en}
+              {t(`${b.zh} ${b.en}`, b.en)}
             </button>
           ))}
         </div>
         <p className="tst-hint">{hint}</p>
       </div>
       <div className="tst-stack" data-placement={placement}>
-        {toasts.map((t) => (
+        {toasts.map((toast) => (
           <ToastRow
-            key={t.id}
-            toast={t}
+            key={toast.id}
+            toast={toast}
             duration={duration}
             stiffness={stiffness}
             damping={damping}

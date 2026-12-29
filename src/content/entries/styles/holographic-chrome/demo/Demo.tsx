@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
@@ -6,6 +7,7 @@ import DemoStage from "@/components/DemoStage";
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 type Mode = "holo" | "chrome";
@@ -211,7 +213,8 @@ const css = `
  * mode / hueSpan / diffraction 为 JS 型参数——订阅 store 后重算标题渐变/切换衍射层。
  * 指针移动驱动卡面镜面高光(--mx/--my);prefers-reduced-motion:漂移与旋转静止。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const [mode, setMode] = useState(() => store.get("mode") as Mode);
   const [span, setSpan] = useState(() => store.get("hueSpan") as number);
@@ -258,8 +261,8 @@ export default function Demo({ entryId, schema }: DemoProps) {
           </h1>
           <p className="hc-sub">
             {mode === "holo"
-              ? `全息虹彩:跨 ${Math.round(span)}° 光谱带 / spectral band across ${Math.round(span)}° of hue.`
-              : "液态铬:银白硬反射线 / liquid metal with a hard horizon reflection."}
+              ? t(`全息虹彩:跨 ${Math.round(span)}° 光谱带 / spectral band across ${Math.round(span)}° of hue.`, `Spectral band across ${Math.round(span)}° of hue.`)
+              : t("液态铬:银白硬反射线 / liquid metal with a hard horizon reflection.", "Liquid metal with a hard horizon reflection.")}
           </p>
           <div className="hc-row">
             <button type="button" className="hc-btn">Collect</button>
@@ -268,20 +271,20 @@ export default function Demo({ entryId, schema }: DemoProps) {
           <div className="hc-sheen" aria-hidden="true" />
           <div className="hc-diffraction" aria-hidden="true" />
         </div>
-        <div className="hc-mode" role="group" aria-label="材质模式 Material mode switcher">
+        <div className="hc-mode" role="group" aria-label={t("材质模式 Material mode switcher", "Material mode switcher")}>
           <button
             type="button"
             aria-pressed={mode === "holo"}
             onClick={() => store.set("mode", "holo")}
           >
-            虹彩 Holo
+            {t("虹彩 Holo", "Holo")}
           </button>
           <button
             type="button"
             aria-pressed={mode === "chrome"}
             onClick={() => store.set("mode", "chrome")}
           >
-            铬 Chrome
+            {t("铬 Chrome", "Chrome")}
           </button>
         </div>
       </div>

@@ -1,11 +1,13 @@
-import { Fragment, useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 interface Action {
@@ -100,6 +102,11 @@ const css = `
 .dd-anchor[data-placement^="top"] .dd-arrow { bottom: -5px; transform: rotate(225deg); }
 .dd-anchor[data-placement="topLeft"] .dd-arrow { left: 20px; }
 .dd-anchor[data-placement="topRight"] .dd-arrow { right: 20px; }
+/* autoAdjustOverflow(antd 默认 true):层伸出场地时整体挪回场内——与触发钮的另一缘对齐,箭头跟着(见组件内 measure) */
+.dd-anchor[data-placement][data-shift="left"] .dd-menu { left: auto; right: 0; }
+.dd-anchor[data-placement][data-shift="left"] .dd-arrow { left: auto; right: 20px; }
+.dd-anchor[data-placement][data-shift="right"] .dd-menu { right: auto; left: 0; }
+.dd-anchor[data-placement][data-shift="right"] .dd-arrow { right: auto; left: 20px; }
 .dd-menu[data-arrow="off"] .dd-arrow { display: none; }
 .dd-status {
   margin-top: 14px; display: inline-flex; align-items: center; gap: 6px;
@@ -121,7 +128,8 @@ const css = `
  * DemoStage 内,APG menu-button 语义:aria-haspopup/aria-expanded、Enter/Space
  * 打开并聚焦首项、方向键漫游、Esc 关闭焦点回触发钮、点击外部关闭。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const [triggerOpt, setTriggerOpt] = useState(() => store.get("trigger") as string);
   const [placement, setPlacement] = useState(() => store.get("placement") as string);
@@ -129,6 +137,8 @@ export default function Demo({ entryId, schema }: DemoProps) {
   const [open, setOpen] = useState(false);
   const [wantFocus, setWantFocus] = useState(false);
   const [action, setAction] = useState("");
+  /** autoAdjustOverflow 的结果:"" 不挪 / "left" 挪到与触发钮右缘对齐 / "right" 挪到与触发钮左缘对齐 */
+  const [shift, setShift] = useState<"" | "left" | "right">("");
   const closeTimer = useRef<number | null>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
   const btnRef = useRef<HTMLButtonElement>(null);
@@ -179,6 +189,36 @@ export default function Demo({ entryId, schema }: DemoProps) {
     }
   }, [open, wantFocus]);
 
+  // autoAdjustOverflow(antd 默认 true):层伸出场地时整体挪回场内——左对齐的层右缘超出场地右缘 → 改为与
+  // 触发钮右缘对齐(箭头跟着),右对齐的层左缘超出场地左缘 → 改为与触发钮左缘对齐。
+  // 按「触发钮盒子 + 层宽」推算而不读层当前盒子,结果与层当前是否已挪过无关;中文页三档都不伸出,不触发。
+  useLayoutEffect(
+    () => {
+      const wrap = wrapRef.current;
+      if (!wrap) return;
+      const measure = () => {
+        const menu = wrap.querySelector<HTMLElement>(".dd-menu");
+        const stage = wrap.closest<HTMLElement>(".demo-stage");
+        if (!menu || !stage) return;
+        const a = wrap.getBoundingClientRect();
+        const s = stage.getBoundingClientRect();
+        const w = menu.offsetWidth;
+        setShift(placement.endsWith("Left") ? (a.left + w > s.right + 0.5 ? "left" : "") : a.right - w < s.left - 0.5 ? "right" : "");
+      };
+      measure();
+      // 字体到位后标签宽度会变,再量一次;场地 / 触发钮所在行尺寸变化也重量
+      void document.fonts.ready.then(measure);
+      const ro = new ResizeObserver(measure);
+      if (wrap.parentElement) ro.observe(wrap.parentElement);
+      window.addEventListener("resize", measure);
+      return () => {
+        ro.disconnect();
+        window.removeEventListener("resize", measure);
+      };
+    },
+    [placement],
+  );
+
   // 点击浮层与触发钮之外关闭
   useEffect(() => {
     if (!open) return;
@@ -190,7 +230,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
   }, [open]);
 
   const pick = (a: Action) => {
-    setAction(a.zh);
+    setAction(t(a.zh, a.en));
     closeNow(true);
   };
 
@@ -228,13 +268,14 @@ export default function Demo({ entryId, schema }: DemoProps) {
               PDF
             </span>
             <div className="dd-file-meta">
-              <div className="dd-file-name">Q4 季度报告.pdf</div>
-              <div className="dd-file-sub">2.4 MB · 2026-11-18 更新 Updated</div>
+              <div className="dd-file-name">{t("Q4 季度报告.pdf", "Q4 report.pdf")}</div>
+              <div className="dd-file-sub">{t("2.4 MB · 2026-11-18 更新 Updated", "2.4 MB · updated 2026-11-18")}</div>
             </div>
             <div
               ref={wrapRef}
               className="dd-anchor"
               data-placement={placement}
+              data-shift={shift || undefined}
               onKeyDown={(e) => {
                 if (e.key === "Escape") closeNow(true);
                 else if (e.key === "Tab" && open) closeNow(false);
@@ -252,13 +293,13 @@ export default function Demo({ entryId, schema }: DemoProps) {
                 aria-controls="dd-menu"
                 onClick={onTriggerClick}
               >
-                更多操作 More
+                {t("更多操作 More", "More")}
                 <span className="dd-caret" aria-hidden="true" />
               </button>
               <ul
                 role="menu"
                 id="dd-menu"
-                aria-label="更多操作 More actions"
+                aria-label={t("更多操作 More actions", "More actions")}
                 className="dd-menu"
                 data-open={open ? "" : undefined}
                 data-arrow={arrow}
@@ -286,7 +327,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
                         title={a.en}
                         onClick={() => pick(a)}
                       >
-                        {a.zh}
+                        {t(a.zh, a.en)}
                       </button>
                     </li>
                   </Fragment>
@@ -297,11 +338,11 @@ export default function Demo({ entryId, schema }: DemoProps) {
           <span className="dd-status">
             {action ? (
               <>
-                最近操作 Last action:<strong>{action}</strong>
+                {t("最近操作 Last action:", "Last action:")}<strong>{action}</strong>
               </>
             ) : (
               <>
-                悬停或点按「更多操作」展开命令列表(↑↓ 漫游,Esc 关闭)Hover/press “More”, ↑↓ rove, Esc closes
+                {t("悬停或点按「更多操作」展开命令列表(↑↓ 漫游,Esc 关闭)Hover/press “More”, ↑↓ rove, Esc closes", "Hover/press “More” to open the command list (↑↓ to rove, Esc to close)")}
               </>
             )}
           </span>

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
@@ -6,6 +7,7 @@ import DemoStage from "@/components/DemoStage";
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 const SPECTRUM = [
@@ -250,7 +252,8 @@ const css = `
  * chromeStops / grain 为 JS 型参数——订阅 store,前者重算渐变停靠点,后者切换 data-grain。
  * prefers-reduced-motion:关闭入场、EQ 跳动与读数闪烁。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const [stops, setStops] = useState(() => store.get("chromeStops") as number);
   const [grain, setGrain] = useState(() => store.get("grain") as string);
@@ -295,13 +298,13 @@ export default function Demo({ entryId, schema }: DemoProps) {
           </div>
         </div>
         <div className="y2k-grain" aria-hidden="true" />
-        <div className="y2k-toggle" role="group" aria-label="纹理切换 Grain switcher">
+        <div className="y2k-toggle" role="group" aria-label={t("纹理切换 Grain switcher", "Grain switcher")}>
           <button
             type="button"
             aria-pressed={grain === "on"}
             onClick={() => store.set("grain", grain === "on" ? "off" : "on")}
           >
-            伪影 Grain
+            {t("伪影 Grain", "Grain")}
           </button>
         </div>
       </div>

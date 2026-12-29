@@ -2,17 +2,20 @@ import { useEffect, useRef, useState } from "react";
 import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
+import { demoT, type DemoLocale, type DemoT } from "@/lib/demo-locale";
 
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
-const SECTIONS = [
-  { id: "s1", title: "§1 概览 Overview", paras: 3 },
-  { id: "s2", title: "§2 参数 Parameters", paras: 4 },
-  { id: "s3", title: "§3 交互 Interaction", paras: 3 },
-  { id: "s4", title: "§4 敏感度 Sensitivity", paras: 4 },
+/** 四个分节标题是用户可见文案,需 t();模块顶层拿不到 t,做成工厂在组件体内调用 */
+const makeSections = (t: DemoT) => [
+  { id: "s1", title: t("§1 概览 Overview", "§1 Overview"), paras: 3 },
+  { id: "s2", title: t("§2 参数 Parameters", "§2 Parameters"), paras: 4 },
+  { id: "s3", title: t("§3 交互 Interaction", "§3 Interaction"), paras: 3 },
+  { id: "s4", title: t("§4 敏感度 Sensitivity", "§4 Sensitivity"), paras: 4 },
 ];
 
 const css = `
@@ -82,7 +85,9 @@ const css = `
  * 开启时在滚动内容外包一层 overflow: hidden 祖先,sticky 因「最近滚动祖先」被劫持而
  * 失效。吸顶状态由真实滚动监听驱动(标题矩形与容器顶部距离 ≤ 阈值即 stuck)。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
+  const sections = makeSections(t);
   const store = getEntryStore(entryId, schema);
   const [top, setTop] = useState(() => store.get("top") as number);
   const [trap, setTrap] = useState(() => store.get("trap") as string);
@@ -119,10 +124,10 @@ export default function Demo({ entryId, schema }: DemoProps) {
   return (
     <DemoStage entryId={entryId} schema={schema}>
       <div className="st-wrap">
-        <div ref={scrollRef} className="st-scroll" role="group" tabIndex={0} aria-label="粘性滚动区(可滚动) Sticky scroll area">
+        <div ref={scrollRef} className="st-scroll" role="group" tabIndex={0} aria-label={t("粘性滚动区(可滚动) Sticky scroll area", "Sticky scroll area (scrollable)")}>
           {/* 陷阱档:滚动内容与吸顶标题之间插入 overflow: hidden 祖先 */}
           <div className={trap === "on" ? "st-trap" : undefined}>
-            {SECTIONS.map((s, i) => (
+            {sections.map((s, i) => (
               <section className="st-section" key={s.id}>
                 <h4 className="st-head" data-stuck={i === 0 && stuck && trap === "off" ? "true" : "false"} ref={i === 0 ? headRef : undefined}>
                   {s.title}
@@ -130,8 +135,8 @@ export default function Demo({ entryId, schema }: DemoProps) {
                 {Array.from({ length: s.paras }, (_, k) => (
                   <p key={k}>
                     {trap === "on"
-                      ? "陷阱档:祖先 overflow: hidden 劫持了 sticky,标题随内容滚走。Trap mode: an overflow: hidden ancestor hijacks sticky — headers scroll away."
-                      : "随容器滚动的内容块;当前组的标题在阈值处停留。Scrolling content; the current group's header parks at the threshold."}
+                      ? t("陷阱档:祖先 overflow: hidden 劫持了 sticky,标题随内容滚走。Trap mode: an overflow: hidden ancestor hijacks sticky — headers scroll away.", "Trap mode: an overflow: hidden ancestor hijacks sticky — headers scroll away.")
+                      : t("随容器滚动的内容块;当前组的标题在阈值处停留。Scrolling content; the current group's header parks at the threshold.", "Scrolling content; the current group's header parks at the threshold.")}
                   </p>
                 ))}
               </section>
@@ -143,26 +148,29 @@ export default function Demo({ entryId, schema }: DemoProps) {
           <span>scrollTop = {scrollTop}px</span>
           <span className={`st-chip ${trap === "on" ? "st-chip-warn" : stuck ? "st-chip-stuck" : "st-chip-free"}`}>
             {trap === "on"
-              ? "sticky 失效 · 最近滚动祖先被劫持"
+              ? t("sticky 失效 · 最近滚动祖先被劫持", "sticky broken · nearest scrolling ancestor hijacked")
               : stuck
-                ? "已吸顶 stuck(§1 标题停在阈值处)"
-                : "未吸顶 · 随流滚动"}
+                ? t("已吸顶 stuck(§1 标题停在阈值处)", "Stuck (§1 header parked at the threshold)")
+                : t("未吸顶 · 随流滚动", "Not stuck · scrolls with the flow")}
           </span>
           <button
             type="button"
             className="st-btn"
             onClick={() => scrollRef.current?.scrollTo({ top: 0 })}
           >
-            回到顶部 Top
+            {t("回到顶部 Top", "Top")}
           </button>
         </div>
         <p className="st-hint">
           {trap === "on"
-            ? "陷阱原理:sticky 只对『最近滚动祖先』生效——中间任何 overflow 非 visible 的祖先都会成为它认错的滚动容器,吸顶随之失效。这不是兼容性 bug,是结构问题;外层滚动容器仍在滚,标题却跟内容一起走。"
-            : "拖动 top 滑杆改变吸顶阈值:0px 贴住容器顶(全局导航方向),20px 留出呼吸位,调大后标题停在更低处、露出更多上一组内容。"}
-          {trap === "on"
-            ? " Why: sticky answers only to its 'nearest scrolling ancestor' — any intermediate ancestor with non-visible overflow becomes a mistaken scroll container and kills sticking. Not a compatibility bug; a structure problem."
-            : " Drag the top slider to retune the threshold: 0px hugs the container top (global-nav territory), 20px leaves breathing room, larger values park headers lower."}
+            ? t(
+                "陷阱原理:sticky 只对『最近滚动祖先』生效——中间任何 overflow 非 visible 的祖先都会成为它认错的滚动容器,吸顶随之失效。这不是兼容性 bug,是结构问题;外层滚动容器仍在滚,标题却跟内容一起走。 Why: sticky answers only to its 'nearest scrolling ancestor' — any intermediate ancestor with non-visible overflow becomes a mistaken scroll container and kills sticking. Not a compatibility bug; a structure problem.",
+                "Why: sticky answers only to its 'nearest scrolling ancestor' — any intermediate ancestor with non-visible overflow becomes a mistaken scroll container and kills sticking. Not a compatibility bug; a structure problem.",
+              )
+            : t(
+                "拖动 top 滑杆改变吸顶阈值:0px 贴住容器顶(全局导航方向),20px 留出呼吸位,调大后标题停在更低处、露出更多上一组内容。 Drag the top slider to retune the threshold: 0px hugs the container top (global-nav territory), 20px leaves breathing room, larger values park headers lower.",
+                "Drag the top slider to retune the threshold: 0px hugs the container top (global-nav territory), 20px leaves breathing room, larger values park headers lower.",
+              )}
         </p>
         <style>{css}</style>
       </div>

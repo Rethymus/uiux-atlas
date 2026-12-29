@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
@@ -6,6 +7,7 @@ import DemoStage from "@/components/DemoStage";
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 /** —— 零依赖弹簧积分(调研 14§3.3,Node v22 实跑核验) —— */
@@ -123,7 +125,8 @@ function pathOf(t: number[], x: number[], cap = 3): string {
  * 与显式欧拉对照叠加;解析读数(ζ/OS/t_s/c_crit)与仿真实测并列;
  * 小球沿半隐式轨迹回放,reduced-motion 跳过回放。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const read = (): SpringParams => ({
     k: store.get("stiffness") as number,
@@ -172,13 +175,13 @@ export default function Demo({ entryId, schema }: DemoProps) {
     setPlaying(true);
     const t0 = performance.now();
     const tick = (now: number): void => {
-      const t = (now - t0) / 1000;
-      if (t >= 2) {
+      const elapsed = (now - t0) / 1000;
+      if (elapsed >= 2) {
         setBallX(1);
         setPlaying(false);
         return;
       }
-      const idx = Math.min(trace.t.length - 1, Math.round(t / dt));
+      const idx = Math.min(trace.t.length - 1, Math.round(elapsed / dt));
       setBallX(Math.max(-3, Math.min(3, trace.x[idx])));
       ballRaf.current = requestAnimationFrame(tick);
     };
@@ -204,9 +207,9 @@ export default function Demo({ entryId, schema }: DemoProps) {
           <span className="sp-tag">ζ = c/(2√(km)) = <b>{fmt(ana.z)}</b></span>
           <span className="sp-tag">ω₀ = √(k/m) = <b>{fmt(ana.w0, 1)}</b> rad/s</span>
           <span className="sp-tag">c_crit = 2√(km) = <b>{fmt(ana.ccrit, 1)}</b></span>
-          <span className="sp-tag">OS(解析) = <b>{(ana.OS * 100).toFixed(1)}%</b></span>
+          <span className="sp-tag">OS({t("解析", "analytic")}) = <b>{(ana.OS * 100).toFixed(1)}%</b></span>
           <span className="sp-tag" data-warn={simDiv ? "1" : undefined}>
-            仿真峰值 = <b>{simDiv ? "发散" : `${((simPeak * 100) || 0).toFixed(1)}%`}</b>
+            {t("仿真峰值 = ", "Sim peak = ")}<b>{simDiv ? t("发散", "diverged") : `${((simPeak * 100) || 0).toFixed(1)}%`}</b>
           </span>
           <span className="sp-tag">t_s ≈ 4/(ζω₀) = <b>{fmt(ana.ts2)}s</b></span>
         </div>
@@ -216,10 +219,10 @@ export default function Demo({ entryId, schema }: DemoProps) {
         </div>
         <div className="sp-foot">
           <button type="button" className="sp-replay" onClick={replay}>
-            {playing ? "回放中…" : "回放 Replay"}
+            {playing ? t("回放中…", "Replaying…") : t("回放 Replay", "Replay")}
           </button>
-          <span>绿 = 半隐式(先速度后位置) · 红 = 显式欧拉(对照) · 虚线 = 目标 1</span>
-          {simDiv && <span>半隐式已发散:dt={p.dtMs}ms 过大 / diverged: dt too large</span>}
+          <span>{t("绿 = 半隐式(先速度后位置) · 红 = 显式欧拉(对照) · 虚线 = 目标 1", "green = semi-implicit (velocity then position) · red = explicit Euler (reference) · dashed = target 1")}</span>
+          {simDiv && <span>{t(`半隐式已发散:dt=${p.dtMs}ms 过大 / diverged: dt too large`, `semi-implicit diverged: dt=${p.dtMs}ms too large`)}</span>}
         </div>
         <style>{css}</style>
       </div>

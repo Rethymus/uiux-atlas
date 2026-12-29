@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
 import { getEntryStore } from "@/lib/store";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
 
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 const MODES = [
@@ -105,7 +107,8 @@ const css = `
  * 内置 Compositing 1 全部 16 枚模式快捷切换,与参数面板共用同一 store。
  * 无位移动画,仅 opacity 过渡;reduced-motion 时去除过渡。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const [mode, setMode] = useState(() => store.get("mode") as string);
 
@@ -123,7 +126,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
         <div className="bl-a" aria-hidden="true" />
         <div className="bl-b" aria-hidden="true" />
         <span className="bl-label">mix-blend-mode: {mode}</span>
-        <div className="bl-modes" role="group" aria-label="混合模式切换 Blend mode switcher">
+        <div className="bl-modes" role="group" aria-label={t("混合模式切换 Blend mode switcher", "Blend mode switcher")}>
           {MODES.map((m) => (
             <button
               key={m}

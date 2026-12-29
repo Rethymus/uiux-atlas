@@ -3,10 +3,12 @@ import { getEntryStore } from "@/lib/store";
 import { oklchToSrgb, contrastRatio } from "@/lib/color";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
+import { demoT, type DemoLocale, type DemoT } from "@/lib/demo-locale";
 
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 /** 0–1 域 gamma sRGB 三元组(本文件局部类型;函数从 @/lib/color 取,类型不从其导入) */
@@ -92,6 +94,7 @@ function AuditRow(props: {
   fgHex: string;
   fgLabel: string;
   delay: number;
+  t: DemoT;
 }) {
   // 复核对象是「实际显示的颜色」:越域裁剪后的 hex 直接参与计算
   const ratio = contrastRatio(hexToRgb01(props.fgHex), hexToRgb01(props.bgHex));
@@ -110,10 +113,10 @@ function AuditRow(props: {
       </span>
       <span className="bc-badges">
         <span className="bc-badge" data-ok={aa}>
-          正文 AA 4.5 {aa ? "✓" : "✗"}
+          {props.t("正文 AA 4.5", "Body AA 4.5")} {aa ? "✓" : "✗"}
         </span>
         <span className="bc-badge" data-ok={largeUi}>
-          大字/UI 3 {largeUi ? "✓" : "✗"}
+          {props.t("大字/UI 3", "Large/UI 3")} {largeUi ? "✓" : "✗"}
         </span>
       </span>
     </div>
@@ -125,7 +128,8 @@ function AuditRow(props: {
  * hue/lightness/chroma/theme 为 JS 型参数(订阅 store 后 JS 侧重算 tone 阶与对比度;
  * 色块用内联 oklch() 渲染,浏览器按现状裁剪越域色,复核取同一裁剪值)。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const read = () => ({
     hue: store.get("hue") as number,
@@ -158,7 +162,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
 
   return (
     <DemoStage entryId={entryId} schema={schema}>
-      <div className="bc-scene" role="group" tabIndex={0} aria-label="品牌色场景(可滚动) Brand scene">
+      <div className="bc-scene" role="group" tabIndex={0} aria-label={t("品牌色场景(可滚动) Brand scene", "Brand scene (scrollable)")}>
         <div className="bc-main">
           <div className="bc-brand">
             <span
@@ -167,86 +171,91 @@ export default function Demo({ entryId, schema }: DemoProps) {
             />
             <span className="bc-brandMeta">
               <b>
-                品牌种子 Brand seed · oklch({lightness.toFixed(2)} {chroma.toFixed(2)} {hue}°)
+                {t(`品牌种子 Brand seed · oklch(${lightness.toFixed(2)} ${chroma.toFixed(2)} ${hue}°)`, `Brand seed · oklch(${lightness.toFixed(2)} ${chroma.toFixed(2)} ${hue}°)`)}
               </b>
               <span>
                 sRGB ≈ {brandHex}
-                {brand.clipped ? " · 越 sRGB 域,按浏览器现状裁剪(调研 06§2)" : ""}
-                {" · "}tone 读数 ≈ {Math.round(lightness * 100)}
+                {brand.clipped ? t(" · 越 sRGB 域,按浏览器现状裁剪(调研 06§2)", " · clipped to sRGB by the browser") : ""}
+                {" · "}{t("tone 读数 ≈ ", "tone ≈ ")}{Math.round(lightness * 100)}
               </span>
             </span>
           </div>
           <span className="bc-rampLabel">
-            Tone 阶(13 档,固定 H/C 只变 tone;角标为语义角色位)Tone ramp (13 steps, fixed H/C)
+            {t("Tone 阶(13 档,固定 H/C 只变 tone;角标为语义角色位)Tone ramp (13 steps, fixed H/C)", "Tone ramp (13 steps, fixed H/C; badges mark semantic roles)")}
           </span>
-          <div className="bc-ramp" role="img" aria-label={`品牌色 ${hue}° 色相的 13 档 tone 阶`}>
-            {TONES.map((t, i) => {
-              const lin = toneColor(t, chroma, hue);
+          <div className="bc-ramp" role="img" aria-label={t(`品牌色 ${hue}° 色相的 13 档 tone 阶`, `13-step tone ramp at hue ${hue}°`)}>
+            {TONES.map((tone, i) => {
+              const lin = toneColor(tone, chroma, hue);
               // V30:先在纯黑 / 纯白里挑够 4.5:1 的那一边,都不够才挑对比度高的(原先只比「哪边更高」,
               // 再叠一层透明度,tone 60 的数字掉到 4.05:1)
               const cBlack = contrastRatio(lin, [0, 0, 0]);
               const cWhite = contrastRatio(lin, [1, 1, 1]);
               const darkText = cBlack >= 4.5 ? true : cWhite >= 4.5 ? false : cBlack >= cWhite;
               const role =
-                theme === "dark" && t === 80
+                theme === "dark" && tone === 80
                   ? "accent·dark"
-                  : theme === "light" && Math.abs(t - lightness * 100) < 5
+                  : theme === "light" && Math.abs(tone - lightness * 100) < 5
                     ? "accent"
-                    : t === 90
+                    : tone === 90
                       ? "container"
                       : undefined;
               return (
                 <span
-                  key={t}
+                  key={tone}
                   className="bc-tone"
                   data-dark={!darkText}
                   data-role={role}
-                  title={`tone ${t}`}
+                  title={`tone ${tone}`}
                   style={{
-                    backgroundColor: `oklch(${t / 100} ${chroma} ${hue})`,
+                    backgroundColor: `oklch(${tone / 100} ${chroma} ${hue})`,
                     animationDelay: `${i * 18}ms`,
                   }}
                 >
-                  {t}
+                  {tone}
                 </span>
               );
             })}
           </div>
           <p className="bc-note">
-            tone 数值直代 oklch L(tone=CIE L*,近似处理);13 档计数为官方(调研 06§5),逐档取值为
-            material-color-utilities 通行实现。角标 tone 80 = M3 暗色 accent 档位(调研 06§7)。
-            Tone numbers stand in for oklch L (tone = CIE L*, an approximation); 13 is the official count,
-            the per-step values follow the common material-color-utilities layout.
+            {t(
+              "tone 数值直代 oklch L(tone=CIE L*,近似处理);13 档计数为官方(调研 06§5),逐档取值为 material-color-utilities 通行实现。角标 tone 80 = M3 暗色 accent 档位(调研 06§7)。 Tone numbers stand in for oklch L (tone = CIE L*, an approximation); 13 is the official count, the per-step values follow the common material-color-utilities layout.",
+              "Tone numbers stand in for oklch L (tone = CIE L*, an approximation); 13 is the official count, the per-step values follow the common material-color-utilities layout.",
+            )}
           </p>
         </div>
         <div className="bc-panel">
           <AuditRow
-            title={theme === "dark" ? "accent = tone 80 + 深字 tone 20" : "accent = 品牌 tone + 白字"}
-            sub={theme === "dark" ? "暗色语境(机制同 M3 基线)" : "亮色语境 solid 按钮"}
+            t={t}
+            title={theme === "dark" ? t("accent = tone 80 + 深字 tone 20", "accent = tone 80 + dark text tone 20") : t("accent = 品牌 tone + 白字", "accent = brand tone + white text")}
+            sub={theme === "dark" ? t("暗色语境(机制同 M3 基线)", "Dark context (mechanism of the M3 baseline)") : t("亮色语境 solid 按钮", "Light context, solid button")}
             bgHex={accentHex}
             fgHex={onAccentHex}
             fgLabel={theme === "dark" ? "tone 20" : "#FFFFFF"}
             delay={0}
           />
           <AuditRow
-            title="container = tone 90 + 深字 tone 30"
-            sub="柔和容器(演示角色位)"
+            t={t}
+            title={t("container = tone 90 + 深字 tone 30", "container = tone 90 + dark text tone 30")}
+            sub={t("柔和容器(演示角色位)", "Soft container (demo role)")}
             bgHex={containerHex}
             fgHex={onContainerHex}
             fgLabel="tone 30"
             delay={60}
           />
           <AuditRow
-            title="品牌色本尊 + 白字"
-            sub={`sRGB ${brandHex}${brand.clipped ? "(裁剪值)" : ""}`}
+            t={t}
+            title={t("品牌色本尊 + 白字", "Brand color itself + white text")}
+            sub={t(`sRGB ${brandHex}${brand.clipped ? "(裁剪值)" : ""}`, `sRGB ${brandHex}${brand.clipped ? " (clipped)" : ""}`)}
             bgHex={brandHex}
             fgHex="#FFFFFF"
             fgLabel="#FFFFFF"
             delay={120}
           />
           <p className="bc-note">
-            判定用未舍入原值(WCAG,调研 06§17):白字只有 3.62:1 时过 3:1 大字/UI 档、不过正文 AA——
-            这正是管线要逐组合复核的原因。Radix 以 APCA Lc60/90 定文本步(调研 06§8),本 demo 只跑 WCAG。
+            {t(
+              "判定用未舍入原值(WCAG,调研 06§17):白字只有 3.62:1 时过 3:1 大字/UI 档、不过正文 AA—— 这正是管线要逐组合复核的原因。Radix 以 APCA Lc60/90 定文本步(调研 06§8),本 demo 只跑 WCAG。",
+              "Ratios use unrounded values (WCAG, notes 06§17): white text at 3.62:1 passes the 3:1 large-text/UI bar but fails body AA — exactly why this pipeline audits every pairing. Radix sets text steps by APCA Lc60/90 (notes 06§8); this demo runs WCAG only.",
+            )}
           </p>
         </div>
       </div>

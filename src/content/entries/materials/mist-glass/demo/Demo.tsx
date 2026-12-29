@@ -1,4 +1,5 @@
 import { useState, type CSSProperties } from "react";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
 import { withBase } from "@/lib/urls";
@@ -7,6 +8,7 @@ import DemoStage from "@/components/DemoStage";
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 type Backdrop = "gradient" | "nebula" | "alps";
@@ -124,7 +126,8 @@ const css = `
  * 卡内四枚小胶囊同源演示同一密度轴的联动(d=0.1/0.4/0.8/1 的档位观感,
  * 由参数面板的 density 实时驱动——四枚胶囊始终与卡片同雾度,展示「轴」而非孤立值)。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const [backdrop, setBackdrop] = useState<Backdrop>("gradient");
   void store;
@@ -148,8 +151,8 @@ export default function Demo({ entryId, schema }: DemoProps) {
           )}
         </div>
         <div className="mg-card">
-          <p className="mg-title">雾面玻璃 Mist Glass</p>
-          <p>只剩色温,没有信息 / Color temperature remains; information does not.</p>
+          <p className="mg-title">{t("雾面玻璃 Mist Glass", "Mist Glass")}</p>
+          <p>{t("只剩色温,没有信息 / Color temperature remains; information does not.", "Color temperature remains; information does not.")}</p>
           <div className="mg-scale" aria-hidden="true">
             <div style={{ "--mg-d": 0.1 } as CSSProperties}>d≈0.1</div>
             <div style={{ "--mg-d": 0.4 } as CSSProperties}>d≈0.4</div>
@@ -157,7 +160,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
             <div style={{ "--mg-d": 1 } as CSSProperties}>d=1</div>
           </div>
         </div>
-        <div className="mg-toolbar" role="group" aria-label="背景切换 Backdrop switcher">
+        <div className="mg-toolbar" role="group" aria-label={t("背景切换 Backdrop switcher", "Backdrop switcher")}>
           {BACKDROPS.map((b) => (
             <button
               key={b.id}
@@ -166,12 +169,12 @@ export default function Demo({ entryId, schema }: DemoProps) {
               title={b.en}
               onClick={() => setBackdrop(b.id)}
             >
-              {b.zh}
+              {t(b.zh, b.en)}
             </button>
           ))}
         </div>
         <p className="mg-note">
-          拖动 density 看一根轴联动 blur/fill/saturate;对比衰减交由 contrast 参数。/ Drag density to see one axis couple blur, fill and saturate; contrast attenuation is the contrast param.
+          {t("拖动 density 看一根轴联动 blur/fill/saturate;对比衰减交由 contrast 参数。/ Drag density to see one axis couple blur, fill and saturate; contrast attenuation is the contrast param.", "Drag density to see one axis couple blur, fill and saturate; contrast attenuation is the contrast param.")}
         </p>
         <style>{css}</style>
       </div>

@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 import DemoStage from "@/components/DemoStage";
 
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 const css = `
@@ -168,7 +170,8 @@ function detectGapRules(): { shorthand: boolean; longhand: boolean } {
  * 「1px gap + 容器底色当线」(Comeau classic workaround),检测与 computed
  * 线宽读数如实显示;线宽经参数改变前后 computed 值随之变化。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const [rules, setRules] = useState<Rules>(() => store.get("rules") as Rules);
   const [pattern, setPattern] = useState(() => store.get("rulePattern") as string);
@@ -212,7 +215,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
 
   return (
     <DemoStage entryId={entryId} schema={schema}>
-      <div className="bg-scene" role="group" tabIndex={0} aria-label="便当网格场景(可滚动) Bento scene">
+      <div className="bg-scene" role="group" tabIndex={0} aria-label={t("便当网格场景(可滚动) Bento scene", "Bento scene (scrollable)")}>
         <div
           className="bg-grid"
           ref={gridRef}
@@ -226,31 +229,31 @@ export default function Demo({ entryId, schema }: DemoProps) {
         >
           <div className="bg-cell bg-cell-dark" style={{ gridColumn: "span 2", gridRow: "span 2" }}>
             <span className="bg-num bg-hero-num">3×</span>
-            <span className="bg-label">最重要的事实:全新芯片跑分 / The headline fact: new silicon, 3× faster</span>
+            <span className="bg-label">{t("最重要的事实:全新芯片跑分 / The headline fact: new silicon, 3× faster", "The headline fact: new silicon, 3× faster")}</span>
           </div>
           <div className="bg-cell bg-cell-blue bg-a" style={{ gridColumn: "span 2" }}>
             <span className="bg-num">24h</span>
-            <span className="bg-label">全天续航 All-day battery</span>
+            <span className="bg-label">{t("全天续航 All-day battery", "All-day battery")}</span>
           </div>
           <div className="bg-cell bg-b">
             <span className="bg-num">8K</span>
-            <span className="bg-label">视频录制 Video recording</span>
+            <span className="bg-label">{t("视频录制 Video recording", "Video recording")}</span>
           </div>
           <div className="bg-cell bg-c">
             <span className="bg-num">7</span>
-            <span className="bg-label">Wi-Fi 代数 Wi-Fi generation</span>
+            <span className="bg-label">{t("Wi-Fi 代数 Wi-Fi generation", "Wi-Fi generation")}</span>
           </div>
           <div className="bg-cell bg-d" style={{ gridRow: "span 2" }}>
             <span className="bg-num">-40%</span>
-            <span className="bg-label">机身碳足迹,纵向格承载纵向事实 / Carbon footprint — a tall cell for a vertical story</span>
+            <span className="bg-label">{t("机身碳足迹,纵向格承载纵向事实 / Carbon footprint — a tall cell for a vertical story", "Carbon footprint — a tall cell for a vertical story")}</span>
           </div>
           <div className="bg-cell bg-e">
             <span className="bg-num">100%</span>
-            <span className="bg-label">回收铝 Recycled aluminum</span>
+            <span className="bg-label">{t("回收铝 Recycled aluminum", "Recycled aluminum")}</span>
           </div>
           <div className="bg-cell bg-f">
             <span className="bg-num">P16</span>
-            <span className="bg-label">隐私协处理器 Privacy processor</span>
+            <span className="bg-label">{t("隐私协处理器 Privacy processor", "Privacy processor")}</span>
           </div>
           {/* 空单元格:gap decorations 对「没有内容的格位」同样画线;
               经典底色路线下未被格子盖住的容器色会在这里直接暴露(如实展示) */}
@@ -263,29 +266,38 @@ export default function Demo({ entryId, schema }: DemoProps) {
             </span>
             <span className="bg-chip" data-ok={lines === "native" && supported ? "1" : undefined}>
               {lines === "native" && supported
-                ? "本浏览器支持 → 原生 row-rule / column-rule(空格四周同样有线)"
+                ? t("本浏览器支持 → 原生 row-rule / column-rule(空格四周同样有线)", "This browser supports it → native row-rule / column-rule (empty cells get lines around them too)")
                 : lines === "native"
-                  ? "强制原生声明,但本浏览器未实现 → 声明失效、无线(如实显示,可切 auto/fallback)"
-                  : "本浏览器未实现 → 退「1px gap + 容器底色当线」(Comeau classic workaround,空格处容器色暴露)"}
+                  ? t("强制原生声明,但本浏览器未实现 → 声明失效、无线(如实显示,可切 auto/fallback)", "Native declarations forced, but not implemented in this browser → they take no effect, no lines (shown honestly; switch auto/fallback)")
+                  : t("本浏览器未实现 → 退「1px gap + 容器底色当线」(Comeau classic workaround,空格处容器色暴露)", "Not implemented here → falls back to '1px gap + container color as the line' (Comeau classic workaround; the container color shows through empty cells)")}
             </span>
             <span className="bg-chip">
-              computed column-rule-width = <b>{computed.ruleW || "—(未实现)"}</b>
+              computed column-rule-width = <b>{computed.ruleW || t("—(未实现)", "— (not implemented)")}</b>
               {pattern === "alternating" && lines === "native"
                 ? typeof CSS !== "undefined" && CSS.supports?.("row-rule-width", "repeat(2, 1px) 4px")
-                  ? "(repeat(2, 1px) 4px 粗细相间)"
-                  : "(本引擎不支持 repeat() 图案 → 已退均匀线宽;Chrome 149 stable 实测 false)"
+                  ? t("(repeat(2, 1px) 4px 粗细相间)", "(repeat(2, 1px) 4px alternating)")
+                  : t("(本引擎不支持 repeat() 图案 → 已退均匀线宽;Chrome 149 stable 实测 false)", "(repeat() pattern unsupported in this engine → uniform width fallback; Chrome 149 stable measured false)")
                 : ""}
             </span>
             <span className="bg-chip">
               gap = <b>{computed.gap || "—"}</b>
               {computed.inset ? ` · rule-inset = ${computed.inset}` : ""}
-              {" · "}拖动线宽滑杆,此处 computed 值前后变化即「线宽可动画」
+              {" · "}
+              {t("拖动线宽滑杆,此处 computed 值前后变化即「线宽可动画」", "Drag the width slider — a changing computed value here is the proof that the rule width is animatable")}
             </span>
           </div>
         )}
         <p className="bg-hint">
-          缩窄窗口看断点降列(768px→2 列、480px→1 列) / Narrow the window for the breakpoints (768px→2 columns, 480px→1).
-          {lines !== "none" ? " 分隔线形态右下读数如实显示支持与回退路线。/ The rules readout reports the detected route honestly." : ""}
+          {t(
+            "缩窄窗口看断点降列(768px→2 列、480px→1 列) / Narrow the window for the breakpoints (768px→2 columns, 480px→1).",
+            "Narrow the window for the breakpoints (768px→2 columns, 480px→1).",
+          )}
+          {lines !== "none"
+            ? t(
+                " 分隔线形态右下读数如实显示支持与回退路线。/ The rules readout reports the detected route honestly.",
+                " The rules readout reports the detected route honestly.",
+              )
+            : ""}
         </p>
       </div>
       <style>{css}</style>

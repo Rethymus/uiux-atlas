@@ -1,10 +1,12 @@
 import { useRef, useState } from "react";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
 
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 interface Bubble {
@@ -175,7 +177,8 @@ const css = `
  * demo 无需订阅 store)。「吹泡泡」按钮生成装饰气泡(aria-hidden 层,动画结束自动移除);
  * prefers-reduced-motion:气泡静止悬浮、入场动画取消。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const [bubbles, setBubbles] = useState<Bubble[]>([]);
   const nextId = useRef(0);
 
@@ -215,14 +218,14 @@ export default function Demo({ entryId, schema }: DemoProps) {
         </div>
         <div className="fa-card">
           <h2>Aqua Player</h2>
-          <p>天空、草地与玻璃气泡 / Sky, grass &amp; glass bubbles — nature meets gloss.</p>
+          <p>{t("天空、草地与玻璃气泡 / Sky, grass & glass bubbles — nature meets gloss.", "Sky, grass & glass bubbles — nature meets gloss.")}</p>
           <div className="fa-row">
             <button type="button" className="fa-btn fa-btn-primary">▶ Play</button>
             <button type="button" className="fa-btn">≡ List</button>
           </div>
         </div>
         <button type="button" className="fa-tool" onClick={spawn}>
-          吹泡泡 Bubbles
+          {t("吹泡泡 Bubbles", "Bubbles")}
         </button>
       </div>
       <style>{css}</style>

@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
 import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 import DemoStage from "@/components/DemoStage";
 
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 type Texture = "leather" | "metal" | "paper" | "wood";
@@ -218,7 +220,8 @@ const css = `
  * texture / stitch 为 JS 型参数——订阅 store 切换材质与缝线层。
  * 开关 role=switch、旋钮按钮步进并朗读值;prefers-reduced-motion:过渡取消。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const [texture, setTexture] = useState(() => store.get("texture") as Texture);
   const [stitch, setStitch] = useState(() => store.get("stitch") as string);
@@ -239,20 +242,20 @@ export default function Demo({ entryId, schema }: DemoProps) {
       <div className="sk-scene" data-texture={texture} data-stitch={stitch}>
         <div className="sk-panel">
           <h2 className="sk-title">Studio Console</h2>
-          <p className="sk-sub">材质 × 光照模型 × 机械隐喻 / texture × light × mechanics</p>
+          <p className="sk-sub">{t("材质 × 光照模型 × 机械隐喻 / texture × light × mechanics", "texture × light × mechanics")}</p>
           <div className="sk-plate">Master Bus — Analog</div>
           <div className="sk-row">
             <div>
               <span className="sk-label">Power</span>
               <p className="sk-readout" aria-live="polite">
-                {on ? "ON · 输出开启" : "OFF · 已断电"}
+                {on ? t("ON · 输出开启", "ON · output on") : t("OFF · 已断电", "OFF · powered down")}
               </p>
             </div>
             <button
               type="button"
               role="switch"
               aria-checked={on}
-              aria-label="电源拨杆 Power toggle"
+              aria-label={t("电源拨杆 Power toggle", "Power toggle")}
               className="sk-switch"
               onClick={() => setOn((v) => !v)}
             >
@@ -269,21 +272,21 @@ export default function Demo({ entryId, schema }: DemoProps) {
             <button
               type="button"
               className="sk-knob"
-              aria-label={`增益旋钮 Gain knob:${["0%", "33%", "66%", "100%"][level]},点击步进`}
+              aria-label={t(`增益旋钮 Gain knob:${["0%", "33%", "66%", "100%"][level]},点击步进`, `Gain knob: ${["0%", "33%", "66%", "100%"][level]}, click to step`)}
               style={{ rotate: `${level * 90 - 135}deg` }}
               onClick={() => setLevel((l) => (l + 1) % 4)}
             />
           </div>
         </div>
-        <div className="sk-toggle" role="group" aria-label="材质切换 Texture switcher">
-          {(["leather", "metal", "paper", "wood"] as Texture[]).map((t) => (
+        <div className="sk-toggle" role="group" aria-label={t("材质切换 Texture switcher", "Texture switcher")}>
+          {(["leather", "metal", "paper", "wood"] as Texture[]).map((tex) => (
             <button
-              key={t}
+              key={tex}
               type="button"
-              aria-pressed={texture === t}
-              onClick={() => store.set("texture", t)}
+              aria-pressed={texture === tex}
+              onClick={() => store.set("texture", tex)}
             >
-              {t}
+              {tex}
             </button>
           ))}
         </div>

@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 import DemoStage from "@/components/DemoStage";
 
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 interface LinearParams {
@@ -121,7 +123,8 @@ function buildLinearEasing(kept: SamplePoint[], settle: number): string {
   return `linear(${parts.join(", ")})`;
 }
 
-const css = `
+/** 终点小字是伪元素 content 文案(V33 本地化):抽成参数,组件体内用 t() 拼进模板 */
+const makeCss = (goalLabel: string) => `
 .le-stage {
   position: absolute;
   inset: 0;
@@ -146,7 +149,7 @@ const css = `
   border-left: 2px dashed var(--accent);
 }
 .le-goal::after {
-  content: "终点 target";
+  content: "${goalLabel}";
   position: absolute;
   top: -16px;
   left: -34px;
@@ -237,7 +240,9 @@ const css = `
  * 默认 170/26 为社区常见弹簧手感值(react-spring 传统默认),调研未证实为官方数值。
  * reduced-motion:不播动画直出终态(见下方 @media),生成文本照常更新。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
+  const css = makeCss(t("终点 target", "target"));
   const store = getEntryStore(entryId, schema);
   const readParams = (): LinearParams => ({
     stiffness: store.get("stiffness") as number,
@@ -312,31 +317,30 @@ export default function Demo({ entryId, schema }: DemoProps) {
           key={`${runId}-${params.stiffness}-${params.damping}-${reduced ? "r" : "m"}`}
         >
           <div className="le-track" ref={trackRef}>
-            <span className="le-tag">linear() 弹簧 spring via linear()</span>
+            <span className="le-tag">{t("linear() 弹簧 spring via linear()", "spring via linear()")}</span>
             <span className="le-goal" aria-hidden="true" />
             <div className="le-box le-box-spring" aria-hidden="true" />
           </div>
           <div className="le-track">
-            <span className="le-tag">ease 对照 comparison</span>
+            <span className="le-tag">{t("ease 对照 comparison", "ease comparison")}</span>
             <span className="le-goal" aria-hidden="true" />
             <div className="le-box le-box-ease" aria-hidden="true" />
           </div>
         </div>
-        <pre className="le-code" role="group" tabIndex={0} aria-label="linear() 代码 linear() code">{codeText}</pre>
+        <pre className="le-code" role="group" tabIndex={0} aria-label={t("linear() 代码 linear() code", "linear() code")}>{codeText}</pre>
         <div className="le-readout">
           <span className="le-chip">{compiled.points} pts · {compiled.duration}s</span>
           {reduced && (
-            <span className="le-chip">reduced-motion: 直出终态 final state only</span>
+            <span className="le-chip">{t("reduced-motion: 直出终态 final state only", "reduced-motion: final state only")}</span>
           )}
         </div>
         <div className="le-actions">
           <button type="button" className="le-btn" onClick={() => setRunId((n) => n + 1)}>
-            重播 Replay
+            {t("重播 Replay", "Replay")}
           </button>
         </div>
         <p className="le-hint">
-          上轨 = 生成的 linear()(纯 CSS 播放),下轨 = 同动画的 ease 对照;overshoot 会越过虚线 /
-          top track = the generated linear() played by pure CSS, bottom = the same animation with ease; overshoot crosses the dashed line。
+          {t("上轨 = 生成的 linear()(纯 CSS 播放),下轨 = 同动画的 ease 对照;overshoot 会越过虚线 / top track = the generated linear() played by pure CSS, bottom = the same animation with ease; overshoot crosses the dashed line。", "Top track = the generated linear() played by pure CSS, bottom = the same animation with ease; overshoot crosses the dashed line.")}
         </p>
       </div>
       <style>{css}</style>

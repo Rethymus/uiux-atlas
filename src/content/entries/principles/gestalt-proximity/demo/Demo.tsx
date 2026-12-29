@@ -2,10 +2,12 @@ import { useEffect, useState } from "react";
 import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 const css = `
@@ -86,7 +88,8 @@ const css = `
 }
 `;
 
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const [layout, setLayout] = useState(() => store.get("layout") as string);
 
@@ -116,7 +119,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
       <div className="gp-field">
         <div className="gp-board" style={boardStyle}>
           {[0, 1, 2].map((g) => (
-            <div key={g} className="gp-group" style={groupStyle} aria-label={`组 ${g + 1},4 个元素`}>
+            <div key={g} className="gp-group" style={groupStyle} aria-label={t(`组 ${g + 1},4 个元素`, `Group ${g + 1}, 4 items`)}>
               {[0, 1, 2, 3].map((i) => (
                 <span key={i} className="gp-cell">{g * 4 + i + 1}</span>
               ))}
@@ -124,26 +127,29 @@ export default function Demo({ entryId, schema }: DemoProps) {
           ))}
         </div>
 
-        <aside className="gp-readout" aria-label="间距读数 Spacing readout">
-          <b>间距读数 Spacing</b>
+        <aside className="gp-readout" aria-label={t("间距读数 Spacing readout", "Spacing readout")}>
+          <b>{t("间距读数 Spacing", "Spacing")}</b>
           <p style={{ margin: 0 }}>
             {uniform ? (
               <>
-                均匀网格 uniform:全部等距
+                {t("均匀网格 uniform:全部等距", "Uniform grid: all gaps equal")}
                 <br />
-                分组感知 <span className="gp-verdict" data-strong="false">无 none</span>
+                {t("分组感知 ", "Grouping perceived ")}<span className="gp-verdict" data-strong="false">{t("无 none", "none")}</span>
               </>
             ) : (
               <>
-                组间 gap: {gap}px
+                {t(`组间 gap: ${gap}px`, `Between groups: ${gap}px`)}
                 <br />
-                组内 inner: {inner}px
+                {t(`组内 inner: ${inner}px`, `Within group: ${inner}px`)}
                 <br />
-                比值 ratio: {ratio === Infinity ? "∞" : `${ratio.toFixed(1)} : 1`}
+                {t(
+                  `比值 ratio: ${ratio === Infinity ? "∞" : `${ratio.toFixed(1)} : 1`}`,
+                  `Ratio: ${ratio === Infinity ? "∞" : `${ratio.toFixed(1)} : 1`}`,
+                )}
                 <br />
-                分组感知{" "}
+                {t("分组感知", "Grouping perceived")}{" "}
                 <span className="gp-verdict" data-strong={strong}>
-                  {strong ? "成立 strong" : "崩解 weak"}
+                  {strong ? t("成立 strong", "strong") : t("崩解 weak", "weak")}
                 </span>
               </>
             )}
@@ -151,8 +157,10 @@ export default function Demo({ entryId, schema }: DemoProps) {
         </aside>
 
         <p className="gp-hint">
-          把 gap 拖小到等于 inner,三组退化成 12 个散点;切到 uniform 看阴性对照。
-          Drag gap down to equal inner and the groups dissolve; uniform is the negative control.
+          {t(
+            "把 gap 拖小到等于 inner,三组退化成 12 个散点;切到 uniform 看阴性对照。 Drag gap down to equal inner and the groups dissolve; uniform is the negative control.",
+            "Drag gap down to equal inner and the groups dissolve; uniform is the negative control.",
+          )}
         </p>
         <style>{css}</style>
       </div>

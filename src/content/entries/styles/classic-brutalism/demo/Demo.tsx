@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
@@ -6,6 +7,7 @@ import DemoStage from "@/components/DemoStage";
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 const css = `
@@ -76,7 +78,8 @@ const css = `
  * borderWidth / linkColor 为 CSS 变量型参数(经 DemoStage 注入 .demo-stage);
  * typeface / hoverInvert 为 JS 型参数——订阅 store 后切换 data-attribute。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const [typeface, setTypeface] = useState(() => store.get("typeface") as string);
   const [hoverInvert, setHoverInvert] = useState(() => store.get("hoverInvert") as string);
@@ -104,9 +107,13 @@ export default function Demo({ entryId, schema }: DemoProps) {
           <div className="cb-box">
             <h2>Manifesto</h2>
             <ul>
-              <li>默认、未加修饰的 HTML——浏览器默认渲染即是设计。</li>
-              <li>链接像链接:默认蓝 <code>#0000EE</code>,下划线永不剥除。</li>
-              <li>性能即设计:无字体下载,无装饰图片。</li>
+              <li>{t("默认、未加修饰的 HTML——浏览器默认渲染即是设计。", "Plain, unstyled HTML—the browser's default rendering is the design.")}</li>
+              <li>
+                {t("链接像链接:默认蓝 ", "Links look like links: default blue ")}
+                <code>#0000EE</code>
+                {t(",下划线永不剥除。", ", underline never removed.")}
+              </li>
+              <li>{t("性能即设计:无字体下载,无装饰图片。", "Performance is design: no font downloads, no decorative images.")}</li>
             </ul>
           </div>
           <table className="cb-table">
@@ -134,7 +141,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
           <p className="cb-footnote" style={{ marginTop: 20 }}>
             Delete the stylesheet and this page still works. That is the point.
           </p>
-          <div className="cb-toolbar" role="group" aria-label="参数对照切换 Switches">
+          <div className="cb-toolbar" role="group" aria-label={t("参数对照切换 Switches", "Switches")}>
             <button
               type="button"
               className="cb-btn"

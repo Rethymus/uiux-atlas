@@ -2,11 +2,13 @@ import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 import DemoStage from "@/components/DemoStage";
 
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 const css = `
@@ -67,6 +69,10 @@ const css = `
 }
 @media (prefers-reduced-motion: reduce) {
   .sp-chip { transition: none; }
+}
+/* 英文页 360 档:芯片里的英文文案更长("Inline 16px" / "hardcoded fill"),一行放不下会伸出场地 → 允许换行并居中;中文页不变 */
+@media (max-width: 480px) {
+  html:lang(en) .sp-chip { flex-wrap: wrap; justify-content: center; row-gap: 12px; }
 }
 `;
 
@@ -184,7 +190,8 @@ function SpriteDefs() {
  * duotone 靠「换 symbol 引用」而非 CSS 选择器(克隆树不吃文档样式,MDN);
  * sp-locked 的 path 写死 fill="gray" 演示「已定义属性被引用值忽略」的反例。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const [symbol, setSymbol] = useState(() => store.get("symbol") as string);
   const [ink, setInk] = useState(() => store.get("ink") as string);
@@ -200,7 +207,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
 
   const duo = ink === "duotone";
   const href = duo ? `#spd-${symbol}` : `#sp-${symbol}`;
-  const inkZh = { current: "currentColor", inverse: "深底反白", duotone: "Duotone 双层" }[ink] ?? ink;
+  const inkLabel = { current: "currentColor", inverse: t("深底反白", "inverse on dark"), duotone: t("Duotone 双层", "Duotone") }[ink] ?? ink;
 
   return (
     <DemoStage entryId={entryId} schema={schema}>
@@ -225,7 +232,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
             </span>
           ))}
           <span className="sp-inline">
-            行内 16px
+            {t("行内 16px", "Inline 16px")}
             <svg
               width={16}
               height={16}
@@ -239,24 +246,34 @@ export default function Demo({ entryId, schema }: DemoProps) {
             >
               <use href={href} />
             </svg>
-            与文字同色
+            {t("与文字同色", "text-colored")}
           </span>
           <span className="sp-locked">
             <svg width={24} height={24} viewBox="0 0 24 24" aria-hidden="true">
               <use href="#sp-locked" />
             </svg>
-            写死 fill
+            {t("写死 fill", "hardcoded fill")}
           </span>
         </div>
         <div className="sp-readout" aria-live="polite">
-          symbol={symbol} · ink={inkZh} · instances=16/24/32/inline(+locked)
+          symbol={symbol} · ink={inkLabel} · instances=16/24/32/inline(+locked)
         </div>
         <p className="sp-note">
-          宿主 chip 只有一处 color 声明:四个 <code>&lt;use&gt;</code> 实例全部经 currentColor
-          同步换色;「写死 fill」的 path 始终 gray——引用时已定义属性被忽略(MDN use 规则)。
-          Duotone 靠换 symbol 引用(背景层 opacity 0.2 是 Phosphor 官方实测配方),而非对克隆树写 CSS。
-          One color declaration re-inks every use instance via currentColor; a hardcoded fill
-          ignores the host color (MDN use shadowing); duotone swaps the symbol reference instead of styling the clone tree.
+          {locale === "en" ? (
+            <>
+              One color declaration on the host chip re-inks all four <code>&lt;use&gt;</code> instances via currentColor;
+              the hardcoded-fill path stays gray — attributes already defined on the symbol are ignored when referenced (MDN use rules).
+              Duotone swaps the symbol reference (the 0.2 background layer is Phosphor's measured recipe) instead of styling the clone tree.
+            </>
+          ) : (
+            <>
+              宿主 chip 只有一处 color 声明:四个 <code>&lt;use&gt;</code> 实例全部经 currentColor
+              同步换色;「写死 fill」的 path 始终 gray——引用时已定义属性被忽略(MDN use 规则)。
+              Duotone 靠换 symbol 引用(背景层 opacity 0.2 是 Phosphor 官方实测配方),而非对克隆树写 CSS。
+              One color declaration re-inks every use instance via currentColor; a hardcoded fill
+              ignores the host color (MDN use shadowing); duotone swaps the symbol reference instead of styling the clone tree.
+            </>
+          )}
         </p>
         <style>{css}</style>
       </div>

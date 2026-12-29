@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
+import { demoT, type DemoLocale, type DemoT } from "@/lib/demo-locale";
 import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
@@ -7,6 +8,7 @@ import DemoStage from "@/components/DemoStage";
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 const css = `
@@ -78,11 +80,11 @@ const css = `
 }
 `;
 
-/** 自绘 24×24 描边图标集(非任何官方图标库拷贝),stroke 走 currentColor */
-const ICONS: { name: string; label: string; art: ReactNode }[] = [
+/** 自绘 24×24 描边图标集(非任何官方图标库拷贝),stroke 走 currentColor;标签文案经工厂按语言生成 */
+const makeIcons = (t: DemoT): { name: string; label: string; art: ReactNode }[] => [
   {
     name: "home",
-    label: "首页 Home",
+    label: t("首页 Home", "Home"),
     art: (
       <>
         <path d="M3 11.5 12 4l9 7.5" />
@@ -93,7 +95,7 @@ const ICONS: { name: string; label: string; art: ReactNode }[] = [
   },
   {
     name: "search",
-    label: "搜索 Search",
+    label: t("搜索 Search", "Search"),
     art: (
       <>
         <circle cx="11" cy="11" r="7" />
@@ -103,21 +105,21 @@ const ICONS: { name: string; label: string; art: ReactNode }[] = [
   },
   {
     name: "heart",
-    label: "收藏 Heart",
+    label: t("收藏 Heart", "Heart"),
     art: (
       <path d="M12 20C8 17 4 13.6 4 9.8 4 7.2 6 5 8.6 5c1.4 0 2.7.6 3.4 1.7C12.7 5.6 14 5 15.4 5 18 5 20 7.2 20 9.8c0 3.8-4 7.2-8 10.2z" />
     ),
   },
   {
     name: "star",
-    label: "星标 Star",
+    label: t("星标 Star", "Star"),
     art: (
       <polygon points="12,3.5 14.6,8.9 20.5,9.6 16.2,13.7 17.3,19.5 12,16.6 6.7,19.5 7.8,13.7 3.5,9.6 9.4,8.9" />
     ),
   },
   {
     name: "bell",
-    label: "通知 Bell",
+    label: t("通知 Bell", "Bell"),
     art: (
       <>
         <path d="M18 9a6 6 0 1 0-12 0c0 6-2.5 7.5-2.5 7.5h17S18 15 18 9z" />
@@ -127,7 +129,7 @@ const ICONS: { name: string; label: string; art: ReactNode }[] = [
   },
   {
     name: "trash",
-    label: "删除 Trash",
+    label: t("删除 Trash", "Trash"),
     art: (
       <>
         <path d="M4 7h16" />
@@ -140,7 +142,7 @@ const ICONS: { name: string; label: string; art: ReactNode }[] = [
   },
   {
     name: "download",
-    label: "下载 Download",
+    label: t("下载 Download", "Download"),
     art: (
       <>
         <path d="M21 15v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-3" />
@@ -151,7 +153,7 @@ const ICONS: { name: string; label: string; art: ReactNode }[] = [
   },
   {
     name: "user",
-    label: "用户 User",
+    label: t("用户 User", "User"),
     art: (
       <>
         <circle cx="12" cy="8" r="4" />
@@ -161,7 +163,7 @@ const ICONS: { name: string; label: string; art: ReactNode }[] = [
   },
   {
     name: "plus",
-    label: "新建 Plus",
+    label: t("新建 Plus", "Plus"),
     art: (
       <>
         <path d="M12 5v14" />
@@ -171,7 +173,7 @@ const ICONS: { name: string; label: string; art: ReactNode }[] = [
   },
   {
     name: "arrow-right",
-    label: "前进 Arrow",
+    label: t("前进 Arrow", "Arrow"),
     art: (
       <>
         <path d="M4 12h15" />
@@ -202,8 +204,10 @@ function IconSvg({ art }: { art: ReactNode }) {
  * DemoStage 注入即全网格生效);color 为 JS 型参数——订阅 store 后切 data-icon-color。
  * 图标集 10 个自绘 24×24 描边图形;行内行展示 antd width/height=1em 的对齐行为。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
+  const icons = makeIcons(t);
   const [color, setColor] = useState(() => store.get("color") as string);
   const [size, setSize] = useState(() => store.get("size") as number);
   const [strokeWidth, setStrokeWidth] = useState(() => store.get("strokeWidth") as number);
@@ -222,7 +226,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
     <DemoStage entryId={entryId} schema={schema}>
       <div className="icon-scene" data-icon-color={color}>
         <div className="icon-grid">
-          {ICONS.map((icon) => (
+          {icons.map((icon) => (
             <div key={icon.name} className="icon-tile">
               <IconSvg art={icon.art} />
               <span className="icon-tile-label">{icon.label}</span>
@@ -230,8 +234,8 @@ export default function Demo({ entryId, schema }: DemoProps) {
           ))}
         </div>
         <div className="icon-inline">
-          <IconSvg art={ICONS[0].art} />
-          行内用法:1em 与文字等高
+          <IconSvg art={icons[0].art} />
+          {t("行内用法:1em 与文字等高", "Inline: 1em matches text height")}
           <small>inline 1em</small>
         </div>
         <div className="icon-readout" aria-live="polite">

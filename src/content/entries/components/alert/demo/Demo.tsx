@@ -2,21 +2,24 @@ import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
+import { demoT, type DemoLocale, type DemoT } from "@/lib/demo-locale";
 import DemoStage from "@/components/DemoStage";
 
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 type AlertKind = "success" | "info" | "warning" | "error";
 
-const CONTENT: Record<AlertKind, { title: string; body: string }> = {
-  success: { title: "已保存 Saved", body: "更改已写入服务器 Changes written to the server." },
-  info: { title: "提示 Note", body: "警告提示驻留文档流,不自动消失。Alerts stay in the flow and never auto-dismiss." },
-  warning: { title: "注意 Attention", body: "存储空间将于 7 天后耗尽 Storage runs out in 7 days." },
-  error: { title: "失败 Failed", body: "同步失败,请检查网络后重试 Sync failed; check the network." },
-};
+/** 文案常量(V33 本地化):改为接收 t 的工厂,组件体内调用 */
+const makeContent = (t: DemoT): Record<AlertKind, { title: string; body: string }> => ({
+  success: { title: t("已保存 Saved", "Saved"), body: t("更改已写入服务器 Changes written to the server.", "Changes written to the server.") },
+  info: { title: t("提示 Note", "Note"), body: t("警告提示驻留文档流,不自动消失。Alerts stay in the flow and never auto-dismiss.", "Alerts stay in the flow and never auto-dismiss.") },
+  warning: { title: t("注意 Attention", "Attention"), body: t("存储空间将于 7 天后耗尽 Storage runs out in 7 days.", "Storage runs out in 7 days.") },
+  error: { title: t("失败 Failed", "Failed"), body: t("同步失败,请检查网络后重试 Sync failed; check the network.", "Sync failed; check the network.") },
+});
 
 /** 语义图标:SVG currentColor 着色(颜色+图标双通道编码) */
 function KindIcon({ kind }: { kind: AlertKind }) {
@@ -125,7 +128,9 @@ const css = `
  * 警告驻留文档流 + role=alert + 不自动消失(APG Alert);
  * closable=on 时经真实按钮移除,关闭后提供「重新显示」以保持可玩性。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
+  const content = makeContent(t);
   const store = getEntryStore(entryId, schema);
   const [kind, setKind] = useState(() => store.get("type") as AlertKind);
   const [closable, setClosable] = useState(() => store.get("closable") === "on");
@@ -146,7 +151,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
 
   const alertNode = dismissed ? (
     <button type="button" className="alc-reshow" onClick={() => setDismissed(false)}>
-      重新显示 Show again
+      {t("重新显示 Show again", "Show again")}
     </button>
   ) : (
     <div
@@ -160,11 +165,11 @@ export default function Demo({ entryId, schema }: DemoProps) {
         </span>
       )}
       <div className="alc-text">
-        <strong>{CONTENT[kind].title}</strong>
-        <span>{CONTENT[kind].body}</span>
+        <strong>{content[kind].title}</strong>
+        <span>{content[kind].body}</span>
       </div>
       {closable && (
-        <button type="button" className="alc-x" aria-label="关闭 Close" onClick={() => setDismissed(true)}>
+        <button type="button" className="alc-x" aria-label={t("关闭 Close", "Close")} onClick={() => setDismissed(true)}>
           ×
         </button>
       )}
@@ -177,11 +182,10 @@ export default function Demo({ entryId, schema }: DemoProps) {
         <div className="alc-top">{banner && alertNode}</div>
         <div className="alc-content">
           {!banner && alertNode}
-          <h3 className="alc-h">页面内容 Page content</h3>
+          <h3 className="alc-h">{t("页面内容 Page content", "Page content")}</h3>
           <p className="alc-p">
-            警告提示是文档流内的驻留警示块:role=alert 播报、不夺焦点、默认不消失。
-            An alert is a persistent in-flow block: role=alert announced, focus untouched, never auto-dismissed.
-            {banner ? " banner 模式为通栏无圆角(antd 下 type/showIcon 默认翻转为 warning/true)。" : ""}
+            {t("警告提示是文档流内的驻留警示块:role=alert 播报、不夺焦点、默认不消失。 An alert is a persistent in-flow block: role=alert announced, focus untouched, never auto-dismissed.", "An alert is a persistent in-flow block: role=alert announced, focus untouched, never auto-dismissed.")}
+            {banner ? t(" banner 模式为通栏无圆角(antd 下 type/showIcon 默认翻转为 warning/true)。", " banner mode renders full-width with no rounded corners (antd flips type/showIcon defaults to warning/true).") : ""}
           </p>
         </div>
       </div>

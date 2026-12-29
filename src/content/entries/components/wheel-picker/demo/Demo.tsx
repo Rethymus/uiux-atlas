@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 import DemoStage from "@/components/DemoStage";
 
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 const PITCH_DEG = 20;
@@ -203,7 +205,8 @@ function useReducedMotion(): boolean {
  * itemHeight(--wp-item-h) 与 maskOpacity(--wp-mask-opacity) 走 CSS 变量并联动半径 R;
  * visibleRows / minuteStep / loop 为 JS 型参数。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const [itemHeight, setItemHeight] = useState(() => Number(store.get("itemHeight")));
   const [visibleRows, setVisibleRows] = useState(() => Number(store.get("visibleRows")));
@@ -473,7 +476,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
     <DemoStage entryId={entryId} schema={schema}>
       <div className="wp-stage">
         <div className="wp-header">
-          <p className="wp-title">提醒分钟 Minute Wheel</p>
+          <p className="wp-title">{t("提醒分钟 Minute Wheel", "Minute Wheel")}</p>
           <output className="wp-readout" aria-live="polite">
             00:{formattedMinute}
           </output>
@@ -486,12 +489,15 @@ export default function Demo({ entryId, schema }: DemoProps) {
             style={{ height: `${viewportHeight}px` }}
             role="slider"
             tabIndex={0}
-            aria-label="分钟拾取轮 Minute wheel picker"
+            aria-label={t("分钟拾取轮 Minute wheel picker", "Minute wheel picker")}
             aria-orientation="vertical"
             aria-valuemin={0}
             aria-valuemax={count - 1}
             aria-valuenow={activeIdx}
-            aria-valuetext={`${formattedMinute} 分 · 第 ${activeIdx + 1}/${count} 档 (${formattedMinute} min, stop ${activeIdx + 1} of ${count})`}
+            aria-valuetext={t(
+              `${formattedMinute} 分 · 第 ${activeIdx + 1}/${count} 档 (${formattedMinute} min, stop ${activeIdx + 1} of ${count})`,
+              `${formattedMinute} min · stop ${activeIdx + 1} of ${count}`,
+            )}
             onPointerDown={handlePointerDown}
             onPointerMove={handlePointerMove}
             onPointerUp={finishDrag}
@@ -516,7 +522,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
                     style={{ transform, opacity }}
                   >
                     <span>{minuteVal}</span>
-                    <span className="wp-item-sub">分 min</span>
+                    <span className="wp-item-sub">{t("分 min", "min")}</span>
                   </div>
                 );
               })}
@@ -528,15 +534,15 @@ export default function Demo({ entryId, schema }: DemoProps) {
 
         <div className="wp-meta">
           <span className="wp-chip">R = {radiusPx.toFixed(1)}px</span>
-          <span className="wp-chip">{count} 档 · {minuteStep}m</span>
-          <span className="wp-chip">{loop ? "循环 Loop" : "限位 Clamp"}</span>
-          {reducedMotion && <span className="wp-chip">RM 平面降级</span>}
+          <span className="wp-chip">{t(`${count} 档 · ${minuteStep}m`, `${count} stops · ${minuteStep}m`)}</span>
+          <span className="wp-chip">{loop ? t("循环 Loop", "Loop") : t("限位 Clamp", "Clamp")}</span>
+          {reducedMotion && <span className="wp-chip">{t("RM 平面降级", "RM flattened")}</span>}
         </div>
       </div>
 
       <style>{css}</style>
       <p className="wp-hint">
-        拖拽甩动 / 滚轮 / 点击邻项 · 键盘 ↑↓←→ 步进 · PgUp/Dn ±3 · Home/End
+        {t("拖拽甩动 / 滚轮 / 点击邻项 · 键盘 ↑↓←→ 步进 · PgUp/Dn ±3 · Home/End", "Drag to fling / wheel / click a neighbour · arrow keys step · PgUp/Dn ±3 · Home/End")}
       </p>
     </DemoStage>
   );

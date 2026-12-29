@@ -3,10 +3,12 @@ import type { CSSProperties } from "react";
 import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 type Theme = "light" | "dark";
@@ -247,7 +249,8 @@ const css = `
  * 20a§S1/S4(同构插值实证)。生产可搬进 document.startViewTransition(S3/S4 路线),
  * 演示取纯 overlay——舞台主题作用域在舞台根元素而非 :root,且无 VT 引擎行为一致。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const readParams = (): WipeParams => ({
     pattern: store.get("pattern") as Pattern,
@@ -349,9 +352,12 @@ export default function Demo({ entryId, schema }: DemoProps) {
       >
         <div className="rw-content">
           <p className="rw-kicker">Theme Reveal Wipes</p>
-          <p className="rw-title">百叶窗 · 棋盘格 · 对角 · 多边形</p>
+          <p className="rw-title">{t("百叶窗 · 棋盘格 · 对角 · 多边形", "Blinds · Checkerboard · Diagonal · Polygon")}</p>
           <p className="rw-sub">
-            点击切换主题:旧主题被几何液块逐块擦除,露出底下已切换的新主题。
+            {t(
+              "点击切换主题:旧主题被几何液块逐块擦除,露出底下已切换的新主题。",
+              "Click to switch themes: geometric liquid blocks wipe the old theme away piece by piece, revealing the new one beneath.",
+            )}
           </p>
           <div className="rw-chips" aria-hidden="true">
             <span className="rw-chip">
@@ -368,8 +374,10 @@ export default function Demo({ entryId, schema }: DemoProps) {
             </span>
           </div>
           <p className="rw-meta">
-            {cellCount} 块 · 单块 {timing.cellDur}ms · 级联 {timing.cascade}ms · 实际总时长{" "}
-            {timing.total}ms
+            {t(
+              `${cellCount} 块 · 单块 ${timing.cellDur}ms · 级联 ${timing.cascade}ms · 实际总时长 ${timing.total}ms`,
+              `${cellCount} cells · per-cell ${timing.cellDur}ms · cascade ${timing.cascade}ms · total ${timing.total}ms`,
+            )}
           </p>
         </div>
         <button
@@ -379,7 +387,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
           aria-pressed={theme === "dark"}
           onClick={toggle}
         >
-          切换主题 Toggle theme
+          {t("切换主题 Toggle theme", "Toggle theme")}
         </button>
         {wipe && (
           <div key={wipe.key} className="rw-overlay" data-from={wipe.from} aria-hidden="true">

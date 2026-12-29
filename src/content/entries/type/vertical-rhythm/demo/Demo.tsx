@@ -1,11 +1,13 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 import DemoStage from "@/components/DemoStage";
 
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 const css = `
@@ -65,7 +67,8 @@ const css = `
  * 行盒叠加:每个文本块用 repeating-linear-gradient 画出逐行条带(周期 = 单元),
  * rhythm 模式下条带与韵律线逐行咬合,free 模式下肉眼可见的错位即「韵律破坏现场」。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const [tick, setTick] = useState(0);
   const [mode, setMode] = useState(() => store.get("mode") as string);
@@ -104,52 +107,66 @@ export default function Demo({ entryId, schema }: DemoProps) {
   return (
     <DemoStage entryId={entryId} schema={schema}>
       <div className="vr-stage" data-mode={mode}>
-        <div className="vr-toolbar" role="group" aria-label="韵律模式 Rhythm mode">
+        <div className="vr-toolbar" role="group" aria-label={t("韵律模式 Rhythm mode", "Rhythm mode")}>
           <button type="button" aria-pressed={mode === "rhythm"} onClick={() => store.set("mode", "rhythm")}>
-            套用韵律 Rhythm
+            {t("套用韵律 Rhythm", "Apply rhythm")}
           </button>
           <button type="button" aria-pressed={mode === "free"} onClick={() => store.set("mode", "free")}>
-            自由排版对照 Free
+            {t("自由排版对照 Free", "Free-form control")}
           </button>
         </div>
         <div className="vr-meta">
           <span className="vr-badge" data-ok={wcagPass}>
-            行高比 {bodyRatio.toFixed(2)}×{wcagPass ? " ✓ ≥1.5(WCAG 1.4.12)" : " ✗ 低于 1.5 阈值"}
+            {t("行高比 ", "Line-height ratio ")}{bodyRatio.toFixed(2)}×{wcagPass ? " ✓ ≥1.5(WCAG 1.4.12)" : t(" ✗ 低于 1.5 阈值", " ✗ below 1.5")}
           </span>
           <span className="vr-badge" data-ok={onGrid}>
-            标题行高 {mode === "rhythm" ? `${headLh}(= ${baseUnit}÷${headingSize},占 1 单元)` : "1.1(脱离单元)"}
+            {t("标题行高 ", "Heading line-height ")}
+            {mode === "rhythm"
+              ? t(`${headLh}(= ${baseUnit}÷${headingSize},占 1 单元)`, `${headLh} (= ${baseUnit}÷${headingSize}, 1 unit)`)
+              : t("1.1(脱离单元)", "1.1 (off-grid)")}
           </span>
           <span className="vr-badge" data-ok={onGrid}>
-            段距 {mode === "rhythm" ? `${baseUnit * 1.5}px = 1.5×单元` : "7px(非倍数)"}
+            {t("段距 ", "Paragraph spacing ")}
+            {mode === "rhythm"
+              ? t(`${baseUnit * 1.5}px = 1.5×单元`, `${baseUnit * 1.5}px = 1.5× unit`)
+              : t("7px(非倍数)", "7px (not a multiple)")}
           </span>
         </div>
         <div className="vr-frame">
           <div className="vr-lines" aria-hidden="true" />
           <div className="vr-col">
-            <h2 className="vr-h2" ref={headRef}>韵律是可听的排版 / Rhythm you can hear</h2>
+            <h2 className="vr-h2" ref={headRef}>{t("韵律是可听的排版 / Rhythm you can hear", "Rhythm you can hear")}</h2>
             <p>
-              把正文行高定为基本单元:行盒逐行叠加像乐谱,间距是单元的整数倍。
-              标题行高用单元反推——{baseUnit} ÷ {headingSize} = {headLh},标题行盒恰好落进一格。
+              {t(
+                `把正文行高定为基本单元:行盒逐行叠加像乐谱,间距是单元的整数倍。 标题行高用单元反推——${baseUnit} ÷ ${headingSize} = ${headLh},标题行盒恰好落进一格。`,
+                `Set the body line-height to the base unit: line boxes stack like a music score and spacing lands on multiples of the unit. The heading line-height is derived back from the unit — ${baseUnit} ÷ ${headingSize} = ${headLh}, so the heading's line box lands exactly in one cell.`,
+              )}
             </p>
             <blockquote className="vr-quote">
-              「空间如时间,比例化间隔远胜任意值。」—— Bringhurst,经 Rutter 24ways 2006 转述
+              {t(
+                "「空间如时间,比例化间隔远胜任意值。」—— Bringhurst,经 Rutter 24ways 2006 转述",
+                "“Space is like time: proportioned intervals beat arbitrary values.” — Bringhurst, via Rutter, 24ways 2006",
+              )}
             </blockquote>
             <p>
-              切到 free 模式:13px/7px 的任意间距、1.1 的标题行高——绿色行盒条带不再咬合蓝色韵律线,
-              文本块开始「发闷」。韵律失效从不是报错,而是这种说不清的拥挤。
+              {t(
+                "切到 free 模式:13px/7px 的任意间距、1.1 的标题行高——绿色行盒条带不再咬合蓝色韵律线, 文本块开始「发闷」。韵律失效从不是报错,而是这种说不清的拥挤。",
+                "Switch to free mode: arbitrary 13px/7px spacing and a 1.1 heading line-height — the green line-box stripes stop meshing with the blue rhythm lines, and the text blocks start to feel muddy. A broken rhythm never throws an error; it shows up as this inexplicable crowding.",
+              )}
             </p>
             <p className="vr-cap">
-              Rutter, Compose to a Vertical Rhythm · 单元 {baseUnit}px = 正文行高 ·
-              行盒条带周期 = 单元(教学可视化)
+              {t(
+                `Rutter, Compose to a Vertical Rhythm · 单元 ${baseUnit}px = 正文行高 · 行盒条带周期 = 单元(教学可视化)`,
+                `Rutter, Compose to a Vertical Rhythm · unit ${baseUnit}px = body line-height · stripe period = the unit (teaching visualization)`,
+              )}
             </p>
           </div>
         </div>
         <p className="vr-note">
-          行盒条带为教学可视化(周期 = 单元的 repeating-linear-gradient),绿色=正文、黄色=引语;
-          蓝色韵律线每单元一条。行高全部为无单位比值,保证用户缩放不破坏节奏。
-          Line-box stripes are a teaching visualization (repeating-linear-gradient with a period of
-          the unit), green = body, amber = quote; blue rhythm lines run every unit. All
-          line-heights are unitless so user zoom never breaks the rhythm.
+          {t(
+            "行盒条带为教学可视化(周期 = 单元的 repeating-linear-gradient),绿色=正文、黄色=引语; 蓝色韵律线每单元一条。行高全部为无单位比值,保证用户缩放不破坏节奏。 Line-box stripes are a teaching visualization (repeating-linear-gradient with a period of the unit), green = body, amber = quote; blue rhythm lines run every unit. All line-heights are unitless so user zoom never breaks the rhythm.",
+            "Line-box stripes are a teaching visualization (repeating-linear-gradient with a period of the unit), green = body, amber = quote; blue rhythm lines run every unit. All line-heights are unitless so user zoom never breaks the rhythm.",
+          )}
         </p>
       </div>
       <style>{css}</style>

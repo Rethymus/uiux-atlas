@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
@@ -27,6 +28,7 @@ function ensureStandardCss() {
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 /** 字重参照梯(静态,便于对比当前轴值的相对位置) */
@@ -93,7 +95,8 @@ const css = `
  * 样张文字的 font-variation-settings 直接消费变量,拖动面板滑杆即时重排字形;
  * 字重参照梯为静态对照组。全程无动画,无需 reduced-motion 降级。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const [axes, setAxes] = useState<{ wght: number; opsz: number }>(() => ({
     wght: store.get("wght") as number,
@@ -117,19 +120,21 @@ export default function Demo({ entryId, schema }: DemoProps) {
     <DemoStage entryId={entryId} schema={schema}>
       <div className="vf-wrap">
         <div className="vf-stage">
-          <p className="vf-sample">Inter 变轴 Variable 123</p>
+          <p className="vf-sample">{t("Inter 变轴 Variable 123", "Inter Variable 123")}</p>
           <p className="vf-para">
-            字重与光学字号都是连续轴:拖动面板滑杆,字形即时重绘。Weight and optical size are
-            continuous axes — drag the panel sliders and the glyphs re-render instantly.
+            {t(
+              "字重与光学字号都是连续轴:拖动面板滑杆,字形即时重绘。 Weight and optical size are continuous axes — drag the panel sliders and the glyphs re-render instantly.",
+              "Weight and optical size are continuous axes — drag the panel sliders and the glyphs re-render instantly.",
+            )}
           </p>
           <div className="vf-meta">
             <span>wght = {axes.wght}</span>
             <span>opsz = {axes.opsz}</span>
-            <span>opsz=14 → x-height 1118/2048 UPM(text 档)</span>
-            <span>opsz=32 → 1056/2048(display 档)</span>
+            <span>{t("opsz=14 → x-height 1118/2048 UPM(text 档)", "opsz=14 → x-height 1118/2048 UPM (text)")}</span>
+            <span>{t("opsz=32 → 1056/2048(display 档)", "opsz=32 → 1056/2048 (display)")}</span>
           </div>
         </div>
-        <div className="vf-ladder" aria-label="字重参照梯 Weight reference ladder">
+        <div className="vf-ladder" aria-label={t("字重参照梯 Weight reference ladder", "Weight reference ladder")}>
           {WEIGHT_LADDER.map((w) => (
             <div className="vf-ladder-item" key={w}>
               <span style={{ fontVariationSettings: `"wght" ${w}, "opsz" 14` }}>Ag 12</span>
@@ -137,12 +142,14 @@ export default function Demo({ entryId, schema }: DemoProps) {
             </div>
           ))}
         </div>
-        <pre className="vf-code" aria-label="生成的 CSS generated CSS">
+        <pre className="vf-code" aria-label={t("生成的 CSS generated CSS", "Generated CSS")}>
           {`.vf-sample {\n  font-optical-sizing: none;\n  font-variation-settings: "wght" ${axes.wght}, "opsz" ${axes.opsz};\n}`}
         </pre>
         <p className="vf-hint">
-          参照梯固定 opsz 14,便于对照当前 wght 的相对位置;opsz 调高时观察字形对比度与紧凑度变化(Inter display 档)。
-          The ladder is pinned at opsz 14 for comparison; raise opsz and watch the display optical size tighten and gain contrast.
+          {t(
+            "参照梯固定 opsz 14,便于对照当前 wght 的相对位置;opsz 调高时观察字形对比度与紧凑度变化(Inter display 档)。 The ladder is pinned at opsz 14 for comparison; raise opsz and watch the display optical size tighten and gain contrast.",
+            "The ladder is pinned at opsz 14 for comparison; raise opsz and watch the display optical size tighten and gain contrast.",
+          )}
         </p>
       </div>
       <style>{css}</style>

@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 import DemoStage from "@/components/DemoStage";
 
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 const css = `
@@ -94,7 +96,8 @@ const fmt = (n: number) => `${Math.round(n * 100)}%`;
  * - js 模式:主线程 scroll 事件 + rAF 直写 transform(官方对照路径);css 不支持时自动落到 js;
  * - reduced-motion:直出静态分层(css/js 两条路径都停)。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const readParams = () => ({ rate: store.get("rate") as number, mode: store.get("mode") as string });
   const [params, setParams] = useState(readParams);
@@ -184,23 +187,26 @@ export default function Demo({ entryId, schema }: DemoProps) {
   return (
     <DemoStage entryId={entryId} schema={schema}>
       <div className="px-scene" data-reduced={reduced} data-mode={effectiveMode}>
-        <div className="px-scroller" ref={scrollerRef} tabIndex={0} role="region" aria-label="视差滚动演示容器 Parallax demo container">
+        <div className="px-scroller" ref={scrollerRef} tabIndex={0} role="region" aria-label={t("视差滚动演示容器 Parallax demo container", "Parallax demo container")}>
           <div className="px-world">
             <div className="px-layer px-far" aria-hidden="true" ref={(el) => { layerRefs.current[0] = el; }} />
             <div className="px-layer px-mid" aria-hidden="true" ref={(el) => { layerRefs.current[1] = el; }} />
             <div className="px-layer px-near" aria-hidden="true" ref={(el) => { layerRefs.current[2] = el; }} />
             <div className="px-copy">
               <div className="px-card">
-                <h3>远层 Far layer · {fmt(pFar)}</h3>
-                <p>跟随比例 p = {params.rate}:滚动 100px 它只移动 {fmt(pFar)}——背景慢于前景,深度由此而来。0 时钉在视口 / The background trails the foreground; at 0 it is pinned to the viewport.</p>
+                <h3>{t("远层 Far layer · ", "Far layer · ")}{fmt(pFar)}</h3>
+                <p>{t(
+                  `跟随比例 p = ${params.rate}:滚动 100px 它只移动 ${fmt(pFar)}——背景慢于前景,深度由此而来。0 时钉在视口 / The background trails the foreground; at 0 it is pinned to the viewport.`,
+                  `Follow ratio p = ${params.rate}: scrolling 100px it only moves ${fmt(pFar)} — the background trails the foreground; at 0 it is pinned to the viewport.`,
+                )}</p>
               </div>
               <div className="px-card">
-                <h3>中层 Mid layer · {fmt(pMid)}</h3>
-                <p>速率按 p×2 推导封顶 1(演示分层)。滚动经过时注意它比远层「先走」/ Derived as p×2 capped at 1 (demo layering) — it outruns the far layer.</p>
+                <h3>{t("中层 Mid layer · ", "Mid layer · ")}{fmt(pMid)}</h3>
+                <p>{t("速率按 p×2 推导封顶 1(演示分层)。滚动经过时注意它比远层「先走」/ Derived as p×2 capped at 1 (demo layering) — it outruns the far layer.", "Derived as p×2 capped at 1 (demo layering) — it outruns the far layer.")}</p>
               </div>
               <div className="px-card">
-                <h3>内容层 Content · 100%</h3>
-                <p>内容永远 1:1 随滚动、不参加视差——文字可读性优先 / Content always scrolls 1:1 and never joins the parallax — readability first. 滚到底部再回看顶部的星星 / Scroll to the bottom and look back at the stars.</p>
+                <h3>{t("内容层 Content · 100%", "Content · 100%")}</h3>
+                <p>{t("内容永远 1:1 随滚动、不参加视差——文字可读性优先 / Content always scrolls 1:1 and never joins the parallax — readability first. 滚到底部再回看顶部的星星 / Scroll to the bottom and look back at the stars.", "Content always scrolls 1:1 and never joins the parallax — readability first. Scroll to the bottom and look back at the stars.")}</p>
               </div>
             </div>
           </div>
@@ -208,16 +214,16 @@ export default function Demo({ entryId, schema }: DemoProps) {
         <div className="px-readout">
           <span className="px-chip">rate p = {params.rate}</span>
           <span className="px-chip">far {fmt(pFar)} · mid {fmt(pMid)} · near {fmt(pNear)}</span>
-          <span className="px-chip">mode: {params.mode}{params.mode !== effectiveMode ? ` → ${effectiveMode}(兜底 fallback)` : ""}</span>
+          <span className="px-chip">mode: {params.mode}{params.mode !== effectiveMode ? t(` → ${effectiveMode}(兜底 fallback)`, ` → ${effectiveMode} (fallback)`) : ""}</span>
           {effectiveMode === "js" && cssSupported === true && params.mode === "js" && (
-            <span className="px-chip px-chip-warn">JS 路径在主线程运行,与合成器滚动异步,快速滚动易掉帧 / JS path runs on the main thread and may jank</span>
+            <span className="px-chip px-chip-warn">{t("JS 路径在主线程运行,与合成器滚动异步,快速滚动易掉帧 / JS path runs on the main thread and may jank", "JS path runs on the main thread and may jank")}</span>
           )}
           {cssSupported === false && (
-            <span className="px-chip px-chip-warn">本浏览器不支持 scroll(),已自动落到 JS 兜底 / scroll() unsupported, JS fallback active</span>
+            <span className="px-chip px-chip-warn">{t("本浏览器不支持 scroll(),已自动落到 JS 兜底 / scroll() unsupported, JS fallback active", "scroll() unsupported, JS fallback active")}</span>
           )}
-          {noParallax && <span className="px-chip px-chip-warn">p = 1:全部层与内容同步,无视差 / all layers synced, no parallax</span>}
-          {reduced && <span className="px-chip">reduced-motion: 静态分层直出 / static layers rendered</span>}
-          <span className="px-chip px-chip-note">实现:animation-timeline: scroll()(声明式,可离主线程)vs scroll 事件 + rAF(主线程)/ declarative timeline vs main-thread scroll handler</span>
+          {noParallax && <span className="px-chip px-chip-warn">{t("p = 1:全部层与内容同步,无视差 / all layers synced, no parallax", "p = 1: all layers synced, no parallax")}</span>}
+          {reduced && <span className="px-chip">{t("reduced-motion: 静态分层直出 / static layers rendered", "reduced-motion: static layers rendered")}</span>}
+          <span className="px-chip px-chip-note">{t("实现:animation-timeline: scroll()(声明式,可离主线程)vs scroll 事件 + rAF(主线程)/ declarative timeline vs main-thread scroll handler", "Implementation: animation-timeline: scroll() (declarative, can run off main thread) vs scroll event + rAF (main thread)")}</span>
         </div>
         <style>{css}</style>
       </div>

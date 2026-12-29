@@ -2,11 +2,13 @@ import { useEffect, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 import DemoStage from "@/components/DemoStage";
 
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 type Variant = "ring" | "dots" | "bar";
@@ -233,7 +235,8 @@ const css = `
 }
 `;
 
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const readParams = () => ({
     size: store.get("size") as number,
@@ -254,7 +257,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
   const [rm, setRm] = useState(false);
-  const [lastAction, setLastAction] = useState("默认态:空闲静止帧 idle still frame");
+  const [lastAction, setLastAction] = useState(t("默认态:空闲静止帧 idle still frame", "Idle still frame"));
   const [log, setLog] = useState<LogEntry[]>([]);
   const logIdRef = useRef(0);
   const timerRef = useRef<number | undefined>(undefined);
@@ -284,17 +287,20 @@ export default function Demo({ entryId, schema }: DemoProps) {
     if (busy) return;
     setBusy(true);
     setDone(false);
-    setLastAction(`忙档开始 · ${variant} 词形 · 周期 ${speed}ms`);
-    addLog(`忙档开始 · ${variant} 词形 · 周期 ${speed}ms`, "event");
+    const startedMsg = t(`忙档开始 · ${variant} 词形 · 周期 ${speed}ms`, `Busy start · ${variant} · period ${speed}ms`);
+    setLastAction(startedMsg);
+    addLog(startedMsg, "event");
     timerRef.current = window.setTimeout(() => {
       setBusy(false);
       setDone(true);
-      setLastAction("忙档结束 · 内容落位 busy 2.0s done");
-      addLog("忙档结束(2.0s)· 内容落位 · aria-busy 解除", "event");
+      setLastAction(t("忙档结束 · 内容落位 busy 2.0s done", "Busy 2.0s done · content settled"));
+      addLog(t("忙档结束(2.0s)· 内容落位 · aria-busy 解除", "Busy done (2.0s) · content settled · aria-busy cleared"), "event");
     }, 2000);
   };
 
-  const busyText = rm ? "加载中(动画已按减动效偏好换文字直显)" : "加载中";
+  const busyText = rm
+    ? t("加载中(动画已按减动效偏好换文字直显)", "Loading (animation swapped for text per reduced-motion)")
+    : t("加载中", "Loading");
 
   const stageStyle = {
     // cssVar 型参数(size/thickness/speed)由 DemoStage 的 store.setRoot 机制落到舞台根(SJ-04);
@@ -324,7 +330,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
               )}
               {variant === "bar" && <span className="bar" />}
             </div>
-            <p className="sp-subtitle">{busy ? busyText : done ? "已加载完成" : "空闲 idle"}</p>
+            <p className="sp-subtitle">{busy ? busyText : done ? t("已加载完成", "Loaded") : t("空闲 idle", "Idle")}</p>
             {done && (
               <div className="sp-data" data-done="true">
                 <span className="row" style={{ width: "92%" }} />
@@ -333,12 +339,12 @@ export default function Demo({ entryId, schema }: DemoProps) {
               </div>
             )}
             <button type="button" className="sp-btn" disabled={busy} onClick={reload}>
-              重新加载
+              {t("重新加载", "Reload")}
             </button>
           </div>
         </div>
-        <div className="sp-panel" role="group" aria-label="读数条 Readouts">
-          <p className="sp-panel-title">读数条 Readouts</p>
+        <div className="sp-panel" role="group" aria-label={t("读数条 Readouts", "Readouts")}>
+          <p className="sp-panel-title">{t("读数条 Readouts", "Readouts")}</p>
           <ul className="sp-log" ref={logListRef}>
             {log.map((l) => (
               <li key={l.id} data-kind={l.kind}>

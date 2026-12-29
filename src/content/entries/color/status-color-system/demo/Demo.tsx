@@ -1,4 +1,5 @@
 import { useEffect, useState, type CSSProperties } from "react";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 import { getEntryStore } from "@/lib/store";
 import { contrastRatio, oklchToSrgb } from "@/lib/color";
 import type { EntrySchema } from "@/lib/types";
@@ -7,6 +8,7 @@ import DemoStage from "@/components/DemoStage";
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 /** 0–1 域 gamma sRGB 三元组(本文件局部类型;函数从 @/lib/color 取,类型不从其导入) */
@@ -115,12 +117,25 @@ const STATE_MSG: Record<StateKey, string> = {
   warning: "配额将于 3 天后耗尽。Quota runs out in 3 days.",
   danger: "部署失败,已自动回滚。Deploy failed and was rolled back.",
 };
+const STATE_EN: Record<StateKey, string> = {
+  success: "Success",
+  info: "Info",
+  warning: "Warning",
+  danger: "Danger",
+};
+const STATE_MSG_EN: Record<StateKey, string> = {
+  success: "Deploy finished, all checks green.",
+  info: "A new version shipped, see the changelog.",
+  warning: "Quota runs out in 3 days.",
+  danger: "Deploy failed and was rolled back.",
+};
 
 /**
  * 状态色系统演示:四态各一套底/边/字三件套,右侧逐态跑两道闸(文字 4.5:1、边框 3:1)。
  * hueSuccess/hueInfo/hueWarning/hueDanger/textLightness 全部为 JS 型参数,订阅后 JS 侧重算三件套与对比度。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const read = () => ({
     hueSuccess: store.get("hueSuccess") as number,
@@ -180,10 +195,10 @@ export default function Demo({ entryId, schema }: DemoProps) {
             >
               <span className="st-icon" aria-hidden="true" />
               <span className="st-body">
-                <b>{STATE_ZH[r.key]}</b>
-                <span>{STATE_MSG[r.key]}</span>
+                <b>{t(STATE_ZH[r.key], STATE_EN[r.key])}</b>
+                <span>{t(STATE_MSG[r.key], STATE_MSG_EN[r.key])}</span>
                 <span className="st-hexes">
-                  底 {r.bg} · 边 {r.border} · 字 {r.fg}
+                  {t(`底 ${r.bg} · 边 ${r.border} · 字 ${r.fg}`, `bg ${r.bg} · border ${r.border} · fg ${r.fg}`)}
                 </span>
               </span>
             </div>
@@ -193,15 +208,15 @@ export default function Demo({ entryId, schema }: DemoProps) {
           <div className="st-grid">
             {rows.map((r) => (
               <div key={r.key} className="st-gridRow">
-                <b>{STATE_ZH[r.key].split(" ")[0]}</b>
+                <b>{t(STATE_ZH[r.key].split(" ")[0], STATE_EN[r.key])}</b>
                 <span className="st-cell">
-                  字/底 {r.textRatio.toFixed(2)}:1
+                  {t(`字/底 ${r.textRatio.toFixed(2)}:1`, `fg/bg ${r.textRatio.toFixed(2)}:1`)}
                   <span className="st-badge" data-ok={r.textRatio >= 4.5}>
                     AA {r.textRatio >= 4.5 ? "✓" : "✗"}
                   </span>
                 </span>
                 <span className="st-cell">
-                  边/底 {r.borderRatio.toFixed(2)}:1
+                  {t(`边/底 ${r.borderRatio.toFixed(2)}:1`, `border/bg ${r.borderRatio.toFixed(2)}:1`)}
                   <span className="st-badge" data-ok={r.borderRatio >= 3}>
                     3:1 {r.borderRatio >= 3 ? "✓" : "✗"}
                   </span>
@@ -212,10 +227,10 @@ export default function Demo({ entryId, schema }: DemoProps) {
           <div className="st-sliders">
             {(
               [
-                { param: "hueSuccess", stateKey: "success" as StateKey, label: "success 色相" },
-                { param: "hueInfo", stateKey: "info" as StateKey, label: "info 色相" },
-                { param: "hueWarning", stateKey: "warning" as StateKey, label: "warning 色相" },
-                { param: "hueDanger", stateKey: "danger" as StateKey, label: "danger 色相" },
+                { param: "hueSuccess", stateKey: "success" as StateKey, label: t("success 色相", "success hue") },
+                { param: "hueInfo", stateKey: "info" as StateKey, label: t("info 色相", "info hue") },
+                { param: "hueWarning", stateKey: "warning" as StateKey, label: t("warning 色相", "warning hue") },
+                { param: "hueDanger", stateKey: "danger" as StateKey, label: t("danger 色相", "danger hue") },
               ]
             ).map(({ param, stateKey, label }) => (
               <label key={param} className="st-sliderRow">
@@ -232,7 +247,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
               </label>
             ))}
             <label className="st-sliderRow">
-              <span>文字明度 L</span>
+              <span>{t("文字明度 L", "Text lightness L")}</span>
               <input
                 type="range"
                 min={0.3}
@@ -245,9 +260,10 @@ export default function Demo({ entryId, schema }: DemoProps) {
             </label>
           </div>
           <p className="st-note">
-            三件套常量为本会话标定值(底 L=0.97/C=0.04、边 L=0.6/C=0.17、字 C=0.13),默认四态全过:
-            文字 6.17–6.97:1、边框 3.20–3.76:1。判定不四舍五入(WCAG,调研 06§17);红绿语义另需色盲复核
-            (调研 06§19)——注意图标与文字承担语义冗余。
+            {t(
+              "三件套常量为本会话标定值(底 L=0.97/C=0.04、边 L=0.6/C=0.17、字 C=0.13),默认四态全过: 文字 6.17–6.97:1、边框 3.20–3.76:1。判定不四舍五入(WCAG,调研 06§17);红绿语义另需色盲复核 (调研 06§19)——注意图标与文字承担语义冗余。",
+              "Triplet constants are this session's calibration (bg L=0.97/C=0.04, border L=0.6/C=0.17, text C=0.13); all four states pass by default: text 6.17–6.97:1, border 3.20–3.76:1. Ratios are not rounded (WCAG, research 06§17); red/green semantics still need a color-blindness review (research 06§19) — icons and text carry redundant semantics.",
+            )}
           </p>
         </div>
       </div>

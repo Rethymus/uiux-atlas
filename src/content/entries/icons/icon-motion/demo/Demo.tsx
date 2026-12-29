@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
@@ -6,6 +7,7 @@ import DemoStage from "@/components/DemoStage";
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 const css = `
@@ -130,7 +132,8 @@ const CARDS = [
  * cubic-bezier(0.2, 0, 1, 1)(07 §6.2);reduced-motion 直切终态(MDN,07 §6.3),
  * demo 额外提供「模拟 reduced-motion」开关;点击可触发(触屏无 hover、键盘走 focus-visible)。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const [effect, setEffect] = useState(() => store.get("effect") as string);
   const [duration, setDuration] = useState(() => store.get("duration") as number);
@@ -173,7 +176,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
               data-armed={effect === c.id}
               data-play={play === c.id ? c.id : undefined}
               onClick={() => trigger(c.id)}
-              aria-label={`触发${c.zh}动效`}
+              aria-label={t(`触发${t(c.zh, c.en)}动效`, `Trigger ${t(c.zh, c.en)} effect`)}
             >
               <svg
                 className={c.id === "dash" ? "im-dash" : c.id === "rotate" ? "im-rot" : "im-fill"}
@@ -189,16 +192,16 @@ export default function Demo({ entryId, schema }: DemoProps) {
               >
                 {ARTS[c.art]}
               </svg>
-              <em>{c.zh}</em>
+              <em>{t(c.zh, c.en)}</em>
             </button>
           ))}
         </div>
         <div className="im-readout" aria-live="polite">
           effect={effect} · duration={duration}ms · easing={easeStr}
           {duration > 250 ? (
-            <span className="im-warn"> · 已进入 medium 转场档,hover 显迟钝(M3 钦定 150–200ms)</span>
+            <span className="im-warn">{t(" · 已进入 medium 转场档,hover 显迟钝(M3 钦定 150–200ms)", " · in the medium transition range — hover feels sluggish (M3: 150–200ms)")}</span>
           ) : (
-            " · M3 钦定 hover 区间 150–200ms"
+            t(" · M3 钦定 hover 区间 150–200ms", " · M3 hover sweet spot: 150–200ms")
           )}
         </div>
         <button
@@ -207,13 +210,13 @@ export default function Demo({ entryId, schema }: DemoProps) {
           aria-pressed={reduced}
           onClick={() => setReduced((v) => !v)}
         >
-          模拟 prefers-reduced-motion
+          {t("模拟 prefers-reduced-motion", "Simulate prefers-reduced-motion")}
         </button>
         <p className="im-note">
-          hover 或聚焦武装卡即触发;触屏点卡片触发同一动效。开启模拟开关后动画禁用、hover
-          直切终态——状态反馈保留、运动取消(MDN 降级策略)。卡上图形均为自绘示意。
-          Hover or focus the armed card to play; touch users click. With the simulate switch on,
-          motion disables and hover snaps to the end state — feedback kept, motion dropped.
+          {t(
+            "hover 或聚焦武装卡即触发;触屏点卡片触发同一动效。开启模拟开关后动画禁用、hover 直切终态——状态反馈保留、运动取消(MDN 降级策略)。卡上图形均为自绘示意。 Hover or focus the armed card to play; touch users click. With the simulate switch on, motion disables and hover snaps to the end state — feedback kept, motion dropped.",
+            "Hover or focus the armed card to play; touch users click. With the simulate switch on, motion disables and hover snaps to the end state — feedback kept, motion dropped.",
+          )}
         </p>
         <style>{css}</style>
       </div>

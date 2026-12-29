@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
@@ -6,6 +7,7 @@ import DemoStage from "@/components/DemoStage";
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 const css = `
@@ -297,7 +299,8 @@ const css = `
 }
 `;
 
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const [spec, setSpec] = useState(() => store.get("spec") as string);
   const [ticks, setTicks] = useState(() => store.get("ticks") as string);
@@ -389,10 +392,14 @@ export default function Demo({ entryId, schema }: DemoProps) {
             disabled={isDisabled}
             aria-label={
               spec === "m3"
-                ? "Material 3 规格滑杆 / Material 3 spec slider"
-                : "Ant Design 规格滑杆 / Ant Design spec slider"
+                ? t("Material 3 规格滑杆 / Material 3 spec slider", "Material 3 spec slider")
+                : t("Ant Design 规格滑杆 / Ant Design spec slider", "Ant Design spec slider")
             }
-            aria-valuetext={`${value}%（${spec === "m3" ? "Material 3 v0.192" : "Ant Design 6.7.2"} 规格） / ${value}% (${spec} spec)`}
+            aria-valuetext={
+              spec === "m3"
+                ? t(`${value}%（Material 3 v0.192 规格） / ${value}% (m3 spec)`, `${value}% (Material 3 v0.192 spec)`)
+                : t(`${value}%（Ant Design 6.7.2 规格） / ${value}% (antd spec)`, `${value}% (Ant Design 6.7.2 spec)`)
+            }
             onPointerDown={() => setActive(true)}
             onPointerUp={() => setActive(false)}
             onPointerCancel={() => setActive(false)}
@@ -415,7 +422,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
         </div>
       </div>
       <style>{css}</style>
-      <p className="ms-hint">键盘 Keyboard: ←/→ 步进 · PageUp/Down ±20 · Home/End 端点</p>
+      <p className="ms-hint">{t("键盘 Keyboard: ←/→ 步进 · PageUp/Down ±20 · Home/End 端点", "Keyboard: ←/→ step · PageUp/Down ±20 · Home/End endpoints")}</p>
     </DemoStage>
   );
 }

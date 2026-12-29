@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
 import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 import DemoStage from "@/components/DemoStage";
 
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 const css = `
@@ -174,7 +176,8 @@ const css = `
  * cols / dropcap 为 JS 型参数——订阅 store 切换 data-cols / data-dropcap。
  * 字体为系统衬线(Georgia)/无衬线栈,不加载商业字体。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const [cols, setCols] = useState(() => store.get("cols") as string);
   const [dropcap, setDropcap] = useState(() => store.get("dropcap") as string);
@@ -198,42 +201,42 @@ export default function Demo({ entryId, schema }: DemoProps) {
             The Quiet Authority of the Column
           </h1>
           <p className="ed-standfirst">
-            栏格、行长与五级层级,如何把一屏文字变成「可信任的阅读」。
+            {t("栏格、行长与五级层级,如何把一屏文字变成「可信任的阅读」。", "How grid, measure and a five-level hierarchy turn a screen of text into trusted reading.")}
           </p>
           <p className="ed-byline">By the Atlas Desk · 2026-11</p>
           <figure className="ed-figure">
-            <figcaption className="ed-figcaption">Fig. 01 — 版心与栏格(示意)</figcaption>
+            <figcaption className="ed-figcaption">{t("Fig. 01 — 版心与栏格(示意)", "Fig. 01 — measure & grid (illustrative)")}</figcaption>
           </figure>
           <div className="ed-body">
             <p className="ed-opener">
-              编辑风的词汇表在 1950 年代确立:动态版式、留白为工具、图片与文字平等。
+              {t("编辑风的词汇表在 1950 年代确立:动态版式、留白为工具、图片与文字平等。", "The editorial vocabulary settled in the 1950s: dynamic layout, whitespace as a tool, image and text as equals.")}
             </p>
             <p>
-              正文坐进栏格后,行长被约束在 45–90 字符区间,行高不低于字号的 1.5 倍——这些不是审美偏好,而是数十年排字与可访问性研究留下的工作区间。
+              {t("正文坐进栏格后,行长被约束在 45–90 字符区间,行高不低于字号的 1.5 倍——这些不是审美偏好,而是数十年排字与可访问性研究留下的工作区间。", "In the grid, measure is held to 45–90 characters and leading to at least 1.5× the type size — not taste, but the working range from decades of typography and accessibility research.")}
             </p>
             <blockquote className="ed-pullquote">
-              「留白是编辑自信的信号。」
+              {t("「留白是编辑自信的信号。」", "\"Whitespace is a signal of editorial confidence.\"")}
               <footer>The editorial vocabulary, 1950s</footer>
             </blockquote>
             <p>
-              图片在这里是叙事伙伴:图注承担信息,题图承担节奏。pull quote 横跨所有栏,把长阅读切成可喘息的段落。
+              {t("图片在这里是叙事伙伴:图注承担信息,题图承担节奏。pull quote 横跨所有栏,把长阅读切成可喘息的段落。", "Images are narrative partners here: captions carry the information, the hero carries the rhythm. The pull quote spans every column, breaking long reading into breathable passages.")}
             </p>
           </div>
         </article>
-        <div className="ed-toggle" role="group" aria-label="标题字体配对 Display pairing switcher">
+        <div className="ed-toggle" role="group" aria-label={t("标题字体配对 Display pairing switcher", "Display pairing switcher")}>
           <button
             type="button"
             aria-pressed={display === "serif"}
             onClick={() => setDisplay("serif")}
           >
-            衬线 Serif
+            {t("衬线 Serif", "Serif")}
           </button>
           <button
             type="button"
             aria-pressed={display === "sans"}
             onClick={() => setDisplay("sans")}
           >
-            无衬线 Sans
+            {t("无衬线 Sans", "Sans")}
           </button>
         </div>
       </div>

@@ -2,10 +2,12 @@ import { useEffect, useRef, useState } from "react";
 import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 interface GooParams {
@@ -32,7 +34,8 @@ type Side = "left" | "right";
  * 数值出处:stdDeviation 10 + alpha 18/-7 + atop 为 Bebber 原方逐字(调研 20§2.4);
  * 300ms + cubic-bezier(0.4,0,0.2,1) 取 §6.4 逐字配方;融合临界间隙 ≈ 1σ~1.3σ(spike 20a S6)。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const readParams = (): GooParams => ({
     stdDeviation: store.get("stdDeviation") as number,
@@ -135,7 +138,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
           </filter>
         </svg>
         <div className="gf-page">
-          <p className="gf-title">Gooey 液态切换钮 Gooey Toggle</p>
+          <p className="gf-title">{t("Gooey 液态切换钮 Gooey Toggle", "Gooey Toggle")}</p>
           <div className="gf-chips" aria-hidden="true">
             <span className="gf-chip">stdDeviation {params.stdDeviation}px</span>
             <span className="gf-chip">
@@ -143,10 +146,13 @@ export default function Demo({ entryId, schema }: DemoProps) {
             </span>
             <span className="gf-chip">{params.composite === "atop" ? "feComposite atop" : "feBlend"}</span>
             <span className="gf-chip">{reduced ? "duration 0 (reduce)" : `${params.duration}ms`}</span>
-            <span className="gf-chip">{side === "left" ? "端:左 left" : "端:右 right"}</span>
+            <span className="gf-chip">{side === "left" ? t("端:左 left", "left") : t("端:右 right", "right")}</span>
           </div>
           <p className="gf-note">
-            滑块滑向另一端时膜颈拉伸、到位与锚球融合;融合临界间隙 ≈ 1σ~1.3σ / The knob stretches a goo neck toward the far anchor and fuses on arrival; the critical fusion gap is ≈ 1σ–1.3σ. Click again mid-slide — the slide retargets instantly.
+            {t(
+              "滑块滑向另一端时膜颈拉伸、到位与锚球融合;融合临界间隙 ≈ 1σ~1.3σ / The knob stretches a goo neck toward the far anchor and fuses on arrival; the critical fusion gap is ≈ 1σ–1.3σ. Click again mid-slide — the slide retargets instantly.",
+              "The knob stretches a goo neck toward the far anchor and fuses on arrival; the critical fusion gap is ≈ 1σ–1.3σ. Click again mid-slide — the slide retargets instantly.",
+            )}
           </p>
         </div>
         <div className="gf-liquid-wrap">
@@ -161,7 +167,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
           </div>
         </div>
         <button type="button" className="gf-toggle" data-fx-toggle onClick={onToggle}>
-          切换主题 Toggle
+          {t("切换主题 Toggle", "Toggle")}
         </button>
         <style>{css}</style>
       </div>

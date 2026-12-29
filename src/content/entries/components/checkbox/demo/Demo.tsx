@@ -1,17 +1,20 @@
 import { useEffect, useRef, useState } from "react";
 import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
+import { demoT, type DemoLocale, type DemoT } from "@/lib/demo-locale";
 import DemoStage from "@/components/DemoStage";
 
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
-const CHANNELS = [
-  { value: "email", label: "邮件通知 Email" },
-  { value: "sms", label: "短信通知 SMS" },
-  { value: "inapp", label: "站内信通知 In-app" },
+/** 通道表改为工厂:value 是机器 key(selectAll 派生)不动,label 随语言取值 */
+const makeChannels = (t: DemoT) => [
+  { value: "email", label: t("邮件通知 Email", "Email") },
+  { value: "sms", label: t("短信通知 SMS", "SMS") },
+  { value: "inapp", label: t("站内信通知 In-app", "In-app") },
 ];
 
 const css = `
@@ -83,7 +86,9 @@ const css = `
  * (避免回环)。半选态双通道:input.indeterminate(ref 命令式设置)+ aria-checked="mixed"。
  * disabled 经 fieldset 原生属性整组禁用。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
+  const CHANNELS = makeChannels(t);
   const store = getEntryStore(entryId, schema);
   const [disabled, setDisabled] = useState(() => store.get("disabled") as string);
   const [checkedSet, setCheckedSet] = useState<Set<string>>(() => new Set());
@@ -135,7 +140,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
           data-disabled={disabled}
           disabled={disabled === "on"}
         >
-          <legend>通知方式 Notification channels</legend>
+          <legend>{t("通知方式 Notification channels", "Notification channels")}</legend>
           <label className="ck-row">
             <input
               ref={allRef}
@@ -144,7 +149,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
               aria-checked={someChecked ? "mixed" : undefined}
               onChange={toggleAll}
             />
-            <span>全选 Select all</span>
+            <span>{t("全选 Select all", "Select all")}</span>
           </label>
           {CHANNELS.map((c) => (
             <label className="ck-row" key={c.value}>
@@ -157,14 +162,14 @@ export default function Demo({ entryId, schema }: DemoProps) {
             </label>
           ))}
           <p className="ck-state" aria-live="polite">
-            aria-checked = {someChecked ? '"mixed" (半选 indeterminate)' : allChecked ? '"true" (on)' : '"false" (off)'}
-            {" · 已选 selected "}
+            aria-checked = {someChecked ? t('"mixed" (半选 indeterminate)', '"mixed" (indeterminate)') : allChecked ? '"true" (on)' : '"false" (off)'}
+            {t(" · 已选 selected ", " · Selected ")}
             {checkedSet.size}/{CHANNELS.length}
           </p>
         </fieldset>
       </div>
       <style>{css}</style>
-      <p className="ck-hint">键盘 Keyboard:Space 切换 Toggle · 半选时点全选 = 补齐 Select-all completes</p>
+      <p className="ck-hint">{t("键盘 Keyboard:Space 切换 Toggle · 半选时点全选 = 补齐 Select-all completes", "Keyboard: Space toggles · clicking Select all while indeterminate completes the set")}</p>
     </DemoStage>
   );
 }

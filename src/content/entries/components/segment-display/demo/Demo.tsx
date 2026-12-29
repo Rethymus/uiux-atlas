@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 import DemoStage from "@/components/DemoStage";
 
-interface DemoProps { entryId: string; schema: EntrySchema; }
+interface DemoProps { entryId: string; schema: EntrySchema; locale?: DemoLocale; }
 type Leading = "keep" | "blank";
 type Decimal = "off" | "one";
 
@@ -71,7 +72,8 @@ const SEG_MAP: Record<string, string[]> = {
   "9": ["a", "b", "c", "d", "f", "g"],
 };
 
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const rp = () => ({
     digitCount: store.get("digitCount") as number,
@@ -88,7 +90,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
   // glowIntensity 经 --sg-glow 由 store 落舞台根,CSS 直接消费
 
   const [step, setStep] = useState(0);
-  const [last, setLast] = useState("默认态:读数 0042 · 4 位 · 轻辉光");
+  const [last, setLast] = useState(() => t("默认态:读数 0042 · 4 位 · 轻辉光", "Default: reading 0042 · 4 digits · soft glow"));
   const [log, setLog] = useState<LogEntryTmp[]>([]);
   const lid = useRef(0);
   const logRef = useRef<HTMLUListElement>(null);
@@ -123,8 +125,8 @@ export default function Demo({ entryId, schema }: DemoProps) {
     const v = (next * 137 + 42) % 10000;
     const s = decimalMode === "one" ? (v / 10).toFixed(1) : String(v);
     setStep(next);
-    setLast(`采样 ${s} · 即时替换无补间 · ${digitCount} 位`);
-    addL(`采样 → ${s}(f(${next}))`, "event");
+    setLast(t(`采样 ${s} · 即时替换无补间 · ${digitCount} 位`, `Sampled ${s} · instant swap, no tween · ${digitCount} digits`));
+    addL(t(`采样 → ${s}(f(${next}))`, `Sample → ${s} (f(${next}))`), "event");
   };
 
   return (
@@ -132,7 +134,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
       <style>{css}</style>
       <div className="sg-stage">
         <div className="sg-field">
-          <div className="sg-row" role="img" aria-label={`读数 ${shown}`}>
+          <div className="sg-row" role="img" aria-label={t(`读数 ${shown}`, `Reading ${shown}`)}>
             <span className="sg-visually-hidden">{shown}</span>
             {chars.map((ch, i) => {
               if (ch === ".") {
@@ -153,10 +155,10 @@ export default function Demo({ entryId, schema }: DemoProps) {
               );
             })}
           </div>
-          <button type="button" className="sg-btn" onClick={sample}>采样下一值</button>
+          <button type="button" className="sg-btn" onClick={sample}>{t("采样下一值", "Sample next value")}</button>
         </div>
-        <div className="sg-panel" role="group" aria-label="读数条 Readouts">
-          <p className="sg-panel-title">读数条 Readouts</p>
+        <div className="sg-panel" role="group" aria-label={t("读数条 Readouts", "Readouts")}>
+          <p className="sg-panel-title">{t("读数条 Readouts", "Readouts")}</p>
           <ul className="sg-log" ref={logRef}>
             {log.map(l => <li key={l.id} data-kind={l.kind}>{l.text}</li>)}
           </ul>

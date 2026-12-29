@@ -2,10 +2,12 @@ import { useEffect, useMemo, useState } from "react";
 import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 const HEADLINE = "Weight you can feel";
@@ -96,7 +98,8 @@ const css = `
  * - a11y:标题容器 aria-label 整句 + 拆分 span aria-hidden(等价 SplitText aria:"auto");
  * - reduced-motion:上升与轴过渡全部关闭,文字直出。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const [stagger, setStagger] = useState(() => store.get("stagger") as number);
   const [reveal, setReveal] = useState(() => store.get("reveal") as string);
@@ -142,7 +145,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
         </h2>
         <div className="kt-toolbar">
           <button type="button" className="kt-btn" onClick={() => setRunId((n) => n + 1)}>
-            重播 Replay
+            {t("重播 Replay", "Replay")}
           </button>
           <span className="kt-chip">
             wght → {wght}
@@ -150,14 +153,14 @@ export default function Demo({ entryId, schema }: DemoProps) {
           <span className="kt-chip">
             stagger {stagger}ms · rise 600ms · {reveal}
           </span>
-          <span className="kt-chip kt-chip-accent">Inter Variable wght 轴 / wght axis</span>
-          {reduced && <span className="kt-chip">reduced-motion: 揭示与轴过渡关闭 / rise & axis transition off</span>}
+          <span className="kt-chip kt-chip-accent">{t("Inter Variable wght 轴 / wght axis", "Inter Variable wght axis")}</span>
+          {reduced && <span className="kt-chip">{t("reduced-motion: 揭示与轴过渡关闭 / rise & axis transition off", "reduced-motion: rise & axis transition off")}</span>}
         </div>
         <p className="kt-hint">
-          拖动 wght 参数:标题字重经注册轴变量以 0.5s 平滑过渡(字体为打包的 Inter Variable);「重播」重跑逐字上升——每个字符在
-          overflow hidden 的 mask 里从下方升起,间隔按 stagger 交错 / drag the wght param and the headline weight glides over
-          0.5s on the registered axis (bundled Inter Variable); Replay re-runs the per-character rise — each char climbs out
-          of an overflow-hidden mask, staggered by the interval.
+          {t(
+            "拖动 wght 参数:标题字重经注册轴变量以 0.5s 平滑过渡(字体为打包的 Inter Variable);「重播」重跑逐字上升——每个字符在 overflow hidden 的 mask 里从下方升起,间隔按 stagger 交错 / drag the wght param and the headline weight glides over 0.5s on the registered axis (bundled Inter Variable); Replay re-runs the per-character rise — each char climbs out of an overflow-hidden mask, staggered by the interval.",
+            "Drag the wght param and the headline weight glides over 0.5s on the registered axis (bundled Inter Variable); Replay re-runs the per-character rise — each char climbs out of an overflow-hidden mask, staggered by the interval.",
+          )}
         </p>
       </div>
       <style>{css}</style>

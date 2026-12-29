@@ -2,10 +2,12 @@ import { useEffect, useState } from "react";
 import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 const css = `
@@ -68,7 +70,8 @@ const css = `
  * 按压态用 pointer + 键盘事件驱动(等价 UIControl.isHighlighted:按下进入、释放/移出退出),
  * 让鼠标按住、键盘按住 Space/Enter、触摸长按都能实时看到成对状态。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const readParams = () => ({
     pressResponse: store.get("pressResponse") as string,
@@ -109,21 +112,23 @@ export default function Demo({ entryId, schema }: DemoProps) {
       <div className="pf-stage" data-response={params.pressResponse} data-mode={params.mode}>
         <div className="pf-row">
           <button type="button" className="pf-btn" {...bind("primary")}>
-            主操作 Primary
+            {t("主操作 Primary", "Primary")}
           </button>
           <button type="button" className="pf-ghost" {...bind("ghost")}>
-            次操作 Secondary
+            {t("次操作 Secondary", "Secondary")}
           </button>
         </div>
         <div className="pf-readout" aria-live="off">
           <span>UIControl.isHighlighted:</span>
           <span className="pf-badge" data-hot={hot !== "idle" ? "true" : "false"}>
-            {hot !== "idle" ? "highlighted(按下中)" : "normal(释放)"}
+            {hot !== "idle" ? t("highlighted(按下中)", "highlighted") : t("normal(释放)", "normal")}
           </span>
         </div>
         <p className="pf-hint">
-          按住不放观察:按下瞬时生效(0ms),松手才走 {`--press-release-ms`} 缓出——状态成对、跟手即时 /
-          Hold to observe: the press lands instantly, only the release eases back — a paired state with instant response.
+          {t(
+            "按住不放观察:按下瞬时生效(0ms),松手才走 --press-release-ms 缓出——状态成对、跟手即时 / Hold to observe: the press lands instantly, only the release eases back — a paired state with instant response.",
+            "Hold to observe: the press lands instantly (0ms), only the release eases back via --press-release-ms — a paired state with instant response.",
+          )}
         </p>
         <style>{css}</style>
       </div>

@@ -2,12 +2,14 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { animate, motion, useMotionValue, useReducedMotion } from "motion/react";
 import type { AnimationPlaybackControls, Transition } from "motion/react";
 import { getEntryStore } from "@/lib/store";
+import { demoT, type DemoLocale, type DemoT } from "@/lib/demo-locale";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
 
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 interface SlotParams {
@@ -16,9 +18,12 @@ interface SlotParams {
   segments: number;
 }
 
-const LABELS3 = ["日", "周", "月"];
-const LABELS4 = ["日", "周", "月", "年"];
-const LABELS5 = ["日", "周", "月", "年", "全部"];
+/** 槽位标签按语言生成(模块顶层拿不到 t,用工厂) */
+const makeLabels = (t: DemoT) => ({
+  3: [t("日", "Day"), t("周", "Week"), t("月", "Month")],
+  4: [t("日", "Day"), t("周", "Week"), t("月", "Month"), t("年", "Year")],
+  5: [t("日", "Day"), t("周", "Week"), t("月", "Month"), t("年", "Year"), t("全部", "All")],
+});
 
 const css = `
 /* VR3-01/R3-01(视觉评审·移动端与特殊页,high):360px 下本 demo 内容(分段控件
@@ -77,7 +82,8 @@ const css = `
  *   ω₀=√k、ζ=c/(2√k)、过冲=e^(−πζ/√(1−ζ²))、包络→5% = ln20/(ζω₀)(调研 10§2.3)。
  * ARIA:role=radiogroup + 方向键(单一选择器语义,对照 iOS 分段控件)。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const readParams = (): SlotParams => ({
     stiffness: store.get("stiffness") as number,
@@ -104,7 +110,8 @@ export default function Demo({ entryId, schema }: DemoProps) {
   );
   const aliveRef = useRef(true);
 
-  const labels = params.segments === 3 ? LABELS3 : params.segments === 5 ? LABELS5 : LABELS4;
+  const LABELS = makeLabels(t);
+  const labels = params.segments === 3 ? LABELS[3] : params.segments === 5 ? LABELS[5] : LABELS[4];
 
   /** ζ/过冲/包络→5%:二阶阻尼谐振子(mass=1)本地实算,公式见调研 10§2.3 */
   const physics = useMemo(() => {
@@ -194,7 +201,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
           className="sl-rail"
           ref={railRef}
           role="radiogroup"
-          aria-label="竹简槽分段控件 segmented control"
+          aria-label={t("竹简槽分段控件 segmented control", "Bamboo-slip segmented control")}
           tabIndex={0}
           onKeyDown={onKeyDown}
         >
@@ -217,20 +224,23 @@ export default function Demo({ entryId, schema }: DemoProps) {
           <span className="sl-tag">stiffness {params.stiffness}</span>
           <span className="sl-tag">damping {params.damping}</span>
           <span className="sl-tag">ζ {physics.zeta.toFixed(3)}</span>
-          <span className="sl-tag">过冲 {physics.overshoot.toFixed(1)}%</span>
-          <span className="sl-tag">包络→5% {physics.envelope5.toFixed(0)}ms</span>
+          <span className="sl-tag">{t(`过冲 ${physics.overshoot.toFixed(1)}%`, `Overshoot ${physics.overshoot.toFixed(1)}%`)}</span>
+          <span className="sl-tag">{t(`包络→5% ${physics.envelope5.toFixed(0)}ms`, `Env→5% ${physics.envelope5.toFixed(0)}ms`)}</span>
           <span className="sl-tag">t_peak {physics.tPeak.toFixed(0)}ms</span>
         </div>
         <p className="sl-hint">
-          单只滑签跨槽位弹簧滑动;连续点击不同槽位,弹簧从当前位置+当前速度续接(Motion 物理弹簧默认行为);
-          ζ≥1 时过冲为 0(过阻尼)。
+          {t(
+            `单只滑签跨槽位弹簧滑动;连续点击不同槽位,弹簧从当前位置+当前速度续接(Motion 物理弹簧默认行为); ζ≥1 时过冲为 0(过阻尼)。`,
+            `A single pill springs slot-to-slot; rapid re-targets continue from the current position + current velocity (Motion physical-spring default); ζ≥1 means zero overshoot (overdamped).`,
+          )}
         </p>
         {/* dd-11:第二段 = HIG 约束,mono 小标 + 分段呈现,不再与行为说明连排 */}
         <p className="sl-hint">
           <span className="sl-hint-tag">HIG</span>
-          iPhone ≤5 段、段等宽、单一选择器 /
-          One persistent bubble springs slot-to-slot; rapid re-targets continue from the current position + velocity.
-          ζ≥1 means zero overshoot (overdamped). HIG: ≤5 segments on iPhone, equal widths, single selector.
+          {t(
+            `iPhone ≤5 段、段等宽、单一选择器 / One persistent bubble springs slot-to-slot; rapid re-targets continue from the current position + velocity. ζ≥1 means zero overshoot (overdamped). HIG: ≤5 segments on iPhone, equal widths, single selector.`,
+            `One persistent bubble springs slot-to-slot; rapid re-targets continue from the current position + velocity. ζ≥1 means zero overshoot (overdamped). HIG: ≤5 segments on iPhone, equal widths, single selector.`,
+          )}
         </p>
         <style>{css}</style>
       </div>

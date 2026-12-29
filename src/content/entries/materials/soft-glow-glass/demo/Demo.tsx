@@ -3,10 +3,12 @@ import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
 import { withBase } from "@/lib/urls";
 import DemoStage from "@/components/DemoStage";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 type Backdrop = "nebula" | "alps" | "gradient";
@@ -123,7 +125,8 @@ const css = `
  * 全部参数为 CSS 变量型(glowHue/blur/bleed/bloom/edge 经 DemoStage 注入 --sgg-*),demo 无 JS 型参数。
  * 底材切换仅为展示泛光在暗底(星空)与亮底(雪山)上的不同表现。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const [backdrop, setBackdrop] = useState<Backdrop>("nebula");
   // 触碰 store 以保持与参数面板同一实例(参数变化由 CSS 变量直接生效)
@@ -151,16 +154,16 @@ export default function Demo({ entryId, schema }: DemoProps) {
           )}
         </div>
         <div className="sgg-card">
-          <p className="sgg-title">柔光玻璃 Soft-Glow Glass</p>
+          <p className="sgg-title">{t("柔光玻璃 Soft-Glow Glass", "Soft-Glow Glass")}</p>
           <p>
-            渗光 30% · 泛光 40px · 亮边 45%——面板自己发光 / The panel itself becomes a light source.
+            {t("渗光 30% · 泛光 40px · 亮边 45%——面板自己发光 / The panel itself becomes a light source.", "The panel itself becomes a light source.")}
           </p>
           <div className="sgg-actions">
-            <button type="button" className="sgg-btn sgg-btn-primary">主操作 Action</button>
-            <button type="button" className="sgg-btn">取消 Cancel</button>
+            <button type="button" className="sgg-btn sgg-btn-primary">{t("主操作 Action", "Action")}</button>
+            <button type="button" className="sgg-btn">{t("取消 Cancel", "Cancel")}</button>
           </div>
         </div>
-        <div className="sgg-toolbar" role="group" aria-label="背景切换 Backdrop switcher">
+        <div className="sgg-toolbar" role="group" aria-label={t("背景切换 Backdrop switcher", "Backdrop switcher")}>
           {BACKDROPS.map((b) => (
             <button
               key={b.id}
@@ -169,12 +172,15 @@ export default function Demo({ entryId, schema }: DemoProps) {
               title={b.en}
               onClick={() => setBackdrop(b.id)}
             >
-              {b.zh}
+              {t(b.zh, b.en)}
             </button>
           ))}
         </div>
         <p className="sgg-note">
-          试试调大 bloom/bleed 看光感,切「雪山」亮底看泛光被洗白的边界 / Raise bloom or bleed for glow; switch to the bright backdrop to see bloom wash out.
+          {t(
+            "试试调大 bloom/bleed 看光感,切「雪山」亮底看泛光被洗白的边界 / Raise bloom or bleed for glow; switch to the bright backdrop to see bloom wash out.",
+            "Raise bloom or bleed for glow; switch to the bright backdrop to see bloom wash out.",
+          )}
         </p>
         <style>{css}</style>
       </div>

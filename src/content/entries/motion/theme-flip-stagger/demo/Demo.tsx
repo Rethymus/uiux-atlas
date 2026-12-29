@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import type { AnimationEvent, CSSProperties } from "react";
 import { getEntryStore } from "@/lib/store";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
 
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 type Theme = "light" | "dark";
@@ -20,13 +22,13 @@ interface FlipParams {
 }
 
 /* 六张卡各演示一个主题角色:色块用该角色的角色变量取色,翻面时两套配色一起换 */
-const ROLES = [
-  { zh: "Surface 表面", varName: "--tf-card" },
-  { zh: "On-Surface 表面文字", varName: "--tf-fg" },
-  { zh: "Primary 主色", varName: "--tf-accent" },
-  { zh: "Primary Container 主色容器", varName: "--tf-accent-c" },
-  { zh: "Surface Variant 表面变体", varName: "--tf-variant" },
-  { zh: "Outline 描边", varName: "--tf-line" },
+const ROLES: { zh: string; en: string; varName: string }[] = [
+  { zh: "Surface 表面", en: "Surface", varName: "--tf-card" },
+  { zh: "On-Surface 表面文字", en: "On-Surface", varName: "--tf-fg" },
+  { zh: "Primary 主色", en: "Primary", varName: "--tf-accent" },
+  { zh: "Primary Container 主色容器", en: "Primary Container", varName: "--tf-accent-c" },
+  { zh: "Surface Variant 表面变体", en: "Surface Variant", varName: "--tf-variant" },
+  { zh: "Outline 描边", en: "Outline", varName: "--tf-line" },
 ];
 const N = ROLES.length; // n = 6:总时长 = duration + (n − 1) × stagger
 
@@ -112,7 +114,8 @@ const css = `
  * - prefers-reduced-motion:时长视作 0——点击瞬时换面,无旋转(调研 20§5/C39)。
  * 曲线与时序出处:调研 20§6.5(加速出/减速进、200/300 不对称,M3 §5 原则)。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const readParams = (): FlipParams => ({
     stagger: store.get("stagger") as number,
@@ -230,14 +233,16 @@ export default function Demo({ entryId, schema }: DemoProps) {
               style={{ "--tf-sign": signOf(i) } as CSSProperties}
             >
               <i className="tf-swatch" style={{ background: `var(${role.varName})` }} />
-              <span className="tf-role">{role.zh}</span>
+              <span className="tf-role">{t(role.zh, role.en)}</span>
               <span className="tf-var">{role.varName}</span>
             </div>
           ))}
         </div>
         <p className="tf-meta">
-          n={N} · 单卡 {params.duration}ms(转出 {halfOut} + 转回 {halfIn})· 错峰{" "}
-          {params.stagger}ms · 总时长 {total}ms = duration + (n−1)×stagger
+          {t(
+            `n=${N} · 单卡 ${params.duration}ms(转出 ${halfOut} + 转回 ${halfIn})· 错峰 ${params.stagger}ms · 总时长 ${total}ms = duration + (n−1)×stagger`,
+            `n=${N} · ${params.duration}ms per card (out ${halfOut} + in ${halfIn}) · stagger ${params.stagger}ms · total ${total}ms = duration + (n−1)×stagger`,
+          )}
         </p>
         <button
           type="button"
@@ -246,7 +251,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
           aria-pressed={theme === "dark"}
           onClick={toggle}
         >
-          切换主题 Toggle theme
+          {t("切换主题 Toggle theme", "Toggle theme")}
         </button>
         <style>{css}</style>
       </div>

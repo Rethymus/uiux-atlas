@@ -2,11 +2,13 @@ import { useEffect, useRef, useState } from "react";
 import { useReducedMotion } from "motion/react";
 import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 import DemoStage from "@/components/DemoStage";
 
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 /** entry/exit/contain 这些 named range 仅对 view progress timeline 有定义(MDN animation-range) */
@@ -71,7 +73,8 @@ const css = `
  * - @supports 不通过或 reduced-motion 时卡片始终可见(内容不被动画藏起来);进度条保留
  *   (滚动位置的信息映射)。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const [supported, setSupported] = useState<boolean | null>(null);
   const reduced = useReducedMotion() === true;
@@ -130,36 +133,38 @@ export default function Demo({ entryId, schema }: DemoProps) {
           ref={scrollerRef}
           tabIndex={0}
           role="region"
-          aria-label="滚动驱动动画演示容器 scroll-driven animations demo container"
+          aria-label={t("滚动驱动动画演示容器 scroll-driven animations demo container", "Scroll-driven animations demo container")}
         >
           <div className="sd-progress"><div className="sd-bar" /></div>
           <p className="sd-section sd-tall1">
-            向下滚动 / Scroll down —— 顶部进度条固定消费 scroll()(整条容器的滚动进度);
-            中间的卡片消费 timeline/range 参数。
+            {t("向下滚动 / Scroll down —— 顶部进度条固定消费 scroll()(整条容器的滚动进度); 中间的卡片消费 timeline/range 参数。", "Scroll down — the top progress bar consumes scroll() (the whole container's scroll progress); the card in the middle consumes the timeline/range params.")}
           </p>
           <div className="sd-card" ref={cardRef}>
-            <h3>Reveal 卡片 Reveal Card</h3>
+            <h3>{t("Reveal 卡片 Reveal Card", "Reveal Card")}</h3>
             <p>
-              我的动画进度来自 {effective.timeline === "scroll()" ? "容器的滚动比例" : "我自己在滚动口里的可见进度"},
-              区间 {effective.rangeStart} → {effective.rangeEnd}。
+              {t("我的动画进度来自 ", "My animation progress comes from ")}
+              {effective.timeline === "scroll()" ? t("容器的滚动比例", "the container's scroll ratio") : t("我自己在滚动口里的可见进度", "my own visibility in the scroller")}
+              {t(", 区间 ", "; range ")}
+              {effective.rangeStart} → {effective.rangeEnd}
+              {t("。", ".")}
             </p>
           </div>
           <p className="sd-section sd-tall2">
-            继续滚动观察卡片退出 / keep scrolling to watch the card leave —— view() 模式下反向滚动会回放揭示过程。
+            {t("继续滚动观察卡片退出 / keep scrolling to watch the card leave —— view() 模式下反向滚动会回放揭示过程。", "Keep scrolling to watch the card leave — in view() mode scrolling back replays the reveal.")}
           </p>
         </div>
         <div className="sd-controls">
-          <button type="button" className="sd-btn" onClick={scrollToCard}>滚到卡片 To card</button>
-          <button type="button" className="sd-btn" onClick={scrollToTop}>回顶部 Top</button>
+          <button type="button" className="sd-btn" onClick={scrollToCard}>{t("滚到卡片 To card", "To card")}</button>
+          <button type="button" className="sd-btn" onClick={scrollToTop}>{t("回顶部 Top", "Top")}</button>
           <span className="sd-chip">timeline: {effective.timeline}</span>
           <span className="sd-chip">range: {effective.rangeStart} → {effective.rangeEnd}</span>
           {substitute && (
             <span className="sd-chip sd-chip-warn">
-              scroll() 下 entry/exit/contain 仅 view() 有定义,已按 cover 全程处理 / substituted with full cover
+              {t("scroll() 下 entry/exit/contain 仅 view() 有定义,已按 cover 全程处理 / substituted with full cover", "entry/exit/contain only apply to view(); substituted with full cover")}
             </span>
           )}
-          {supported === false && <span className="sd-chip sd-chip-warn">本浏览器不支持,卡片静态直出 / unsupported, card static</span>}
-          {reduced && <span className="sd-chip">reduced-motion: 卡片始终可见 / card always visible</span>}
+          {supported === false && <span className="sd-chip sd-chip-warn">{t("本浏览器不支持,卡片静态直出 / unsupported, card static", "unsupported, card static")}</span>}
+          {reduced && <span className="sd-chip">{t("reduced-motion: 卡片始终可见 / card always visible", "reduced-motion: card always visible")}</span>}
         </div>
         <style>{css}</style>
       </div>

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
 import { withBase } from "@/lib/urls";
@@ -7,6 +8,7 @@ import DemoStage from "@/components/DemoStage";
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 type Backdrop = "gradient" | "alps" | "nebula";
@@ -147,7 +149,8 @@ const css = `
  * static = 顶缘天光带 + hairline;pointer = radial 光斑,指针位置写入元素级 --sh-x/--sh-y。
  * 指针驱动是输入反馈(无自主动画),prefers-reduced-motion 下仅取消入场动画。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const [lighting, setLighting] = useState(() => store.get("lighting") as string);
   const [backdrop, setBackdrop] = useState<Backdrop>("gradient");
@@ -196,16 +199,16 @@ export default function Demo({ entryId, schema }: DemoProps) {
           )}
         </div>
         <div ref={cardRef} className="sh-card">
-          <h3>顶缘受光 Top-edge light</h3>
+          <h3>{t("顶缘受光 Top-edge light", "Top-edge light")}</h3>
           <p>
-            光源固定,高光随元素与指针的相对位移移动 / One fixed light; the highlight follows relative motion.
+            {t("光源固定,高光随元素与指针的相对位移移动 / One fixed light; the highlight follows relative motion.", "One fixed light; the highlight follows relative motion.")}
           </p>
           <div className="sh-actions">
-            <button type="button" className="sh-btn sh-btn-primary">主操作 Action</button>
-            <button type="button" className="sh-btn">取消 Cancel</button>
+            <button type="button" className="sh-btn sh-btn-primary">{t("主操作 Action", "Action")}</button>
+            <button type="button" className="sh-btn">{t("取消 Cancel", "Cancel")}</button>
           </div>
         </div>
-        <div className="sh-toolbar" role="group" aria-label="背景切换 Backdrop switcher">
+        <div className="sh-toolbar" role="group" aria-label={t("背景切换 Backdrop switcher", "Backdrop switcher")}>
           {BACKDROPS.map((b) => (
             <button
               key={b.id}
@@ -214,14 +217,14 @@ export default function Demo({ entryId, schema }: DemoProps) {
               title={b.en}
               onClick={() => setBackdrop(b.id)}
             >
-              {b.zh}
+              {t(b.zh, b.en)}
             </button>
           ))}
         </div>
         <p className="sh-note">
           {lighting === "pointer"
-            ? "动态版:移动指针,光斑跟随(输入驱动);离开回位顶光。"
-            : "静态版:顶缘天光带 + 0.5px 同色 hairline;切到「随位移动态」体验光斑跟随。"}
+            ? t("动态版:移动指针,光斑跟随(输入驱动);离开回位顶光。", "Dynamic: move the pointer and the highlight follows (input-driven); it recenters on leave.")
+            : t("静态版:顶缘天光带 + 0.5px 同色 hairline;切到「随位移动态」体验光斑跟随。", "Static: top-edge skylight band + 0.5px matching hairline; switch to the pointer mode to see the highlight follow.")}
         </p>
         <style>{css}</style>
       </div>

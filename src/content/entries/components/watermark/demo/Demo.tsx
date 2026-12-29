@@ -2,10 +2,12 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
 import DemoStage from "@/components/DemoStage";
+import { demoT, type DemoLocale, type DemoT } from "@/lib/demo-locale";
 
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 type Scene = "light" | "dark";
@@ -15,12 +17,12 @@ const SCENES: { id: Scene; zh: string; en: string }[] = [
   { id: "dark", zh: "深色", en: "Dark" },
 ];
 
-/** content 三档预设文案(schema enum 的 value → 实际水印文字) */
-const CONTENT_TEXT: Record<string, string> = {
+/** content 三档预设文案(schema enum 的 value → 实际水印文字);水印文字是用户可见文案,需 t(),做成工厂在组件体内调用 */
+const makeContentText = (t: DemoT): Record<string, string> => ({
   atlas: "UIUX Atlas",
-  internal: "内部资料 · 请勿外传",
-  user: "张晓 · 工号 10086",
-};
+  internal: t("内部资料 · 请勿外传", "Internal use only · Do not distribute"),
+  user: t("张晓 · 工号 10086", "Zhang Xiao · Employee 10086"),
+});
 
 /** 单格尺寸 = antd Watermark 默认 width/height(06-antdesign §4.24) */
 const TILE_W = 120;
@@ -129,7 +131,9 @@ const css = `
  * content 为 JS 型参数(enum 三档预设)——订阅 store 后改写瓦片文字;
  * 瓦片数量按容器尺寸 + gap 用 ResizeObserver 计算,防溢出由 overflow:hidden 兜底。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
+  const contentText = makeContentText(t);
   const store = getEntryStore(entryId, schema);
   const [content, setContent] = useState(() => store.get("content") as string);
   const [scene, setScene] = useState<Scene>("light");
@@ -162,17 +166,17 @@ export default function Demo({ entryId, schema }: DemoProps) {
   );
 
   const tiles = Array.from({ length: count.cols * count.rows }, (_, i) => i);
-  const text = CONTENT_TEXT[content] ?? CONTENT_TEXT.atlas;
+  const text = contentText[content] ?? contentText.atlas;
 
   return (
     <DemoStage entryId={entryId} schema={schema}>
       <div className="wm-scene" data-scene={scene} ref={areaRef}>
-        <div className="wm-card" tabIndex={0} role="group" aria-label="报告预览,内容可滚动 Report preview, scrollable">
+        <div className="wm-card" tabIndex={0} role="group" aria-label={t("报告预览,内容可滚动 Report preview, scrollable", "Report preview, scrollable")}>
           <h3>
-            Q4 设计系统巡检报告 <span lang="en">Design System Audit</span>
+            {t("Q4 设计系统巡检报告 ", "Q4 Design System Audit")}<span lang="en">{t("Design System Audit", "")}</span>
           </h3>
           <p>
-            本报告面向设计与工程团队,覆盖组件覆盖率、对比度达标率与 token 治理三项指标;外发前请确认已接入访问者水印。{" "}
+            {t("本报告面向设计与工程团队,覆盖组件覆盖率、对比度达标率与 token 治理三项指标;外发前请确认已接入访问者水印。", "")}{" "}
             <span lang="en">
               Distributed to design &amp; engineering; confirm the visitor watermark is attached before sharing.
             </span>
@@ -180,19 +184,19 @@ export default function Demo({ entryId, schema }: DemoProps) {
           <div className="wm-stats">
             <div className="wm-stat">
               <b>92%</b>
-              <span>组件覆盖 Coverage</span>
+              <span>{t("组件覆盖 Coverage", "Coverage")}</span>
             </div>
             <div className="wm-stat">
               <b>100%</b>
-              <span>对比度达标 Contrast pass</span>
+              <span>{t("对比度达标 Contrast pass", "Contrast pass")}</span>
             </div>
             <div className="wm-stat">
               <b>3</b>
-              <span>待整改项 Open issues</span>
+              <span>{t("待整改项 Open issues", "Open issues")}</span>
             </div>
           </div>
           <p>
-            水印仅为威慑与溯源手段,不能替代权限控制;密文数据的分发仍需走审批流。{" "}
+            {t("水印仅为威慑与溯源手段,不能替代权限控制;密文数据的分发仍需走审批流。", "")}{" "}
             <span lang="en">Watermarks deter and trace — they do not replace access control.</span>
           </p>
         </div>
@@ -205,7 +209,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
             ))}
           </div>
         </div>
-        <div className="wm-toolbar" role="group" aria-label="场景切换 Scene switcher">
+        <div className="wm-toolbar" role="group" aria-label={t("场景切换 Scene switcher", "Scene switcher")}>
           {SCENES.map((s) => (
             <button
               key={s.id}
@@ -214,7 +218,7 @@ export default function Demo({ entryId, schema }: DemoProps) {
               title={s.en}
               onClick={() => setScene(s.id)}
             >
-              {s.zh}
+              {t(s.zh, s.en)}
             </button>
           ))}
         </div>

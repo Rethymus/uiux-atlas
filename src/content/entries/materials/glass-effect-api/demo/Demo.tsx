@@ -3,10 +3,12 @@ import { getEntryStore } from "@/lib/store";
 import type { EntrySchema } from "@/lib/types";
 import { withBase } from "@/lib/urls";
 import DemoStage from "@/components/DemoStage";
+import { demoT, type DemoLocale } from "@/lib/demo-locale";
 
 interface DemoProps {
   entryId: string;
   schema: EntrySchema;
+  locale?: DemoLocale;
 }
 
 type Backdrop = "alps" | "nebula";
@@ -132,7 +134,8 @@ const css = `
  * 注明:CSS 近似,非 Liquid Glass 本体(无折射/scroll edge effect)。
  * reduced-motion 时去除过渡与按压缩放。
  */
-export default function Demo({ entryId, schema }: DemoProps) {
+export default function Demo({ entryId, schema, locale }: DemoProps) {
+  const t = demoT(locale);
   const store = getEntryStore(entryId, schema);
   const [variant, setVariant] = useState(() => store.get("variant") as string);
   const [interactive, setInteractive] = useState(() => store.get("interactive") as string);
@@ -154,29 +157,31 @@ export default function Demo({ entryId, schema }: DemoProps) {
           <img src={withBase(`photos/glass-${backdrop}.jpg`)} alt="" width={1600} height={1067} loading="lazy" decoding="async" />
         </div>
         <div className="lg-container">
-          <button type="button" className="lg-glass"><span>按钮 A / Btn A</span></button>
+          <button type="button" className="lg-glass"><span>{t("按钮 A / Btn A", "Btn A")}</span></button>
           <div className="lg-bridge" aria-hidden="true" />
-          <button type="button" className="lg-glass"><span>按钮 B / Btn B</span></button>
+          <button type="button" className="lg-glass"><span>{t("按钮 B / Btn B", "Btn B")}</span></button>
         </div>
-        <div className="lg-toolbar" role="group" aria-label="背景切换 Backdrop switcher">
+        <div className="lg-toolbar" role="group" aria-label={t("背景切换 Backdrop switcher", "Backdrop switcher")}>
           <button
             type="button"
             aria-pressed={backdrop === "alps"}
             onClick={() => setBackdrop("alps")}
           >
-            雪山
+            {t("雪山", "Alps")}
           </button>
           <button
             type="button"
             aria-pressed={backdrop === "nebula"}
             onClick={() => setBackdrop("nebula")}
           >
-            星空
+            {t("星空", "Nebula")}
           </button>
         </div>
         <p className="lg-note">
-          CSS 近似呈现 glassEffect/GlassEffectContainer 语义(regular 默认、clear + 35% 暗层、spacing 融合桥);
-          无折射与 scroll edge effect,非 Liquid Glass 本体。
+          {t(
+            "CSS 近似呈现 glassEffect/GlassEffectContainer 语义(regular 默认、clear + 35% 暗层、spacing 融合桥); 无折射与 scroll edge effect,非 Liquid Glass 本体。",
+            "A CSS approximation of glassEffect/GlassEffectContainer semantics (regular default, clear + 35% dim layer, spacing fusion bridge); no refraction or scroll edge effect — not Liquid Glass itself.",
+          )}
         </p>
         <style>{css}</style>
       </div>
