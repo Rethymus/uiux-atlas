@@ -25,6 +25,11 @@
 //   控件 547B + aliases 岛屿 props 2,388B ≈ 2.9KB。按「本轮实测 ×1.1」口径重锚:
 //   zh 分类页 57,653B → 预算 63,418B;en 分类页 59,031B → 预算 64,934B。
 //   island 上限两页复测仍为 2,不动。
+//   重锚(2026-12-29,V33 条目卡缩略图,615 页构建):分类页 styles 两页超 11-29 锚的预算(zh 64,845B > 63,418B、
+//   en 66,272B > 64,934B)。归因实测:V33 给每张条目卡加了参考缩略图 <img class="entry-thumb" src loading=lazy
+//   decoding=async width height alt="">,20 张合计 3,011B(与 V32 构建逐字节相减:61,814 → 64,845、63,241 → 66,272,
+//   差值恰为缩略图标记);此前各波在预算内未重锚的 4,161B 叠上这 3,011B 越线。属有意新增,按「本轮实测 × 1.1」口径重锚:
+//   zh 分类页 64,845B → 预算 71,330B;en 分类页 66,272B → 预算 72,900B。首页 / 条目页四档未越线,不动;island 上限不动。
 // · astro-island 数量上限 = 本轮全量实测分布(399 页逐页扫 `<astro-island`):
 //   首页 2/2、分类页 20/20 页均 2、条目页 372/372 页均 4(资源/趋势/404 为 1,不在本门禁样页内)。
 //   上限取实测值本身(回归门禁从严):新增岛屿必须是有意决策,须同步上调本表并留注释。
@@ -50,8 +55,8 @@ const dist = join(root, "dist");
 const PAGES = [
   { label: "zh 首页", rel: "index.html", baselineBytes: 49663, islandCap: 2 }, // 2026-12-04 V14 Selection Lab 有意新增后重锚(原 41974)
   { label: "en 首页", rel: "en/index.html", baselineBytes: 50330, islandCap: 2 }, // 2026-12-04 V14 Selection Lab 有意新增后重锚(原 42391)
-  { label: "zh 分类页 styles", rel: "styles/index.html", baselineBytes: 57653, islandCap: 2 }, // 2026-11-29 重锚(原 43584,11-28 锚;超出主因 = R1 验证徽章/四层 prompt + R2-3 techniques props + R2-4 微元数据/预设标记,均早于本锚定批;R2-5 增量约 2.9KB:搜索/排序控件 547B + aliases 岛屿 props 2,388B)
-  { label: "en 分类页 styles", rel: "en/styles/index.html", baselineBytes: 59031, islandCap: 2 }, // 2026-11-29 重锚(原 44610,11-28 锚;归因同上,另含 en 词条更长)
+  { label: "zh 分类页 styles", rel: "styles/index.html", baselineBytes: 64845, islandCap: 2 }, // 2026-12-29 重锚(原 57653,11-29 锚;V33 条目卡缩略图 <img class="entry-thumb"> 20 张 3,011B 为有意新增,叠在此前各波在预算内未重锚的 4,161B 上越线:V32 构建 61,814B + 3,031B)
+  { label: "en 分类页 styles", rel: "en/styles/index.html", baselineBytes: 66272, islandCap: 2 }, // 2026-12-29 重锚(原 59031,11-29 锚;归因同上:V32 构建 63,241B + 3,031B 缩略图标记)
   { label: "zh 条目页 styles/glassmorphism", rel: "styles/glassmorphism/index.html", baselineBytes: 89782, islandCap: 4 }, // 2026-12-09 重锚(原 78348,11-29 锚;增长原因 = 24 号前沿刷新批次 1 的嵌套圆角教学形态:form/padding 参数 + 嵌套对照构图与三组读数,为内容性增长非回归)
   { label: "en 条目页 styles/glassmorphism", rel: "en/styles/glassmorphism/index.html", baselineBytes: 91699, islandCap: 4 }, // 2026-12-09 重锚(原 76251,11-29 锚;同上,嵌套圆角教学形态内容性增长)
 ];
