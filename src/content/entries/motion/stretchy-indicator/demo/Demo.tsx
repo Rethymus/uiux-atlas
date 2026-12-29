@@ -121,8 +121,8 @@ const css = `
 /* 英文页 360 档:标签英文更长(Overview / Details / Settings / About),轨道 306px 比场地的 270px 还宽、右端被裁 →
    缩内边距与字号把轨道收进场内(实测收后 261px);中文页标签短,不触发 */
 @media (max-width: 480px) {
-  html:lang(en) .si-tab { padding: 0 6px; font-size: 13px; }
-  html:lang(en) .si-rail { gap: 2px; }
+  html[lang="en"] .si-tab { padding: 0 6px; font-size: 13px; }
+  html[lang="en"] .si-rail { gap: 2px; }
 }
 .si-rail {
   position: relative;

@@ -72,7 +72,7 @@ const css = `
 }
 /* 英文页 360 档:芯片里的英文文案更长("Inline 16px" / "hardcoded fill"),一行放不下会伸出场地 → 允许换行并居中;中文页不变 */
 @media (max-width: 480px) {
-  html:lang(en) .sp-chip { flex-wrap: wrap; justify-content: center; row-gap: 12px; }
+  html[lang="en"] .sp-chip { flex-wrap: wrap; justify-content: center; row-gap: 12px; }
 }
 `;
 

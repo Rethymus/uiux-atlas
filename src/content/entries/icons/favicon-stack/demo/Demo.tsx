@@ -174,7 +174,7 @@ const css = `
 }
 .fav-notes { flex: 1; min-width: 0; margin: 0; padding-inline: 0; font-size: 11px; line-height: 1.55; color: var(--text-dim); width: 100%; }
 /* 英文页标签文案更长("RSS fallback favicon.ico" 167px,超过 150px 上限会被裁):上限放到 190px;中文页不受影响 */
-html:lang(en) .fav-tab { max-width: 190px; }
+html[lang="en"] .fav-tab { max-width: 190px; }
 @media (max-width: 640px) {
   .fav-bottom { flex-direction: column; }
 }

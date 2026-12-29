@@ -65,7 +65,7 @@ const css = `
 /* 英文页 360 档:推导步骤的英文更长("L(lighter side bg) = 0.2126R+…" 274px),步骤栏只有 114px 宽、省略号会把结果 "= 0.18" 吃掉 →
    允许步骤内换行(宁可不美,也要把结果露出来);中文页不变 */
 @media (max-width: 480px) {
-  html:lang(en) .cr-steps li { white-space: normal; overflow-wrap: anywhere; text-overflow: clip; }
+  html[lang="en"] .cr-steps li { white-space: normal; overflow-wrap: anywhere; text-overflow: clip; }
 }
 `;
 

@@ -92,7 +92,7 @@ const css = `
 @media (prefers-reduced-motion: reduce) { .em-stage { animation: none; } }
 /* 英文页 360 档:读数标签的英文更长,单个标签比读数行还宽、会伸出场地 → 允许标签内换行;中文页标签短,不触发 */
 @media (max-width: 480px) {
-  html:lang(en) .em-tag { white-space: normal; overflow-wrap: anywhere; }
+  html[lang="en"] .em-tag { white-space: normal; overflow-wrap: anywhere; }
 }
 `;
 
