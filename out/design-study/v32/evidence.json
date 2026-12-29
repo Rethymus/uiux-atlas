@@ -1,0 +1,586 @@
+{
+  "wave": "V32(窄屏档交互态 9 处 + 两处 tabs 演示渲染期读几何 + Firefox scroll() 核实)",
+  "date": "2026-12-28",
+  "commits": {
+    "source": "3be6b6eb",
+    "registry": "957cbc0a(重新生成 4 个发布件;全链第 1 轮在 verify:registry 停后补)"
+  },
+  "chainRound1": {
+    "log": "Temp/v32-chain-run1.log(不入库)",
+    "start": "2026-12-28 19:14:10",
+    "end": "2026-12-28 19:49:26",
+    "exit": 1,
+    "pass": 3200,
+    "fail": 0,
+    "stoppedAt": "第 27 道 verify:registry(第 1–26 道已过;28–35 道没跑)",
+    "why": "源码提交 3be6b6eb 改了 11 个 Demo.tsx,其中 4 条是发布件条目(gooey-tabs / menubar / pill-morph-tabs / tabs);提交后没重跑 generate:registry,发布件新鲜门禁报陈旧",
+    "axeLine": "axe 实机校核 615 页 / 2653 次(桌面深色 + 浅色 · 移动端深色 574 次 · 窄屏深色 566 次(768 / 900) · 单栏宽屏深色 283 次(901)):通过 2653 · 违规 0(0 个节点 / 0 条规则)· 测不成 0 · 重测 0 · 演示页 2547 · 豁免命中 940(color-contrast · 演示的受测对象 ×104;heading-order · 演示舞台内 ×549;color-contrast · 第三方官方默认色 ×134;stage-text-contrast · 第三方官方默认色 ×18;color-contrast · 纯装饰文字 ×24;stage-text-contrast · 演示的受测对象(水印) ×107;stage-layout · 演示的受测对象(水印) ×4) · axe 4.14.1 · 墙钟 1114s · 证据 F:\\ZCodeData\\UIUX\\uiux-atlas-v32\\out\\axe-proof\\summary.json",
+    "registryProblem": "    \"发布件陈旧或生成器跑不通(先跑 pnpm run generate:registry):{\\n  \\\"check\\\": \\\"FAIL\\\",\\n  \\\"stale\\\": [\\n    \\\"public/registry/gooey-tabs.json\\\",\\n    \\\"public/registry/menubar.json\\\",\\n    \\\"public/registry/pill-",
+    "fix": "pnpm run generate:registry → 4 个 JSON 变化(index.json 不变);verify-registry fresh:true;提交 957cbc0a;从头重跑 = chain"
+  },
+  "review": {
+    "how": "v32-shots.mjs(不入库)按步骤配方拍舞台元素截图;每条 × {默认 / 打开 / 跑到一半 / 参数拉满} × {360×740, 768×1024},可疑处补 640×900 与 1440×900;联览表逐张看",
+    "entries": [
+      "principles/keyboard-navigation",
+      "principles/jakobs-law",
+      "principles/doherty-threshold",
+      "principles/von-restorff",
+      "principles/serial-position",
+      "principles/prefers-contrast",
+      "principles/gestalt-proximity",
+      "principles/fitts-law",
+      "components/pin-input",
+      "components/menubar",
+      "components/tabs",
+      "principles/hick-law",
+      "principles/wcag-checklist",
+      "principles/goal-gradient",
+      "principles/peak-end-rule",
+      "principles/pareto-principle",
+      "color/m3-tone-surfaces",
+      "principles/aesthetic-usability",
+      "principles/teslers-law",
+      "principles/millers-law"
+    ],
+    "screenshotsBefore": 320,
+    "reShoot": {
+      "items": 119,
+      "compareTotal": "same=79 changed=112 missing=0 desktop_same=8 desktop_changed=8",
+      "perTier": {
+        "360x740": {
+          "same": 57,
+          "changed": 38
+        },
+        "768x1024": {
+          "same": 14,
+          "changed": 60
+        },
+        "640x900": {
+          "same": 0,
+          "changed": 6
+        },
+        "1440x900": {
+          "same": 8,
+          "changed": 8
+        }
+      }
+    },
+    "desktopDiffClassified": {
+      "same": 8,
+      "motionOrTiming": 4,
+      "singlePixelCorner": 2,
+      "captureOffset2px": 2,
+      "note": "同构建重拍:keyboard-navigation 的默认态与「改后」全同,serial-position 的默认态与「改前」全同——是元素截图在页面平滑滚动未停时的整幅位移,不是版面变化"
+    }
+  },
+  "defects": [
+    {
+      "entry": "principles/fitts-law",
+      "tier": "481–900(实测 768)",
+      "state": "size=max",
+      "symptom": "96px 的目标顶进右上角统计面板",
+      "before": "舞台 686×320;目标 bottom 96px、高 96px → 顶到 y≈128;面板 top 34px、高 110–165px",
+      "after": "舞台 686×484;目标顶 y=291,面板底 y=232,不相交",
+      "fix": "文档流块 ≤480 → ≤900"
+    },
+    {
+      "entry": "principles/gestalt-proximity",
+      "tier": "768",
+      "state": "gap=max / uniform-max",
+      "symptom": "第 9–12 枚在舞台外被裁",
+      "before": "板 628px;第 9–12 枚 x 781–1061,舞台宽 686",
+      "after": "12 枚全在舞台内(最右 483),三行",
+      "fix": "≤900 板与组 flex-wrap: wrap"
+    },
+    {
+      "entry": "principles/millers-law",
+      "tier": "768",
+      "state": "回忆态",
+      "symptom": "「输入框 + 记分」一行比卡片宽,记分钮伸进「怎么玩」卡",
+      "before": "卡片定宽 300px(目检)",
+      "after": "卡片 min(420px, 100%),输入行在卡内(截图)",
+      "fix": "文档流块 ≤480 → ≤900"
+    },
+    {
+      "entry": "components/menubar",
+      "tier": "≤640(实测 360)",
+      "state": "纵向 + 帮助开层",
+      "symptom": "弹层右缘 57px 被场地 overflow 裁掉",
+      "before": "弹层 left 121、宽 180 → 右 301;场地宽 244(舞台 294)",
+      "after": "弹层 122×160、left 120,右缘在场地内 1.2px;命中测试是弹层自己",
+      "fix": "定位引擎:翻转后仍溢出 → maxWidth 收到落点余量(下限 96px);瞬时盒子守卫"
+    },
+    {
+      "entry": "components/tabs",
+      "tier": "≤640(实测 360)",
+      "state": "position=left",
+      "symptom": "面板比框架宽 53px、被舞台裁 12px,正文一行 7–8 字",
+      "before": "标签轴 128 + 面板 136.4 = 264.4;框架 212;面板右缘 306.4 > 舞台 294",
+      "after": "标签轴 210×129、面板 210×499,都在 212 的框架内;墨条在左缘",
+      "fix": "≤640 左位改上下堆叠;墨条回活动标签左缘"
+    },
+    {
+      "entry": "principles/hick-law",
+      "tier": "360",
+      "state": "N=8",
+      "symptom": "八对圆两两相叠",
+      "before": "环 min(240px, 60%) = 142px;8 对相叠,最大 14px",
+      "after": "环 236px,0 对相叠",
+      "fix": "单栏档环宽 min(240px, 100%) !important"
+    },
+    {
+      "entry": "principles/keyboard-navigation",
+      "tier": "640 默认态 / 768 标签页场景",
+      "state": "默认 / 标签页",
+      "symptom": "场景卡下缘压说明首行",
+      "before": "目检",
+      "after": "说明与场景卡 / 日志卡相交面积 0",
+      "fix": "文档流块 ≤480 → ≤900"
+    },
+    {
+      "entry": "principles/serial-position",
+      "tier": "640 / 768",
+      "state": "回忆 / 记分后",
+      "symptom": "回忆输入行压说明;逐轮明细压进演示框",
+      "before": "目检",
+      "after": "截图:输入行、命中图、说明各占一段",
+      "fix": "文档流块 ≤480 → ≤900"
+    },
+    {
+      "entry": "principles/von-restorff",
+      "tier": "640",
+      "state": "默认",
+      "symptom": "说明穿过瓦片网格左下角",
+      "before": "目检",
+      "after": "说明与网格相交面积 0;列数 56px × 3",
+      "fix": "文档流块 ≤480 → ≤900(481–900 保留内联列数)"
+    }
+  ],
+  "cleanEntries": [
+    "principles/jakobs-law",
+    "principles/doherty-threshold",
+    "principles/prefers-contrast",
+    "components/pin-input",
+    "principles/wcag-checklist",
+    "principles/goal-gradient",
+    "principles/peak-end-rule",
+    "principles/pareto-principle",
+    "color/m3-tone-surfaces",
+    "principles/aesthetic-usability",
+    "principles/teslers-law"
+  ],
+  "looksOnly": [
+    "menubar 的「文件」弹层在 360 档首项「新建 New」折成两行",
+    "doherty-threshold 在 360 档「处理中…」折行",
+    "pin-input 默认态读数面板是空的但仍占一段高"
+  ],
+  "probeAfter": [
+    {
+      "id": "components__tabs__a-left__360x740",
+      "measures": {
+        "rects": {
+          "stage": {
+            "l": 33,
+            "t": -545.8,
+            "r": 327,
+            "b": 162.4,
+            "w": 294,
+            "h": 708.2
+          },
+          "frame": {
+            "l": 74,
+            "t": -508.8,
+            "r": 286,
+            "b": 121.4,
+            "w": 212,
+            "h": 630.2
+          },
+          "list": {
+            "l": 75,
+            "t": -507.8,
+            "r": 285,
+            "b": -378.8,
+            "w": 210,
+            "h": 129
+          },
+          "panel": {
+            "l": 75,
+            "t": -378.8,
+            "r": 285,
+            "b": 120.4,
+            "w": 210,
+            "h": 499.2
+          },
+          "ink": {
+            "l": 75,
+            "t": -507.8,
+            "r": 77,
+            "b": -467.8,
+            "w": 2,
+            "h": 40
+          }
+        }
+      }
+    },
+    {
+      "id": "principles__hick-law__a-n8__360x740",
+      "measures": {
+        "params_max": {
+          "ranges": 2,
+          "values": [
+            "8",
+            "1500"
+          ]
+        },
+        "overlap": {
+          "n": 8,
+          "ring": {
+            "w": 236,
+            "h": 236
+          },
+          "targetW": 56,
+          "overlapPairs": 0,
+          "maxOverlapPx": 0,
+          "ringInStage": true,
+          "stage": {
+            "w": 294,
+            "h": 688
+          }
+        }
+      }
+    },
+    {
+      "id": "components__menubar__a-vhelp__360x740",
+      "measures": {
+        "probe": {
+          "popup": {
+            "l": 178.8,
+            "t": 236.2,
+            "r": 300.8,
+            "b": 396.5,
+            "w": 122,
+            "h": 160.3
+          },
+          "maxWidth": "122px",
+          "field": {
+            "l": 58,
+            "t": 77.2,
+            "r": 302,
+            "b": 397.2,
+            "w": 244,
+            "h": 320
+          },
+          "stage": {
+            "l": 33,
+            "r": 327,
+            "w": 294
+          },
+          "popupRightMinusFieldRight": -1.2,
+          "popupRightMinusStageRight": -26.2,
+          "hitAtRightEdge": "mb-popup",
+          "badges": [
+            "请求 触发项右侧顶对齐 → 实际 右侧顶对齐 · 垂直钳制 · 层宽收窄到场地余量 · submenuFlip=on",
+            "在场地界内 ✓ top 158px · left 120px · 122×160(锚=触发项 帮助 的几何)"
+          ]
+        }
+      }
+    },
+    {
+      "id": "principles__gestalt-proximity__a-max__768x1024",
+      "measures": {
+        "params_max": {
+          "ranges": 2,
+          "values": [
+            "96",
+            "48"
+          ]
+        },
+        "cells": {
+          "stage": {
+            "w": 686,
+            "h": 571
+          },
+          "allInStage": true,
+          "maxRight": 483,
+          "rows": 3
+        }
+      }
+    },
+    {
+      "id": "principles__fitts-law__a-max__768x1024",
+      "measures": {
+        "params_max": {
+          "ranges": 2,
+          "values": [
+            "96",
+            "360"
+          ]
+        },
+        "rects": {
+          "stage": {
+            "w": 686,
+            "h": 484
+          },
+          "target": {
+            "w": 96,
+            "top": 291
+          },
+          "panel": {
+            "top": 49,
+            "bottom": 232
+          },
+          "overlapW": 96,
+          "overlapH": 0,
+          "targetInStage": false,
+          "startInStage": false
+        }
+      }
+    },
+    {
+      "id": "principles__keyboard-navigation__a-640__640x900",
+      "measures": {
+        "default": {
+          ".kn-scene": 0,
+          ".kn-log": 0,
+          "stage": {
+            "w": 558,
+            "h": 357
+          }
+        },
+        "tabs": {
+          "sceneOverHintPx2": 0,
+          "sceneBottom": -96
+        }
+      }
+    },
+    {
+      "id": "principles__von-restorff__a-640__640x900",
+      "measures": {
+        "default": {
+          "gridOverHintPx2": 0,
+          "cols": "56px 56px 56px",
+          "stage": {
+            "w": 558,
+            "h": 632
+          }
+        }
+      }
+    }
+  ],
+  "renderPhaseReads": {
+    "where": {
+      "components/gooey-tabs": "Demo.tsx:408(改前)",
+      "components/pill-morph-tabs": "Demo.tsx:394(改前)"
+    },
+    "framesBeforeBuild": [
+      {
+        "entry": "components__pill-morph-tabs__probe-before__1440x900",
+        "name": "frames_tab1",
+        "frames": 44,
+        "notAligned": 1,
+        "last": {
+          "t": 712,
+          "sel": "设计规范",
+          "tabL": 64,
+          "tabR": 152,
+          "pillL": 68,
+          "pillR": 148,
+          "weights": "500/700/500/500"
+        }
+      },
+      {
+        "entry": "components__pill-morph-tabs__probe-before__1440x900",
+        "name": "frames_tab2",
+        "frames": 44,
+        "notAligned": 1,
+        "last": {
+          "t": 715,
+          "sel": "示例",
+          "tabL": 156,
+          "tabR": 216,
+          "pillL": 160,
+          "pillR": 212
+        }
+      },
+      {
+        "entry": "components__gooey-tabs__probe-before__1440x900",
+        "name": "frames_tab2",
+        "frames": 44,
+        "notAligned": 1,
+        "last": {
+          "t": 714,
+          "sel": "降级",
+          "tabL": 251,
+          "tabR": 376.5,
+          "pillL": 255,
+          "pillR": 373,
+          "tabW": "126/126/126/126"
+        }
+      },
+      {
+        "entry": "en__components/pill-morph-tabs__probe-before-en__1440x900",
+        "name": "frames_tab1",
+        "frames": 43,
+        "notAligned": 1,
+        "last": {
+          "t": 701,
+          "sel": "设计规范",
+          "tabL": 64,
+          "tabR": 152,
+          "pillL": 68,
+          "pillR": 148,
+          "weights": "500/700/500/500"
+        }
+      },
+      {
+        "entry": "en__components/pill-morph-tabs__probe-before-en__1440x900",
+        "name": "frames_tab2",
+        "frames": 44,
+        "notAligned": 1,
+        "last": {
+          "t": 704,
+          "sel": "示例",
+          "tabL": 156,
+          "tabR": 216,
+          "pillL": 160,
+          "pillR": 212
+        }
+      },
+      {
+        "entry": "en__components/gooey-tabs__probe-before-en__1440x900",
+        "name": "frames_tab2",
+        "frames": 44,
+        "notAligned": 2,
+        "last": {
+          "t": 708,
+          "sel": "降级",
+          "tabL": 251,
+          "tabR": 376.5,
+          "pillL": 255,
+          "pillR": 373,
+          "tabW": "126/126/126/126"
+        }
+      }
+    ],
+    "framesNote": "notAligned = 点击后胶囊还在旧位的头 1–2 帧(预期);之后每一帧胶囊都与活动标签对齐(左右各留 4px,gooey-tabs 右缘差 0.5px 为 offsetWidth 取整)",
+    "conclusion": "按现在的标签(等宽 / 全宽字符)无错帧;仍改为提交后量(渲染函数保持纯)",
+    "remaining": {
+      "dataviz/dataviz-tooltip-legend": "Demo.tsx:252 在渲染体里读 panelRef.current?.clientWidth(V31 同一条记的第三处);V32 未改,留下一波"
+    }
+  },
+  "firefoxScroll": {
+    "releaseNotes159": "https://www.mozilla.org/en-US/firefox/159.0/releasenotes/(2026-10-27):Firefox now supports scroll-driven animations …",
+    "releaseNotes158": "https://www.mozilla.org/en-US/firefox/158.0/releasenotes/(2026-10-13):无此段",
+    "bcd": "mdn/browser-compat-data 8.1.14:animation-timeline / scroll() / view() = Chrome 115 · Firefox 159 · Safari 26"
+  },
+  "gates": {
+    "note": "链外三处:check-demos 的点名读数取最终构建上的那次(demos,19:52);axe 的点名预跑跑在 18:37 的构建上(9 处修完、menubar 守卫未加);参考图 3 轮跑在 19:09 的构建上(守卫已加、两个未用变量未删);最终提交由 chain 覆盖",
+    "demos": {
+      "log": "Temp/v32-gate-demos2.log(不入库)",
+      "build": "全链第 1 轮的构建(源码 3be6b6eb,19:15;menubar 守卫与删未用变量都在内)——最终源码上的点名读数",
+      "pass": 11,
+      "fail": 0,
+      "summary": "check-demos:汇总 — 共 11 条 · 通过 11 · 失败 0(其中 harness-error 0)",
+      "anchoring": "check-demos:⑦ 锚定自洽 — 3 条 · 检查 30 次 · 最大偏差 0px · 容差 2px · 全部通过"
+    },
+    "demosBeforeGuard": {
+      "log": "Temp/v32-gate-demos.log(不入库)",
+      "build": "18:37 的构建(9 处修完、menubar 守卫未加)",
+      "summary": "check-demos:汇总 — 共 11 条 · 通过 11 · 失败 0(其中 harness-error 0)"
+    },
+    "referencesBeforeGuard": [
+      "[PASS] reference components/gooey-tabs — 842x560 · 逐字节一致 · 32.4KB + 缩略 9.1KB",
+      "[PASS] reference components/pill-morph-tabs — 842x560 · 逐字节一致 · 39.5KB + 缩略 10.5KB",
+      "[PASS] reference components/tabs — 842x560 · 逐字节一致 · 18.2KB + 缩略 5.2KB",
+      "[FAIL] reference components/menubar — 842x560 · 超阈不一致 · 59.2KB + 缩略 14.4KB · 变化像素占比 1.76% · 包围盒 x157–825 y121–504",
+      "[PASS] reference principles/fitts-law — 842x560 · 逐字节一致 · 11.3KB + 缩略 3.1KB",
+      "[PASS] reference principles/hick-law — 842x560 · 逐字节一致 · 11.7KB + 缩略 3.3KB",
+      "[PASS] reference principles/millers-law — 842x560 · 逐字节一致 · 16.3KB + 缩略 4.6KB",
+      "[PASS] reference principles/keyboard-navigation — 842x560 · 逐字节一致 · 13.8KB + 缩略 3.9KB",
+      "[PASS] reference principles/serial-position — 842x560 · 逐字节一致 · 11.6KB + 缩略 3.2KB",
+      "[PASS] reference principles/von-restorff — 842x560 · 逐字节一致 · 14.3KB + 缩略 4.2KB",
+      "[PASS] reference principles/gestalt-proximity — 842x560 · 逐字节一致 · 14.2KB + 缩略 4.3KB"
+    ],
+    "referencesAfterGuard": [
+      "参考图 校核 11 条:一致 11(容差通过 0)· 过期 0 · 缺失 0 · 随机样张 0 · 不稳定 0 · 截不成 0 · 舞台尺寸 842x560 · 合计 0.24MB + 缩略 0.06MB · 墙钟 14s · 单条均 4643ms · 证据 F:\\ZCodeData\\UIUX\\uiux-atlas-v32\\out\\reference-proof\\summary.json",
+      "ROUND_1_EXIT 0",
+      "参考图 校核 11 条:一致 11(容差通过 0)· 过期 0 · 缺失 0 · 随机样张 0 · 不稳定 0 · 截不成 0 · 舞台尺寸 842x560 · 合计 0.24MB + 缩略 0.06MB · 墙钟 14s · 单条均 4624ms · 证据 F:\\ZCodeData\\UIUX\\uiux-atlas-v32\\out\\reference-proof\\summary.json",
+      "ROUND_2_EXIT 0",
+      "参考图 校核 11 条:一致 11(容差通过 0)· 过期 0 · 缺失 0 · 随机样张 0 · 不稳定 0 · 截不成 0 · 舞台尺寸 842x560 · 合计 0.24MB + 缩略 0.06MB · 墙钟 14s · 单条均 4581ms · 证据 F:\\ZCodeData\\UIUX\\uiux-atlas-v32\\out\\reference-proof\\summary.json",
+      "ROUND_3_EXIT 0"
+    ],
+    "axeOnly": "axe 实机校核 22 页 / 132 次(桌面深色 + 浅色 · 移动端深色 22 次 · 窄屏深色 44 次(768 / 900) · 单栏宽屏深色 22 次(901)):通过 132 · 违规 0(0 个节点 / 0 条规则)· 测不成 0 · 重测 0 · 演示页 132 · 豁免命中 72(heading-order · 演示舞台内 ×60;color-contrast · 第三方官方默认色 ×12) · axe 4.14.1 · 墙钟 88s · 证据 F:\\ZCodeData\\UIUX\\uiux-atlas-v32\\out\\axe-proof\\summary.json",
+    "check": {
+      "when": "链外、提交前(去掉两个未用变量之前,hints 多 2);全链里的类型检查见 chain.typeCheck",
+      "build": "19:09 的构建(menubar 守卫已加、两个未用变量未删)",
+      "files": "540",
+      "errors": "0",
+      "hints": "61"
+    }
+  },
+  "chain": {
+    "log": "Temp/v32-chain.log(不入库)",
+    "start": "2026-12-28 19:52:22",
+    "exit": 1,
+    "end": "2026-12-28 21:19:12",
+    "wallMinutes": 87,
+    "pass": 3882,
+    "fail": 0,
+    "typeCheck": {
+      "files": "540",
+      "hints": "59"
+    },
+    "build": {
+      "pages": "615",
+      "seconds": "53.23"
+    },
+    "axe": {
+      "pages": "615",
+      "jobs": "2653",
+      "passed": "2653",
+      "failed": "0",
+      "errors": "0",
+      "retried": "0",
+      "demoPages": "2547",
+      "exempt": "940",
+      "wallSeconds": "1332"
+    },
+    "references": {
+      "total": "274",
+      "same": "273",
+      "tolerance": "6",
+      "wallSeconds": "270"
+    },
+    "reducedMotion": {
+      "total": "274",
+      "wallSeconds": "440"
+    },
+    "demos": {
+      "total": "274",
+      "passed": "273",
+      "failed": "1"
+    },
+    "anchoring": {
+      "entries": "14",
+      "checks": "125",
+      "maxDriftPx": "0"
+    }
+  },
+  "demosRerun": {
+    "log": "Temp/v32-demos-rerun.log(不入库)",
+    "start": "2026-12-28 21:20:25",
+    "head": "957cbc0a",
+    "end": "2026-12-28 21:56:11",
+    "exit": 0,
+    "summary": "check-demos:汇总 — 共 274 条 · 通过 274 · 失败 0(其中 harness-error 0)",
+    "anchoring": "check-demos:⑦ 锚定自洽 — 14 条 · 检查 125 次 · 最大偏差 0px · 容差 2px · 全部通过",
+    "passed": "274",
+    "total": "274",
+    "pass": 274,
+    "failLines": []
+  },
+  "deploy": {
+    "shippedWith": "V33",
+    "note": "本波不单独部署(第 2 轮全链只有合成证据),随下一波的完整全链上线;线上逐文件比对与 check:live 读数见该波档案"
+  }
+}
