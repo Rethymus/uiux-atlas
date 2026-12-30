@@ -2198,6 +2198,20 @@ button.hero-open { font-family: var(--font-sans); }
   display: flex;
   gap: var(--space-2);
   min-width: 0;
+  /* F1(2026-12-30 验证官 walkthrough):横滑容器原本只在 <640 落地(下方移动档块),
+     640-1030 档是裸 flex 行——nowrap chips 溢出可见,把文档撑宽:实测 zhList@768
+     scrollWidth 894/768(+126)、enList@768 1024/768(+256)、enList@901 1032/901(+131),
+     且 V32/V33 读数逐值相同 = 存量缺陷非本波引入;walkthrough 报告的「站头导航
+     A 链接」归因不成立(.site-nav 链接在自身横滑容器内,rect 越界是探针假阳性,
+     真 元 是本容器与 .bd-tabs)。按 .site-nav 同一工艺收进基础规则(spec §7:容器
+     内滑动不产生页面级横向滚动):内容装得下时无滚动无裁切、逐像素不变(1440 档
+     视觉基线 20/20 为证),装不下时容器内滑动,页面横滚归零;渐隐 mask 仍只落
+     <640(mask 落基础规则会把装得下档的右缘渐隐写进 1440 基线)。 */
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.filter-chips::-webkit-scrollbar {
+  display: none;
 }
 /* dd-05(视觉评审·深色桌面):第二组与结果计数包进同一子容器——计数是普通
    flex 子项时装不下就孤行右对齐独占第二行(动效页 33/33 条),chip 少则又与
@@ -2995,6 +3009,18 @@ button.hero-open { font-family: var(--font-sans); }
   border-radius: var(--radius-m);
   padding: 2px;
   margin: var(--space-2) 0 var(--space-4);
+  /* F1(2026-12-30 验证官 walkthrough):tab 栏 width:max-content + max-width:100%,
+     内容装不下时按钮溢出可见把文档撑宽——实测 enEntry@768 scrollWidth 802/768(+34,
+     越界元 = 「Parameter Sensitivity」bd-tab;zhEntry 装得下故 768 干净),V32/V33
+     逐值相同 = 存量缺陷。overflow-x:auto 与 .filter-chips/.site-nav 同一工艺:
+     装得下时逐像素不变,装不下时容器内横滑(内含可聚焦按钮,内容完整可达);
+     指示块 placeThumb 用 offsetLeft/offsetWidth(BreakdownTabs.tsx:84-85),
+     滚动无关,内部滚动后落位不变。 */
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.bd-tabs::-webkit-scrollbar {
+  display: none;
 }
 .bd-thumb {
   position: absolute;
