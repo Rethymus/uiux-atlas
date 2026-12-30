@@ -240,7 +240,7 @@ export default function Demo({ entryId, schema, locale }: DemoProps) {
           </div>
           <div className="tk-layer">
             <span className="tk-layerTag" data-active="true">
-              ① primitive <em>{t(`每主题一行 · brand ${brandHex}`, `One line per theme · brand ${brandHex}`)}{p.theme === "blue" ? t("(越域裁剪)", " (gamut-clipped)") : ""}</em>
+              ① primitive <em>{t(`每主题一行 · brand ${brandHex}`, `Per theme · brand ${brandHex}`)}{p.theme === "blue" ? t("(越域裁剪)", " (gamut-clipped)") : ""}</em>
             </span>
             <span className="tk-code">{`--tk-brand: ${theme.oklch};`}</span>
           </div>
@@ -254,7 +254,7 @@ export default function Demo({ entryId, schema, locale }: DemoProps) {
           </div>
           <div className="tk-metric">
             <b>{whiteOnBrand.toFixed(2)}:1</b>
-            <span>{t("白字 on 品牌底(三主题同配方实测 3.62 / 4.74 / 3.70——结论不跨主题搬运)", "White on brand (measured 3.62 / 4.74 / 3.70 across the three themes — not transferable)")}</span>
+            <span>{t("白字 on 品牌底(三主题同配方实测 3.62 / 4.74 / 3.70——结论不跨主题搬运)", "White on brand (3.62 / 4.74 / 3.70 across themes — not transferable)")}</span>
             <span className="tk-badge" data-ok={whiteOnBrand >= 4.5}>
               AA {whiteOnBrand >= 4.5 ? "✓" : "✗"}
             </span>
@@ -264,7 +264,7 @@ export default function Demo({ entryId, schema, locale }: DemoProps) {
             <span>
               {t(
                 `on-brand(${onBrandHex})on 品牌底:过 UI/大字档、不过正文 AA(3.06–3.90,补研 12§11 配方)`,
-                `on-brand (${onBrandHex}) on brand: passes UI/large-text, fails body AA (3.06–3.90, recipe 12§11)`,
+                `on-brand (${onBrandHex}) on brand: passes UI/large text, fails body AA`,
               )}
             </span>
             <span className="tk-badge" data-ok={onBrandOnBrand >= 4.5}>
@@ -273,7 +273,7 @@ export default function Demo({ entryId, schema, locale }: DemoProps) {
           </div>
           <div className="tk-metric">
             <b>{darkOnSoft.toFixed(2)}:1</b>
-            <span>{t(`深字(#1C1B1F)on soft 语义底(${softHex}):淡底配深字是安全侧`, `Dark text (#1C1B1F) on soft surface (${softHex}): dark-on-light is the safe side`)}</span>
+            <span>{t(`深字(#1C1B1F)on soft 语义底(${softHex}):淡底配深字是安全侧`, `Dark text (#1C1B1F) on soft surface (${softHex}): the safe side`)}</span>
             <span className="tk-badge" data-ok={darkOnSoft >= 4.5}>
               AA {darkOnSoft >= 4.5 ? "✓" : "✗"}
             </span>
@@ -287,7 +287,7 @@ export default function Demo({ entryId, schema, locale }: DemoProps) {
           <p className="tk-note">
             {t(
               "三套 primitive 值逐字取自补研 12§11 片段;三层架构为 Primer 实测分层 + Android「语义化分配 color role」同构(调研 06§10)。判定不四舍五入(调研 06§17);换主题 = 整组对比度重跑。",
-              "The three primitive values are verbatim from research 12§11; the three-layer architecture mirrors Primer's measured layering and Android's semantic color-role assignment (research 06§10). Verdicts are never rounded (research 06§17); switching themes re-runs the whole contrast set.",
+              "Primitive values verbatim from research 12§11; three layers mirror Primer's layering + Android's color roles (06§10). Verdicts never rounded (06§17).",
             )}
           </p>
         </div>

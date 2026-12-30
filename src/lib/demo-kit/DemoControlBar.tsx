@@ -204,7 +204,7 @@ export default function DemoControlBar(props: DemoControlBarProps) {
           aria-label={
             recording
               ? t(`REC ${Math.round(progress * 100)}% — 录制中 recording`, `REC ${Math.round(progress * 100)}% — recording`)
-              : t(`REC — 录制 ${recordSeconds} 秒导出 webm Record ${recordSeconds}s to webm`, `Record ${recordSeconds}s to webm`)
+              : t(`REC — 录制 ${recordSeconds} 秒导出 webm Record ${recordSeconds}s to webm`, `REC — Record ${recordSeconds}s to webm`)
           }
           title={support.reason === "ok" ? t(`录制导出 webm(${recordSeconds}s)`, `Record to webm (${recordSeconds}s)`) : support.reason}
           disabled={recording}

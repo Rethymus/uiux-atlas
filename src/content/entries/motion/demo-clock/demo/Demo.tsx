@@ -271,14 +271,14 @@ export default function Demo({ entryId, schema, locale }: DemoProps) {
         <p className="dc-hint">
           {t(
             "场景 = f(seed, step) 纯函数:粒子与波形全部由 mulberry32(seed) 派生流解析重绘,scrub 倒拖也逐帧精确; 时钟固定步长 16.67ms,0.5×/1×/2× 只改真实时间→步数的换算。",
-            "The scene = f(seed, step) is a pure function: particles and waves redraw analytically from mulberry32(seed) derived streams; scrubbing backwards lands frame-exact. The clock step is fixed at 16.67ms — 0.5×/1×/2× only change the real-time to step-count conversion.",
+            "The scene = f(seed, step) is pure: particles and waves redraw from mulberry32(seed); scrubbing backwards lands frame-exact. Fixed 16.67ms step — 0.5×/1×/2× only rescale real time to steps.",
           )}
         </p>
         <p className="dc-hint">
           <span className="dc-hint-tag">RM</span>
           {t(
             "reduced-motion 默认暂停,点播放为显式观看;不支持 MediaRecorder 的浏览器自动隐藏 ● REC(Safari 旧版等), 录制导出 4 秒 webm(step 0 起)。 The scene is a pure function of (seed, step): every dot and wave redraws analytically — scrubbing backwards lands exactly, same seed + same step replays frame-identical.",
-            "Reduced motion starts paused — pressing play is an explicit request; browsers without MediaRecorder hide the ● REC button automatically (older Safari, etc.), recordings export a 4s webm from step 0. The scene is a pure function of (seed, step): every dot and wave redraws analytically — scrubbing backwards lands exactly, same seed + same step replays frame-identical.",
+            "Reduced motion starts paused — pressing play is an explicit request; browsers without MediaRecorder hide ● REC (older Safari); recordings export a 4s webm from step 0. The scene is a pure function of (seed, step): same seed + same step replays frame-identical.",
           )}
         </p>
         <p className="dc-sr">

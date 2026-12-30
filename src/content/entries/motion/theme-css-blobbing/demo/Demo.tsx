@@ -228,6 +228,11 @@ const css = `
 .cblob-title { margin: 0; font-size: 16px; font-weight: 650; letter-spacing: 0.02em; }
 .cblob-chips { display: flex; flex-wrap: wrap; gap: 6px; font-size: 12px; font-variant-numeric: tabular-nums; }
 .cblob-chip { padding: 1px 10px; border-radius: 999px; border: 1px solid var(--cb-line); background: var(--cb-panel); }
+/* 英文页窄屏(≤560):标题只有一行,芯片行整体上移 27px,"blobs N" 正压在左上角的圆点上——半透明底让文字落在浅色圆点上
+   (axe color-contrast 1.03:1)。英文页窄屏给芯片实底;中文页标题两行、芯片本就在圆点下方,不动 */
+@media (max-width: 560px) {
+  html[lang="en"] .cblob-chip { background: var(--cb-bg); }
+}
 .cblob-note { max-width: 560px; margin: 0; font-size: 12px; line-height: 1.6; opacity: 0.75; text-align: left; }
 .cblob-toggle {
   position: absolute; top: 12px; right: 12px; z-index: 3;

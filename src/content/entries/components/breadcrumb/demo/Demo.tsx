@@ -185,7 +185,8 @@ export default function Demo({ entryId, schema, locale }: DemoProps) {
     <DemoStage entryId={entryId} schema={schema}>
       <div className="bc-scene" ref={frameRef}>
         <div className="bc-frame">
-          <nav className="bc-trail" aria-label={t("面包屑 Breadcrumb", "Breadcrumb")}>
+          {/* 英文页的 aria-label 不能只写 "Breadcrumb":与站点外壳自己的面包屑 nav 同名,axe landmark-unique 判重 */}
+          <nav className="bc-trail" aria-label={t("面包屑 Breadcrumb", "Breadcrumb demo")}>
             <ol>{renderItems()}</ol>
           </nav>
           <div className="bc-body">
