@@ -4670,6 +4670,22 @@ span.btn-ghost.is-unavailable:active {
 .prose {
   max-width: 860px;
 }
+/* fu-①(2026-12-31 验证官 followup 残点):zh components/typography@360 document
+   scrollWidth 363/360(+3px,V32 构建逐值相同 = 存量缺陷)。根因在 MDX 正文换行层,
+   不在演示内部(.ty-scene、.lad-*、.ty-readout 三向扫描全部在裁切内):条目列表里的
+   不可断括号 token「(secondary/success/warning/danger)」以「(」开头——UAX-14
+   禁止在 OP 类(开括号)之前断行——排在行内 code「type」之后距内容缘 2px 处,
+   token 跨过 li 内容缘,相邻 CJK 字 ride-along 到 362.9;元素盒 rect / 文本 Range
+   / 伪元素三向扫描均 ≤360.5,溢出只存在于换行结果里。≤639 档给 .prose 补
+   overflow-wrap:break-word:实测 sw 363→360;token 单独成行放得下(288 内),
+   只是整体移到下一行,无词中硬断(line-break:strict 实测无效仍 363);1440 档
+   不在此媒体内,参考图与视觉基线逐字节不变。站点先例:.res-intro--links 的
+   overflow-wrap:anywhere(:4810 附近,长 URL 同类问题)。 */
+@media (max-width: 639px) {
+  .prose {
+    overflow-wrap: break-word;
+  }
+}
 /* 正文行内链接带下划线:链接色 --accent 与正文色只差 1.02:1(深色),光靠颜色分不出
    哪些是链接(axe link-in-text-block,V25);下划线取链接色自身的 60%,悬停加深 */
 .prose a {
