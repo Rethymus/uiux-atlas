@@ -1,10 +1,10 @@
 // dist/ 视觉回归门禁(依赖仅 devDependencies:puppeteer-core + pngjs;浏览器用系统已装
 // Microsoft Edge 的 headless 模式,不下载任何浏览器二进制)。
-// 对十六张样页做确定性截图,与 docs/visual-baseline/ 基线逐像素对比:
+// 对二十张样页做确定性截图,与 docs/visual-baseline/ 基线逐像素对比:
 //   · 变化像素占比 ≤ 0.1% 通过(--threshold <百分比> 可覆盖,如 --threshold 0.05);
 //   · Edge 探测/启动失败:默认 exit 1 并给出安装指引;ATLAS_ALLOW_NO_BROWSER=1 时
 //     打印 SKIP 并 exit 0(即浏览器不可用的环境可放行其余门禁,视觉门禁自身跳过);
-//   · --update 重建基线(覆盖 docs/visual-baseline/ 十六张 PNG);
+//   · --update 重建基线(覆盖 docs/visual-baseline/ 二十张 PNG);
 //   · --out <目录> 额外把本次截图落盘(确定性证明 / 排查用)。
 //
 // --readme 模式(README 九张真实运行截图门禁):对 docs/screenshots/ 根目录的九张
@@ -34,6 +34,19 @@
 // --hide-scrollbars 生效),修复后重证,再 --update。
 //
 // 基线刷新记录(非回归原因,含证据):
+//   2026-12-30(V33 参考图重锚的连带吸收):主 20 张 2/20 未过——motion-dark(65,361px = 5.0433%)、
+//   recipes-glass-card-pro-dark(2,945px = 0.2272%)。归因:列表 / 配方页条目卡参考缩略图(EntryCard 首子元素,
+//   421×280 thumb 档)派生自参考图库,44 张参考图在视觉基线上次重锚(b14bd54e)之后又重锚过一次(ab1acaa1,
+//   87 个 public 文件,含 motion/damping-craft.thumb.webp 与 motion/press-feedback.thumb.webp),当前 dist 渲染出新图。
+//   逐像素归因(与 comparePng 同口径,任一 RGBA 字节不等即差异):两页差异 100% 落在缩略图矩形——motion-dark
+//   全部 65,361px 在唯一一块 398×279(可视区 damping-craft 卡顶缩略图,行 317-595 / 列 937-1334,带内无稀疏行列);
+//   recipes-glass-card-pro-dark 全部 2,945px 在视口最底 26 行(行 874-899 / 列 142-396)= 折叠线下 press-feedback 卡
+//   缩略图顶缘切片。通道差 ≤7 级占 97.2% / 99.0%(motion:1-7 级 63,502 · 8-23 级 1,847 · ≥24 级 12,maxDelta 38;
+//   glass:1-7 级 2,917 · 8-23 级 28,maxDelta 22)——webp 重编码 AA 级,无结构变化。双跑稳定性证明:同构建连拍两次,
+//   主 20 张与 README 九张 sha256 逐字节一致(29/29)。只重建超阈的 2 张(与第一次落盘图 sha256 逐字节同源:
+//   9020b40a… / f43c4d1d…);--update 连带重写的 4 张亚阈值漂移按纪律 git 还原不吸收(home-dark 875px = 0.0675%、
+//   home-dark-1280 486px = 0.0475%、resources-dark 154px = 0.0119%、en-home-dark 825px = 0.0637%,与 12-29 记录同值)。
+//   README 九张 9/9 通过未动。同笔订正 :3/:7 的「十六张」旧文案为二十张(V14 时代遗留,PAGES = 20 实况)。
 //   2026-12-29(V33 演示文案跟随页面语言 + 条目卡缩略图):主 20 张 6/20 未过、README 九张 1/9 未过,归因分两拨。
 //   ① 条目卡开始渲染 V22 入库的 421×280 参考缩略图(EntryCard 首子元素,16:9 出血铺卡顶):四张列表类样页整版
 //   变化——motion-dark(42.66%)、components-dark(39.40%)、recipes-glass-card-pro-dark(40.20%)、
