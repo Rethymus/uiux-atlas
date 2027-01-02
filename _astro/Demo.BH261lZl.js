@@ -1,0 +1,57 @@
+import{j as i}from"./jsx-runtime.D_zvdyIk.js";import{r as s}from"./index.DLkBFFtG.js";import{g as fe}from"./color.wuk2HjYX.js";import{D as me,d as xe}from"./DemoStage.Dx5wmvI7.js";import"./platform-capabilities.B_ZGtmfQ.js";import"./shareLink.m3Dz0cQV.js";const be=u=>[{key:"overview",zh:u("概览","Overview"),en:"Overview"},{key:"details",zh:u("明细","Details"),en:"Details"},{key:"settings",zh:u("设置与偏好","Settings"),en:"Settings"},{key:"about",zh:u("关于","About"),en:"About"}],ae=100,ie=300,oe=25,B=4,ye=64,ve=.75,ge=.6,ce=Math.sqrt(ie),re=oe/(2*ce),we=Math.PI/(ce*Math.sqrt(1-re*re))*1e3;function ke(u,k,T,o){const h=3*u-3*T+1,f=3*T-6*u,E=3*u,x=3*k-3*o+1,F=3*o-6*k,b=3*k,D=r=>((h*r+f)*r+E)*r,R=r=>((x*r+F)*r+b)*r,P=r=>(3*h*r+2*f)*r+E;return r=>{if(r<=0)return 0;if(r>=1)return 1;let c=r;for(let y=0;y<8;y++){const v=P(c);if(Math.abs(v)<1e-6)break;const m=D(c)-r;if(c-=m/v,Math.abs(m)<1e-5)break}if(c<0||c>1||!Number.isFinite(c)){let y=0,v=1;c=.5;for(let m=0;m<40;m++)c=(y+v)/2,D(c)<r?y=c:v=c}return R(Math.min(1,Math.max(0,c)))}}const Re=`
+.si-stage { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 20px; }
+@media (max-width: 900px) {
+  .si-stage { position: static; padding: var(--plate-h, 40px) 12px 12px; }
+}
+/* 英文页 360 档:标签英文更长(Overview / Details / Settings / About),轨道 306px 比场地的 270px 还宽、右端被裁 →
+   缩内边距与字号把轨道收进场内(实测收后 261px);中文页标签短,不触发 */
+@media (max-width: 480px) {
+  html[lang="en"] .si-tab { padding: 0 6px; font-size: 13px; }
+  html[lang="en"] .si-rail { gap: 2px; }
+}
+.si-rail {
+  position: relative;
+  display: inline-flex; align-items: stretch; gap: 4px;
+  padding: 4px; margin: 0;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--border) 30%, transparent);
+  max-width: 100%;
+}
+.si-tab {
+  position: relative; z-index: 2; flex: 0 0 auto;
+  border: 0; background: transparent; cursor: pointer;
+  padding: 0 clamp(10px, 2.6vw, 18px); height: 40px;
+  font-size: 14px; font-family: inherit; font-weight: 500;
+  color: var(--text-dim); white-space: nowrap; border-radius: 9px;
+}
+.si-tab:hover { color: var(--text); }
+.si-tab[aria-selected="true"] { color: var(--accent-strong); font-weight: 650; }
+/* 焦点环不在此覆盖:沿用 global.css 的 :focus-visible(2px accent + offset 1px) */
+.si-line {
+  position: absolute; left: 0; width: 0;
+  top: var(--si-inset, 4px); bottom: var(--si-inset, 4px);
+  z-index: 1; pointer-events: none;
+}
+.si-line:not([data-ready="true"]) { visibility: hidden; }
+/* 胶囊 = accent 低透明叠在卡面上(明暗两主题下都清楚可辨),顶部 1px 内侧高光 */
+.si-core, .si-cap {
+  position: absolute; top: 0; left: 0;
+  background: color-mix(in srgb, var(--accent) 26%, var(--surface));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  will-change: transform;
+}
+.si-core { width: ${ae}px; height: 100%; transform-origin: left center; }
+.si-cap { width: var(--si-cap, 40px); height: var(--si-cap, 40px); border-radius: 50%; }
+.si-panel { width: min(440px, 100%); padding: 12px 16px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); min-height: 64px; }
+.si-panel h4 { margin: 0 0 4px; font-size: 15px; font-weight: 650; }
+.si-panel p { margin: 0; font-size: 13px; line-height: 1.7; color: var(--text-dim); }
+.si-actions { display: flex; align-items: center; gap: 10px; }
+.si-replay {
+  border: 1px solid var(--border-strong); background: var(--surface); color: var(--text);
+  font: inherit; font-size: 13px; padding: 6px 14px; border-radius: 999px; cursor: pointer;
+}
+.si-replay:disabled { opacity: 0.45; cursor: not-allowed; }
+.si-readout { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; font-size: 12px; color: var(--text-dim); font-variant-numeric: tabular-nums; }
+.si-tag { padding: 1px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); }
+.si-hint { max-width: 560px; margin: 0; font-size: 12px; color: var(--text-faint); line-height: 1.6; text-align: left; }
+`;function Se({entryId:u,schema:k,locale:T}){const o=xe(T),h=be(o),f=fe(u,k),E=()=>({stretch:f.get("stretch"),duration:f.get("duration"),easing:f.get("easing"),anchor:f.get("anchor"),physics:f.get("physics")}),[x,F]=s.useState(E),[b,D]=s.useState(0),[R,P]=s.useState(!1),[r,c]=s.useState({peak:1,valley:1,elapsed:0,note:o("待换位 idle","idle")}),[y,v]=s.useState(!1),m=s.useRef([]),_=s.useRef(null),g=s.useRef(null),V=s.useRef(null),G=s.useRef(null),H=s.useRef(null),K=s.useRef(40),M=s.useRef(null),j=s.useRef(null),U=s.useRef({x:0,w:0}),N=s.useRef(0),W=s.useRef(null),Y=s.useRef(x);Y.current=x;const L=s.useRef(R);L.current=R,s.useEffect(()=>f.subscribe(()=>{F(E())}),[f]),s.useEffect(()=>{if(typeof window>"u"||!window.matchMedia)return;const e=window.matchMedia("(prefers-reduced-motion: reduce)"),t=()=>P(e.matches);return t(),e.addEventListener?.("change",t),()=>e.removeEventListener?.("change",t)},[]);const z=(e,t)=>{U.current={x:e,w:t};const n=V.current,a=G.current,d=H.current;if(!n||!a||!d)return;const l=K.current,w=Math.max(.001,t-l);a.style.transform=`translateX(${e}px)`,d.style.transform=`translateX(${e+t-l}px)`,n.style.transform=`translateX(${e+l/2}px) scaleX(${w/ae})`},O=e=>{const t=m.current[e];return t?{x:t.offsetLeft,w:t.offsetWidth}:{x:0,w:0}},I=()=>{M.current!==null&&(cancelAnimationFrame(M.current),M.current=null)},Z=()=>{const e=g.current;if(!e)return;const t=Math.max(2,e.offsetHeight||40);K.current=t,e.style.setProperty("--si-cap",`${t}px`)},le=(e,t)=>{const n=Math.min(e.sim+ye,t);for(;e.sim+B<=n+1e-9;){const a=B/1e3,d=-ie*(e.p-1)-oe*e.v;e.v+=d*a,e.p+=e.v*a,e.sim+=B}},de=(e,t)=>{const n=e.physics==="tween"?e.duration:we,a=e.x1-e.x0,d=e.stretch-1;if(t>=n){const X=Math.min(1,(t-n)/(n/2)),se=e.physics==="tween"?1:e.p,ne=e.w0+(e.w1-e.w0)*se,q=Math.max(ge*e.w1,ne*(1-d*ve*Math.sin(Math.PI*X)*(1-X)));e.valley=Math.min(e.valley,q/e.w1);const he=e.physics==="tween"||Math.abs(1-e.p)<.002&&Math.abs(e.v*a)<1;return{left:e.x0+a*se+(ne-q)/2,width:q,done:X>=1&&he}}const l=t/n,w=e.physics==="tween"?e.ease(l):e.p,p=e.x0+a*w,A=e.w0+(e.w1-e.w0)*w,S=A+d*A*Math.sin(Math.PI*l);e.peak=Math.max(e.peak,S/A);let $;return e.anchor==="center"?$=p+A/2-S/2:e.anchor==="leading"?$=e.dir>0?p+A-S:p:$=e.dir>0?p:p+A-S,{left:$,width:S,done:!1}},J=e=>{M.current=null;const t=j.current;if(!t)return;t.start<0&&(t.start=e);const n=e-t.start;t.physics==="spring"&&le(t,n);const a=de(t,n);if(z(a.left,Math.min(a.width,_.current?.offsetWidth??a.width)),a.done||n>2400){z(t.x1,t.w1),j.current=null,c({peak:t.peak,valley:t.valley,elapsed:Math.round(n),note:t.physics==="spring"?"spring 300/25":"tween"});return}M.current=requestAnimationFrame(J)},Q=e=>{const t=O(e);if(!g.current)return;Z(),I();const a=j.current,d=U.current;if(j.current=null,L.current||Math.abs(t.x-d.x)<.5&&Math.abs(t.w-d.w)<.5){z(t.x,t.w),c(p=>({...p,peak:1,valley:1,elapsed:0,note:L.current?o("reduced-motion 直落","reduced-motion: direct landing"):p.note}));return}const l=Y.current;let w=0;if(a&&a.physics==="spring"){const p=t.x-d.x;Math.abs(p)>.5&&(w=a.v*(a.x1-a.x0)/p)}j.current={physics:l.physics==="spring"?"spring":"tween",x0:d.x,w0:d.w,x1:t.x,w1:t.w,dir:t.x>=d.x?1:-1,start:-1,duration:l.duration,ease:ke(l.easing[0],l.easing[1],l.easing[2],l.easing[3]),stretch:l.stretch,anchor:l.anchor,p:0,v:w,sim:0,peak:1,valley:1},c(p=>({...p,note:o("换位中 moving","moving")})),M.current=requestAnimationFrame(J)},ee=(e,t)=>{const n=Math.max(0,Math.min(h.length-1,e));n!==N.current&&(W.current=N.current,N.current=n,D(n),v(!0),Q(n)),t&&m.current[n]?.focus()},pe=()=>{const e=W.current;if(e===null||e===N.current)return;const t=O(e);z(t.x,t.w),Q(N.current)},te=()=>{I(),j.current=null,Z();const e=O(N.current);z(e.x,e.w),g.current&&(g.current.dataset.ready="true")};s.useEffect(()=>{if(typeof ResizeObserver>"u")return;const e=new ResizeObserver(()=>te());for(const t of m.current)t&&e.observe(t);return g.current&&e.observe(g.current),()=>e.disconnect()},[]),s.useEffect(()=>{te()},[x,R]),s.useEffect(()=>()=>I(),[]);const ue=e=>{let t=-1;e.key==="ArrowRight"?t=(b+1)%h.length:e.key==="ArrowLeft"?t=(b-1+h.length)%h.length:e.key==="Home"?t=0:e.key==="End"&&(t=h.length-1),t>=0&&(e.preventDefault(),ee(t,!0))},C=h[b];return i.jsx(me,{entryId:u,schema:k,children:i.jsxs("div",{className:"si-stage",children:[i.jsxs("div",{ref:_,className:"si-rail",role:"tablist","aria-label":o("视图分段 View segments","View segments"),onKeyDown:ue,children:[i.jsxs("span",{ref:g,className:"si-line","aria-hidden":"true",children:[i.jsx("span",{ref:V,className:"si-core"}),i.jsx("span",{ref:G,className:"si-cap"}),i.jsx("span",{ref:H,className:"si-cap"})]}),h.map((e,t)=>i.jsx("button",{ref:n=>{m.current[t]=n},type:"button",role:"tab",id:`si-tab-${e.key}`,className:"si-tab",title:e.en,"aria-selected":b===t,"aria-controls":"si-panel",tabIndex:b===t?0:-1,onClick:()=>ee(t,!1),children:e.zh},e.key))]}),i.jsxs("div",{className:"si-panel",role:"tabpanel",id:"si-panel","aria-labelledby":`si-tab-${C.key}`,tabIndex:0,children:[i.jsx("h4",{children:o(`${C.zh} ${C.en}`,C.en)}),i.jsx("p",{children:R?o("reduced-motion:胶囊直落目标槽位,不位移不形变。 The capsule lands directly: no translation, no deformation.","reduced-motion: the capsule lands directly in the target slot — no translation, no deformation."):o("换位 = 位移 + 形变:先拉长再回弹;连点换位时从中断处续接。 A move = translation + deformation: stretch first, then rebound; rapid retargets continue from the interruption.","A move = translation + deformation: stretch first, then rebound; rapid retargets continue from the interruption.")})]}),i.jsx("div",{className:"si-actions",children:i.jsx("button",{type:"button",className:"si-replay",onClick:pe,disabled:!y,children:o("重播上一次换位 Replay last move","Replay last move")})}),i.jsxs("div",{className:"si-readout",children:[i.jsxs("span",{className:"si-tag",children:[o("拉伸峰 peak ×","Peak ×"),r.peak.toFixed(2)]}),i.jsxs("span",{className:"si-tag",children:[o("回弹谷 valley ×","Valley ×"),r.valley.toFixed(2)]}),i.jsx("span",{className:"si-tag",children:o(`耗时 ${r.elapsed}ms`,`${r.elapsed}ms`)}),i.jsx("span",{className:"si-tag",children:r.note})]}),i.jsx("p",{className:"si-hint",children:x.anchor==="leading"?o("点击标签或用方向键换位;胶囊前缘先行、中段拉伸(anchor=leading),到位后回弹收拢。端帽始终为正圆,全程只动 transform。 Click a tab or use the arrow keys; the capsule's leading edge goes first while its core stretches (anchor=leading), then it rebounds on arrival. The end caps stay round — transform only.","Click a tab or use the arrow keys; the capsule's leading edge goes first while its core stretches (anchor=leading), then it rebounds on arrival. The end caps stay round — transform only."):x.anchor==="center"?o("点击标签或用方向键换位;胶囊两端对称拉伸(anchor=center),到位后居中回弹收拢。端帽始终为正圆,全程只动 transform。 Click a tab or use the arrow keys; the capsule stretches symmetrically from the center (anchor=center), then it rebounds on arrival. The end caps stay round — transform only.","Click a tab or use the arrow keys; the capsule stretches symmetrically from the center (anchor=center), then it rebounds on arrival. The end caps stay round — transform only."):o("点击标签或用方向键换位;胶囊后缘按曲线走、前缘先冲过头(anchor=trailing),到位后回弹收拢。端帽始终为正圆,全程只动 transform。 Click a tab or use the arrow keys; the capsule's trailing edge follows the curve while the front overshoots (anchor=trailing), then it rebounds on arrival. The end caps stay round — transform only.","Click a tab or use the arrow keys; the capsule's trailing edge follows the curve while the front overshoots (anchor=trailing), then it rebounds on arrival. The end caps stay round — transform only.")}),i.jsx("style",{children:Re})]})})}export{Se as default};
