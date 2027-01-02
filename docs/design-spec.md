@@ -487,7 +487,7 @@
 
 ### 4.2 列表页(sticky 过滤栏 + 卡片网格)
 
-**桌面**:页头(分类名 `--step-4` + 计数)→ **sticky 过滤栏**(top = header 高 60px;滚过 8px 后加玻璃底 `--glass-*` + `--shadow-1`,IntersectionObserver 哨兵实现,`FilterBar.tsx:72-81` 已实现,§6-11)→ 结果计数行(aria-live,`FilterBar.tsx:144` 已实现)→ EntryCard 网格 3 列(1280 宽 ÷300px min)→ 空态文案。FilterBar 骨架与显隐逻辑保留(现 `FilterBar.tsx:50-69` 直接改卡片 display,零重排);升级:① 过滤切换时网格对剩余卡做 120ms 淡入(只 opacity,`global.css:272-279` 已实现);② 过滤 chip 显示各体系收录计数(httpster 工艺,§6-15);③ 卡片赋 `view-transition-name` 后,同文档过滤重排可包 `document.startViewTransition` 获得位置插值(04 §4.2)——列为可选增强,默认 120ms 淡入已满足。
+**桌面**:页头(分类名 `--step-4` + 计数)→ **sticky 过滤栏**(top = header 高 60px;滚过 8px 后加玻璃底 `--glass-*` + `--shadow-1`,IntersectionObserver 哨兵实现,`FilterBar.tsx:72-81` 已实现,§6-11)→ 结果计数行(aria-live,`FilterBar.tsx:144` 已实现)→ EntryCard 网格 3 列(1280 宽 ÷300px min)→ 空态文案。FilterBar 骨架与显隐逻辑保留(现 `FilterBar.tsx:50-69` 直接改卡片 display,零重排);升级:① 过滤切换时网格对剩余卡做 120ms 淡入(只 opacity,`global.css:272-279` 已实现);② 过滤 chip 显示各体系收录计数(httpster 工艺,§6-15);③ 卡片赋 `view-transition-name` 后,同文档过滤重排可包 `document.startViewTransition` 获得位置插值(04 §4.2)——列为可选增强,默认 120ms 淡入已满足。**卡片缩略图(V33,2026-12-29)**:每张 EntryCard 顶部铺该条目的参考图缩略图(V22 入库的 421×280 WebP,`loading="lazy"` + `decoding="async"`,`alt=""`——标题就在图下,图是装饰):16:9 裁切、`object-position: top center`、负外边距铺满卡顶并压住卡的上圆角(`.entry-card{overflow:hidden}`);孤卡横排变体(`.entry-card--wide`,v2.7.0 ①)里缩略图改为绝对定位铺左 38%。
 
 **移动**:过滤栏收为两行分组(体系/星级各一行,横向可滚动的 Chip 列,不换页);卡片单列;sticky 栏占用高度 ≤104px,防止吃掉首屏。
 
@@ -497,7 +497,7 @@
 
 1. **紧凑头(≤160px 高)**:面包屑(13px,当前分类着分类色)→ h1 `--step-4`(name)→ 一行 aliases(`--step--1` `--text-faint`,中点分隔,单行截断 + title 属性悬停全值;v2.6.3 vd-05 与导语间距拉到 `--space-3`)→ tagline 完整渲染(`--step-0` `--text-dim`;v2.6.3 VR3-02 解除 2 行 clamp——详情页正是用户来读完整导语的地方,紧凑预算由头部其余间距吸收)→ chips 行(系统徽 + 星级)。现 `EntryDetail.astro:50-67` 的四行 entry-sub 收敛:origin 行**移出头部**,并入信息 Accordion 的「来源」item(§4.3-5)。
 2. **accent 渐变带**:头部区块背后 §2.1 的 `.entry-band`(分类色 22%/10% 双 radial + 4% 颗粒),静态,绝对定位于头部+z 后景,不独立占高(现值 `global.css:1124-1148`)。
-3. **Workbench(首屏主角)**:`grid-template-columns: minmax(0,1fr) 340px`(现值保留 `global.css:1150-1161`);左 demo-panel(头部行 + 演示台 320px,舞台自带光标聚光钩子 §6-1)+ 右仪表台化 ParamPanel(sticky top 76px,现值保留)。面板底部接 Prompt 导出。
+3. **Workbench(首屏主角)**:`grid-template-columns: minmax(0,1fr) 340px`(现值保留 `global.css:1150-1161`);左 demo-panel(头部行 + 演示台 320px,舞台自带光标聚光钩子 §6-1)+ 右仪表台化 ParamPanel(sticky top 76px,现值保留)。面板底部接 Prompt 导出。演示文案跟随页面语言(V33):英文页的演示样张是英文——文案一律走 `t(zh, en)`,`locale` 由 `EntryDetail.astro` 经 `DemoHost` 传进演示 props(纪律见 §7「演示文案的语言纪律」)。
 4. **MDX 四节 → Tabs**(§3 Tabs 规范;构建时 DOM 分组,86 个 MDX 零改动;无 JS 降级为纵排)。
 5. **信息 Accordion**:六卡(场景/避免/a11y/支持/回退/来源)单项默认全收;**来源 item 默认且永久收起**;正文 40px 对齐缩进(§3 Accordion)。
 6. 行为:阅读进度发丝线(§6-19)只在 Tabs 以下区域出现;全部锚点进 header 的 localnav 变体?**不做**——单页锚点导航与 Tabs 重复,违反克制原则。
@@ -655,7 +655,13 @@
 - 必须保持单行的横滚轴(menubar 的形、墨条按单行测量的标签轴)补右缘渐隐带:`mask-image` 作用在滚动口上,`@supports (animation-timeline: scroll())` 里用 `scroll(self inline)` 让它随滚动移出(滚到头末项完整);滚动条在触屏与隐藏滚动条的环境里都看不见,不能当唯一提示。
 - 901–1279:左锚定 / 四角定位的演示内容限宽到桌面舞台的内容宽(`calc(842px - 2 * var(--space-6))` = 794px)并居中,全出血、随宽补位的演示不限。
 - 靠 `ResizeObserver` 重算位置的演示:窄到放不下活动件的盒子(隐藏、截图中途的瞬时视口)不是真实的布局变化,回调里跳过——`ResizeObserver` 在采集器截图期间会收到 0–8px 宽的盒子;定位引擎若往 DOM 写宽度(menubar 的收窄),不跳过就会被拍进去一次(V32 实测)。
-- 渲染函数不读布局:需要按几何定位的件(指示条、胶囊)把盒子放进 state,提交之后在 `useLayoutEffect` 里量(四个分量没变就不 setState);不在渲染体里读 `offset*`(`gooey-tabs` / `pill-morph-tabs`,V32)。
+- 渲染函数不读布局:需要按几何定位的件(指示条、胶囊)把盒子放进 state,提交之后在 `useLayoutEffect` 里量(四个分量没变就不 setState);不在渲染体里读 `offset*`(`gooey-tabs` / `pill-morph-tabs`,V32;`dataviz-tooltip-legend`,V33 补齐),瞬态窄盒(`w < 240`)不是真实的布局变化,跳过。
+
+**演示文案的语言纪律(V33,2026-12-29;档案 `out/design-study/v33/演示文案跟随页面语言-调研与修复.md`)**:
+- 条目演示的用户可见文案走 `t(zh, en)`(`@/lib/demo-locale` 的 `demoT(locale)`),不写裸中文字符串;`locale` 由页面传入(Astro `locale` → `DemoHost` → 演示 props;`DemoHost` 没收到时看 `<html lang>` 推断),演示自己不在渲染体里读语言。新条目一进来就必须本地化:`check:demo-locale --static` 排在构建之前,基线(`out/demo-locale-baseline.json`)之外带中文即拦;基线只许缩、不许涨。
+- 刻意保留的中文样张(样张本身就是演示读数的一部分:CJK 行高、中西混排、字阶样字)在行上方标 `demo-locale:keep`,并在档案里逐条列出;`schema.behavior` 这类只有中文的数据进 `runtimeKeep`。
+- 英文比中文长:英文页专属的版面规则用 `html[lang="en"] …` 作用域(英文页 `<html lang="en">` 由 `Base.astro` 统一设置),不改中文页;写属性限定而不是 `:lang()` 伪类——`check:studio` 的 `studio-demo-style-scope` 禁止 demo 样式出现裸元素选择器,`html:lang(en)` 会被当成裸 `html`(V33 全链第一轮就停在这一道);放不下时先允许换行 / 收内边距 / 放宽上限,再考虑缩短文案;层伸出场地按 antd `autoAdjustOverflow` 语义挪回(dropdown:按「触发钮盒子 + 层宽」推算,不读层当前盒子),不靠截断把结果吃掉。
+- 中文页不动的证明:参考图门禁 + 差分探针在中文页上的读数修前修后逐项相同;英文页 − 中文页的差分(同一探针 1440 / 768 / 360)是本波的一次性实测,不是门禁。
 
 **触控目标 ≥44px**:所有可交互元素(pointer)满足 44×44;视觉小于 44 的 chip/tab/pill 用伪元素扩热区(`::after { position:absolute; inset:-6px }`)或增加 padding 至高 44;`<summary>` 行高固定 44;滑杆 = 元素高 44px 整盒命中(替换元素伪元素不渲染,负 margin 对齐 32px 控件组,见 §3 滑杆解剖)。键盘与触控等价路径见 §8。
 
